@@ -31,3 +31,5 @@ export const Circle = mockComponent('Circle');
 export const Ellipse = mockComponent('Ellipse');
 export const Shape = mockComponent('Shape');
 export const Transformer = mockComponent('Transformer');
+export const Label = mockComponent('Label');
+export const Tag = mockComponent('Tag');

@@ -1,0 +1,393 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`KonvaEdge — ER > Chen: línea doble (trazo triple + trazo de fondo encima) 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"opacity":1,"visible":true}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"id":"edge-line-e1","points":[120,60,300,200],"bezier":false,"stroke":"#64748b","strokeWidth":6,"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
+  />
+  <div
+    data-konva="Line"
+    data-props="{"points":[120,60,300,200],"bezier":false,"stroke":"#f8fafc","strokeWidth":2,"lineCap":"round","lineJoin":"round"}"
+  />
+</div>
+`;
+
+exports[`KonvaEdge — ER > derivada: sin asas aunque esté seleccionada 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"opacity":1,"visible":true}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"id":"edge-line-e1","points":[120,60,200,30,300,200],"bezier":false,"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
+  />
+</div>
+`;
+
+exports[`KonvaEdge — ER > pata de gallo: glifo en el destino con cardinalidad y rol 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"opacity":1,"visible":true}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"id":"edge-line-e1","points":[105,60,315,200],"bezier":false,"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
+  />
+  <div
+    data-konva="Group"
+    data-props="{"x":315,"y":200,"rotation":33.690067525979785}"
+  >
+    <div
+      data-konva="Line"
+      data-props="{"points":[-14,0,0,-8],"stroke":"#64748b","strokeWidth":2,"lineCap":"round"}"
+    />
+    <div
+      data-konva="Line"
+      data-props="{"points":[-14,0,0,8],"stroke":"#64748b","strokeWidth":2,"lineCap":"round"}"
+    />
+    <div
+      data-konva="Circle"
+      data-props="{"x":-25,"y":0,"radius":5,"fill":"#f8fafc","stroke":"#64748b","strokeWidth":2}"
+    />
+  </div>
+  <div
+    data-konva="Label"
+    data-props="{"x":288.9290907774142,"y":170.60088960006286,"offsetX":19,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"(2,5)","fontSize":11,"fontStyle":"normal","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+  <div
+    data-konva="Label"
+    data-props="{"x":265.6316825359546,"y":155.06928410575645,"offsetX":19,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"tutor","fontSize":11,"fontStyle":"italic","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+</div>
+`;
+
+exports[`KonvaEdge — regresión UML > ASSOCIATION navegable con multiplicidades, roles y verbo 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"opacity":1,"visible":true}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"id":"edge-line-e1","points":[120,60,300,200],"bezier":false,"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
+  />
+  <div
+    data-konva="Group"
+    data-props="{"x":300,"y":200,"rotation":37.8749836510982}"
+  >
+    <div
+      data-konva="Line"
+      data-props="{"points":[-14,-7,0,0,-14,7],"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round"}"
+    />
+  </div>
+  <div
+    data-konva="Group"
+    data-props="{"x":120,"y":60,"rotation":-142.12501634890182}"
+  >
+    <div
+      data-konva="Line"
+      data-props="{"points":[-12,-5,-2,5],"stroke":"#64748b","strokeWidth":2,"lineCap":"round"}"
+    />
+    <div
+      data-konva="Line"
+      data-props="{"points":[-12,5,-2,-5],"stroke":"#64748b","strokeWidth":2,"lineCap":"round"}"
+    />
+  </div>
+  <div
+    data-konva="Label"
+    data-props="{"x":138.76904161317043,"y":61.929527642475456,"offsetX":6,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"1","fontSize":11,"fontStyle":"normal","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+  <div
+    data-konva="Label"
+    data-props="{"x":160.87090369970758,"y":79.11986482089323,"offsetX":19,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"owner","fontSize":11,"fontStyle":"italic","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+  <div
+    data-konva="Label"
+    data-props="{"x":293.509770657128,"y":182.283428009998,"offsetX":16,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"0..*","fontSize":11,"fontStyle":"normal","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+  <div
+    data-konva="Label"
+    data-props="{"x":271.40790857059085,"y":165.09309083158024,"offsetX":19,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"items","fontSize":11,"fontStyle":"italic","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+  <div
+    data-konva="Label"
+    data-props="{"x":210,"y":116,"offsetX":13,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"has","fontSize":11,"fontStyle":"italic","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+</div>
+`;
+
+exports[`KonvaEdge — regresión UML > COMPOSITION con ruta ortogonal por defecto 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"opacity":1,"visible":true}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"id":"edge-line-e1","points":[120,60,198,60,198,200,276,200],"bezier":false,"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
+  />
+  <div
+    data-konva="Group"
+    data-props="{"x":300,"y":200,"rotation":0}"
+  >
+    <div
+      data-konva="Line"
+      data-props="{"points":[0,0,-12,6,-24,0,-12,-6],"closed":true,"fill":"#64748b","stroke":"#64748b","strokeWidth":2,"lineJoin":"round"}"
+    />
+  </div>
+  <div
+    data-konva="Label"
+    data-props="{"x":260,"y":190,"offsetX":16,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"1..*","fontSize":11,"fontStyle":"normal","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+</div>
+`;
+
+exports[`KonvaEdge — regresión UML > CONTROL_FLOW con guard, peso y waypoints, seleccionada (asas visibles) 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"opacity":1,"visible":true}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"id":"edge-line-e1","points":[120,60,200,30,300,200],"bezier":false,"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
+  />
+  <div
+    data-konva="Group"
+    data-props="{"x":300,"y":200,"rotation":59.53445508054013}"
+  >
+    <div
+      data-konva="Line"
+      data-props="{"points":[-14,-7,0,0,-14,7],"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round"}"
+    />
+  </div>
+  <div
+    data-konva="Label"
+    data-props="{"x":228.34009069845496,"y":84.17815418737345,"offsetX":38,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"[x > 0] {5}","fontSize":11,"fontStyle":"italic","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+  <div
+    data-konva="Circle"
+    data-props="{"x":160,"y":45,"radius":4,"fill":"#6366f1","opacity":0.4,"stroke":"#ffffff","strokeWidth":1,"draggable":true}"
+  />
+  <div
+    data-konva="Circle"
+    data-props="{"x":250,"y":115,"radius":4,"fill":"#6366f1","opacity":0.4,"stroke":"#ffffff","strokeWidth":1,"draggable":true}"
+  />
+  <div
+    data-konva="Circle"
+    data-props="{"x":200,"y":30,"radius":5,"fill":"#6366f1","stroke":"#ffffff","strokeWidth":1.5,"draggable":true}"
+  />
+  <div
+    data-konva="Circle"
+    data-props="{"x":120,"y":60,"radius":6,"fill":"#ffffff","stroke":"#6366f1","strokeWidth":2.5,"opacity":0.9,"draggable":true}"
+  />
+  <div
+    data-konva="Circle"
+    data-props="{"x":300,"y":200,"radius":6,"fill":"#ffffff","stroke":"#6366f1","strokeWidth":2.5,"opacity":0.9,"draggable":true}"
+  />
+</div>
+`;
+
+exports[`KonvaEdge — regresión UML > GENERALIZATION flotante desde una elipse 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"opacity":1,"visible":true}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"id":"edge-line-e1","points":[96,54,301.6871952905945,191.12479686039634],"bezier":false,"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
+  />
+  <div
+    data-konva="Group"
+    data-props="{"x":315,"y":200,"rotation":33.690067525979785}"
+  >
+    <div
+      data-konva="Line"
+      data-props="{"points":[-16,-8,-16,8,0,0],"closed":true,"fill":"#f8fafc","stroke":"#64748b","strokeWidth":2,"lineJoin":"round"}"
+    />
+  </div>
+</div>
+`;
+
+exports[`KonvaEdge — regresión UML > bezier (curved) con estereotipo 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"opacity":1,"visible":true}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"id":"edge-line-e1","points":[120,60,211.21403400793105,60,208.78596599206895,200,300,200],"bezier":true,"stroke":"#64748b","strokeWidth":2,"dash":[6,4],"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
+  />
+  <div
+    data-konva="Group"
+    data-props="{"x":300,"y":200,"rotation":0}"
+  >
+    <div
+      data-konva="Line"
+      data-props="{"points":[-14,-7,0,0,-14,7],"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round"}"
+    />
+  </div>
+  <div
+    data-konva="Label"
+    data-props="{"x":210,"y":116,"offsetX":29,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"«import»","fontSize":12,"fontStyle":"italic","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+</div>
+`;
+
+exports[`KonvaEdge — regresión UML > bucle propio 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"opacity":1,"visible":true}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"id":"edge-line-e1","points":[120,21,198,8,110,-52,84,0],"bezier":true,"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
+  />
+  <div
+    data-konva="Label"
+    data-props="{"x":146,"y":16,"offsetX":6,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"*","fontSize":11,"fontStyle":"normal","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+</div>
+`;
+
+exports[`KonvaEdge — regresión UML > renderMode lines / labels por separado 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"opacity":1,"visible":true}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"id":"edge-line-e1","points":[120,60,276,200],"bezier":false,"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
+  />
+  <div
+    data-konva="Group"
+    data-props="{"x":300,"y":200,"rotation":37.8749836510982}"
+  >
+    <div
+      data-konva="Line"
+      data-props="{"points":[0,0,-12,6,-24,0,-12,-6],"closed":true,"fill":"#f8fafc","stroke":"#64748b","strokeWidth":2,"lineJoin":"round"}"
+    />
+  </div>
+</div>
+`;
+
+exports[`KonvaEdge — regresión UML > renderMode lines / labels por separado 2`] = `
+<div
+  data-konva="Group"
+  data-props="{"opacity":1,"visible":true}"
+>
+  <div
+    data-konva="Label"
+    data-props="{"x":252.46345535355903,"y":150.35851610722216,"offsetX":6,"offsetY":9}"
+  >
+    <div
+      data-konva="Tag"
+      data-props="{"fill":"rgba(248,250,252,0.92)","stroke":"rgba(148,163,184,0.18)","strokeWidth":0.5,"cornerRadius":3}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"text":"r","fontSize":11,"fontStyle":"italic","fill":"#94a3b8","padding":3}"
+    />
+  </div>
+</div>
+`;

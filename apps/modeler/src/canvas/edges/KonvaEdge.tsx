@@ -73,6 +73,9 @@ import {
 import { avoidObstacles } from './obstacleAvoidance';
 import EdgeMarker from './EdgeMarker';
 import { resolveEndMarker, markerRetract } from './markers';
+import CrowsFootMarker from './CrowsFootMarker';
+import { crowsFootDepth } from './crowsFoot';
+import type { ErEdgeRender } from '../types/canvas.types';
 
 const DASHED_KINDS = new Set<RelationKind>([
   'REALIZATION', 'DEPENDENCY', 'USAGE', 'INCLUDE', 'EXTEND',
@@ -113,6 +116,12 @@ function getEdgeColorByKind(kind: RelationKind): string {
 function getLabelTextColor(): string {
   return (
     getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#94a3b8'
+  );
+}
+
+function getCanvasBg(): string {
+  return (
+    getComputedStyle(document.documentElement).getPropertyValue('--canvas-base').trim() || '#f8fafc'
   );
 }
 
@@ -280,6 +289,13 @@ export interface KonvaEdgeProps {
     dropWorld: Point,
     otherEnd: Point,
   ) => void;
+  /**
+   * Solo ER_DIAGRAM (plan ER §3.2). Ausente = render UML idéntico al de siempre.
+   *   targetGlyph → glifo de pata de gallo en el extremo destino (la entidad);
+   *   doubleLine  → participación total en Chen (dos trazos paralelos);
+   *   derived     → conector de atributo: ni seleccionable ni editable.
+   */
+  er?: ErEdgeRender;
 }
 
 export default function KonvaEdge({
@@ -328,6 +344,7 @@ export default function KonvaEdge({
   onSelect,
   onWaypointsChange,
   onEndpointDrop,
+  er,
 }: KonvaEdgeProps) {
   // Local draft of waypoints during an in-progress handle drag. Null =
   // use the props value. Lets the line follow the handle live without touching
@@ -369,6 +386,11 @@ export default function KonvaEdge({
   // self-loops (both ends share a node).
   const sourceMarker = isSelfLoop ? null : resolveEndMarker(kind, 'source', sourceNavigable);
   const targetMarker = resolveEndMarker(kind, 'target', targetNavigable);
+
+  // ER (plan §3.2). Todo lo que sigue va detrás de `er?`: sin él, UML idéntico.
+  const erGlyph = er?.targetGlyph ?? null;
+  const erDerived = !!er?.derived;
+  const erDoubleLine = !!er?.doubleLine;
 
   const showLines  = renderMode !== 'labels';
   const showLabels = renderMode !== 'lines';
@@ -520,8 +542,11 @@ export default function KonvaEdge({
       srcMarkerAngle = arrivalAngle(firstTo, src) ?? srcMarkerAngle;
     }
 
-    // Target labels must clear the marker depth (e.g. 24px diamond for COMPOSITION)
-    const targetAlong = Math.max(LABEL_ALONG, retract + 16);
+    // Target labels must clear the marker depth (e.g. 24px diamond for COMPOSITION,
+    // or the crow's foot glyph of an ER participation).
+    const targetAlong = erGlyph
+      ? Math.max(LABEL_ALONG, retract + 16, crowsFootDepth(erGlyph) + 8)
+      : Math.max(LABEL_ALONG, retract + 16);
 
     return {
       points: pts,
@@ -536,13 +561,13 @@ export default function KonvaEdge({
       srcMarkerAngle,
       labelPositions: computeLabelPositions(pts, src.x, src.y, tgt.x, tgt.y, targetAlong, isBezier),
     };
-  }, [sourceBounds, targetBounds, kind, isSelfLoop, routing, obstacles, retract, anchorLocked, sourceHandle, targetHandle, sourceAnchor, targetAnchor, floating, sourceShape, targetShape, effectiveWaypoints]);
+  }, [sourceBounds, targetBounds, kind, isSelfLoop, routing, obstacles, retract, anchorLocked, sourceHandle, targetHandle, sourceAnchor, targetAnchor, floating, sourceShape, targetShape, effectiveWaypoints, erGlyph]);
 
   // ── Waypoint editing handles ───────────────────────────────────────────────
-  const showHandles = showLabels && selected && !isSelfLoop && !!onWaypointsChange;
+  const showHandles = showLabels && selected && !isSelfLoop && !!onWaypointsChange && !erDerived;
   // Endpoint handles (P3) — drag to re-link or re-anchor. Independent of
   // onWaypointsChange so they appear even for edges without waypoints.
-  const showEndpoints = showLabels && selected && !isSelfLoop && !!onEndpointDrop;
+  const showEndpoints = showLabels && selected && !isSelfLoop && !!onEndpointDrop && !erDerived;
   const moveWaypoints = effectiveWaypoints ?? [];
   const persistedWaypoints = waypoints ?? [];
   // Control polyline from PERSISTED waypoints — stable node identity for ghosts
@@ -588,12 +613,12 @@ export default function KonvaEdge({
             points={points}
             bezier={bezier}
             stroke={stroke}
-            strokeWidth={strokeWidth}
+            strokeWidth={erDoubleLine ? strokeWidth * 3 : strokeWidth}
             dash={dashArray}
             lineCap="round"
             lineJoin="round"
             hitStrokeWidth={12}
-            listening={true}
+            listening={!erDerived}
             perfectDrawEnabled={false}
             onClick={(e) => { e.cancelBubble = true; onSelect?.(id); }}
             onTap={(e) => { e.cancelBubble = true; onSelect?.(id); }}
@@ -602,6 +627,32 @@ export default function KonvaEdge({
             onMouseLeave={(e) => onMouseLeave?.(e, id)}
             onDblClick={() => onDblClick?.(id)}
           />
+          {/* Línea doble (Chen, participación total): trazo triple en el color
+              de la arista y, encima, uno normal del color del fondo; quedan dos
+              trazos paralelos. Vale igual para polilíneas y bezier. */}
+          {erDoubleLine && (
+            <Line
+              points={points}
+              bezier={bezier}
+              stroke={getCanvasBg()}
+              strokeWidth={strokeWidth}
+              dash={dashArray}
+              lineCap="round"
+              lineJoin="round"
+              listening={false}
+              perfectDrawEnabled={false}
+            />
+          )}
+          {erGlyph && (
+            <CrowsFootMarker
+              glyph={erGlyph}
+              x={markerX}
+              y={markerY}
+              face={markerFace}
+              stroke={stroke}
+              angleOverride={markerAngle}
+            />
+          )}
           {targetMarker && (
             <EdgeMarker
               shape={targetMarker}

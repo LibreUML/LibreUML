@@ -60,8 +60,11 @@ export interface NodeBounds {
 
 export type AnchorFace = 'Top' | 'Bottom' | 'Left' | 'Right';
 
-/** Geometric outline of a node — rectangles (most shapes) or ellipses (UseCase ovals). */
-export type NodeShape = 'rect' | 'ellipse';
+/**
+ * Geometric outline of a node — rectangles (most shapes), ellipses (UseCase
+ * ovals, ER attributes) or diamonds (ER relationships in Chen notation).
+ */
+export type NodeShape = 'rect' | 'ellipse' | 'diamond';
 
 /**
  * 8-position handle label used to persist a locked anchor.
@@ -299,7 +302,8 @@ export function resolveLockedAnchors(
  * node's border. Unlike selectAnchors — which snaps to one of 8 fixed handles —
  * the returned point slides freely along the border so the edge enters radially.
  *
- * `shape` picks the outline: 'rect' (bounding box) or 'ellipse' (UseCase ovals).
+ * `shape` picks the outline: 'rect' (bounding box), 'ellipse' (UseCase ovals)
+ * or 'diamond' (rhombus inscribed in the bounding box: |x|/hw + |y|/hh = 1).
  * The returned `face` is the dominant cardinal side the point lands on; it drives
  * marker retraction fallback and label sidedness (the marker itself can rotate to
  * the true line direction via directionToAngle).
@@ -327,6 +331,9 @@ export function edgeIntersection(
     const nx = dx / (hw || 1);
     const ny = dy / (hh || 1);
     s = 1 / Math.hypot(nx, ny);
+  } else if (shape === 'diamond') {
+    // Rombo inscrito en la caja: el punto cumple |x|/hw + |y|/hh = 1.
+    s = 1 / (Math.abs(dx) / (hw || 1) + Math.abs(dy) / (hh || 1));
   } else {
     // Rectangle: shortest scale that reaches a vertical or horizontal side.
     const tx = dx !== 0 ? hw / Math.abs(dx) : Infinity;

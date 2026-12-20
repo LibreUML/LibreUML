@@ -295,3 +295,31 @@ export function resolveStateInvariantColors(): KonvaStateInvariantColors {
     text:   dark ? '#99f6e4' : '#0f766e', // teal-200 / teal-700
   };
 }
+
+export interface KonvaErColors {
+  bg: string;
+  headerBg: string;
+  border: string;
+  text: string;
+  textMuted: string;
+  relBg: string;
+  relBorder: string;
+  attrBg: string;
+  attrBorder: string;
+}
+
+/** Teal palette for ER diagrams (entities teal, relationships violet, attributes slate). */
+export function resolveErColors(): KonvaErColors {
+  const dark = isDark();
+  return {
+    bg:         dark ? '#06201f' : '#f0fdfa',
+    headerBg:   dark ? '#0b3a37' : '#ccfbf1',
+    border:     dark ? '#2dd4bf' : '#0d9488',
+    text:       getCSSVar('--text-primary'),
+    textMuted:  getCSSVar('--text-secondary'),
+    relBg:      dark ? '#1e1b4b' : '#f5f3ff',
+    relBorder:  dark ? '#a78bfa' : '#7c3aed',
+    attrBg:     dark ? '#111827' : '#f8fafc',
+    attrBorder: dark ? '#94a3b8' : '#64748b',
+  };
+}

@@ -5,9 +5,26 @@
  */
 
 import type { AnyNodeViewModel } from '../../adapters/view-models/node.view-model';
-import type { RelationKind, EdgeRoutingMode, NodeBorderStyle } from '../../core/domain/vfs/vfs.types';
+import type { RelationKind, EdgeRoutingMode, NodeBorderStyle, ErNotation } from '../../core/domain/vfs/vfs.types';
+import type { CrowsFootGlyph } from '../../core/domain/er/erCardinality';
 
 // ─── Shape / Edge descriptors ─────────────────────────────────────────────────
+
+/**
+ * Render ER de una arista (plan ER §2.3/§3.2). Viaja como un único campo
+ * opcional por VFSCanvasEdge.data → EdgeDescriptor → KonvaEdge. Ausente = la
+ * arista se dibuja exactamente como antes (UML). El texto de cardinalidad y el
+ * rol reutilizan targetMultiplicity/targetRole.
+ */
+export interface ErEdgeRender {
+  notation: ErNotation;
+  /** CROWS_FOOT: glifo en el extremo destino (la entidad). */
+  targetGlyph?: CrowsFootGlyph | null;
+  /** CHEN: participación total → línea doble. */
+  doubleLine?: boolean;
+  /** Arista derivada (conector de atributo): no interactiva, no persistida. */
+  derived?: boolean;
+}
 
 /** Flat node descriptor consumed by the Konva renderer. */
 export interface ShapeDescriptor {
@@ -64,6 +81,8 @@ export interface EdgeDescriptor {
   /** Per-edge label font overrides. */
   fontFamily?: string;
   fontSize?: number;
+  /** Solo ER_DIAGRAM: glifo, línea doble y arista derivada. Ausente = UML. */
+  er?: ErEdgeRender;
 }
 
 // ─── Change types ─────────────────────────────────────────────────────────────

@@ -1,0 +1,101 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CrowsFootMarker > dibuja EXACTLY_ONE rotado según la cara 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"x":100,"y":50,"rotation":0}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"points":[-8,-8,-8,8],"stroke":"#333","strokeWidth":2,"lineCap":"round"}"
+  />
+  <div
+    data-konva="Line"
+    data-props="{"points":[-14,-8,-14,8],"stroke":"#333","strokeWidth":2,"lineCap":"round"}"
+  />
+</div>
+`;
+
+exports[`CrowsFootMarker > dibuja MANY rotado según la cara 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"x":100,"y":50,"rotation":0}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"points":[-14,0,0,-8],"stroke":"#333","strokeWidth":2,"lineCap":"round"}"
+  />
+  <div
+    data-konva="Line"
+    data-props="{"points":[-14,0,0,8],"stroke":"#333","strokeWidth":2,"lineCap":"round"}"
+  />
+</div>
+`;
+
+exports[`CrowsFootMarker > dibuja ONE rotado según la cara 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"x":100,"y":50,"rotation":0}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"points":[-8,-8,-8,8],"stroke":"#333","strokeWidth":2,"lineCap":"round"}"
+  />
+</div>
+`;
+
+exports[`CrowsFootMarker > dibuja ONE_OR_MANY rotado según la cara 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"x":100,"y":50,"rotation":0}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"points":[-14,0,0,-8],"stroke":"#333","strokeWidth":2,"lineCap":"round"}"
+  />
+  <div
+    data-konva="Line"
+    data-props="{"points":[-14,0,0,8],"stroke":"#333","strokeWidth":2,"lineCap":"round"}"
+  />
+  <div
+    data-konva="Line"
+    data-props="{"points":[-20,-8,-20,8],"stroke":"#333","strokeWidth":2,"lineCap":"round"}"
+  />
+</div>
+`;
+
+exports[`CrowsFootMarker > dibuja ZERO_OR_MANY rotado según la cara 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"x":100,"y":50,"rotation":0}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"points":[-14,0,0,-8],"stroke":"#333","strokeWidth":2,"lineCap":"round"}"
+  />
+  <div
+    data-konva="Line"
+    data-props="{"points":[-14,0,0,8],"stroke":"#333","strokeWidth":2,"lineCap":"round"}"
+  />
+  <div
+    data-konva="Circle"
+    data-props="{"x":-25,"y":0,"radius":5,"fill":"#f8fafc","stroke":"#333","strokeWidth":2}"
+  />
+</div>
+`;
+
+exports[`CrowsFootMarker > dibuja ZERO_OR_ONE rotado según la cara 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"x":100,"y":50,"rotation":0}"
+>
+  <div
+    data-konva="Line"
+    data-props="{"points":[-8,-8,-8,8],"stroke":"#333","strokeWidth":2,"lineCap":"round"}"
+  />
+  <div
+    data-konva="Circle"
+    data-props="{"x":-19,"y":0,"radius":5,"fill":"#f8fafc","stroke":"#333","strokeWidth":2}"
+  />
+</div>
+`;
