@@ -94,6 +94,7 @@ import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPr
 import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
 import ErParticipationPropsModal from '../features/diagram/components/modals/ErParticipationPropsModal';
 import ErSpecializationPropsModal from '../features/diagram/components/modals/ErSpecializationPropsModal';
+import ErTourCard from '../features/diagram/components/ui/ErTourCard';
 import { saveErElementProps } from '../features/diagram/hooks/controllers/erCommands';
 import { applyDeleteErAttribute } from '../store/erModelOps';
 import DomainAssociationPropsModal from '../features/diagram/components/modals/DomainAssociationPropsModal';
@@ -3316,6 +3317,13 @@ export default function KonvaCanvas() {
           viewport={viewport}
           stageWidth={size.width}
           stageHeight={size.height}
+        />
+      )}
+
+      {vfsController.vfsFile?.diagramType === 'ER_DIAGRAM' && (
+        <ErTourCard
+          view={vfsController.diagramView}
+          localModel={vfsController.isStandalone ? vfsController.localModel : null}
         />
       )}
 

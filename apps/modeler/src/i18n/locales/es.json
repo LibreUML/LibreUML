@@ -1775,6 +1775,39 @@
     "generated": "{{ops}} operación(es) generada(s) en {{classifiers}} clasificador(es)"
   },
   "er": {
+    "tour": {
+      "title": "Tu primer diagrama ER",
+      "close": "Cerrar guía",
+      "restart": "Empezar de nuevo",
+      "tip": "Opcional: clic derecho en una entidad para añadir herencia (ISA).",
+      "completed": "¡Listo! Ya conoces lo básico. Puedes volver a abrir esta guía con el botón «Primeros Pasos / Tutorial» de la barra lateral.",
+      "steps": {
+        "entities": {
+          "title": "Crea dos entidades",
+          "body": "Arrastra «Entidad» desde la paleta al lienzo, dos veces."
+        },
+        "key": {
+          "title": "Define una clave",
+          "body": "Doble clic en una entidad, añade un atributo, márcalo como clave y guarda."
+        },
+        "relate": {
+          "title": "Relaciónalas",
+          "body": "Elige «Relacionar» en la paleta y arrastra desde una entidad hasta la otra."
+        },
+        "cardinality": {
+          "title": "Ajusta la cardinalidad",
+          "body": "Doble clic en una línea para indicar el mínimo y el máximo."
+        },
+        "notation": {
+          "title": "Cambia de notación",
+          "body": "Pulsa «Pata de gallo» en el selector de la paleta. No pierdes nada al volver a Chen."
+        },
+        "export": {
+          "title": "Expórtalo",
+          "body": "Abre «Exportar diagrama»: tienes imagen (PNG, SVG) y SQL."
+        }
+      }
+    },
     "modal": {
       "specialization": "Herencia:",
       "disjoint": "Disjunta (una instancia pertenece a un solo subtipo)",

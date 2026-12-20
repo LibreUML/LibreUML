@@ -1775,6 +1775,39 @@
     "generated": "{{ops}} operation(s) generated in {{classifiers}} classifier(s)"
   },
   "er": {
+    "tour": {
+      "title": "Your first ER diagram",
+      "close": "Close guide",
+      "restart": "Start over",
+      "tip": "Optional: right-click an entity to add inheritance (ISA).",
+      "completed": "Done! You know the basics. The «Get Started / Tutorial» button in the side bar opens this guide again.",
+      "steps": {
+        "entities": {
+          "title": "Create two entities",
+          "body": "Drag \"Entity\" from the palette onto the canvas, twice."
+        },
+        "key": {
+          "title": "Define a key",
+          "body": "Double-click an entity, add an attribute, mark it as key and save."
+        },
+        "relate": {
+          "title": "Relate them",
+          "body": "Pick \"Relate\" in the palette and drag from one entity to the other."
+        },
+        "cardinality": {
+          "title": "Set the cardinality",
+          "body": "Double-click a line to set the minimum and maximum."
+        },
+        "notation": {
+          "title": "Switch notation",
+          "body": "Press \"Crow's foot\" in the palette switch. Nothing is lost when you go back to Chen."
+        },
+        "export": {
+          "title": "Export it",
+          "body": "Open \"Export Diagram\": image (PNG, SVG) and SQL are available."
+        }
+      }
+    },
     "modal": {
       "specialization": "Inheritance:",
       "disjoint": "Disjoint (an instance belongs to only one subtype)",

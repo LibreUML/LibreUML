@@ -183,3 +183,18 @@ test.describe('ER — inheritance', () => {
   });
 });
 
+test.describe('ER — onboarding guide', () => {
+  test('opens on an ER diagram, ticks steps, and stays closed after a reload', async ({ page }) => {
+    await seed(page, SPEC);
+    const guide = page.getByTestId('er-tour');
+    await expect(guide).toBeVisible();
+    await expect(guide.locator('[data-step="relate"]')).toHaveAttribute('data-done', 'true');
+    await expect(guide.locator('[data-step="notation"]')).toHaveAttribute('data-done', 'false');
+
+    await guide.getByRole('button', { name: /close|cerrar/i }).click();
+    await expect(guide).toBeHidden();
+    await seed(page, SPEC);
+    await expect(page.getByTestId('er-tour')).toBeHidden();
+  });
+});
+
