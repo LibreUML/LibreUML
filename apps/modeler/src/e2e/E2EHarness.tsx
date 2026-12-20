@@ -12,6 +12,7 @@
  * Only mounted on the `/__e2e` route, which is registered exclusively when the
  * `VITE_E2E` build flag is set — it never ships in a normal build.
  */
+import { setErChenStyle } from '../features/diagram/hooks/controllers/erCommands';
 import { useEffect } from 'react';
 import Konva from 'konva';
 import DiagramEditor from '../features/diagram/components/layout/DiagramEditor';
@@ -447,6 +448,8 @@ export interface E2EApi {
   setConnectionMode: (mode: string) => void;
   /** Seed an ER diagram (Chen / crow's foot). */
   seedEr: (spec: E2EErSpec) => void;
+  /** Chen cardinality style, as the palette control does (the harness renders no palette). */
+  setErChenStyle: (style: 'MINMAX' | 'MINMAX_ACROSS' | 'RATIO') => void;
   /** Read a collection of the active file's localModel back (lifelines/messages/…). */
   modelDump: (collection: string) => Record<string, unknown> | null;
   /** All Konva Text strings currently painted on the stage (render assertions). */
@@ -529,6 +532,7 @@ export default function E2EHarness() {
       seedSequence,
       seedActivity,
       seedEr,
+      setErChenStyle: (style) => setErChenStyle(FILE_ID, style),
       setConnectionMode: (mode) => useWorkspaceStore.getState().setTabConnectionMode(FILE_ID, mode),
       modelDump: (collection) => {
         const node = useVFSStore.getState().project?.nodes[FILE_ID];

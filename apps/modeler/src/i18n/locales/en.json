@@ -1452,10 +1452,10 @@
           "Drag entities and relationships from the palette, or use the **Relate** tool from one entity to another (onto itself for a recursive relationship)",
           "Double-click an entity to edit its attributes, keys and whether it is weak",
           "Double-click a line to set the (min,max) cardinality and the role",
-          "Switch notation with the Chen / crow's foot control in the palette",
-          "Review the Problems panel and export to PNG or SVG"
+          "Switch notation with the Chen / crow's foot control in the palette. In Chen you can choose how cardinality is written: (min,max), the 1:N ratio with a double line, or the other end's (min,max)",
+          "Review the Problems panel and export to PNG, SVG or SQL"
         ],
-        "tip": "In Chen, right-click an attribute to add sub-attributes or delete it. Ctrl+Z undoes a whole save of a properties window in one step."
+        "tip": "The «Get Started / Tutorial» button in the side bar opens a guide that ticks itself as you work. In Chen, right-click an attribute to add sub-attributes or delete it. Ctrl+Z undoes a whole save of a properties window in one step."
       },
       "activity_diagram": {
         "title": "Using Activity Diagrams",
@@ -1796,7 +1796,7 @@
         },
         "cardinality": {
           "title": "Set the cardinality",
-          "chen": "Double-click a line. The (min,max) next to an entity says in how many relationships each of its instances takes part.",
+          "chen": "Double-click a line. The (min,max) next to an entity says in how many relationships each of its instances takes part. You can change how it is written under «Cardinality», in the palette.",
           "crows": "Double-click a line. You set how often its entity takes part; in crow's foot that symbol is drawn at the opposite end."
         },
         "fix": {
@@ -1819,7 +1819,9 @@
           "relationship": "Diamond: relationship.",
           "attribute": "Oval: attribute. Underlined = key, double = multivalued, dashed = derived.",
           "cardinality": "(min,max) on each line: minimum 0 = optional, 1 or more = mandatory.",
-          "weak": "Double border: weak entity or identifying relationship."
+          "weak": "Double border: weak entity or identifying relationship.",
+          "cardinalityRatio": "1 / N next to each entity; double line = mandatory participation.",
+          "cardinalityAcross": "The other end's (min,max) next to each entity: minimum 0 = optional, 1 or more = mandatory."
         },
         "crows": {
           "entity": "Table: entity, with its attributes as rows.",
@@ -1879,7 +1881,12 @@
       "deleteAttribute": "Delete attribute"
     },
     "toast": {
-      "isa": {"MISSING": "Inheritance lines join a circle and an entity", "DUPLICATE": "That entity is already part of this inheritance", "SECOND_SUPERTYPE": "An inheritance has a single supertype", "CYCLE": "An entity cannot inherit from itself"},
+      "isa": {
+        "MISSING": "Inheritance lines join a circle and an entity",
+        "DUPLICATE": "That entity is already part of this inheritance",
+        "SECOND_SUPERTYPE": "An inheritance has a single supertype",
+        "CYCLE": "An entity cannot inherit from itself"
+      },
       "invalidConnection": "In an ER diagram a line joins a relationship and an entity",
       "sourceMustBeRelationship": "A participation must start at a relationship",
       "targetMustBeEntity": "A participation must end at an entity"
@@ -1888,6 +1895,22 @@
       "label": "Notation",
       "chen": "Chen",
       "crowsFoot": "Crow's foot"
+    },
+    "cardinalityStyle": {
+      "label": "Cardinality",
+      "minmax": "(min,max)",
+      "ratio": "1 : N",
+      "across": "Across",
+      "title": {
+        "minmax": "(min,max) next to each entity: how often each one takes part (Elmasri/Navathe)",
+        "ratio": "1:N ratio and a double line for total participation (classic Chen)",
+        "across": "The other end's (min,max) (de Miguel/Piattini)"
+      },
+      "hint": {
+        "minmax": "Next to each entity: how often it takes part. The minimum already says if it is mandatory.",
+        "ratio": "1 / N next to each entity. The double line marks mandatory participation.",
+        "across": "Next to each entity: the other end's (min,max)."
+      }
     }
   }
 }

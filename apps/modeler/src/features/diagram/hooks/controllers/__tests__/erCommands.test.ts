@@ -16,6 +16,7 @@ import {
   centerErRelationship,
   createBinaryErRelationship,
   saveErElementProps,
+  setErChenStyle,
   setErNotation,
   syncErAttributeNodes,
   uniqueErName,
@@ -431,6 +432,32 @@ describe.each([
     it('ignores non-ER tabs', () => {
       setErNotation(CLASS_FILE, 'CROWS_FOOT');
       expect((viewOf(CLASS_FILE) as DiagramView).erNotation).toBeUndefined();
+    });
+  });
+
+  // ── setErChenStyle ──────────────────────────────────────────────────────
+  describe('setErChenStyle', () => {
+    it('is a view-only change and one undo step', () => {
+      const before = snapshot();
+      const m = JSON.stringify(model());
+      setErChenStyle(FILE, 'RATIO');
+      expect(view().erChenCardinalityStyle).toBe('RATIO');
+      expect(JSON.stringify(model())).toBe(m);
+      expect(undoManager.getUndoStack(FILE)).toHaveLength(1);
+      undo();
+      expect(snapshot()).toBe(before);
+    });
+
+    it('records nothing when the style is already the one in use, and rejects unknown ones', () => {
+      setErChenStyle(FILE, 'MINMAX'); // the default
+      setErChenStyle(FILE, 'BOGUS' as never);
+      expect(undoManager.getUndoStack(FILE)).toHaveLength(0);
+      expect(view().erChenCardinalityStyle).toBeUndefined();
+    });
+
+    it('ignores non-ER tabs', () => {
+      setErChenStyle(CLASS_FILE, 'RATIO');
+      expect((viewOf(CLASS_FILE) as DiagramView).erChenCardinalityStyle).toBeUndefined();
     });
   });
 });

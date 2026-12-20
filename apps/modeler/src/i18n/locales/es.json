@@ -1452,10 +1452,10 @@
           "Arrastra entidades y relaciones desde la paleta, o usa la herramienta **Relacionar** de una entidad a otra (sobre sí misma para una relación recursiva)",
           "Haz doble clic en una entidad para editar atributos, claves y si es débil",
           "Haz doble clic en una línea para definir la cardinalidad (min,max) y el rol",
-          "Cambia de notación con el control Chen / pata de gallo de la paleta",
-          "Revisa el panel de Problemas y exporta a PNG o SVG"
+          "Cambia de notación con el control Chen / pata de gallo de la paleta. En Chen puedes elegir cómo se escribe la cardinalidad: (mín,máx), razón 1:N con línea doble, o (mín,máx) cruzado",
+          "Revisa el panel de Problemas y exporta a PNG, SVG o SQL"
         ],
-        "tip": "En Chen, clic derecho sobre un atributo para añadir subatributos o eliminarlo. Ctrl+Z deshace de un solo paso todo lo guardado en una ventana de propiedades."
+        "tip": "El botón «Primeros Pasos / Tutorial» de la barra lateral abre una guía que se marca sola mientras trabajas. En Chen, clic derecho sobre un atributo para añadir subatributos o eliminarlo. Ctrl+Z deshace de un solo paso todo lo guardado en una ventana de propiedades."
       },
       "activity_diagram": {
         "title": "Usar Diagramas de Actividad",
@@ -1796,7 +1796,7 @@
         },
         "cardinality": {
           "title": "Ajusta la cardinalidad",
-          "chen": "Doble clic en una línea. El (mín,máx) junto a una entidad dice en cuántas relaciones participa cada una de sus instancias.",
+          "chen": "Doble clic en una línea. El (mín,máx) junto a una entidad dice en cuántas relaciones participa cada una de sus instancias. Puedes cambiar cómo se escribe en «Cardinalidad», en la paleta.",
           "crows": "Doble clic en una línea. Indicas cuántas veces participa su entidad; en pata de gallo ese símbolo se dibuja en el extremo contrario."
         },
         "fix": {
@@ -1819,7 +1819,9 @@
           "relationship": "Rombo: relación.",
           "attribute": "Óvalo: atributo. Subrayado = clave, doble = multivaluado, punteado = derivado.",
           "cardinality": "(mín,máx) en cada línea: mínimo 0 = opcional, 1 o más = obligatorio.",
-          "weak": "Borde doble: entidad débil o relación identificadora."
+          "weak": "Borde doble: entidad débil o relación identificadora.",
+          "cardinalityRatio": "1 / N junto a cada entidad; línea doble = participación obligatoria.",
+          "cardinalityAcross": "(mín,máx) del otro extremo junto a cada entidad: mínimo 0 = opcional, 1 o más = obligatorio."
         },
         "crows": {
           "entity": "Tabla: entidad, con sus atributos en filas.",
@@ -1879,7 +1881,12 @@
       "deleteAttribute": "Eliminar atributo"
     },
     "toast": {
-      "isa": {"MISSING": "Las líneas de herencia unen un círculo con una entidad", "DUPLICATE": "Esa entidad ya forma parte de esta herencia", "SECOND_SUPERTYPE": "Una herencia tiene un solo supertipo", "CYCLE": "Una entidad no puede heredar de sí misma"},
+      "isa": {
+        "MISSING": "Las líneas de herencia unen un círculo con una entidad",
+        "DUPLICATE": "Esa entidad ya forma parte de esta herencia",
+        "SECOND_SUPERTYPE": "Una herencia tiene un solo supertipo",
+        "CYCLE": "Una entidad no puede heredar de sí misma"
+      },
       "invalidConnection": "En un diagrama ER las líneas unen una relación con una entidad",
       "sourceMustBeRelationship": "El origen de una participación debe ser una relación",
       "targetMustBeEntity": "El destino de una participación debe ser una entidad"
@@ -1888,6 +1895,22 @@
       "label": "Notación",
       "chen": "Chen",
       "crowsFoot": "Pata de gallo"
+    },
+    "cardinalityStyle": {
+      "label": "Cardinalidad",
+      "minmax": "(mín,máx)",
+      "ratio": "1 : N",
+      "across": "Cruzado",
+      "title": {
+        "minmax": "(mín,máx) junto a cada entidad: cuántas veces participa cada una (Elmasri/Navathe)",
+        "ratio": "Razón 1:N y línea doble en la participación total (Chen clásico)",
+        "across": "(mín,máx) del otro extremo (de Miguel/Piattini)"
+      },
+      "hint": {
+        "minmax": "Junto a cada entidad: cuántas veces participa. El mínimo ya indica si es obligatoria.",
+        "ratio": "1 / N junto a cada entidad. La línea doble marca la participación obligatoria.",
+        "across": "Junto a cada entidad: el (mín,máx) del otro extremo."
+      }
     }
   }
 }

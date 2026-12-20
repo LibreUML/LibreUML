@@ -29,6 +29,7 @@ import {
   type ErIsaRole,
 } from '../../../../store/erModelOps';
 import { defaultParticipationCardinality } from '../../../../hooks/canvas/erConnect';
+import type { ChenCardinalityStyle } from '../../../../core/domain/er/erCardinality';
 import type {
   DiagramView,
   ErNotation,
@@ -399,6 +400,23 @@ export function setErNotation(tabId: string, notation: ErNotation): void {
   commit(ctx, 'Change ER Notation', null, (view) => {
     view.erNotation = notation;
     if (result) applyErReconcile(view, result);
+  });
+}
+
+const CHEN_STYLES: readonly ChenCardinalityStyle[] = ['MINMAX', 'MINMAX_ACROSS', 'RATIO'];
+
+/**
+ * How Chen writes cardinality on this diagram: (min,max), the other end's
+ * (min,max), or the 1/N ratio with double lines. A view-only change — the model
+ * is untouched — recorded as one undo step.
+ */
+export function setErChenStyle(tabId: string, style: ChenCardinalityStyle): void {
+  if (!CHEN_STYLES.includes(style)) return;
+  const ctx = readErTab(tabId);
+  if (!ctx) return;
+  if ((ctx.view.erChenCardinalityStyle ?? 'MINMAX') === style) return;
+  commit(ctx, 'Change Cardinality Style', null, (view) => {
+    view.erChenCardinalityStyle = style;
   });
 }
 

@@ -151,6 +151,20 @@ test.describe('ER — editing', () => {
   });
 });
 
+test.describe('ER — Chen cardinality style', () => {
+  test('the 1/N ratio writes 1 and N and brings the double line; (min,max) has none', async ({ page }) => {
+    await seed(page, SPEC);
+    expect(await texts(page)).toEqual(expect.arrayContaining(['(0,N)', '(1,1)']));
+    const doubled = () => page.evaluate(() =>
+      (window.__libreumlE2E as never as { getView: () => { edges: unknown[] } }).getView()?.edges.length);
+    expect(await doubled()).toBe(2);
+
+    await page.evaluate(() => (window.__libreumlE2E as never as { setErChenStyle: (s: string) => void }).setErChenStyle('RATIO'));
+    await expect.poll(() => texts(page)).toEqual(expect.arrayContaining(['1', 'N']));
+    expect(await texts(page)).not.toContain('(0,N)');
+  });
+});
+
 test.describe('ER — inheritance', () => {
   const ISA = {
     entities: [
