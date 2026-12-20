@@ -65,6 +65,23 @@ export interface E2ESequenceSpec {
 }
 
 
+/** Minimal ER seed: entities, relationships, attributes and participations. */
+export interface E2EErSpec {
+  /** Project-backed instead of standalone (default: standalone). */
+  standalone?: boolean;
+  notation?: 'CHEN' | 'CROWS_FOOT';
+  entities: { id: string; vnId: string; name: string; x: number; y: number; isWeak?: boolean; attributeIds?: string[] }[];
+  relationships?: { id: string; vnId: string; name: string; x: number; y: number; isIdentifying?: boolean; attributeIds?: string[] }[];
+  /** `ownerVnId` is the ViewNode of the owner; the oval hangs off it in Chen. */
+  attributes?: {
+    id: string; vnId?: string; name: string; ownerVnId?: string; x?: number; y?: number;
+    isKey?: boolean; isPartialKey?: boolean; isMultivalued?: boolean; isDerived?: boolean; dataType?: string;
+  }[];
+  participations?: { id: string; relationshipId: string; entityId: string; min: number; max: number | null; role?: string }[];
+  /** Inheritance circles, initially unlinked. */
+  specializations?: { id: string; vnId: string; x: number; y: number }[];
+}
+
 /** Minimal activity-diagram seed (A1, partitions added in A3). */
 export interface E2EActivitySpec {
   /**
@@ -350,6 +367,74 @@ function buildActivityProject(spec: E2EActivitySpec): { project: LibreUMLProject
   return { project, model: model as unknown as SemanticModel };
 }
 
+/** Builds an ER_DIAGRAM project from an ER seed spec. */
+function buildErProject(spec: E2EErSpec): { project: LibreUMLProject; model: SemanticModel } {
+  const now = Date.now();
+  const model = emptyModel() as unknown as Record<string, unknown>;
+  model.erEntities = {};
+  model.erAttributes = {};
+  model.erRelationships = {};
+  model.erSpecializations = {};
+  for (const e of spec.entities) {
+    (model.erEntities as Record<string, unknown>)[e.id] = {
+      id: e.id, kind: 'ER_ENTITY', name: e.name, isWeak: !!e.isWeak, attributeIds: e.attributeIds ?? [],
+    };
+  }
+  for (const r of spec.relationships ?? []) {
+    (model.erRelationships as Record<string, unknown>)[r.id] = {
+      id: r.id, kind: 'ER_RELATIONSHIP', name: r.name, isIdentifying: !!r.isIdentifying, attributeIds: r.attributeIds ?? [],
+    };
+  }
+  for (const a of spec.attributes ?? []) {
+    (model.erAttributes as Record<string, unknown>)[a.id] = {
+      id: a.id, kind: 'ER_ATTRIBUTE', name: a.name,
+      ...(a.isKey ? { isKey: true } : {}), ...(a.isPartialKey ? { isPartialKey: true } : {}),
+      ...(a.isMultivalued ? { isMultivalued: true } : {}), ...(a.isDerived ? { isDerived: true } : {}),
+      ...(a.dataType ? { dataType: a.dataType } : {}),
+    };
+  }
+  for (const s of spec.specializations ?? []) {
+    (model.erSpecializations as Record<string, unknown>)[s.id] = {
+      id: s.id, kind: 'ER_SPECIALIZATION', name: 'ISA', isDisjoint: true, isTotal: false,
+    };
+  }
+  for (const p of spec.participations ?? []) {
+    (model.relations as Record<string, unknown>)[p.id] = {
+      id: p.id, kind: 'ER_PARTICIPATION', sourceId: p.relationshipId, targetId: p.entityId,
+      erParticipation: { min: p.min, max: p.max, ...(p.role ? { role: p.role } : {}) },
+    };
+  }
+  const viewNodes: ViewNode[] = [
+    ...spec.entities.map((e) => ({ id: e.vnId, elementId: e.id, x: e.x, y: e.y })),
+    ...(spec.specializations ?? []).map((s) => ({ id: s.vnId, elementId: s.id, x: s.x, y: s.y })),
+    ...(spec.relationships ?? []).map((r) => ({ id: r.vnId, elementId: r.id, x: r.x, y: r.y })),
+    ...(spec.attributes ?? []).filter((a) => a.vnId).map((a) => ({
+      id: a.vnId!, elementId: a.id, x: a.x ?? 0, y: a.y ?? -70,
+      ...(a.ownerVnId ? { parentPackageId: a.ownerVnId } : {}),
+    })),
+  ];
+  const viewEdges = (spec.participations ?? []).map((p) => ({ id: `ve-${p.id}`, relationId: p.id, waypoints: [] }));
+  const content = {
+    diagramId: FILE_ID, nodes: viewNodes, edges: viewEdges,
+    ...(spec.notation ? { erNotation: spec.notation } : {}),
+  } as unknown as DiagramView;
+  const isStandalone = spec.standalone !== false;
+  const project = {
+    id: 'e2e-project', projectName: 'E2E', version: '1.0.0', domainModelId: 'e2e-dm',
+    nodes: {
+      [FILE_ID]: {
+        id: FILE_ID, name: 'E2E.luml', type: 'FILE', parentId: null,
+        diagramType: 'ER_DIAGRAM', extension: '.luml', isExternal: false,
+        standalone: isStandalone, content,
+        ...(isStandalone ? { localModel: model } : {}),
+        createdAt: now, updatedAt: now,
+      },
+    },
+    createdAt: now, updatedAt: now,
+  } as unknown as LibreUMLProject;
+  return { project, model: model as unknown as SemanticModel };
+}
+
 export interface E2ENodeRect { x: number; y: number; width: number; height: number; }
 
 export interface E2EApi {
@@ -358,6 +443,10 @@ export interface E2EApi {
   seedSequence: (spec: E2ESequenceSpec) => void;
   /** Seed an activity diagram (A1). */
   seedActivity: (spec: E2EActivitySpec) => void;
+  /** Pick the palette connection tool (the harness renders no palette). */
+  setConnectionMode: (mode: string) => void;
+  /** Seed an ER diagram (Chen / crow's foot). */
+  seedEr: (spec: E2EErSpec) => void;
   /** Read a collection of the active file's localModel back (lifelines/messages/…). */
   modelDump: (collection: string) => Record<string, unknown> | null;
   /** All Konva Text strings currently painted on the stage (render assertions). */
@@ -427,10 +516,20 @@ export default function E2EHarness() {
       forceHitRedraw();
     };
 
+    const seedEr = (spec: E2EErSpec) => {
+      const { project, model } = buildErProject(spec);
+      useVFSStore.getState().loadProject(project);
+      if (spec.standalone === false) useModelStore.getState().loadModel(model);
+      useWorkspaceStore.getState().openTab(FILE_ID);
+      forceHitRedraw();
+    };
+
     const api: E2EApi = {
       seed,
       seedSequence,
       seedActivity,
+      seedEr,
+      setConnectionMode: (mode) => useWorkspaceStore.getState().setTabConnectionMode(FILE_ID, mode),
       modelDump: (collection) => {
         const node = useVFSStore.getState().project?.nodes[FILE_ID];
         if (!node || node.type !== 'FILE') return null;
