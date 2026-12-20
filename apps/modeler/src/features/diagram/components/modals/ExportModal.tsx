@@ -6,6 +6,7 @@ import {
   FileCode2,
   FileJson,
   Network,
+  Database,
   AlertTriangle,
   Timer,
   ArrowRight,
@@ -20,6 +21,7 @@ import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useModelStore } from "../../../../store/model.store";
 import { ExportService } from "../../../../services/export.service";
+import { downloadErSql } from "../../../../services/erSqlDownload";
 import {
   downloadVfsDiagramXmi,
 } from "../../../../services/vfsExport.service";
@@ -32,7 +34,7 @@ import { isDiagramView } from "../../hooks/useVFSCanvasController";
 import { useKonvaCanvasController } from "../../../../canvas/hooks/useKonvaCanvasController";
 import type { VFSFile, DiagramView } from "../../../../core/domain/vfs/vfs.types";
 
-type ExportFormat = "png" | "svg" | "xmi" | "json";
+type ExportFormat = "png" | "svg" | "xmi" | "json" | "sql";
 type BgChoice = "transparent" | "canvas" | "white" | "dark" | "canvas-dots" | "canvas-grid";
 
 const BG_OPTIONS: { id: BgChoice; label: string }[] = [
@@ -242,6 +244,18 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
     track,
   ]);
 
+  /** ER → SQL script of what is on the selected diagram. */
+  const executeSqlExport = () => {
+    const source = selectedVFSFile?.standalone ? selectedVFSFile.localModel : model;
+    if (!source || !selectedDiagramView) {
+      alert(t("alerts.exportError"));
+      return;
+    }
+    downloadErSql(source, selectedDiagramView, selectedFileName);
+    track('export_completed', { format: 'sql' });
+    onClose();
+  };
+
   const executeVfsExport = async () => {
     if (!model) {
       alert("No semantic model loaded. Cannot export.");
@@ -285,6 +299,10 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
   };
 
   const handleExportClick = async () => {
+    if (format === "sql") {
+      executeSqlExport();
+      return;
+    }
     if (format === "xmi" || format === "json") {
       await executeVfsExport();
       return;
@@ -299,7 +317,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
 
   const isExportDisabled =
     isExporting ||
-    (isVFSMode && (format === "xmi" || format === "json") && !selectedFileId);
+    (isVFSMode && (format === "xmi" || format === "json" || format === "sql") && !selectedFileId);
 
   if (!isOpen) return null;
 
@@ -329,7 +347,10 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
                   <div className="relative">
                     <select
                       value={selectedFileId}
-                      onChange={(e) => setSelectedFileId(e.target.value)}
+                      onChange={(e) => {
+                        setSelectedFileId(e.target.value);
+                        if (format === "sql" || format === "xmi") setFormat("png");
+                      }}
                       className="w-full appearance-none px-3 py-2 pr-8 bg-surface-secondary border border-surface-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-uml-class-border"
                     >
                       {diagramFiles.map((f) => (
@@ -375,8 +396,8 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
                     <span className="text-xs font-bold">SVG</span>
                   </button>
 
-                  {/* XMI (VFS only) */}
-                  {isVFSMode && (
+                  {/* XMI (VFS only). ER has no XMI mapping — image/JSON export only. */}
+                  {isVFSMode && selectedVFSFile?.diagramType !== "ER_DIAGRAM" && (
                     <button
                       onClick={() => setFormat("xmi")}
                       className={`flex flex-col items-center gap-2 p-3 rounded-lg border transition-all ${
@@ -387,6 +408,21 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
                     >
                       <FileCode2 className="w-5 h-5" />
                       <span className="text-xs font-bold">XMI</span>
+                    </button>
+                  )}
+
+                  {/* SQL DDL (ER only) */}
+                  {isVFSMode && selectedVFSFile?.diagramType === "ER_DIAGRAM" && (
+                    <button
+                      onClick={() => setFormat("sql")}
+                      className={`flex flex-col items-center gap-2 p-3 rounded-lg border transition-all ${
+                        format === "sql"
+                          ? "bg-uml-class-bg border-uml-class-border text-uml-class-border ring-1 ring-uml-class-border"
+                          : "bg-surface-secondary border-surface-border text-text-secondary hover:bg-surface-hover"
+                      }`}
+                    >
+                      <Database className="w-5 h-5" />
+                      <span className="text-xs font-bold">SQL</span>
                     </button>
                   )}
 

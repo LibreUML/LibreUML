@@ -29,6 +29,10 @@ import {
   isUseCaseViewModel,
   isSystemBoundaryViewModel,
   isDomainEntityViewModel,
+  isErEntityViewModel,
+  isErRelationshipViewModel,
+  isErAttributeViewModel,
+  isErSpecializationViewModel,
   type NodeViewModel,
   type NoteViewModel,
   type ActorViewModel,
@@ -43,6 +47,18 @@ import { getActorShapeSize, actorFont } from '../shapes/ActorShape';
 import { getUseCaseShapeSize, ucMetrics } from '../shapes/UseCaseShape';
 import { getSystemBoundaryShapeSize } from '../shapes/SystemBoundaryShape';
 import { getDomainEntityShapeSize, computeDomainEntityLayout } from '../shapes/DomainEntityShape';
+import { getErEntityShapeSize } from '../shapes/ErEntityShape';
+import { getErRelationshipShapeSize } from '../shapes/ErRelationshipShape';
+import { getErAttributeShapeSize } from '../shapes/ErAttributeShape';
+import { getErSpecializationShapeSize } from '../shapes/ErSpecializationShape';
+import { nodeOutlineOf } from '../edges/nodeOutline';
+import {
+  svgErEntity,
+  svgErRelationship,
+  svgErAttribute,
+  svgErSpecialization,
+  svgErEdge,
+} from './erSvg';
 import {
   selectAnchors,
   retractAnchor,
@@ -51,7 +67,7 @@ import {
 } from '../edges/geometry';
 import { avoidObstacles } from '../edges/obstacleAvoidance';
 import { computeLabelPositions } from '../edges/geometry';
-import type { NodeBounds, AnchorFace } from '../edges/geometry';
+import type { NodeBounds, AnchorFace, NodeShape } from '../edges/geometry';
 import { resolveEndMarker, markerRetract, type MarkerShape } from '../edges/markers';
 import type { RelationKind } from '../../core/domain/vfs/vfs.types';
 
@@ -121,8 +137,13 @@ export function diagramToSvg(
     ? ''
     : `<rect x="${bounds.x}" y="${bounds.y}" width="${bounds.width}" height="${bounds.height}" fill="${escapeXml(options.backgroundColor)}"/>`;
 
+  // Contorno de cada nodo (solo lo usan las aristas ER, para el ancla flotante).
+  const outlines = edges.some((e) => e.er)
+    ? new Map(shapes.map((sh) => [sh.id, nodeOutlineOf(sh.data)] as const))
+    : undefined;
+
   const edgesSvg = edges
-    .map((edge) => svgEdge(edge, boundsMap))
+    .map((edge) => svgEdge(edge, boundsMap, outlines))
     .filter(Boolean)
     .join('\n');
 
@@ -134,6 +155,10 @@ export function diagramToSvg(
       if (isUseCaseViewModel(vm))         return svgUseCaseShape(shape, vm);
       if (isSystemBoundaryViewModel(vm))  return svgSystemBoundaryShape(shape, vm);
       if (isDomainEntityViewModel(vm))    return svgDomainEntityShape(shape, vm);
+      if (isErEntityViewModel(vm))        return svgErEntity(shape, vm);
+      if (isErRelationshipViewModel(vm))  return svgErRelationship(shape, vm);
+      if (isErAttributeViewModel(vm))     return svgErAttribute(shape, vm);
+      if (isErSpecializationViewModel(vm)) return svgErSpecialization(shape, vm);
       return svgClassShape(shape, vm as NodeViewModel);
     })
     .join('\n');
@@ -228,6 +253,10 @@ function buildBoundsMap(shapes: ShapeDescriptor[]): Map<string, NodeBounds> {
     else if (isUseCaseViewModel(vm))    { ({ width, height } = getUseCaseShapeSize(vm)); }
     else if (isSystemBoundaryViewModel(vm)) { ({ width, height } = getSystemBoundaryShapeSize(vm)); }
     else if (isDomainEntityViewModel(vm)) { ({ width, height } = getDomainEntityShapeSize(vm)); }
+    else if (isErEntityViewModel(vm))   { ({ width, height } = getErEntityShapeSize(vm)); }
+    else if (isErRelationshipViewModel(vm)) { ({ width, height } = getErRelationshipShapeSize(vm)); }
+    else if (isErAttributeViewModel(vm)) { ({ width, height } = getErAttributeShapeSize(vm)); }
+    else if (isErSpecializationViewModel(vm)) { ({ width, height } = getErSpecializationShapeSize(vm)); }
     else                                { ({ width, height } = getClassShapeSize(vm as NodeViewModel)); }
     map.set(shape.id, { x: shape.x, y: shape.y, width, height });
   }
@@ -534,7 +563,14 @@ function svgEdgeStereotypeLabel(kind: RelationKind): string | null {
   }
 }
 
-function svgEdge(edge: EdgeDescriptor, boundsMap: Map<string, NodeBounds>): string {
+function svgEdge(
+  edge: EdgeDescriptor,
+  boundsMap: Map<string, NodeBounds>,
+  outlines?: Map<string, NodeShape>,
+): string {
+  // Aristas ER (`er` definido): ruta propia en erSvg.ts. Sin `er`, la ruta UML de siempre.
+  if (edge.er) return svgErEdge(edge, boundsMap, (id) => outlines?.get(id) ?? 'rect');
+
   const isSelfLoop = edge.sourceId === edge.targetId;
   const sourceBounds = boundsMap.get(edge.sourceId);
   const targetBounds = isSelfLoop ? sourceBounds : boundsMap.get(edge.targetId);

@@ -20,6 +20,10 @@ import {
   isUseCaseViewModel,
   isSystemBoundaryViewModel,
   isDomainEntityViewModel,
+  isErEntityViewModel,
+  isErRelationshipViewModel,
+  isErAttributeViewModel,
+  isErSpecializationViewModel,
   type NodeViewModel,
   type PackageViewModel,
 } from '../adapters/view-models/node.view-model';
@@ -30,6 +34,10 @@ import { getActorShapeSize } from '../canvas/shapes/ActorShape';
 import { getUseCaseShapeSize } from '../canvas/shapes/UseCaseShape';
 import { getSystemBoundaryShapeSize } from '../canvas/shapes/SystemBoundaryShape';
 import { getDomainEntityShapeSize } from '../canvas/shapes/DomainEntityShape';
+import { getErEntityShapeSize } from '../canvas/shapes/ErEntityShape';
+import { getErRelationshipShapeSize } from '../canvas/shapes/ErRelationshipShape';
+import { getErAttributeShapeSize } from '../canvas/shapes/ErAttributeShape';
+import { getErSpecializationShapeSize } from '../canvas/shapes/ErSpecializationShape';
 import { diagramToSvg } from '../canvas/export/diagramToSvg';
 
 export interface ExportImageOptions {
@@ -86,6 +94,10 @@ function calculateBoundsFromShapes(shapes: ShapeDescriptor[]): DiagramBounds | n
     else if (isUseCaseViewModel(vm))           { ({ width, height } = getUseCaseShapeSize(vm)); }
     else if (isSystemBoundaryViewModel(vm))    { ({ width, height } = getSystemBoundaryShapeSize(vm)); }
     else if (isDomainEntityViewModel(vm))      { ({ width, height } = getDomainEntityShapeSize(vm)); }
+    else if (isErEntityViewModel(vm))          { ({ width, height } = getErEntityShapeSize(vm)); }
+    else if (isErRelationshipViewModel(vm))    { ({ width, height } = getErRelationshipShapeSize(vm)); }
+    else if (isErAttributeViewModel(vm))       { ({ width, height } = getErAttributeShapeSize(vm)); }
+    else if (isErSpecializationViewModel(vm))  { ({ width, height } = getErSpecializationShapeSize(vm)); }
     else                                       { ({ width, height } = getClassShapeSize(vm as NodeViewModel)); }
 
     minX = Math.min(minX, shape.x);
