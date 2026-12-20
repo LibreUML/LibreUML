@@ -136,16 +136,17 @@ describe('generateErSql — chained weak entities', () => {
   it('passes keys down the chain whatever the creation order, and keeps relationship columns', () => {
     const sql = generateErSql(model(
       { E: { name: 'Building', attrs: ['e'] }, W1: { name: 'Floor', attrs: ['a'], isWeak: true }, W2: { name: 'Room', attrs: ['b'], isWeak: true } },
-      { e: { name: 'id', isKey: true }, a: { name: 'level', isPartialKey: true }, b: { name: 'door', isPartialKey: true }, s: { name: 'since' } },
+      { e: { name: 'id', isKey: true }, a: { name: 'level', isPartialKey: true }, b: { name: 'door', isPartialKey: true }, s: { name: 'since' }, t: { name: 'tag', isMultivalued: true } },
       {
         R1: { name: 'has', isIdentifying: true, parts: [['E', 0, null], ['W1', 1, 1]] },
-        R2: { name: 'contains', isIdentifying: true, attrs: ['s'], parts: [['W1', 1, null], ['W2', 1, 1]] },
+        R2: { name: 'contains', isIdentifying: true, attrs: ['s', 't'], parts: [['W1', 1, null], ['W2', 1, 1]] },
       },
     ));
     expect(sql).not.toContain('WARNING');
     expect(sql).toContain('PRIMARY KEY (building_id, level)');
     expect(sql).toContain('PRIMARY KEY (floor_building_id, floor_level, door)');
     expect(sql).toContain('since VARCHAR(255)');
+    expect(sql).toContain('CREATE TABLE room_tag (');
   });
 });
 

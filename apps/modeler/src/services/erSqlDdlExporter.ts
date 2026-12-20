@@ -193,6 +193,8 @@ export function generateErSql(model: SemanticModel, options: ErSqlOptions = {}):
     return weak.length === 1 ? [weak[0].targetId] : [];
   };
   const building = new Set<string>();
+  /** Multivalued attributes of identifying relationships, by weak entity. */
+  const identifyingMulti = new Map<string, LeafAttribute[]>();
 
   /** Supertypes of a subtype: one per inheritance it takes part in as subtype. */
   const supertypesOf = (entityId: string): IRErEntity[] => {
@@ -237,7 +239,10 @@ export function generateErSql(model: SemanticModel, options: ErSqlOptions = {}):
           usedAsIdentifying.add(rel.id);
         }
         // The relationship folds into this table, and its attributes with it.
-        identifyingColumns.push(...collectAttributes(model, rel.attributeIds).single);
+        const own = collectAttributes(model, rel.attributeIds);
+        identifyingColumns.push(...own.single);
+        identifyingMulti.set(entity.id, [...(identifyingMulti.get(entity.id) ?? []), ...own.multi]);
+        for (const name of own.derived) table.comments.push(`derived attribute "${name}" is not stored`);
       }
     }
 
@@ -343,7 +348,10 @@ export function generateErSql(model: SemanticModel, options: ErSqlOptions = {}):
   }
 
   for (const entity of entities) {
-    multiTables(entityTables.get(entity.id)!, entity.name, collectAttributes(model, entity.attributeIds).multi);
+    multiTables(entityTables.get(entity.id)!, entity.name, [
+      ...collectAttributes(model, entity.attributeIds).multi,
+      ...(identifyingMulti.get(entity.id) ?? []),
+    ]);
   }
 
   return render(tables, warnings, options.title);
