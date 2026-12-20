@@ -72,8 +72,8 @@ function participationsOf(model: SemanticModel, relationshipId: string) {
  *
  * Crow's foot (binary): the glyph at entity X encodes the OTHER participant's
  * (min,max), so `A ||——R——o< B` reads naturally. N-ary: no glyph, "(min,max)"
- * text of the entity's own participation. Chen: label per the chosen style and
- * a double line for total participation.
+ * text of the entity's own participation. Chen: label per the chosen style; the
+ * double line for total participation only goes with the RATIO (1/N) style.
  */
 export function decorateErEdges(
   edges: VFSCanvasEdge[],
@@ -117,7 +117,9 @@ export function decorateErEdges(
           ...edge.data,
           targetMultiplicity: chenLabelFor(self, others, style),
           targetRole: role ?? edge.data.targetRole,
-          er: { notation, doubleLine: isTotalParticipation(self) },
+          // Elmasri/Navathe: the double line belongs to the 1/N ratio notation;
+          // (min,max) already states participation (min ≥ 1), so it never adds it.
+          er: { notation, doubleLine: style === 'RATIO' && isTotalParticipation(self) },
         },
       };
     }

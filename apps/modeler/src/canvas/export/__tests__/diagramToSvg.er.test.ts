@@ -145,12 +145,14 @@ describe('diagramToSvg — ER shapes (pata de gallo)', () => {
     expect(strong).not.toContain('rx="10"');
   });
 
-  it('relación: píldora sin atributos y tabla compacta con ellos', () => {
-    const pill = diagramToSvg([shape(rel({ notation: 'CROWS_FOOT' }), 0, 0)], [], OPTS);
+  it('relación binaria: solo el nombre; con atributos, caja; con 1 o 3+ extremos, píldora', () => {
+    const inline = diagramToSvg([shape(rel({ notation: 'CROWS_FOOT' }), 0, 0)], [], OPTS);
+    const pill = diagramToSvg([shape(rel({ notation: 'CROWS_FOOT', participantCount: 3 }), 0, 0)], [], OPTS);
     const table = diagramToSvg(
       [shape(rel({ notation: 'CROWS_FOOT', rows: [row({ label: 'grade' })] }), 0, 0)], [], OPTS,
     );
-    expect(pill).not.toContain('<polygon');
+    expect(inline).not.toContain('<polygon');
+    expect(inline).not.toMatch(/rx="(13|6)"/);
     expect(pill).toMatch(/rx="13"/); // H/2 con PILL_H = 26
     expect(table).toContain('>grade</text>');
     expect(table).toMatch(/rx="6"/);

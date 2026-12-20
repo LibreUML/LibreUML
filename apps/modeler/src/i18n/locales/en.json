@@ -1818,12 +1818,12 @@
           "entity": "Rectangle: entity.",
           "relationship": "Diamond: relationship.",
           "attribute": "Oval: attribute. Underlined = key, double = multivalued, dashed = derived.",
-          "cardinality": "(min,max) on each line; double line = mandatory participation.",
+          "cardinality": "(min,max) on each line: minimum 0 = optional, 1 or more = mandatory.",
           "weak": "Double border: weak entity or identifying relationship."
         },
         "crows": {
           "entity": "Table: entity, with its attributes as rows.",
-          "relationship": "Box between the two lines: relationship.",
+          "relationship": "Name on the line: relationship (boxed when it has attributes).",
           "attribute": "PK = key, PPK = partial key, {x} = multivalued, /x = derived.",
           "cardinality": "Bar = one, circle = zero, three prongs = many. E.g. circle + prongs = zero or many.",
           "weak": "Rounded corners: weak entity."

@@ -308,8 +308,8 @@ Cada **participación** es un `IRRelation` de kind `ER_PARTICIPATION` con `sourc
 
 ### Render
 
-- **Chen:** entidad = rectángulo (doble si es débil), relación = rombo (doble si es identificante), atributos = óvalos (`ViewNode` hijos con `parentPackageId` = nodo dueño; clave subrayada, clave parcial con subrayado discontinuo, multivaluado = óvalo doble, derivado = discontinuo). El conector atributo→dueño es una **arista derivada** (`ER_ATTRIBUTE_LINK`, id `erlink:*`) que nunca se persiste. La participación total (min ≥ 1) se dibuja con línea doble.
-- **Pata de gallo:** entidad = tabla con atributos como filas (`PK`, `{multivaluado}`, `/derivado`); la relación se dibuja como píldora o tabla compacta. El glifo en cada extremo codifica la cardinalidad **del otro participante** (`||`, `o|`, `|<`, `o<`); en relaciones n-arias se muestra `(min,max)` como texto.
+- **Chen:** entidad = rectángulo (doble si es débil), relación = rombo (doble si es identificante), atributos = óvalos (`ViewNode` hijos con `parentPackageId` = nodo dueño; clave subrayada, clave parcial con subrayado discontinuo, multivaluado = óvalo doble, derivado = discontinuo). El conector atributo→dueño es una **arista derivada** (`ER_ATTRIBUTE_LINK`, id `erlink:*`) que nunca se persiste. Con el estilo por defecto, `(min,max)`, la línea es sencilla porque los números ya expresan la participación; la línea doble solo acompaña al estilo de razón `1/N` (Elmasri/Navathe: son representaciones alternativas).
+- **Pata de gallo:** entidad = tabla con atributos como filas (`PK`, `{multivaluado}`, `/derivado`); una relación binaria sin atributos es solo su nombre sobre la línea (notación Information Engineering); con atributos o n-aria se dibuja como caja. El glifo en cada extremo codifica la cardinalidad **del otro participante** (`||`, `o|`, `|<`, `o<`); en relaciones n-arias se muestra `(min,max)` como texto.
 - Geometría pura en `canvas/edges/crowsFoot.ts`; forma del rombo/óvalo para anclaje en `canvas/nodeOutline.ts`.
 
 ### Operaciones

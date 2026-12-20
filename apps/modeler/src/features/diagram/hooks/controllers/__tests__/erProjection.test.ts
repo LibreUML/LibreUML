@@ -96,12 +96,15 @@ describe('decorateErEdges — crow\'s foot', () => {
 });
 
 describe('decorateErEdges — Chen', () => {
-  it('labels per style and doubles the line for total participation', () => {
+  it('labels per style; only the ratio style doubles the line for total participation', () => {
     const [atA, atB] = decorateErEdges([edge('pa'), edge('pb')], view(), model());
     expect(atA.data.targetMultiplicity).toBe('(0,N)');
     expect(atA.data.er).toEqual({ notation: 'CHEN', doubleLine: false });
     expect(atB.data.targetMultiplicity).toBe('(1,1)');
-    expect(atB.data.er?.doubleLine).toBe(true);
+    expect(atB.data.er?.doubleLine).toBe(false); // (min,max) already says it
+
+    const [ratioTotal] = decorateErEdges([edge('pb')], view({ erChenCardinalityStyle: 'RATIO' }), model());
+    expect(ratioTotal.data.er?.doubleLine).toBe(true);
 
     const ratio = decorateErEdges([edge('pa')], view({ erChenCardinalityStyle: 'RATIO' }), model());
     expect(ratio[0].data.targetMultiplicity).toBe('1'); // look-across: B side is "1"

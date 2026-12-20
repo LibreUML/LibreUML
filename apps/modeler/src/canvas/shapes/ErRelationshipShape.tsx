@@ -22,6 +22,8 @@ export interface ErRelationshipLayout {
   rowH: number;
   /** Crow's foot with attributes: the compact table's header height. */
   headerH: number;
+  /** Crow's foot, plain binary relationship: just its name on the line. */
+  inline: boolean;
 }
 
 export function computeErRelationshipLayout(vm: ErRelationshipViewModel): ErRelationshipLayout {
@@ -33,19 +35,23 @@ export function computeErRelationshipLayout(vm: ErRelationshipViewModel): ErRela
   if (vm.notation === 'CHEN') {
     // A diamond needs ~1.8x the text width to contain it.
     const width = Math.max(CHEN_MIN_W, nameW * 1.8 + 24 + (vm.isIdentifying ? 16 : 0));
-    return { width, height: CHEN_MIN_H * scale, fontFamily: family, nameFont, rowFont, rowH: 0, headerH: 0 };
+    return { width, height: CHEN_MIN_H * scale, fontFamily: family, nameFont, rowFont, rowH: 0, headerH: 0, inline: false };
   }
 
   const headerH = PILL_H * scale;
   if (vm.rows.length === 0) {
-    return { width: Math.max(80, nameW + 2 * H_PAD), height: headerH, fontFamily: family, nameFont, rowFont, rowH: 0, headerH };
+    // Information Engineering draws a relationship as a line with a label. A box
+    // remains only where a line cannot say it (attributes, or not two ends).
+    const inline = vm.participantCount === 2;
+    const width = inline ? nameW + 16 : Math.max(80, nameW + 2 * H_PAD);
+    return { width, height: headerH, fontFamily: family, nameFont, rowFont, rowH: 0, headerH, inline };
   }
   const rowH = ROW_H * scale;
   const rowWidths = vm.rows.map((r) => textW(erRowLabel(r), rowFont, family) + 2 * H_PAD);
   return {
     width: Math.max(120, nameW + 2 * H_PAD, ...rowWidths),
     height: headerH + vm.rows.length * rowH + 4,
-    fontFamily: family, nameFont, rowFont, rowH, headerH,
+    fontFamily: family, nameFont, rowFont, rowH, headerH, inline: false,
   };
 }
 
@@ -104,6 +110,15 @@ export default function ErRelationshipShape({
               listening={false} perfectDrawEnabled={false} />
           )}
           <Text x={W * 0.2} y={0} width={W * 0.6} height={H} text={vm.name}
+            fontSize={layout.nameFont} fontFamily={layout.fontFamily} fontStyle="bold"
+            fill={colors.text} align="center" verticalAlign="middle"
+            listening={false} perfectDrawEnabled={false} />
+        </>
+      ) : layout.inline ? (
+        <>
+          {/* Invisible, but it keeps the label clickable and draggable. */}
+          <Rect width={W} height={H} fill="transparent" perfectDrawEnabled={false} />
+          <Text x={0} y={0} width={W} height={H} text={vm.name}
             fontSize={layout.nameFont} fontFamily={layout.fontFamily} fontStyle="bold"
             fill={colors.text} align="center" verticalAlign="middle"
             listening={false} perfectDrawEnabled={false} />

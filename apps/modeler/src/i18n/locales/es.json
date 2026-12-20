@@ -1818,12 +1818,12 @@
           "entity": "Rectángulo: entidad.",
           "relationship": "Rombo: relación.",
           "attribute": "Óvalo: atributo. Subrayado = clave, doble = multivaluado, punteado = derivado.",
-          "cardinality": "(mín,máx) en cada línea; línea doble = participación obligatoria.",
+          "cardinality": "(mín,máx) en cada línea: mínimo 0 = opcional, 1 o más = obligatorio.",
           "weak": "Borde doble: entidad débil o relación identificadora."
         },
         "crows": {
           "entity": "Tabla: entidad, con sus atributos en filas.",
-          "relationship": "Caja entre las dos líneas: relación.",
+          "relationship": "Nombre sobre la línea: relación (en caja si tiene atributos).",
           "attribute": "PK = clave, PPK = clave parcial, {x} = multivaluado, /x = derivado.",
           "cardinality": "Raya = uno, círculo = cero, tres puntas = muchos. Ej.: círculo + tres puntas = cero o muchos.",
           "weak": "Esquinas redondeadas: entidad débil."

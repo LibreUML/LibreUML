@@ -200,6 +200,11 @@ export function svgErRelationship(shape: ShapeDescriptor, vm: ErRelationshipView
       `  <text x="${W / 2}" y="${H / 2}" text-anchor="middle" dominant-baseline="central"` +
       ` font-family="${family}" font-size="${layout.nameFont}" font-weight="bold" fill="${text}">${escapeXml(vm.name)}</text>`,
     );
+  } else if (layout.inline) {
+    out.push(
+      `  <text x="${W / 2}" y="${H / 2}" text-anchor="middle" dominant-baseline="central"` +
+      ` font-family="${family}" font-size="${layout.nameFont}" font-weight="bold" fill="${text}">${escapeXml(vm.name)}</text>`,
+    );
   } else {
     const radius = layout.rowH === 0 ? H / 2 : 6;
     out.push(
