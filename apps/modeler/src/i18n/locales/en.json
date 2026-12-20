@@ -1360,6 +1360,14 @@
         "iso_rules": "ISO 19505: A note is a graphical symbol containing freely formatted comments.",
         "image_alt": "UML Note diagram"
       },
+      "er_diagram": {
+        "title": "Entity-Relationship Diagram",
+        "definition": "Models the data of a system before building the database: entities, their attributes and how they relate. LibreUML draws it in Chen notation (diamonds and ovals) or crow's foot (tables).",
+        "when": "Used to design a database or to explain how information is connected, before writing any SQL.",
+        "example": "`Student` —(0,N)— `enrolls` —(1,N)— `Course`: a student takes any number of courses and each course has at least one student. In LibreUML the pair next to an entity says how many times that entity takes part.",
+        "iso_rules": "This is not part of UML. LibreUML follows Chen's notation and the usual crow's foot (Information Engineering) conventions, with (min,max) read next to the participating entity.",
+        "image_alt": "Entity-Relationship diagram"
+      },
       "activity_diagram": {
         "title": "Activity Diagram",
         "definition": "Models a workflow step by step: actions, decisions, parallel branches and who is responsible for each step. It also works as a flowchart.",
@@ -1435,6 +1443,19 @@
           "Your work is safe on the file system"
         ],
         "tip": "Ctrl+S saves immediately. You can also use File → Save."
+      },
+      "er_diagram": {
+        "title": "Using ER Diagrams",
+        "description": "Design databases in Chen or crow's foot notation and switch between them at any time without losing data.",
+        "how_to": [
+          "Create a file, choose 'Entity-Relationship' and pick Chen or crow's foot",
+          "Drag entities and relationships from the palette, or use the **Relate** tool from one entity to another (onto itself for a recursive relationship)",
+          "Double-click an entity to edit its attributes, keys and whether it is weak",
+          "Double-click a line to set the (min,max) cardinality and the role",
+          "Switch notation with the Chen / crow's foot control in the palette",
+          "Review the Problems panel and export to PNG or SVG"
+        ],
+        "tip": "In Chen, right-click an attribute to add sub-attributes or delete it. Ctrl+Z undoes a whole save of a properties window in one step."
       },
       "activity_diagram": {
         "title": "Using Activity Diagrams",

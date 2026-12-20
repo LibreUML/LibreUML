@@ -1360,6 +1360,14 @@
         "iso_rules": "ISO 19505: Una nota es un símbolo gráfico que contiene comentarios libremente formateados.",
         "image_alt": "Diagrama con nota en UML"
       },
+      "er_diagram": {
+        "title": "Diagrama Entidad-Relación",
+        "definition": "Modela los datos de un sistema antes de construir la base de datos: entidades, sus atributos y cómo se relacionan. LibreUML lo dibuja en notación de Chen (rombos y óvalos) o de pata de gallo (tablas).",
+        "when": "Se usa para diseñar una base de datos o explicar cómo se conecta la información, antes de escribir SQL.",
+        "example": "`Estudiante` —(0,N)— `matricula` —(1,N)— `Curso`: un estudiante toma cualquier número de cursos y cada curso tiene al menos un estudiante. En LibreUML el par junto a una entidad dice cuántas veces participa esa entidad.",
+        "iso_rules": "No forma parte de UML. LibreUML sigue la notación de Chen y las convenciones habituales de pata de gallo (Ingeniería de la Información), con el (min,max) leído junto a la entidad participante.",
+        "image_alt": "Diagrama Entidad-Relación"
+      },
       "activity_diagram": {
         "title": "Diagrama de Actividad",
         "definition": "Modela un flujo de trabajo paso a paso: acciones, decisiones, ramas paralelas y quién responde por cada paso. También sirve como diagrama de flujo.",
@@ -1435,6 +1443,19 @@
           "Tu trabajo está seguro en el sistema de archivos"
         ],
         "tip": "Ctrl+S guarda inmediatamente. También puedes usar File → Save."
+      },
+      "er_diagram": {
+        "title": "Usar Diagramas ER",
+        "description": "Diseña bases de datos en notación de Chen o de pata de gallo y cambia entre ellas cuando quieras sin perder datos.",
+        "how_to": [
+          "Crea un archivo, elige 'Entidad-Relación' y escoge Chen o pata de gallo",
+          "Arrastra entidades y relaciones desde la paleta, o usa la herramienta **Relacionar** de una entidad a otra (sobre sí misma para una relación recursiva)",
+          "Haz doble clic en una entidad para editar atributos, claves y si es débil",
+          "Haz doble clic en una línea para definir la cardinalidad (min,max) y el rol",
+          "Cambia de notación con el control Chen / pata de gallo de la paleta",
+          "Revisa el panel de Problemas y exporta a PNG o SVG"
+        ],
+        "tip": "En Chen, clic derecho sobre un atributo para añadir subatributos o eliminarlo. Ctrl+Z deshace de un solo paso todo lo guardado en una ventana de propiedades."
       },
       "activity_diagram": {
         "title": "Usar Diagramas de Actividad",

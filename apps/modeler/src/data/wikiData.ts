@@ -85,6 +85,14 @@ export const wikiData: WikiArticle[] = [
 
   // ── UML CONCEPTS: Diagrams ────────────────────────────────────────────────
   {
+    id: "concept_er_diagram",
+    category: "uml_concepts",
+    subcategory: "diagrams",
+    imagePlaceholder: "placeholder-uml-er",
+    i18nKey: "wiki.concepts.er_diagram",
+    relatedIds: ["feat_er_diagram"],
+  },
+  {
     id: "concept_activity_diagram",
     category: "uml_concepts",
     subcategory: "diagrams",
@@ -134,6 +142,14 @@ export const wikiData: WikiArticle[] = [
   },
 
   // ── TOOL FEATURES: Diagrams ───────────────────────────────────────────────
+  {
+    id: "feat_er_diagram",
+    category: "tool_features",
+    subcategory: "diagrams",
+    imagePlaceholder: "placeholder-er-diagram",
+    i18nKey: "wiki.features.er_diagram",
+    relatedIds: ["concept_er_diagram", "feat_export_images"],
+  },
   {
     id: "feat_activity_diagram",
     category: "tool_features",

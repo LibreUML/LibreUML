@@ -123,17 +123,19 @@ KonvaCanvas.nodes
 3. **Edges:** construir aristas (genérico — todos los tipos usan `model.relations`)
 
 ```ts
-function routeNodes(vfsFile: VFSFile, ctx: NodeBuilderContext): VFSCanvasNode[] {
-  switch (vfsFile.diagramType) {
-    case 'CLASS_DIAGRAM':         return buildClassDiagramNodes(ctx);
-    case 'USE_CASE_DIAGRAM':      return buildUseCaseDiagramNodes(ctx);
-    case 'DOMAIN_MODEL_DIAGRAM':  return buildDomainModelNodes(ctx);
-    default:                      return buildClassDiagramNodes(ctx);
-  }
-}
+// useVFSCanvasController.ts — tabla de builders por tipo de diagrama
+const NODE_BUILDERS: Record<DiagramType, NodeBuilder> = {
+  CLASS_DIAGRAM:        (ctx) => buildClassDiagramNodes(ctx),
+  USE_CASE_DIAGRAM:     (ctx) => buildUseCaseDiagramNodes(ctx),
+  DOMAIN_MODEL_DIAGRAM: (ctx) => buildDomainModelNodes(ctx),
+  SEQUENCE_DIAGRAM:     (ctx) => buildSequenceDiagramNodes(ctx),
+  ACTIVITY_DIAGRAM:     (ctx) => buildActivityDiagramNodes(ctx),
+  ER_DIAGRAM:           (ctx) => buildErDiagramNodes(ctx),
+  // …
+};
 ```
 
-**Agregar un tipo nuevo:** crear `controllers/[tipo]DiagramNodes.ts` con `build[Tipo]DiagramNodes()` y añadir un `case` en `routeNodes()`. Sin tocar código existente.
+**Agregar un tipo nuevo:** crear `controllers/[tipo]DiagramNodes.ts` con `build[Tipo]DiagramNodes()` y registrarlo en la tabla `NODE_BUILDERS`. Sin tocar código existente.
 
 ### Estructura de controllers
 
@@ -144,7 +146,11 @@ src/features/diagram/hooks/
     ├── sharedNodeBuilders.ts       ← resolveSemanticElement, getAbsolutePosition, noteNode
     ├── classDiagramNodes.ts        ← CLASS_DIAGRAM, PACKAGE_DIAGRAM, OBJECT_DIAGRAM
     ├── useCaseDiagramNodes.ts      ← USE_CASE_DIAGRAM
-    └── domainModelNodes.ts         ← DOMAIN_MODEL_DIAGRAM
+    ├── domainModelNodes.ts         ← DOMAIN_MODEL_DIAGRAM
+    ├── erDiagramNodes.ts           ← ER_DIAGRAM (nodos Chen y pata de gallo)
+    ├── erProjection.ts             ← ER_DIAGRAM (glifos, etiquetas y conectores derivados)
+    ├── erReconcile.ts              ← ER_DIAGRAM (óvalos de atributo que faltan en Chen)
+    └── erCommands.ts               ← ER_DIAGRAM (comandos transaccionales)
 ```
 
 ---
@@ -280,3 +286,39 @@ El modelo persiste globalmente en `localStorage` separado del VFS. La solución 
 
 ### SemanticModel con colecciones vacías
 `SemanticModel` ya tiene las colecciones para todos los tipos de diagrama futuros (activityNodes, components, artifacts, etc.) aunque la mayoría estén vacías. Al implementar cada tipo en Fase 3 hay que validar que las colecciones existentes sean suficientes o extenderlas.
+
+---
+
+## 8. Diagrama Entidad-Relación (Chen y pata de gallo)
+
+`ER_DIAGRAM` es **un único tipo de diagrama con dos notaciones** (`DiagramView.erNotation`: `'CHEN'` por defecto, o `'CROWS_FOOT'`). Cambiar de notación no migra datos: ambas comparten los mismos `ViewNode`/`ViewEdge`; solo cambian el render y qué nodos se emiten.
+
+### Modelo semántico
+
+Colecciones propias y opcionales en `SemanticModel` (no requieren subir `CURRENT_SCHEMA_VERSION`):
+
+| Colección | Elemento | Notas |
+|---|---|---|
+| `erEntities` | `IRErEntity` | `isWeak`; `attributeIds` es la única fuente de verdad de propiedad y orden |
+| `erAttributes` | `IRErAttribute` | `isKey`, `isPartialKey`, `isMultivalued`, `isDerived`, `isNullable`, `dataType`; `attributeIds` = subatributos (compuesto) |
+| `erRelationships` | `IRErRelationship` | `isIdentifying`; **es un nodo** (rombo en Chen) |
+| `erSpecializations` | `IRErSpecialization` | EER (círculo `d`/`o`); fase opcional |
+
+Cada **participación** es un `IRRelation` de kind `ER_PARTICIPATION` con `sourceId` = relación, `targetId` = entidad y `erParticipation: { min, max, role? }` (`max: null` = N). La cardinalidad es **«look-here»** (cuántas veces participa *esa* entidad). Una relación n-aria o recursiva son simplemente varias participaciones.
+
+### Render
+
+- **Chen:** entidad = rectángulo (doble si es débil), relación = rombo (doble si es identificante), atributos = óvalos (`ViewNode` hijos con `parentPackageId` = nodo dueño; clave subrayada, clave parcial con subrayado discontinuo, multivaluado = óvalo doble, derivado = discontinuo). El conector atributo→dueño es una **arista derivada** (`ER_ATTRIBUTE_LINK`, id `erlink:*`) que nunca se persiste. La participación total (min ≥ 1) se dibuja con línea doble.
+- **Pata de gallo:** entidad = tabla con atributos como filas (`PK`, `{multivaluado}`, `/derivado`); la relación se dibuja como píldora o tabla compacta. El glifo en cada extremo codifica la cardinalidad **del otro participante** (`||`, `o|`, `|<`, `o<`); en relaciones n-arias se muestra `(min,max)` como texto.
+- Geometría pura en `canvas/edges/crowsFoot.ts`; forma del rombo/óvalo para anclaje en `canvas/nodeOutline.ts`.
+
+### Operaciones
+
+Las operaciones puras viven en `store/erModelOps.ts` (`applyCreateErEntity`, `applySetErAttributes`, `applyCreateErParticipation`, `applyDeleteErElement`, …) y se exponen con **la misma firma** en `model.store` y `standaloneModelOps`, como el resto de tipos. El borrado en cascada (`erDeleteCascadeIds`) quita atributos, subatributos y participaciones; los `ViewNode` se podan con el mismo conjunto de ids.
+
+### Puntos de integración compartidos (guardados por `ER_DIAGRAM`)
+
+`useCanvasEventHandlers.onConnect` (una línea es una participación relación↔entidad, normalizando la dirección), `useNodeActions.deleteElementFromModel`, `useConnectionDraw` (`ER_STEREOTYPES`), `useKonvaDnD` (`VFS_DROP_CONFIG.er_*`), `useDiagramMenus` (menús ER) y `KonvaCanvas` (modales y doble clic de participación). Las herramientas ER **no** aparecen en las paletas de otros diagramas (`getAllTools()` las excluye).
+
+**Herencia y SQL.** La especialización es un nodo (`erSpecializations`) unido por relaciones `ER_ISA_SUPER` / `ER_ISA_SUB` (origen = especialización). `services/erSqlDdlExporter.ts` genera el DDL (PostgreSQL / SQL estándar) de lo que hay en el diagrama.
+
