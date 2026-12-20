@@ -1784,29 +1784,54 @@
       "steps": {
         "entities": {
           "title": "Create two entities",
-          "body": "Drag \"Entity\" from the palette onto the canvas, twice."
+          "body": "In «Modeling Tools» (left bar), drag «ER Entity» onto the canvas, twice."
         },
         "key": {
           "title": "Define a key",
           "body": "Double-click an entity, add an attribute, mark it as key and save."
         },
         "relate": {
-          "title": "Relate them",
-          "body": "Pick \"Relate\" in the palette and drag from one entity to the other."
+          "title": "Connect them",
+          "body": "Pick «Relate» and drag from the edge of one entity to the other: you get the relationship and both lines. To add another entity to it, use «Participation». To cancel a line, drop it on empty space."
         },
         "cardinality": {
           "title": "Set the cardinality",
-          "body": "Double-click a line to set the minimum and maximum."
+          "chen": "Double-click a line. The (min,max) next to an entity says in how many relationships each of its instances takes part.",
+          "crows": "Double-click a line. You set how often its entity takes part; in crow's foot that symbol is drawn at the opposite end."
+        },
+        "fix": {
+          "title": "Delete and undo",
+          "body": "Select a line, press Delete and get it back with Ctrl+Z (Ctrl+Y redoes). On an entity, Delete only removes it from the diagram; «Delete from Model» (right-click) deletes it for good. Esc clears the selection."
         },
         "notation": {
-          "title": "Switch notation",
-          "body": "Press \"Crow's foot\" in the palette switch. Nothing is lost when you go back to Chen."
+          "title": "See the other notation",
+          "chen": "Press «Crow's foot» in the palette switch. Nothing is lost when you go back to Chen.",
+          "crows": "Press «Chen» in the palette switch. Nothing is lost when you go back to crow's foot."
         },
         "export": {
           "title": "Export it",
-          "body": "Open \"Export Diagram\": image (PNG, SVG) and SQL are available."
+          "body": "Open «Export Diagram»: image (PNG, SVG) and SQL are available."
         }
-      }
+      },
+      "symbols": {
+        "chen": {
+          "entity": "Rectangle: entity.",
+          "relationship": "Diamond: relationship.",
+          "attribute": "Oval: attribute. Underlined = key, double = multivalued, dashed = derived.",
+          "cardinality": "(min,max) on each line; double line = mandatory participation.",
+          "weak": "Double border: weak entity or identifying relationship."
+        },
+        "crows": {
+          "entity": "Table: entity, with its attributes as rows.",
+          "relationship": "Box between the two lines: relationship.",
+          "attribute": "PK = key, PPK = partial key, {x} = multivalued, /x = derived.",
+          "cardinality": "Bar = one, circle = zero, three prongs = many. E.g. circle + prongs = zero or many.",
+          "weak": "Rounded corners: weak entity."
+        }
+      },
+      "minimize": "Minimize guide",
+      "expand": "Show guide",
+      "symbolsTitle": "What each symbol means"
     },
     "modal": {
       "specialization": "Inheritance:",

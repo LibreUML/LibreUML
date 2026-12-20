@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, GraduationCap, X } from 'lucide-react';
-import type { DiagramView, SemanticModel } from '../../../../core/domain/vfs/vfs.types';
+import { Check, ChevronDown, ChevronUp, GraduationCap, X } from 'lucide-react';
+import { DEFAULT_ER_NOTATION, type DiagramView, type SemanticModel } from '../../../../core/domain/vfs/vfs.types';
 import { useModelStore } from '../../../../store/model.store';
 import { useUiStore } from '../../../../store/uiStore';
+import { useWorkspaceStore } from '../../../../store/workspace.store';
+import { undoManager } from '../../../../core/undo/instance';
+import { useUndoManager } from '../../../../core/undo/useUndoManager';
 import { detectErTourSteps, ER_TOUR_STEPS, readErTour, saveErTour, type ErTourStep } from './erTour';
+
+const SYMBOLS = ['entity', 'relationship', 'attribute', 'cardinality', 'weak'] as const;
 
 interface ErTourCardProps {
   view: DiagramView | null | undefined;
@@ -24,7 +29,17 @@ export default function ErTourCard({ view, localModel }: ErTourCardProps) {
   const isOpen = useUiStore((s) => s.isGetStartedOpen);
   const [done, setDone] = useState<ErTourStep[]>(() => readErTour().done);
 
-  const detected = detectErTourSteps(localModel ?? globalModel, view, activeModal);
+  const notation = view?.erNotation ?? DEFAULT_ER_NOTATION;
+  const variant = notation === 'CHEN' ? 'chen' : 'crows';
+  const notationName = t(notation === 'CHEN' ? 'er.notation.chen' : 'er.notation.crowsFoot');
+  const [startNotation] = useState(notation);
+  const [minimized, setMinimized] = useState(false);
+  const tabId = useWorkspaceStore((s) => s.activeTabId);
+  const { redoStack } = useUndoManager(undoManager, localModel ? (tabId ?? undefined) : 'global');
+
+  const detected = detectErTourSteps(localModel ?? globalModel, view, {
+    activeModal, startNotation, hasUndone: redoStack.length > 0,
+  });
   const fresh = detected.filter((s) => !done.includes(s));
   if (fresh.length > 0) setDone([...done, ...fresh]);
 
@@ -54,12 +69,24 @@ export default function ErTourCard({ view, localModel }: ErTourCardProps) {
     <section
       aria-label={t('er.tour.title')}
       data-testid="er-tour"
-      className="absolute bottom-4 right-4 z-30 w-72 max-h-[calc(100%-2rem)] overflow-y-auto bg-surface-primary/95 backdrop-blur-sm border border-surface-border rounded-xl shadow-2xl"
+      className="absolute bottom-4 right-4 z-30 w-72 max-h-[70%] overflow-y-auto bg-surface-primary/95 backdrop-blur-sm border border-surface-border rounded-xl shadow-2xl"
     >
       <header className="flex items-center gap-2 px-3 py-2.5 border-b border-surface-border">
         <GraduationCap className="w-4 h-4 text-teal-400 shrink-0" />
         <h3 className="flex-1 text-sm font-bold text-text-primary">{t('er.tour.title')}</h3>
+        <span data-testid="er-tour-notation" className="rounded bg-teal-500/15 px-1.5 py-0.5 text-[10px] font-bold text-teal-300 whitespace-nowrap">
+          {notationName}
+        </span>
         <span className="text-[11px] text-text-muted tabular-nums">{done.length}/{ER_TOUR_STEPS.length}</span>
+        <button
+          type="button"
+          onClick={() => setMinimized(!minimized)}
+          aria-label={t(minimized ? 'er.tour.expand' : 'er.tour.minimize')}
+          aria-expanded={!minimized}
+          className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-surface-hover"
+        >
+          {minimized ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </button>
         <button
           type="button"
           onClick={close}
@@ -70,6 +97,8 @@ export default function ErTourCard({ view, localModel }: ErTourCardProps) {
         </button>
       </header>
 
+      {!minimized && (
+      <>
       <ol className="flex flex-col gap-1 p-2">
         {ER_TOUR_STEPS.map((step, index) => {
           const isDone = done.includes(step);
@@ -94,13 +123,28 @@ export default function ErTourCard({ view, localModel }: ErTourCardProps) {
                   {t(`er.tour.steps.${step}.title`)}
                 </p>
                 {isCurrent && (
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-text-muted">{t(`er.tour.steps.${step}.body`)}</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-text-muted">{t(
+                      step === 'cardinality' || step === 'notation'
+                        ? `er.tour.steps.${step}.${variant}`
+                        : `er.tour.steps.${step}.body`,
+                    )}</p>
                 )}
               </div>
             </li>
           );
         })}
       </ol>
+
+      <details className="px-3 py-2 border-t border-surface-border text-[11px] text-text-muted">
+        <summary className="cursor-pointer font-medium text-text-primary">
+          {t('er.tour.symbolsTitle')} · {notationName}
+        </summary>
+        <ul className="mt-1.5 flex flex-col gap-1 list-disc pl-4 leading-relaxed">
+          {SYMBOLS.map((symbol) => (
+            <li key={symbol}>{t(`er.tour.symbols.${variant}.${symbol}`)}</li>
+          ))}
+        </ul>
+      </details>
 
       <footer className="px-3 py-2 border-t border-surface-border text-[11px] leading-relaxed text-text-muted">
         <p>{current ? t('er.tour.tip') : t('er.tour.completed')}</p>
@@ -114,6 +158,8 @@ export default function ErTourCard({ view, localModel }: ErTourCardProps) {
           </button>
         )}
       </footer>
+      </>
+      )}
     </section>
   );
 }

@@ -136,6 +136,8 @@ test.describe('ER — editing', () => {
   });
 
   test('the Relate tool draws a recursive relationship on one entity', async ({ page }) => {
+    // The onboarding guide sits over that corner of the canvas.
+    await page.getByTestId('er-tour').getByRole('button', { name: /close guide|cerrar gu/i }).click();
     await page.evaluate(() => (window.__libreumlE2E as never as { setConnectionMode: (m: string) => void }).setConnectionMode('ER_RELATE'));
     const box = (await nodeRect(page, 'vn-e2'))!;
     await dragFromTo(
@@ -191,7 +193,9 @@ test.describe('ER — onboarding guide', () => {
     await expect(guide.locator('[data-step="relate"]')).toHaveAttribute('data-done', 'true');
     await expect(guide.locator('[data-step="notation"]')).toHaveAttribute('data-done', 'false');
 
-    await guide.getByRole('button', { name: /close|cerrar/i }).click();
+    await expect(page.getByTestId('er-tour-notation')).toHaveText('Chen');
+
+    await guide.getByRole('button', { name: /close guide|cerrar gu/i }).click();
     await expect(guide).toBeHidden();
     await seed(page, SPEC);
     await expect(page.getByTestId('er-tour')).toBeHidden();

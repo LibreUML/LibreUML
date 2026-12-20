@@ -31,18 +31,27 @@ afterEach(cleanup);
 
 describe('ER onboarding guide', () => {
   it('detects what the diagram already shows', () => {
-    expect(detectErTourSteps(model, view(), null)).toEqual(['entities', 'key', 'relate']);
-    expect(detectErTourSteps(model, view('CROWS_FOOT'), 'export-modal')).toEqual(
-      ['entities', 'key', 'relate', 'notation', 'export'],
+    const session = { activeModal: null, startNotation: 'CHEN' as const, hasUndone: false };
+    expect(detectErTourSteps(model, view(), session)).toEqual(['entities', 'key', 'relate']);
+    expect(detectErTourSteps(model, view('CROWS_FOOT'), { ...session, activeModal: 'export-modal', hasUndone: true })).toEqual(
+      ['entities', 'key', 'relate', 'fix', 'notation', 'export'],
     );
   });
 
   it('opens by itself, keeps ticked steps, and stays closed once closed', () => {
-    const { rerender, unmount } = render(<ErTourCard view={view('CROWS_FOOT')} localModel={model} />);
-    expect(screen.getByTestId('er-tour').textContent).toContain('4/6');
+    const { rerender, unmount } = render(<ErTourCard view={view()} localModel={model} />);
+    expect(screen.getByTestId('er-tour-notation').textContent).toBe('er.notation.chen');
+    rerender(<ErTourCard view={view('CROWS_FOOT')} localModel={model} />);
+    expect(screen.getByTestId('er-tour-notation').textContent).toBe('er.notation.crowsFoot');
+    expect(screen.getByTestId('er-tour').textContent).toContain('er.tour.symbols.crows.entity');
+    expect(screen.getByTestId('er-tour').textContent).toContain('4/7');
 
     rerender(<ErTourCard view={view()} localModel={model} />);
-    expect(screen.getByTestId('er-tour').textContent).toContain('4/6'); // going back to Chen keeps the tick
+    expect(screen.getByTestId('er-tour').textContent).toContain('4/7'); // going back to Chen keeps the tick
+
+    fireEvent.click(screen.getByLabelText('er.tour.minimize'));
+    expect(screen.getByTestId('er-tour').querySelector('ol')).toBeNull();
+    fireEvent.click(screen.getByLabelText('er.tour.expand'));
 
     fireEvent.click(screen.getByLabelText('er.tour.close'));
     expect(screen.queryByTestId('er-tour')).toBeNull();

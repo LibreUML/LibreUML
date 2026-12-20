@@ -1784,29 +1784,54 @@
       "steps": {
         "entities": {
           "title": "Crea dos entidades",
-          "body": "Arrastra «Entidad» desde la paleta al lienzo, dos veces."
+          "body": "En «Herramientas de Modelado» (barra izquierda), arrastra «Entidad ER» al lienzo, dos veces."
         },
         "key": {
           "title": "Define una clave",
           "body": "Doble clic en una entidad, añade un atributo, márcalo como clave y guarda."
         },
         "relate": {
-          "title": "Relaciónalas",
-          "body": "Elige «Relacionar» en la paleta y arrastra desde una entidad hasta la otra."
+          "title": "Conéctalas",
+          "body": "Elige «Relacionar» y arrastra desde el borde de una entidad hasta la otra: se crea la relación con sus dos líneas. Para unir otra entidad a esa relación, usa «Participación». Para cancelar una línea, suéltala en un espacio vacío."
         },
         "cardinality": {
           "title": "Ajusta la cardinalidad",
-          "body": "Doble clic en una línea para indicar el mínimo y el máximo."
+          "chen": "Doble clic en una línea. El (mín,máx) junto a una entidad dice en cuántas relaciones participa cada una de sus instancias.",
+          "crows": "Doble clic en una línea. Indicas cuántas veces participa su entidad; en pata de gallo ese símbolo se dibuja en el extremo contrario."
+        },
+        "fix": {
+          "title": "Borra y deshaz",
+          "body": "Selecciona una línea, pulsa Supr y recupérala con Ctrl+Z (Ctrl+Y rehace). En una entidad, Supr solo la quita del diagrama; «Eliminar del Modelo» (clic derecho) la borra del todo. Esc quita la selección."
         },
         "notation": {
-          "title": "Cambia de notación",
-          "body": "Pulsa «Pata de gallo» en el selector de la paleta. No pierdes nada al volver a Chen."
+          "title": "Mira la otra notación",
+          "chen": "Pulsa «Pata de gallo» en el selector de la paleta. No pierdes nada al volver a Chen.",
+          "crows": "Pulsa «Chen» en el selector de la paleta. No pierdes nada al volver a pata de gallo."
         },
         "export": {
           "title": "Expórtalo",
           "body": "Abre «Exportar diagrama»: tienes imagen (PNG, SVG) y SQL."
         }
-      }
+      },
+      "symbols": {
+        "chen": {
+          "entity": "Rectángulo: entidad.",
+          "relationship": "Rombo: relación.",
+          "attribute": "Óvalo: atributo. Subrayado = clave, doble = multivaluado, punteado = derivado.",
+          "cardinality": "(mín,máx) en cada línea; línea doble = participación obligatoria.",
+          "weak": "Borde doble: entidad débil o relación identificadora."
+        },
+        "crows": {
+          "entity": "Tabla: entidad, con sus atributos en filas.",
+          "relationship": "Caja entre las dos líneas: relación.",
+          "attribute": "PK = clave, PPK = clave parcial, {x} = multivaluado, /x = derivado.",
+          "cardinality": "Raya = uno, círculo = cero, tres puntas = muchos. Ej.: círculo + tres puntas = cero o muchos.",
+          "weak": "Esquinas redondeadas: entidad débil."
+        }
+      },
+      "minimize": "Minimizar guía",
+      "expand": "Mostrar guía",
+      "symbolsTitle": "Qué significa cada símbolo"
     },
     "modal": {
       "specialization": "Herencia:",
