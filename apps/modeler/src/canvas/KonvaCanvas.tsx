@@ -90,6 +90,12 @@ import LifelinePropertiesModal from '../features/diagram/components/modals/Lifel
 import ContinuationPropertiesModal from '../features/diagram/components/modals/ContinuationPropertiesModal';
 import SelfMessageWarningModal from '../features/diagram/components/modals/SelfMessageWarningModal';
 import DomainEntityPropsModal from '../features/diagram/components/modals/DomainEntityPropsModal';
+import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPropsModal';
+import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
+import ErParticipationPropsModal from '../features/diagram/components/modals/ErParticipationPropsModal';
+import ErSpecializationPropsModal from '../features/diagram/components/modals/ErSpecializationPropsModal';
+import { saveErElementProps } from '../features/diagram/hooks/controllers/erCommands';
+import { applyDeleteErAttribute } from '../store/erModelOps';
 import DomainAssociationPropsModal from '../features/diagram/components/modals/DomainAssociationPropsModal';
 import ActivityActionPropsModal from '../features/diagram/components/modals/ActivityActionPropsModal';
 import ActivityPartitionPropsModal from '../features/diagram/components/modals/ActivityPartitionPropsModal';
@@ -112,7 +118,7 @@ import CullingWarningModal from './overlays/CullingWarningModal';
 import type { KonvaNodeChange, KonvaEdgeChange } from './types/canvas.types';
 import type { ViewNode } from '../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
-import {
+import { isErAttributeViewModel,
   isNoteViewModel,
   isNodeViewModel,
   isPackageViewModel,
@@ -139,7 +145,8 @@ import {
   type PackageViewModel,
   type ActivityPartitionViewModel,
 } from '../adapters/view-models/node.view-model';
-import { selectAnchors, anchorPointToHandle, resolveRoutingMode, shouldFloat, ratioFromPoint, type NodeBounds, type LockedHandle } from './edges/geometry';
+import { selectAnchors, anchorPointToHandle, resolveRoutingMode, shouldFloat, ratioFromPoint, type NodeBounds, type LockedHandle, type NodeShape } from './edges/geometry';
+import { nodeOutlineOf } from './edges/nodeOutline';
 import type { AnchorSnapshot } from '../store/uiStore';
 import type { RelationKind } from '../core/domain/vfs/vfs.types';
 import { yToMessageSlot, yToInvariantSlot, messageYForIndex, computeSlotLayout } from '../features/diagram/hooks/controllers/sequenceDiagramNodes';
@@ -1149,11 +1156,27 @@ export default function KonvaCanvas() {
           rest.push(id);
         }
       }
-      if (rest.length > 0) {
+      // ER: a selection made only of attribute ovals deletes the attributes (an
+      // oval removed just from the view would come back). Mixed selections keep
+      // the usual "remove from diagram".
+      const onlyOvals = rest.length > 0 && rest.every((id) => {
+        const data = shapes.find((s) => s.id === id)?.data;
+        return !!data && isErAttributeViewModel(data);
+      });
+      const tabId = useWorkspaceStore.getState().activeTabId;
+      if (onlyOvals && tabId) {
+        // One undo step however many ovals were selected.
+        const attributeIds = rest
+          .map((id) => vfsController.diagramView?.nodes.find((n) => n.id === id)?.elementId)
+          .filter((id): id is string => !!id);
+        saveErElementProps(tabId, 'Delete Attribute', (model) => {
+          attributeIds.forEach((id) => applyDeleteErAttribute(model, id));
+        });
+      } else if (rest.length > 0) {
         onNodeChange(rest.map((id): KonvaNodeChange => ({ type: 'remove', id })));
       }
     },
-    [onNodeChange, shapes],
+    [onNodeChange, shapes, vfsController],
   );
 
   const handleDeleteEdges = useCallback(
@@ -1919,6 +1942,10 @@ export default function KonvaCanvas() {
       const activityNode = activeModel.activityNodes?.[viewNode.elementId];
       if (activityNode) return activityNode.activityType;
       if (activeModel.activityPartitions?.[viewNode.elementId]) return 'ACTIVITY_PARTITION';
+      if (activeModel.erEntities?.[viewNode.elementId]) return 'ER_ENTITY';
+      if (activeModel.erRelationships?.[viewNode.elementId]) return 'ER_RELATIONSHIP';
+      if (activeModel.erAttributes?.[viewNode.elementId]) return 'ER_ATTRIBUTE';
+      if (activeModel.erSpecializations?.[viewNode.elementId]) return 'ER_SPECIALIZATION';
       return 'NOTE';
     },
     getIsNodeExternal: (nodeId) => {
@@ -1966,9 +1993,33 @@ export default function KonvaCanvas() {
     [onNodeContextMenu],
   );
 
+  /** ER lines have their own modals; returns false for any other edge. */
+  const openErEdgeProps = useCallback((edgeId: string): boolean => {
+    const relationId = vfsController.edges.find((ve) => ve.id === edgeId)?.data.domainId;
+    const kind = edges.find((ed) => ed.id === edgeId)?.kind;
+    if (!relationId) return false;
+    if (kind === 'ER_PARTICIPATION') {
+      useUiStore.getState().openErParticipationProps(relationId);
+      return true;
+    }
+    if (kind === 'ER_ISA_SUPER' || kind === 'ER_ISA_SUB') {
+      const m = vfsController.isStandalone ? vfsController.localModel : useModelStore.getState().model;
+      const specId = m?.relations[relationId]?.sourceId;
+      if (specId) useUiStore.getState().openErSpecializationProps(specId);
+      return true;
+    }
+    return false;
+  }, [vfsController, edges]);
+
   const handleEdgeContextMenu = useCallback(
     (e: KonvaEventObject<PointerEvent>, edgeId: string) => {
       e.evt.preventDefault();
+      // The generic edge modal can change the relation kind — meaningless (and
+      // destructive) for an ER participation, which has its own modal.
+      if (vfsController.vfsFile?.diagramType === 'ER_DIAGRAM') {
+        openErEdgeProps(edgeId);
+        return;
+      }
       if (vfsController.vfsFile?.diagramType === 'DOMAIN_MODEL_DIAGRAM') {
         // Association-family edges (association / aggregation / composition) open the
         // verb·multiplicity·navigability modal; generalization falls through to the
@@ -1981,7 +2032,7 @@ export default function KonvaCanvas() {
       }
       openVfsEdgeAction(edgeId, buildAnchorSnapshot(edgeId));
     },
-    [openVfsEdgeAction, buildAnchorSnapshot, openDomainAssociationProps, vfsController.vfsFile?.diagramType, vfsController.edges, edges],
+    [openVfsEdgeAction, buildAnchorSnapshot, openDomainAssociationProps, vfsController.vfsFile?.diagramType, vfsController.edges, edges, openErEdgeProps],
   );
 
   const handleEdgeDblClick = useCallback(
@@ -2007,6 +2058,7 @@ export default function KonvaCanvas() {
         if (relationId) openControlFlowProps(relationId);
         return;
       }
+      if (openErEdgeProps(edgeId)) return;
       // TODO: route through a ShapeRouter
       if (vfsController.vfsFile?.diagramType === 'DOMAIN_MODEL_DIAGRAM') {
         // Association-family edges have the verb·multiplicity·navigability modal;
@@ -2018,7 +2070,7 @@ export default function KonvaCanvas() {
         openVfsEdgeAction(edgeId, buildAnchorSnapshot(edgeId));
       }
     },
-    [edges, openExtendProps, openControlFlowProps, openDomainAssociationProps, openVfsEdgeAction, buildAnchorSnapshot, vfsController.vfsFile?.diagramType, vfsController.edges],
+    [edges, openExtendProps, openControlFlowProps, openDomainAssociationProps, openVfsEdgeAction, buildAnchorSnapshot, vfsController.vfsFile?.diagramType, vfsController.edges, openErEdgeProps],
   );
 
   // Native dblclick fires whenever both clicks land on the same <canvas>,
@@ -2144,11 +2196,10 @@ export default function KonvaCanvas() {
     // Floating anchors: default routing for UseCase diagrams so actor–usecase
     // associations enter radially instead of snapping to 8 fixed handles.
     const isUseCaseDiagram = vfsController.vfsFile?.diagramType === 'USE_CASE_DIAGRAM';
-    // UseCase ovals get ellipse intersection; every other shape is a rectangle.
-    const shapeOutlineOf = (nodeId: string): 'rect' | 'ellipse' => {
-      const s = shapes.find((sh) => sh.id === nodeId);
-      return s && isUseCaseViewModel(s.data) ? 'ellipse' : 'rect';
-    };
+    // Outline for floating intersection: UseCase ovals and ER ovals → ellipse,
+    // Chen relationships → diamond, everything else → rect (see nodeOutlineOf).
+    const shapeOutlineOf = (nodeId: string): NodeShape =>
+      nodeOutlineOf(shapes.find((sh) => sh.id === nodeId)?.data);
 
     // Packages and SystemBoundaries are containers — exclude them from obstacle avoidance
     // so edges route freely through their interiors.
@@ -2390,7 +2441,9 @@ export default function KonvaCanvas() {
           });
         }
       }
-      actions.push({ icon: 'delete', label: t('selectionToolbar.delete'), danger: true, onClick: () => vfsController.removeNodeFromDiagram(toolbarTarget.id) });
+      const targetData = shapes.find((s) => s.id === toolbarTarget.id)?.data;
+      const isOval = !!targetData && isErAttributeViewModel(targetData);
+      actions.push({ icon: 'delete', label: t('selectionToolbar.delete'), danger: true, onClick: () => isOval ? vfsController.deleteElementFromModel(toolbarTarget.id) : vfsController.removeNodeFromDiagram(toolbarTarget.id) });
       return actions;
     }
     const selEdge = edges.find((e) => e.id === toolbarTarget.id);
@@ -2399,8 +2452,11 @@ export default function KonvaCanvas() {
     // Association-family edges open the inline panel for the common multiplicity/role
     // edits; every other kind keeps the full modal (kind change, anchor picker, etc.).
     const inlineEligible = !!selEdge && INLINE_PANEL_KINDS.has(selEdge.kind);
+    const isErLine = selEdge?.kind === 'ER_PARTICIPATION' || selEdge?.kind === 'ER_ISA_SUPER' || selEdge?.kind === 'ER_ISA_SUB';
     return [
-      { icon: 'reverse', label: t('selectionToolbar.reverse'), onClick: () => vfsController.reverseEdgeById(toolbarTarget.id) },
+      ...(isErLine
+        ? []
+        : [{ icon: 'reverse' as const, label: t('selectionToolbar.reverse'), onClick: () => vfsController.reverseEdgeById(toolbarTarget.id) }]),
       {
         icon: 'routing',
         label: t('selectionToolbar.routing'),
@@ -2473,9 +2529,14 @@ export default function KonvaCanvas() {
       {
         icon: 'properties',
         label: t('selectionToolbar.properties'),
-        onClick: () => inlineEligible
-          ? openInlineEdgePanel(toolbarTarget.id)
-          : openVfsEdgeAction(toolbarTarget.id, buildAnchorSnapshot(toolbarTarget.id)),
+        onClick: () => {
+          if (isErLine) {
+            openErEdgeProps(toolbarTarget.id);
+            return;
+          }
+          if (inlineEligible) openInlineEdgePanel(toolbarTarget.id);
+          else openVfsEdgeAction(toolbarTarget.id, buildAnchorSnapshot(toolbarTarget.id));
+        },
       },
       { icon: 'delete', label: t('selectionToolbar.delete'), danger: true, onClick: () => vfsController.deleteEdgeById(toolbarTarget.id) },
     ];
@@ -2927,6 +2988,7 @@ export default function KonvaCanvas() {
                 fontFamilyOverride={edge.fontFamily}
                 fontSizeOverride={edge.fontSize}
                 isInterrupting={edge.isInterrupting}
+                er={edge.er}
                 isHighlighted={highlightedEdgeIds.has(edge.id) || selectedEdgeId === edge.id}
                 isHovered={hoveredEdgeId === edge.id}
                 isDimmed={dimmedEdgeIds.has(edge.id)}
@@ -3063,6 +3125,7 @@ export default function KonvaCanvas() {
                 guard={edge.guard}
                 weight={edge.weight}
                 isInterrupting={edge.isInterrupting}
+                er={edge.er}
                 isHighlighted={highlightedEdgeIds.has(edge.id) || selectedEdgeId === edge.id}
                 isHovered={hoveredEdgeId === edge.id}
                 isDimmed={dimmedEdgeIds.has(edge.id)}
@@ -3374,6 +3437,10 @@ export default function KonvaCanvas() {
       <ExtendEdgePropsModal />
       <ControlFlowPropsModal />
       <DomainEntityPropsModal />
+      <ErEntityPropsModal />
+      <ErRelationshipPropsModal />
+      <ErParticipationPropsModal />
+      <ErSpecializationPropsModal />
       <DomainAssociationPropsModal />
       <FragmentPropertiesModal />
       <MessagePropertiesModal />

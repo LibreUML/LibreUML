@@ -11,6 +11,7 @@ import {
   applyDeleteActivityPartition,
   activityNodeDeleteCascadeIds,
 } from '../../store/activityModelOps';
+import { applyDeleteErElement, erDeleteCascadeIds } from '../../store/erModelOps';
 import { undoTransaction, withUndo } from '../../core/undo/undoBridge';
 import type {
   DiagramView,
@@ -141,6 +142,10 @@ export function useNodeActions({
           localM.ucModules?.[elementId]?.name ??
           (localM.activityNodes?.[elementId]?.name || localM.activityNodes?.[elementId]?.activityType) ??
           localM.activityPartitions?.[elementId]?.name ??
+          localM.erEntities?.[elementId]?.name ??
+          localM.erRelationships?.[elementId]?.name ??
+          localM.erAttributes?.[elementId]?.name ??
+          localM.erSpecializations?.[elementId]?.name ??
           'Element';
 
         // Deleting an activity node can take more than one ViewNode with it
@@ -148,7 +153,9 @@ export function useNodeActions({
         // model as it stands now, before anything below mutates it.
         const removedElementIds = localM.activityNodes?.[elementId]
           ? activityNodeDeleteCascadeIds(localM, elementId)
-          : new Set([elementId]);
+          : erDeleteCascadeIds(localM, elementId).size > 0
+            ? erDeleteCascadeIds(localM, elementId)
+            : new Set([elementId]);
 
         undoTransaction({
           label: `Delete: ${elementName}`,
@@ -174,6 +181,7 @@ export function useNodeActions({
               // silently dropped the ViewNode and left the IR node orphaned.
               else if (lm.activityNodes?.[elementId])      { applyDeleteActivityNode(lm, elementId); }
               else if (lm.activityPartitions?.[elementId]) { applyDeleteActivityPartition(lm, elementId); }
+              else { applyDeleteErElement(lm, elementId); }
               cascadeDeleteRelations(lm, elementId);
               // ADR-0010: a deleted class/actor/use case can't stay traced from a
               // lane or an activity — same reasoning as cascadeDeleteRelations above.
@@ -206,15 +214,31 @@ export function useNodeActions({
           ms.model.ucModules?.[elementId]?.name ??
           (ms.model.activityNodes?.[elementId]?.name || ms.model.activityNodes?.[elementId]?.activityType) ??
           ms.model.activityPartitions?.[elementId]?.name ??
+          ms.model.erEntities?.[elementId]?.name ??
+          ms.model.erRelationships?.[elementId]?.name ??
+          ms.model.erAttributes?.[elementId]?.name ??
+          ms.model.erSpecializations?.[elementId]?.name ??
           'Element';
 
         // Same reasoning as the standalone branch above: computed against
         // the model as it stands now, before the 'model' mutation below runs.
         const removedElementIds = ms.model.activityNodes?.[elementId]
           ? activityNodeDeleteCascadeIds(ms.model, elementId)
-          : new Set([elementId]);
+          : erDeleteCascadeIds(ms.model, elementId).size > 0
+            ? erDeleteCascadeIds(ms.model, elementId)
+            : new Set([elementId]);
 
         const projectSnapshot = currentProject;
+        // ER only: the participations that die with the element. The generic
+        // pruning below keeps stale ViewEdges (the canvas ignores them); for ER
+        // they would linger in every diagram file, so they are dropped here.
+        const erDeadRelationIds = new Set<string>(
+          erDeleteCascadeIds(ms.model, elementId).size > 0
+            ? Object.values(ms.model.relations)
+                .filter((r) => removedElementIds.has(r.sourceId) || removedElementIds.has(r.targetId))
+                .map((r) => r.id)
+            : [],
+        );
 
         undoTransaction({
           label: `Delete: ${elementName}`,
@@ -237,6 +261,7 @@ export function useNodeActions({
                 // diagram while the IR node stayed behind forever.
                 else if (draft.model.activityNodes?.[elementId])      { applyDeleteActivityNode(draft.model, elementId); }
                 else if (draft.model.activityPartitions?.[elementId]) { applyDeleteActivityPartition(draft.model, elementId); }
+                else { applyDeleteErElement(draft.model, elementId); }
                 cascadeDeleteRelations(draft.model, elementId);
                 // ADR-0010: same cascade as the standalone branch above.
                 clearRepresentsRef(draft.model, elementId);
@@ -261,7 +286,8 @@ export function useNodeActions({
                   if (!hasEl) continue;
                   node.content.nodes = node.content.nodes.filter((vn: ViewNode) => !removedElementIds.has(vn.elementId));
                   node.content.edges = node.content.edges.filter(
-                    (ve: any) => !remainingRelIds.has(ve.relationId) ? false : true,
+                    (ve: any) =>
+                      !remainingRelIds.has(ve.relationId) ? false : !erDeadRelationIds.has(ve.relationId),
                   );
                   void nid;
                 }

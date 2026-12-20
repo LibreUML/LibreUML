@@ -128,6 +128,9 @@
       "useCase": "Caso de Uso",
       "systemBoundary": "Límite de Sistema",
       "ucModule": "Módulo",
+      "erEntity": "Entidad ER",
+      "erSpecialization": "Herencia",
+      "erRelationship": "Relación",
       "domainEntity": "Entidad",
       "lifeline": "Línea de Vida",
       "actorLifeline": "Actor",
@@ -165,6 +168,8 @@
       "messageReply": "Respuesta",
       "messageCreate": "Mensaje de Creación",
       "messageDestroy": "Mensaje de Destrucción",
+      "erRelate": "Relacionar",
+      "erParticipation": "Participación",
       "controlFlow": "Flujo de Control",
       "objectFlow": "Flujo de Objeto",
       "exceptionHandler": "Manejador de Excepción"
@@ -215,6 +220,8 @@
       "addUseCase": "Agregar Caso de Uso",
       "addSystemBoundary": "Agregar Límite de Sistema",
       "addModule": "Agregar Módulo",
+      "addErEntity": "Agregar Entidad ER",
+      "addErRelationship": "Agregar Relación",
       "addDomainEntity": "Agregar Entidad",
       "insertAltFragment": "Insertar Fragmento ALT",
       "insertOptFragment": "Insertar Fragmento OPT",
@@ -1619,6 +1626,10 @@
     "createDiagram": "Crear Diagrama",
     "saveChanges": "Guardar Cambios",
     "fileNameExists": "Ya existe un archivo con este nombre en esta ubicación",
+    "erHint": "Chen y pata de gallo",
+    "erNotation": "Notación ER",
+    "erChen": "Chen",
+    "erCrowsFoot": "Pata de gallo",
     "activityHint": "También diagramas de flujo",
     "soon": "Pronto"
   },
@@ -1741,5 +1752,63 @@
   "sequenceStubs": {
     "noNamedMessages": "No hay mensajes con nombre que generen stubs",
     "generated": "{{ops}} operación(es) generada(s) en {{classifiers}} clasificador(es)"
+  },
+  "er": {
+    "modal": {
+      "specialization": "Herencia:",
+      "disjoint": "Disjunta (una instancia pertenece a un solo subtipo)",
+      "totalSpecialization": "Total (toda instancia pertenece a algún subtipo)",
+      "invalidCardinality": "Cardinalidad inválida: el mínimo es 0 o más y el máximo al menos 1 (o N), sin ser menor que el mínimo.",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "entity": "Entidad:",
+      "relationship": "Relación:",
+      "participation": "Participación:",
+      "name": "Nombre",
+      "weakEntity": "Entidad débil",
+      "identifying": "Relación identificante",
+      "participants": "Participantes",
+      "noParticipants": "Aún no hay participantes. Dibuja líneas de la relación a las entidades.",
+      "role": "Rol",
+      "min": "mín",
+      "max": "máx",
+      "attributes": "Atributos",
+      "addAttribute": "Añadir",
+      "noAttributes": "Aún no hay atributos.",
+      "attributeName": "Nombre",
+      "dataType": "Tipo",
+      "removeAttribute": "Quitar atributo",
+      "key": "Clave primaria",
+      "partialKey": "Clave parcial (entidad débil)",
+      "multivalued": "Multivaluado",
+      "derived": "Derivado",
+      "nullable": "Permite NULL",
+      "subAttributes_one": "{{count}} subatributo",
+      "subAttributes_other": "{{count}} subatributos",
+      "total": "participación total",
+      "partial": "participación parcial"
+    },
+    "menu": {
+      "addSpecialization": "Añadir herencia (ISA)",
+      "properties": "Propiedades…",
+      "addAttribute": "Añadir atributo",
+      "toggleKey": "Clave primaria",
+      "toggleMultivalued": "Multivaluado",
+      "toggleDerived": "Derivado",
+      "addSubAttribute": "Añadir subatributo",
+      "centerRelationship": "Centrar relación",
+      "deleteAttribute": "Eliminar atributo"
+    },
+    "toast": {
+      "isa": {"MISSING": "Las líneas de herencia unen un círculo con una entidad", "DUPLICATE": "Esa entidad ya forma parte de esta herencia", "SECOND_SUPERTYPE": "Una herencia tiene un solo supertipo", "CYCLE": "Una entidad no puede heredar de sí misma"},
+      "invalidConnection": "En un diagrama ER las líneas unen una relación con una entidad",
+      "sourceMustBeRelationship": "El origen de una participación debe ser una relación",
+      "targetMustBeEntity": "El destino de una participación debe ser una entidad"
+    },
+    "notation": {
+      "label": "Notación",
+      "chen": "Chen",
+      "crowsFoot": "Pata de gallo"
+    }
   }
 }

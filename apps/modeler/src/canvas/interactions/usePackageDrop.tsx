@@ -1,7 +1,10 @@
 import { useState, useCallback, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { KonvaEventObject } from 'konva/lib/Node';
-import { isPackageViewModel, isSystemBoundaryViewModel, isUCModuleViewModel } from '../../adapters/view-models/node.view-model';
+import {
+  isPackageViewModel, isSystemBoundaryViewModel, isUCModuleViewModel,
+  isErEntityViewModel, isErRelationshipViewModel, isErAttributeViewModel, isErSpecializationViewModel,
+} from '../../adapters/view-models/node.view-model';
 import type { NodeBounds } from '../edges/geometry';
 import type { ShapeDescriptor } from '../types/canvas.types';
 import { undoTransaction } from '../../core/undo/undoBridge';
@@ -338,6 +341,16 @@ export function usePackageDrop({
     (e: KonvaEventObject<MouseEvent>) => {
       const nodeId = e.target.id();
       if (!nodeId) return;
+
+      // ER nodes never belong to a package. An attribute oval's `parentPackageId`
+      // is its OWNER entity: letting the "dropped on empty canvas" path run
+      // `commitAssignment(id, null)` would unlink it from that owner.
+      const dragged = shapes.find((s) => s.id === nodeId)?.data;
+      if (
+        dragged &&
+        (isErEntityViewModel(dragged) || isErRelationshipViewModel(dragged) ||
+          isErAttributeViewModel(dragged) || isErSpecializationViewModel(dragged))
+      ) return;
 
       const packageBoundsMap = new Map<
         string,

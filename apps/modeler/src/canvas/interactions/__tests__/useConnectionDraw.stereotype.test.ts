@@ -141,6 +141,16 @@ describe('SEQUENCE_STEREOTYPES', () => {
   });
 });
 
+describe('nodeAllowsSelfLoop — ER', () => {
+  const entity = { __brand: 'erEntity', id: 'v', domainId: 'e', name: 'E' } as unknown as AnyNodeViewModel;
+
+  it('lets an entity connect to itself only with the Relate tool', () => {
+    expect(nodeAllowsSelfLoop(entity, 'ER_RELATE')).toBe(true);
+    expect(nodeAllowsSelfLoop(entity, 'ER_PARTICIPATION')).toBe(false);
+    expect(nodeAllowsSelfLoop(entity)).toBe(false);
+  });
+});
+
 describe('nodeAllowsSelfLoop', () => {
   it('returns false for lifelines (self-message uses the context-menu action, not a manual loop)', () => {
     expect(nodeAllowsSelfLoop(makeLifelineVM() as AnyNodeViewModel)).toBe(false);

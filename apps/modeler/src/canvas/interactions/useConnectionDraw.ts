@@ -57,6 +57,10 @@ import {
   isActivityObjectNodeViewModel,
   isActivityPinViewModel,
   isActivityStructuredViewModel,
+  isErEntityViewModel,
+  isErRelationshipViewModel,
+  isErAttributeViewModel,
+  isErSpecializationViewModel,
   type NodeViewModel,
 } from '../../adapters/view-models/node.view-model';
 import { validateConnection } from '../../util/connectionValidator';
@@ -97,15 +101,33 @@ export const SEQUENCE_STEREOTYPES = new Set<stereotype>(['lifeline']);
 export const ACTIVITY_STEREOTYPES = new Set<stereotype>(['activity_node']);
 
 /**
+ * ER nodes: a line must join one relationship and one entity. Attributes and
+ * specializations show no anchors-to-connect semantic here (their connectors are
+ * derived), so they resolve to the relationship/entity pair rule and fail it.
+ */
+export const ER_STEREOTYPES = new Set<stereotype>([
+  'er_entity', 'er_relationship', 'er_attribute', 'er_specialization',
+]);
+/** Valid ER target pair: exactly one relationship and one entity. */
+export function isValidErPair(s: stereotype, t: stereotype): boolean {
+  const other = s === 'er_entity' ? t : t === 'er_entity' ? s : null;
+  return other === 'er_relationship' || other === 'er_specialization';
+}
+
+/**
  * Node kinds for which a self-loop (src === tgt) is a meaningful UI gesture.
  * No kind qualifies: a sequence self-message must be created from the lifeline's
  * "Create Self Message" context-menu action (which also seeds the nested
  * activation), so drawing a manual connection back onto the same lifeline is
  * disallowed to avoid invalid/inconsistent diagrams.
  */
-export function nodeAllowsSelfLoop(_vm: AnyNodeViewModel | undefined): boolean {
-  return false;
+export function nodeAllowsSelfLoop(vm: AnyNodeViewModel | undefined, mode?: string): boolean {
+  // Only the ER "Relate" tool: an entity related to itself (recursive relationship).
+  return mode === 'ER_RELATE' && !!vm && isErEntityViewModel(vm);
 }
+
+/** A self-loop must be a real drag: releasing where it started is just a click. */
+const SELF_LOOP_MIN_DRAG = 30;
 
 /**
  * Node kinds whose connection endpoint anchors to a continuous border (free
@@ -148,6 +170,10 @@ export function resolveStereotype(vm: AnyNodeViewModel): stereotype {
   // TODO: route through a ShapeRouter
   if (isDomainEntityViewModel(vm)) return 'domain_entity';
   if (isLifelineViewModel(vm)) return 'lifeline';
+  if (isErEntityViewModel(vm)) return 'er_entity';
+  if (isErRelationshipViewModel(vm)) return 'er_relationship';
+  if (isErAttributeViewModel(vm)) return 'er_attribute';
+  if (isErSpecializationViewModel(vm)) return 'er_specialization';
   if (
     isActivityActionViewModel(vm) ||
     isActivityControlNodeViewModel(vm) ||
@@ -540,6 +566,11 @@ export function useConnectionDraw({
       if (DOMAIN_MODEL_STEREOTYPES.has(s) || DOMAIN_MODEL_STEREOTYPES.has(t)) return null;
       if (SEQUENCE_STEREOTYPES.has(s) || SEQUENCE_STEREOTYPES.has(t)) return null;
       if (ACTIVITY_STEREOTYPES.has(s) || ACTIVITY_STEREOTYPES.has(t)) return null;
+      if (ER_STEREOTYPES.has(s) || ER_STEREOTYPES.has(t)) {
+        const mode = useWorkspaceStore.getState().connectionModes?.[activeTabId ?? ''] as string | undefined;
+        const isa = s === 'er_specialization' || t === 'er_specialization';
+        return mode === 'ER_RELATE' && !isa ? s === 'er_entity' && t === 'er_entity' : isValidErPair(s, t);
+      }
       return validateConnection(s, t, getActiveUmlType());
     },
     [nodes, getActiveUmlType],
@@ -578,7 +609,8 @@ export function useConnectionDraw({
         if (!src) return;
 
         const srcVM = nodes.find((n) => n.id === src.nodeId)?.data;
-        const excludeNodeId = nodeAllowsSelfLoop(srcVM) ? undefined : src.nodeId;
+        const mode = useWorkspaceStore.getState().connectionModes?.[activeTabId ?? ''] as string | undefined;
+        const excludeNodeId = nodeAllowsSelfLoop(srcVM, mode) ? undefined : src.nodeId;
         // P4 — releasing over a node anchors to the continuous border point under
         // the cursor (magnet to cardinals). C7 — free-border targets (lifelines)
         // land on their vertical centerline at the cursor Y. Preview either point.
@@ -666,7 +698,9 @@ export function useConnectionDraw({
         const pos = stage.getRelativePointerPosition();
         if (pos) {
           const srcVM = nodes.find((n) => n.id === src.nodeId)?.data;
-          const excludeNodeId = nodeAllowsSelfLoop(srcVM) ? undefined : src.nodeId;
+          const mode = useWorkspaceStore.getState().connectionModes?.[activeTabId ?? ''] as string | undefined;
+          const dragged = Math.hypot(pos.x - src.x, pos.y - src.y) >= SELF_LOOP_MIN_DRAG;
+          const excludeNodeId = nodeAllowsSelfLoop(srcVM, mode) && dragged ? undefined : src.nodeId;
           // P4 — the target is whatever node the cursor is over (innermost). The
           // endpoint anchors to the continuous border point under the drop, so the
           // whole perimeter is reachable (not just the 8 marks).
@@ -702,6 +736,9 @@ export function useConnectionDraw({
               } else if (SEQUENCE_STEREOTYPES.has(srcStereotype) || SEQUENCE_STEREOTYPES.has(tgtStereotype)) {
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else if (ACTIVITY_STEREOTYPES.has(srcStereotype) || ACTIVITY_STEREOTYPES.has(tgtStereotype)) {
+                onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
+              } else if (ER_STEREOTYPES.has(srcStereotype) || ER_STEREOTYPES.has(tgtStereotype)) {
+                // onConnect owns the ER rule + the toast, same as the other delegated diagrams.
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else {
                 const wsState = useWorkspaceStore.getState();

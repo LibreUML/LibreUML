@@ -13,12 +13,13 @@ import {
   Server,
   Package,
   Database,
+  Table2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useToastStore } from "../../../../store/toast.store";
-import type { DiagramType, VFSFolder, VFSFile } from "../../../../core/domain/vfs/vfs.types";
+import type { DiagramType, VFSFolder, VFSFile, ErNotation, DiagramView } from "../../../../core/domain/vfs/vfs.types";
 
 interface DiagramTypeConfig {
   type: DiagramType;
@@ -35,6 +36,7 @@ const DIAGRAM_TYPE_CONFIG: DiagramTypeConfig[] = [
   { type: "DOMAIN_MODEL_DIAGRAM",  label: "Domain",     icon: Network,         enabled: true  },
   { type: "SEQUENCE_DIAGRAM",      label: "Sequence",   icon: ArrowRightLeft,  enabled: true  },
   { type: "ACTIVITY_DIAGRAM",      label: "Activity",   icon: Activity,        enabled: true, hintKey: "createFileModal.activityHint" },
+  { type: "ER_DIAGRAM",           label: "ER",        icon: Table2,          enabled: true, hintKey: "createFileModal.erHint" },
   { type: "STATE_MACHINE_DIAGRAM", label: "State",      icon: GitBranch,       enabled: false },
   { type: "COMPONENT_DIAGRAM",     label: "Component",  icon: Puzzle,          enabled: false },
   { type: "DEPLOYMENT_DIAGRAM",    label: "Deployment", icon: Server,          enabled: false },
@@ -61,6 +63,7 @@ export default function CreateFileModal({
   const [fileName, setFileName] = useState("");
   const [diagramType, setDiagramType] = useState<DiagramType>("CLASS_DIAGRAM");
   const [description, setDescription] = useState("");
+  const [erNotation, setErNotation] = useState<ErNotation>("CHEN");
   const [selectedParentId, setSelectedParentId] = useState<string | null>(
     initialParentId ?? parentId ?? null,
   );
@@ -142,12 +145,20 @@ export default function CreateFileModal({
         false,
         false,
       );
+      if (diagramType === "ER_DIAGRAM") {
+        // The notation is a property of the diagram, chosen once here and
+        // switchable later from the palette.
+        const created = useVFSStore.getState().project?.nodes[newFileId] as VFSFile | undefined;
+        const base = (created?.content ?? { diagramId: newFileId, nodes: [], edges: [] }) as DiagramView;
+        useVFSStore.getState().updateFileContent(newFileId, { ...base, erNotation });
+      }
       openTab(newFileId);
       useToastStore.getState().show(`"${fileName.trim()}" created`);
     }
 
     setFileName("");
     setDiagramType("CLASS_DIAGRAM");
+    setErNotation("CHEN");
     setDescription("");
     setValidationError("");
     onClose();
@@ -308,6 +319,32 @@ export default function CreateFileModal({
               })}
             </div>
           </div>
+          {diagramType === "ER_DIAGRAM" && !editNodeId && (
+            <div>
+              <label className="block text-sm font-medium text-[#cbd5e1] mb-2">
+                {t("createFileModal.erNotation")}
+              </label>
+              <div className="grid grid-cols-2 gap-2" role="radiogroup">
+                {(["CHEN", "CROWS_FOOT"] as const).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    role="radio"
+                    aria-checked={erNotation === n}
+                    onClick={() => setErNotation(n)}
+                    className={[
+                      "px-3 py-2 rounded-lg border text-xs transition-all",
+                      erNotation === n
+                        ? "border-[#7C83FF] bg-[#7C83FF]/10 text-[#e2e8f0]"
+                        : "border-[#2a3358] bg-[#0f1419] text-[#94a3b8] hover:border-[#3d4a6e]",
+                    ].join(" ")}
+                  >
+                    {n === "CHEN" ? t("createFileModal.erChen") : t("createFileModal.erCrowsFoot")}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div>
             <label
               htmlFor="description"

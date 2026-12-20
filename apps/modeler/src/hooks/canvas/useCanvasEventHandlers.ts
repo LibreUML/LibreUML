@@ -4,6 +4,7 @@ import { useVFSStore } from '../../store/project-vfs.store';
 import { useModelStore } from '../../store/model.store';
 import { useWorkspaceStore } from '../../store/workspace.store';
 import { useToastStore } from '../../store/toast.store';
+import i18n from 'i18next';
 import { TOOL_TO_RELATION_KIND } from '../../canvas/interactions/relationKinds';
 import { getDiagramRegistry } from '../../core/registry/diagram-registry';
 import { getLocalModel } from '../../store/standaloneModelOps';
@@ -20,6 +21,9 @@ import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasControll
 import { getAbsolutePosition } from '../../features/diagram/hooks/controllers/sharedNodeBuilders';
 import { yToMessageSlot, computeSlotLayout } from '../../features/diagram/hooks/controllers/sequenceDiagramNodes';
 import { standaloneModelOps } from '../../store/standaloneModelOps';
+import { applyCreateErParticipation } from '../../store/erModelOps';
+import { planErConnection } from './erConnect';
+import { createErIsaLink, createBinaryErRelationship } from '../../features/diagram/hooks/controllers/erCommands';
 import {
   TOOL_TO_MESSAGE_KIND,
   defaultMessageName,
@@ -313,6 +317,104 @@ export function useCanvasEventHandlers({
             );
             ops.updateFragment(autoAssignment.fragmentId, { operands: updatedOperands });
           }
+        }
+        return;
+      }
+
+      // ── ER diagram branch: a line is a participation (relationship ↔ entity) ──
+      if (
+        (fileNode as VFSFile).diagramType === 'ER_DIAGRAM' &&
+        sourceVN.elementId && targetVN.elementId
+      ) {
+        const erModel = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+        if (!erModel) return;
+        // A line touching a specialization circle is inheritance, whatever the ER tool.
+        if (erModel.erSpecializations?.[sourceVN.elementId] || erModel.erSpecializations?.[targetVN.elementId]) {
+          const rejection = createErIsaLink(activeTabId, sourceVN.id, targetVN.id);
+          if (rejection) useToastStore.getState().show(`⚠️ ${i18n.t(`er.toast.isa.${rejection}`)}`);
+          return;
+        }
+        // «Relacionar» tool: entity → entity makes the relationship AND both lines.
+        const erMode = useWorkspaceStore.getState().connectionModes?.[activeTabId] as string | undefined;
+        if (
+          erMode === 'ER_RELATE' &&
+          erModel.erEntities?.[sourceVN.elementId] && erModel.erEntities?.[targetVN.elementId]
+        ) {
+          createBinaryErRelationship(activeTabId, sourceVN.id, targetVN.id);
+          return;
+        }
+        const plan = planErConnection(erModel, sourceVN.elementId, targetVN.elementId);
+        if (!plan.ok) {
+          useToastStore.getState().show(`⚠️ ${i18n.t('er.toast.invalidConnection')}`);
+          return;
+        }
+        const participationId = crypto.randomUUID();
+        const erFileExternal = !!(fileNode as VFSFile).isExternal;
+        const erEdge: ViewEdge = {
+          id: crypto.randomUUID(),
+          relationId: participationId,
+          waypoints: [],
+          // The persisted relation always runs relationship → entity; if the
+          // user drew it the other way round, the anchors swap with it.
+          ...(plan.swapped
+            ? {
+                ...(connection.targetAnchor ? { sourceAnchor: connection.targetAnchor } : {}),
+                ...(connection.sourceAnchor ? { targetAnchor: connection.sourceAnchor } : {}),
+              }
+            : {
+                ...(connection.sourceAnchor ? { sourceAnchor: connection.sourceAnchor } : {}),
+                ...(connection.targetAnchor ? { targetAnchor: connection.targetAnchor } : {}),
+              }),
+          routingMode: 'straight',
+        };
+        if (isStandalone) {
+          undoTransaction({
+            label: 'Create Participation',
+            scope: activeTabId,
+            mutations: [{
+              store: 'vfs',
+              mutate: (draft: any) => {
+                const node = draft.project?.nodes[activeTabId];
+                if (!node || node.type !== 'FILE' || !node.localModel) return;
+                applyCreateErParticipation(
+                  node.localModel, participationId, plan.relationshipId, plan.entityId, plan.cardinality,
+                );
+                // Only draw the line if the participation really was created.
+                if (node.localModel.relations[participationId] && isDiagramView(node.content)) {
+                  node.content.edges.push(erEdge);
+                }
+              },
+            }],
+          });
+        } else {
+          undoTransaction({
+            label: 'Create Participation',
+            scope: 'global',
+            mutations: [
+              {
+                store: 'model',
+                mutate: (draft: any) => {
+                  if (!draft.model) return;
+                  applyCreateErParticipation(
+                    draft.model, participationId, plan.relationshipId, plan.entityId, plan.cardinality,
+                  );
+                  if (erFileExternal && draft.model.relations[participationId]) {
+                    draft.model.relations[participationId].isExternal = true;
+                  }
+                },
+              },
+              {
+                store: 'vfs',
+                mutate: (draft: any) => {
+                  const node = draft.project?.nodes[activeTabId];
+                  if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+                  // Same guard as the standalone path: no relation, no line.
+                  if (!useModelStore.getState().model?.relations?.[participationId]) return;
+                  node.content.edges.push(erEdge);
+                },
+              },
+            ],
+          });
         }
         return;
       }

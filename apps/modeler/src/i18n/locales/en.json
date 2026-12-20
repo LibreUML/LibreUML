@@ -128,6 +128,9 @@
       "useCase": "Use Case",
       "systemBoundary": "System Boundary",
       "ucModule": "Module",
+      "erEntity": "ER Entity",
+      "erSpecialization": "Inheritance",
+      "erRelationship": "Relationship",
       "domainEntity": "Entity",
       "lifeline": "Lifeline",
       "actorLifeline": "Actor",
@@ -165,6 +168,8 @@
       "messageReply": "Reply",
       "messageCreate": "Create Message",
       "messageDestroy": "Destroy Message",
+      "erRelate": "Relate",
+      "erParticipation": "Participation",
       "controlFlow": "Control Flow",
       "objectFlow": "Object Flow",
       "exceptionHandler": "Exception Handler"
@@ -215,6 +220,8 @@
       "addUseCase": "Add Use Case",
       "addSystemBoundary": "Add System Boundary",
       "addModule": "Add Module",
+      "addErEntity": "Add ER Entity",
+      "addErRelationship": "Add Relationship",
       "addDomainEntity": "Add Entity",
       "insertAltFragment": "Insert ALT Fragment",
       "insertOptFragment": "Insert OPT Fragment",
@@ -1619,6 +1626,10 @@
     "createDiagram": "Create Diagram",
     "saveChanges": "Save Changes",
     "fileNameExists": "A file with this name already exists in this location",
+    "erHint": "Chen & crow's foot",
+    "erNotation": "ER notation",
+    "erChen": "Chen",
+    "erCrowsFoot": "Crow's foot",
     "activityHint": "Also flowcharts",
     "soon": "Soon"
   },
@@ -1741,5 +1752,63 @@
   "sequenceStubs": {
     "noNamedMessages": "No named messages to generate stubs from",
     "generated": "{{ops}} operation(s) generated in {{classifiers}} classifier(s)"
+  },
+  "er": {
+    "modal": {
+      "specialization": "Inheritance:",
+      "disjoint": "Disjoint (an instance belongs to only one subtype)",
+      "totalSpecialization": "Total (every instance belongs to some subtype)",
+      "invalidCardinality": "Invalid cardinality: use a minimum of 0 or more and a maximum of at least 1 (or N), not below the minimum.",
+      "cancel": "Cancel",
+      "save": "Save",
+      "entity": "Entity:",
+      "relationship": "Relationship:",
+      "participation": "Participation:",
+      "name": "Name",
+      "weakEntity": "Weak entity",
+      "identifying": "Identifying relationship",
+      "participants": "Participants",
+      "noParticipants": "No participants yet. Draw lines from the relationship to entities.",
+      "role": "Role",
+      "min": "min",
+      "max": "max",
+      "attributes": "Attributes",
+      "addAttribute": "Add",
+      "noAttributes": "No attributes yet.",
+      "attributeName": "Name",
+      "dataType": "Type",
+      "removeAttribute": "Remove attribute",
+      "key": "Primary key",
+      "partialKey": "Partial key (weak entity)",
+      "multivalued": "Multivalued",
+      "derived": "Derived",
+      "nullable": "Allows NULL",
+      "subAttributes_one": "{{count}} sub-attribute",
+      "subAttributes_other": "{{count}} sub-attributes",
+      "total": "total participation",
+      "partial": "partial participation"
+    },
+    "menu": {
+      "addSpecialization": "Add Inheritance (ISA)",
+      "properties": "Properties…",
+      "addAttribute": "Add Attribute",
+      "toggleKey": "Primary Key",
+      "toggleMultivalued": "Multivalued",
+      "toggleDerived": "Derived",
+      "addSubAttribute": "Add Sub-attribute",
+      "centerRelationship": "Center Relationship",
+      "deleteAttribute": "Delete attribute"
+    },
+    "toast": {
+      "isa": {"MISSING": "Inheritance lines join a circle and an entity", "DUPLICATE": "That entity is already part of this inheritance", "SECOND_SUPERTYPE": "An inheritance has a single supertype", "CYCLE": "An entity cannot inherit from itself"},
+      "invalidConnection": "In an ER diagram a line joins a relationship and an entity",
+      "sourceMustBeRelationship": "A participation must start at a relationship",
+      "targetMustBeEntity": "A participation must end at an entity"
+    },
+    "notation": {
+      "label": "Notation",
+      "chen": "Chen",
+      "crowsFoot": "Crow's foot"
+    }
   }
 }

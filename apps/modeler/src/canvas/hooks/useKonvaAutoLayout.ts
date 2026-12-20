@@ -58,7 +58,13 @@ export function useKonvaAutoLayout() {
         marginy: MARGIN,
       });
 
+      // ER attribute ovals are children positioned relative to their owner: they
+      // travel rigidly with it, so dagre must not place them.
+      const isErFile = fileNode.diagramType === 'ER_DIAGRAM';
+      const laidOut = (vn: { parentPackageId?: string | null }) => !(isErFile && vn.parentPackageId);
+
       for (const vn of view.nodes) {
+        if (!laidOut(vn)) continue;
         g.setNode(vn.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
       }
 

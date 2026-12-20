@@ -7,6 +7,7 @@ import { useModelStore } from '../../store/model.store';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useToastStore } from '../../store/toast.store';
 import { getLocalModel } from '../../store/standaloneModelOps';
+import { applyCreateErSpecialization, applyCreateErEntity, applyCreateErRelationship } from '../../store/erModelOps';
 import {
   getOrCreateActivityId,
   applyCreateActivityNode,
@@ -21,6 +22,8 @@ import type {
   DiagramView, ViewNode, VFSFile, SemanticModel, ActivityNodeKind,
 } from '../../core/domain/vfs/vfs.types';
 import type { stereotype } from '../../features/diagram/types/diagram.types';
+import { planErOvalsForNewNode } from '../../features/diagram/hooks/controllers/erCommands';
+import { applyErReconcile } from '../../features/diagram/hooks/controllers/erReconcile';
 import { SB_DEFAULT_W, SB_DEFAULT_H } from '../shapes/SystemBoundaryShape';
 import { UCM_DEFAULT_W, UCM_DEFAULT_H } from '../shapes/UCModuleShape';
 import { measureElementSize } from '../engine/elementSize';
@@ -219,6 +222,36 @@ export const VFS_DROP_CONFIG: Partial<Record<stereotype, DropConfig>> = {
       lm.domainAttributes = lm.domainAttributes ?? {};
       lm.domainEntities[id] = { id, name, kind: 'DOMAIN_ENTITY', attributeIds: [] };
       lm.updatedAt = Date.now();
+    },
+  },
+  // ── ER diagrams (Chen / crow's foot) ────────────────────────────────────
+  er_entity: {
+    getNextName: (model) =>
+      getNextVFSName(Object.values(model.erEntities ?? {}).map((e) => e.name), 'Entity'),
+    applyToModelDraft: (m, id, name, isExternal) => {
+      applyCreateErEntity(m, id, { name, ...(isExternal ? { isExternal: true } : {}) });
+    },
+    applyToLocalModelDraft: (lm, id, name) => {
+      applyCreateErEntity(lm, id, { name });
+    },
+  },
+  er_relationship: {
+    getNextName: (model) =>
+      getNextVFSName(Object.values(model.erRelationships ?? {}).map((r) => r.name), 'Relationship'),
+    applyToModelDraft: (m, id, name, isExternal) => {
+      applyCreateErRelationship(m, id, { name, ...(isExternal ? { isExternal: true } : {}) });
+    },
+    applyToLocalModelDraft: (lm, id, name) => {
+      applyCreateErRelationship(lm, id, { name });
+    },
+  },
+  er_specialization: {
+    getNextName: () => 'ISA',
+    applyToModelDraft: (m, id, name, isExternal) => {
+      applyCreateErSpecialization(m, id, { name, ...(isExternal ? { isExternal: true } : {}) });
+    },
+    applyToLocalModelDraft: (lm, id, name) => {
+      applyCreateErSpecialization(lm, id, { name });
     },
   },
   lifeline: {
@@ -694,6 +727,9 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         y: position.y,
         ...(parentPackageId ? { parentPackageId } : {}),
       };
+      // ER (Chen): an entity re-added from the explorer gets its attribute ovals
+      // back, inside the same undo step. Null for any other diagram type.
+      const erOvals = planErOvalsForNewNode(activeTabId, newViewNode);
       withUndo('vfs', 'Add to Diagram', activeTabId, (draft: any) => {
         const node = draft.project?.nodes[activeTabId];
         if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
@@ -701,6 +737,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
           node.content.nodes = node.content.nodes.filter((vn: ViewNode) => vn.id !== replaceNodeId);
         }
         node.content.nodes.push(newViewNode);
+        if (erOvals) applyErReconcile(node.content, erOvals);
       });
     },
     [activeTabId, updateFileContent],

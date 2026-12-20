@@ -12,6 +12,8 @@ import type {
 } from '../../core/domain/vfs/vfs.types';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
 import { useToastStore } from '../../store/toast.store';
+import i18n from 'i18next';
+import { checkErIsaLink } from '../../store/erModelOps';
 
 /**
  * Partial visual-style patch for an edge. Only keys present are touched;
@@ -167,6 +169,13 @@ export function useEdgeActions({
 
       const { relationId } = viewEdge;
 
+      // An ER participation is always relationship → entity: reversing it would
+      // break the invariant the notation relies on.
+      const erKind = (isStandalone
+        ? getLocalModel(activeTabId)?.relations[relationId]
+        : useModelStore.getState().model?.relations[relationId])?.kind;
+      if (erKind === 'ER_PARTICIPATION' || erKind === 'ER_ISA_SUPER' || erKind === 'ER_ISA_SUB') return;
+
       if (isStandalone) {
         const localM = getLocalModel(activeTabId);
         if (!localM) return;
@@ -262,6 +271,36 @@ export function useEdgeActions({
       const newVN = currentView.nodes.find((vn) => vn.id === newNodeViewId);
       if (!newVN) return false;
       const newElementId = newVN.elementId ?? newVN.id;
+
+      // ER participations keep their shape: source = relationship, target = entity.
+      {
+        const m = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+        if (m?.relations[relationId]?.kind === 'ER_PARTICIPATION') {
+          const ok = end === 'source' ? !!m.erRelationships?.[newElementId] : !!m.erEntities?.[newElementId];
+          if (!ok) {
+            useToastStore.getState().show(`⚠️ ${i18n.t(end === 'source' ? 'er.toast.sourceMustBeRelationship' : 'er.toast.targetMustBeEntity')}`);
+            return false;
+          }
+        }
+      }
+
+      // Inheritance lines: specialization → entity, and the ISA rules still hold.
+      {
+        const m = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+        const link = m?.relations[relationId];
+        if (m && (link?.kind === 'ER_ISA_SUPER' || link?.kind === 'ER_ISA_SUB')) {
+          // Check against the model without the link being moved.
+          const relations = { ...m.relations };
+          delete relations[relationId];
+          const rejection = end === 'source'
+            ? 'MISSING'
+            : checkErIsaLink({ ...m, relations }, link.sourceId, newElementId, link.kind === 'ER_ISA_SUPER' ? 'SUPER' : 'SUB');
+          if (rejection) {
+            useToastStore.getState().show(`⚠️ ${i18n.t(`er.toast.isa.${rejection}`)}`);
+            return false;
+          }
+        }
+      }
 
       const SELF_LOOP_FORBIDDEN = new Set<RelationKind>(['GENERALIZATION', 'REALIZATION']);
       // No-op + warn if the re-link would create a forbidden self-loop.

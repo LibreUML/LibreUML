@@ -6,6 +6,7 @@ import { useVFSStore } from "../../../store/project-vfs.store";
 import { useModelStore } from "../../../store/model.store";
 import { standaloneModelOps, getLocalModel, ensureLocalModel } from "../../../store/standaloneModelOps";
 import { isDiagramView } from "./useVFSCanvasController";
+import { addErSpecialization, centerErRelationship, addErAttribute } from "./controllers/erCommands";
 import { getNextVFSName } from "../../../canvas/hooks/useKonvaDnD";
 import { undoTransaction } from "../../../core/undo/undoBridge";
 import { getOrCreateActivityId, applyCreateActivityNode } from "../../../store/activityModelOps";
@@ -83,6 +84,7 @@ export const useDiagramMenus = ({
   const isDomainModelDiagram = diagramType === 'DOMAIN_MODEL_DIAGRAM';
   const isSequenceDiagram = diagramType === 'SEQUENCE_DIAGRAM';
   const isActivityDiagram = diagramType === 'ACTIVITY_DIAGRAM';
+  const isErDiagram = diagramType === 'ER_DIAGRAM';
   const { t } = useTranslation();
 
   const openSingleGenerator = useUiStore((s) => s.openSingleGenerator);
@@ -90,7 +92,7 @@ export const useDiagramMenus = ({
   // ── VFS node creation for pane context menu ─────────────────────────────────
 
   const addVFSNode = useCallback(
-    (kind: 'CLASS' | 'ABSTRACT_CLASS' | 'INTERFACE' | 'ENUM' | 'NOTE' | 'ACTOR' | 'USE_CASE' | 'SYSTEM_BOUNDARY' | 'UC_MODULE' | 'DOMAIN_ENTITY', position: { x: number; y: number }) => {
+    (kind: 'CLASS' | 'ABSTRACT_CLASS' | 'INTERFACE' | 'ENUM' | 'NOTE' | 'ACTOR' | 'USE_CASE' | 'SYSTEM_BOUNDARY' | 'UC_MODULE' | 'DOMAIN_ENTITY' | 'ER_ENTITY' | 'ER_RELATIONSHIP', position: { x: number; y: number }) => {
       const tabId = useWorkspaceStore.getState().activeTabId;
       if (!tabId) return;
 
@@ -174,6 +176,12 @@ export const useDiagramMenus = ({
             semanticId = ops.createDomainEntity({ name: getNextVFSName(Object.values(localM.domainEntities ?? {}).map(e => e.name), 'Entity'), attributeIds: [] });
             break;
           }
+          case 'ER_ENTITY':
+            semanticId = standaloneModelOps(tabId).createErEntity({ name: getNextVFSName(Object.values(localM.erEntities ?? {}).map(e => e.name), 'Entity') });
+            break;
+          case 'ER_RELATIONSHIP':
+            semanticId = standaloneModelOps(tabId).createErRelationship({ name: getNextVFSName(Object.values(localM.erRelationships ?? {}).map(r => r.name), 'Relationship') });
+            break;
         }
       } else {
         const ms = useModelStore.getState();
@@ -241,6 +249,12 @@ export const useDiagramMenus = ({
             semanticId = ms.createDomainEntity({ name: getNextVFSName(Object.values(model.domainEntities ?? {}).map(e => e.name), 'Entity'), attributeIds: [] });
             break;
           }
+          case 'ER_ENTITY':
+            semanticId = ms.createErEntity({ name: getNextVFSName(Object.values(model.erEntities ?? {}).map(e => e.name), 'Entity'), ...(isExternalFile ? { isExternal: true } : {}) });
+            break;
+          case 'ER_RELATIONSHIP':
+            semanticId = ms.createErRelationship({ name: getNextVFSName(Object.values(model.erRelationships ?? {}).map(r => r.name), 'Relationship'), ...(isExternalFile ? { isExternal: true } : {}) });
+            break;
         }
       }
 
@@ -599,6 +613,14 @@ export const useDiagramMenus = ({
             { label: t("contextMenu.pane.cleanCanvas"),     onClick: onClearCanvas, danger: true },
           ];
         }
+        if (isErDiagram) {
+          return [
+            { label: t("contextMenu.pane.addErEntity"),       onClick: () => addVFSNode("ER_ENTITY", pos()) },
+            { label: t("contextMenu.pane.addErRelationship"), onClick: () => addVFSNode("ER_RELATIONSHIP", pos()) },
+            { label: t("contextMenu.pane.addNote"),           onClick: () => addVFSNode("NOTE", pos()) },
+            { label: t("contextMenu.pane.cleanCanvas"),       onClick: onClearCanvas, danger: true },
+          ];
+        }
         if (isActivityDiagram) {
           return [
             { label: t("contextMenu.pane.activityProperties"), onClick: openActivityDiagramProps },
@@ -694,6 +716,9 @@ export const useDiagramMenus = ({
           effectiveType === "SYSTEM_BOUNDARY" ||
           effectiveType === "UC_MODULE";
         const isDomainEntityType = effectiveType === "DOMAIN_ENTITY";
+        const isErOwnerType = effectiveType === "ER_ENTITY" || effectiveType === "ER_RELATIONSHIP";
+        const isErAttributeType = effectiveType === "ER_ATTRIBUTE";
+        const isErType = isErOwnerType || isErAttributeType || effectiveType === "ER_SPECIALIZATION";
         const isLifelineType = effectiveType === "LIFELINE";
         // Activity diagrams (A4): the lane renames through its own header
         // double-click (usePartitionDrop/PartitionShape), not through this menu.
@@ -730,7 +755,7 @@ export const useDiagramMenus = ({
 
         const baseOptions: { label: string; onClick: () => void; danger?: boolean; icon?: string }[] = [];
 
-        if (!isPackageType && !isNoteType && !isLifelineType && !isActivityPartitionType && !isLabellessActivityType) {
+        if (!isPackageType && !isNoteType && !isLifelineType && !isActivityPartitionType && !isLabellessActivityType && !isErType) {
           baseOptions.push({
             label: (isUseCaseNodeType || isDomainEntityType || isActivityActionType || isActivityObjectNodeType || isActivityPinType || isActivityStructuredType) ? t("contextMenu.node.rename") : t("contextMenu.node.edit"),
             onClick: () => onEditNode(nodeId),
@@ -743,6 +768,75 @@ export const useDiagramMenus = ({
             baseOptions.push({
               label: t("contextMenu.node.edit"),
               onClick: () => useUiStore.getState().openDomainEntityProps(elementId),
+            });
+          }
+        }
+
+        // ER diagrams: entities/relationships edit everything in one modal;
+        // attributes only toggle their flags here (the ovals are drawn, not typed into).
+        if (isErOwnerType) {
+          const elementId = getElementId(nodeId);
+          const tabId = useWorkspaceStore.getState().activeTabId;
+          if (elementId) {
+            baseOptions.push({
+              label: t("er.menu.properties"),
+              onClick: () => effectiveType === "ER_ENTITY"
+                ? useUiStore.getState().openErEntityProps(elementId)
+                : useUiStore.getState().openErRelationshipProps(elementId),
+            });
+            baseOptions.push({
+              label: t("er.menu.addAttribute"),
+              onClick: () => { if (tabId) addErAttribute(tabId, nodeId); },
+            });
+            if (effectiveType === "ER_ENTITY") {
+              baseOptions.push({
+                label: t("er.menu.addSpecialization"),
+                onClick: () => { if (tabId) addErSpecialization(tabId, nodeId); },
+              });
+            }
+            if (effectiveType === "ER_RELATIONSHIP") {
+              baseOptions.push({
+                label: t("er.menu.centerRelationship"),
+                onClick: () => { if (tabId) centerErRelationship(tabId, nodeId); },
+              });
+            }
+          }
+        }
+        if (effectiveType === "ER_SPECIALIZATION") {
+          const elementId = getElementId(nodeId);
+          if (elementId) {
+            baseOptions.push({
+              label: t("er.menu.properties"),
+              onClick: () => useUiStore.getState().openErSpecializationProps(elementId),
+            });
+          }
+        }
+        if (isErAttributeType) {
+          const elementId = getElementId(nodeId);
+          const tabId = useWorkspaceStore.getState().activeTabId;
+          if (elementId && tabId) {
+            const ops = () => (isStandalone ? standaloneModelOps(tabId) : useModelStore.getState());
+            const attr = () => (isStandalone ? getLocalModel(tabId) : useModelStore.getState().model)?.erAttributes?.[elementId];
+            // Relationship attributes can't be keys (same rule as the modal).
+            const erModel = isStandalone ? getLocalModel(tabId) : useModelStore.getState().model;
+            const ofRelationship = Object.values(erModel?.erRelationships ?? {}).some((r) => r.attributeIds.includes(elementId));
+            if (!ofRelationship) {
+              baseOptions.push({
+                label: t("er.menu.toggleKey"),
+                onClick: () => ops().updateErAttribute(elementId, { isKey: !attr()?.isKey || undefined, isPartialKey: undefined }),
+              });
+            }
+            baseOptions.push({
+              label: t("er.menu.addSubAttribute"),
+              onClick: () => { addErAttribute(tabId, nodeId); },
+            });
+            baseOptions.push({
+              label: t("er.menu.toggleMultivalued"),
+              onClick: () => ops().updateErAttribute(elementId, { isMultivalued: !attr()?.isMultivalued || undefined }),
+            });
+            baseOptions.push({
+              label: t("er.menu.toggleDerived"),
+              onClick: () => ops().updateErAttribute(elementId, { isDerived: !attr()?.isDerived || undefined }),
             });
           }
         }
@@ -934,12 +1028,23 @@ export const useDiagramMenus = ({
           });
         }
 
+        // An attribute only removed from the view would come back on the next
+        // sync, so its menu deletes it from the model instead.
+        if (isErAttributeType) {
+          baseOptions.push({
+            label: t("er.menu.deleteAttribute"),
+            onClick: () => onDeleteNodeFromModel(nodeId),
+            danger: true,
+          });
+          return baseOptions;
+        }
+
         baseOptions.push({
           label: t("contextMenu.node.removeFromDiagram"),
           onClick: () => onDeleteNode(nodeId),
         });
 
-        if (!isPackageType) {
+        if (!isPackageType && !isErType) {
           baseOptions.push({
             label: t("contextMenu.node.duplicate") || "Duplicate",
             onClick: () => onDuplicateNode(nodeId),

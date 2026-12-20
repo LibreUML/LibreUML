@@ -1,3 +1,4 @@
+import ErNotationPill from './ErNotationPill';
 import { useState, useMemo } from "react";
 import { ChevronDown, ChevronRight, Wand2 } from "lucide-react";
 import { useWorkspaceStore } from "../../../../store/workspace.store";
@@ -147,6 +148,7 @@ export default function ToolPalette() {
       </div>
 
       <div className="flex flex-col py-2 pb-4 overflow-y-auto overflow-x-hidden custom-scrollbar flex-1 select-none">
+        {registry.type === 'ER_DIAGRAM' && <ErNotationPill />}
         {showDensityPill && (
           <DensityPill
             value={density}
