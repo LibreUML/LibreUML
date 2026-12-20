@@ -29,6 +29,10 @@ import type {
   IRActivity,
   IRActivityNode,
   IRActivityPartition,
+  IRErEntity,
+  IRErAttribute,
+  IRErRelationship,
+  ErCardinality,
 } from '../core/domain/vfs/vfs.types';
 import { getPackageHierarchy } from '../utils/packageHelpers';
 import { migrateModel } from './migrations/schema';
@@ -46,6 +50,21 @@ import {
   clearRepresentsRef,
   clearObjectNodeClassifierRefs,
 } from './activityModelOps';
+import {
+  applyCreateErEntity,
+  applyUpdateErEntity,
+  applyDeleteErEntity,
+  applyCreateErRelationship,
+  applyUpdateErRelationship,
+  applyDeleteErRelationship,
+  applyAddErAttribute,
+  applyUpdateErAttribute,
+  applyDeleteErAttribute,
+  applySetErAttributes,
+  applyCreateErParticipation,
+  applyUpdateErParticipation,
+  type ErAttributeInput,
+} from './erModelOps';
 
 /**
  * Backfills absent collections. This is the cheap guard, not the migration
@@ -419,6 +438,23 @@ interface ModelStoreState {
   updateActivityPartition: (id: string, patch: Partial<IRActivityPartition>) => void;
   /** Nodes in the lane survive it, falling back to living outside any lane. */
   deleteActivityPartition: (id: string) => void;
+
+  // ER diagrams. Same names and signatures as standaloneModelOps (parity-tested).
+  createErEntity: (data: Omit<IRErEntity, 'id' | 'kind' | 'attributeIds'> & { attributeIds?: string[] }) => string;
+  updateErEntity: (id: string, patch: Partial<IRErEntity>) => void;
+  /** Cascades: attributes and participations go with it. */
+  deleteErEntity: (id: string) => void;
+  createErRelationship: (data: Omit<IRErRelationship, 'id' | 'kind' | 'attributeIds'> & { attributeIds?: string[] }) => string;
+  updateErRelationship: (id: string, patch: Partial<IRErRelationship>) => void;
+  /** Cascades: attributes and participations go with it; entities survive. */
+  deleteErRelationship: (id: string) => void;
+  addErAttribute: (ownerId: string, data: Omit<IRErAttribute, 'id' | 'kind'>) => string;
+  updateErAttribute: (id: string, patch: Partial<IRErAttribute>) => void;
+  /** Cascades into sub-attributes and removes the slot in the owner. */
+  deleteErAttribute: (id: string) => void;
+  setErAttributes: (ownerId: string, attrs: ErAttributeInput[]) => void;
+  createErParticipation: (relationshipId: string, entityId: string, cardinality: ErCardinality, role?: string) => string;
+  setErParticipation: (id: string, patch: { cardinality?: ErCardinality; role?: string }) => void;
 
   createMessage: (data: Omit<IRMessage, 'id' | 'kind'>) => string;
   /**
@@ -913,6 +949,104 @@ export const useModelStore = create<ModelStoreState>()(
       withUndo('model', `Delete Partition: ${name}`, 'global', (draft) => {
         if (!draft.model) return;
         applyDeleteActivityPartition(draft.model, id);
+      });
+    },
+
+    createErEntity: (data) => {
+      const id = newId();
+      withUndo('model', `Create Entity: ${data.name}`, 'global', (draft) => {
+        if (!draft.model) return;
+        applyCreateErEntity(draft.model, id, data);
+      });
+      return id;
+    },
+
+    updateErEntity: (id, patch) => {
+      const name = useModelStore.getState().model?.erEntities?.[id]?.name ?? id;
+      withUndo('model', `Update Entity: ${name}`, 'global', (draft) => {
+        if (!draft.model) return;
+        applyUpdateErEntity(draft.model, id, patch);
+      });
+    },
+
+    deleteErEntity: (id) => {
+      const name = useModelStore.getState().model?.erEntities?.[id]?.name ?? id;
+      withUndo('model', `Delete Entity: ${name}`, 'global', (draft) => {
+        if (!draft.model) return;
+        applyDeleteErEntity(draft.model, id);
+      });
+    },
+
+    createErRelationship: (data) => {
+      const id = newId();
+      withUndo('model', `Create Relationship: ${data.name}`, 'global', (draft) => {
+        if (!draft.model) return;
+        applyCreateErRelationship(draft.model, id, data);
+      });
+      return id;
+    },
+
+    updateErRelationship: (id, patch) => {
+      const name = useModelStore.getState().model?.erRelationships?.[id]?.name ?? id;
+      withUndo('model', `Update Relationship: ${name}`, 'global', (draft) => {
+        if (!draft.model) return;
+        applyUpdateErRelationship(draft.model, id, patch);
+      });
+    },
+
+    deleteErRelationship: (id) => {
+      const name = useModelStore.getState().model?.erRelationships?.[id]?.name ?? id;
+      withUndo('model', `Delete Relationship: ${name}`, 'global', (draft) => {
+        if (!draft.model) return;
+        applyDeleteErRelationship(draft.model, id);
+      });
+    },
+
+    addErAttribute: (ownerId, data) => {
+      const id = newId();
+      withUndo('model', `Add Attribute: ${data.name}`, 'global', (draft) => {
+        if (!draft.model) return;
+        applyAddErAttribute(draft.model, ownerId, id, data);
+      });
+      return id;
+    },
+
+    updateErAttribute: (id, patch) => {
+      const name = useModelStore.getState().model?.erAttributes?.[id]?.name ?? id;
+      withUndo('model', `Update Attribute: ${name}`, 'global', (draft) => {
+        if (!draft.model) return;
+        applyUpdateErAttribute(draft.model, id, patch);
+      });
+    },
+
+    deleteErAttribute: (id) => {
+      const name = useModelStore.getState().model?.erAttributes?.[id]?.name ?? id;
+      withUndo('model', `Delete Attribute: ${name}`, 'global', (draft) => {
+        if (!draft.model) return;
+        applyDeleteErAttribute(draft.model, id);
+      });
+    },
+
+    setErAttributes: (ownerId, attrs) => {
+      withUndo('model', 'Edit Attributes', 'global', (draft) => {
+        if (!draft.model) return;
+        applySetErAttributes(draft.model, ownerId, attrs, newId);
+      });
+    },
+
+    createErParticipation: (relationshipId, entityId, cardinality, role) => {
+      const id = newId();
+      withUndo('model', 'Link Entity', 'global', (draft) => {
+        if (!draft.model) return;
+        applyCreateErParticipation(draft.model, id, relationshipId, entityId, cardinality, role);
+      });
+      return id;
+    },
+
+    setErParticipation: (id, patch) => {
+      withUndo('model', 'Edit Participation', 'global', (draft) => {
+        if (!draft.model) return;
+        applyUpdateErParticipation(draft.model, id, patch);
       });
     },
 

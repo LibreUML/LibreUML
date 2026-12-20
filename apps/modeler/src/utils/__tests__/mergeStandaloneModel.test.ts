@@ -66,4 +66,28 @@ describe('mergeStandaloneModel', () => {
     expect(frag.operands[0].messageIds).toEqual([msg1New]); // deep nested ref remapped
     expect(JSON.stringify(r.elements)).not.toMatch(/"l1"|"msg1"|"f1"/);
   });
+
+  it('remaps ER collections, nested attributeIds and participations (plan F2)', () => {
+    const m = baseModel();
+    m.erEntities = { e1: { id: 'e1', name: 'Student', kind: 'ER_ENTITY', attributeIds: ['at1'] } };
+    m.erAttributes = {
+      at1: { id: 'at1', name: 'address', kind: 'ER_ATTRIBUTE', attributeIds: ['at2'] },
+      at2: { id: 'at2', name: 'street', kind: 'ER_ATTRIBUTE' },
+    };
+    m.erRelationships = { rs1: { id: 'rs1', name: 'enrolls', kind: 'ER_RELATIONSHIP', attributeIds: [] } };
+    m.relations = {
+      p1: { id: 'p1', kind: 'ER_PARTICIPATION', sourceId: 'rs1', targetId: 'e1', erParticipation: { min: 0, max: null } },
+    };
+
+    const r = mergeStandaloneModel(m, null, seqIds());
+
+    const id = (old: string) => r.idMap.get(old)!;
+    expect(r.elements.erEntities![id('e1')].attributeIds).toEqual([id('at1')]);
+    expect(r.elements.erAttributes![id('at1')].attributeIds).toEqual([id('at2')]);
+    expect(r.elements.erRelationships![id('rs1')]).toBeDefined();
+    expect(r.elements.relations![id('p1')]).toMatchObject({
+      sourceId: id('rs1'), targetId: id('e1'), erParticipation: { min: 0, max: null },
+    });
+    expect(JSON.stringify(r.elements)).not.toMatch(/"e1"|"at1"|"at2"|"rs1"|"p1"/);
+  });
 });

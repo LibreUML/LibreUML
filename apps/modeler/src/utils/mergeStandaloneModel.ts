@@ -21,6 +21,7 @@ export const MODEL_ELEMENT_COLLECTIONS = [
   'activityNodes', 'objectInstances', 'components', 'nodes', 'artifacts',
   'lifelines', 'messages', 'activations', 'interactionFragments', 'stateInvariants',
   'interactionUses', 'gates', 'generalOrderings', 'timeConstraints', 'coregions', 'continuations', 'relations',
+  'erEntities', 'erAttributes', 'erRelationships', 'erSpecializations',
 ] as const;
 
 type CollectionKey = (typeof MODEL_ELEMENT_COLLECTIONS)[number];

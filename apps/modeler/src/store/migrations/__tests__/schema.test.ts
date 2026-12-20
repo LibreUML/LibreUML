@@ -175,4 +175,22 @@ describe('migrateModel', () => {
     // No recovery activity invented when there was nothing to recover.
     expect(Object.keys(model.activities!)).toHaveLength(0);
   });
+  describe('ER collections (no schema bump needed)', () => {
+    const ent = { id: 'e1', name: 'Student', kind: 'ER_ENTITY' as const, attributeIds: [] };
+
+    it('leaves a v1 model with ER collections untouched', () => {
+      const model = legacyModel({ schemaVersion: CURRENT_SCHEMA_VERSION, erEntities: { e1: ent } });
+      const snapshot = structuredClone(model.erEntities);
+      expect(migrateModel(model)).toBe(model);
+      expect(model.erEntities).toEqual(snapshot);
+      expect(model.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    });
+
+    it('carries ER collections through the v0 to v1 pipeline', () => {
+      const model = legacyModel({ erEntities: { e1: ent } });
+      migrateModel(model);
+      expect(model.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+      expect(model.erEntities).toEqual({ e1: ent });
+    });
+  });
 });

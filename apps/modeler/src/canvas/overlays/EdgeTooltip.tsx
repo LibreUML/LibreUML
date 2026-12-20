@@ -49,6 +49,10 @@ const RELATION_LABELS: Record<RelationKind, string> = {
   PACKAGE_IMPORT: 'Package Import',
   PACKAGE_MERGE: 'Package Merge',
   PACKAGE_ACCESS: 'Package Access',
+  ER_PARTICIPATION: 'Participation',
+  ER_ISA_SUPER: 'Specialization (super)',
+  ER_ISA_SUB: 'Specialization (sub)',
+  ER_ATTRIBUTE_LINK: 'Attribute',
 };
 
 export default function EdgeTooltip({ kind, x, y, visible }: EdgeTooltipProps) {

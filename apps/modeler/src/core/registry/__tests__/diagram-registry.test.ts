@@ -237,7 +237,8 @@ describe('Diagram Registry', () => {
       expect(types).toContain('DOMAIN_MODEL_DIAGRAM');
       expect(types).toContain('SEQUENCE_DIAGRAM');
       expect(types).toContain('ACTIVITY_DIAGRAM');
-      expect(types).toHaveLength(5);
+      expect(types).toContain('ER_DIAGRAM');
+      expect(types).toHaveLength(6);
     });
   });
 

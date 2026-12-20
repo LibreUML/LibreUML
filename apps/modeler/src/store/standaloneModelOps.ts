@@ -43,6 +43,10 @@ import type {
   IRActivity,
   IRActivityNode,
   IRActivityPartition,
+  IRErEntity,
+  IRErAttribute,
+  IRErRelationship,
+  ErCardinality,
 } from '../core/domain/vfs/vfs.types';
 import { getPackageHierarchy } from '../utils/packageHelpers';
 import {
@@ -59,6 +63,21 @@ import {
   clearRepresentsRef,
   clearObjectNodeClassifierRefs,
 } from './activityModelOps';
+import {
+  applyCreateErEntity,
+  applyUpdateErEntity,
+  applyDeleteErEntity,
+  applyCreateErRelationship,
+  applyUpdateErRelationship,
+  applyDeleteErRelationship,
+  applyAddErAttribute,
+  applyUpdateErAttribute,
+  applyDeleteErAttribute,
+  applySetErAttributes,
+  applyCreateErParticipation,
+  applyUpdateErParticipation,
+  type ErAttributeInput,
+} from './erModelOps';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -642,6 +661,64 @@ export function standaloneModelOps(fileId: string) {
 
     deleteActivityPartition: (id: string) => {
       update((m) => applyDeleteActivityPartition(m, id));
+    },
+
+    // ── ER (entity-relationship diagrams) ─────────────────────────────────────
+
+    createErEntity: (data: Omit<IRErEntity, 'id' | 'kind' | 'attributeIds'> & { attributeIds?: string[] }): string => {
+      const id = crypto.randomUUID();
+      update((m) => applyCreateErEntity(m, id, data));
+      return id;
+    },
+
+    updateErEntity: (id: string, patch: Partial<IRErEntity>) => {
+      update((m) => applyUpdateErEntity(m, id, patch));
+    },
+
+    deleteErEntity: (id: string) => {
+      update((m) => applyDeleteErEntity(m, id));
+    },
+
+    createErRelationship: (data: Omit<IRErRelationship, 'id' | 'kind' | 'attributeIds'> & { attributeIds?: string[] }): string => {
+      const id = crypto.randomUUID();
+      update((m) => applyCreateErRelationship(m, id, data));
+      return id;
+    },
+
+    updateErRelationship: (id: string, patch: Partial<IRErRelationship>) => {
+      update((m) => applyUpdateErRelationship(m, id, patch));
+    },
+
+    deleteErRelationship: (id: string) => {
+      update((m) => applyDeleteErRelationship(m, id));
+    },
+
+    addErAttribute: (ownerId: string, data: Omit<IRErAttribute, 'id' | 'kind'>): string => {
+      const id = crypto.randomUUID();
+      update((m) => applyAddErAttribute(m, ownerId, id, data));
+      return id;
+    },
+
+    updateErAttribute: (id: string, patch: Partial<IRErAttribute>) => {
+      update((m) => applyUpdateErAttribute(m, id, patch));
+    },
+
+    deleteErAttribute: (id: string) => {
+      update((m) => applyDeleteErAttribute(m, id));
+    },
+
+    setErAttributes: (ownerId: string, attrs: ErAttributeInput[]) => {
+      update((m) => applySetErAttributes(m, ownerId, attrs, () => crypto.randomUUID()));
+    },
+
+    createErParticipation: (relationshipId: string, entityId: string, cardinality: ErCardinality, role?: string): string => {
+      const id = crypto.randomUUID();
+      update((m) => applyCreateErParticipation(m, id, relationshipId, entityId, cardinality, role));
+      return id;
+    },
+
+    setErParticipation: (id: string, patch: { cardinality?: ErCardinality; role?: string }) => {
+      update((m) => applyUpdateErParticipation(m, id, patch));
     },
 
     // ── Lifelines (sequence diagrams) ─────────────────────────────────────────

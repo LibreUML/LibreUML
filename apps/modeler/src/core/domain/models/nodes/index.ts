@@ -4,19 +4,22 @@ export * from './use-case.types';
 export * from './domain-model.types';
 export * from './sequence-diagram.types';
 export * from './activity-diagram.types';
+export * from './er-diagram.types';
 
 import type { ClassDiagramNode } from './class-diagram.types';
 import type { UseCaseDiagramNode } from './use-case.types';
 import type { DomainModelDiagramNode } from './domain-model.types';
 import type { SequenceDiagramNode } from './sequence-diagram.types';
 import type { ActivityDiagramNode } from './activity-diagram.types';
+import type { ErDiagramNode } from './er-diagram.types';
 
 export type DomainNode =
   | ClassDiagramNode
   | UseCaseDiagramNode
   | DomainModelDiagramNode
   | SequenceDiagramNode
-  | ActivityDiagramNode;
+  | ActivityDiagramNode
+  | ErDiagramNode;
 
 export const isClassDiagramNode = (node: DomainNode): node is ClassDiagramNode => {
   return ['CLASS', 'INTERFACE', 'ABSTRACT_CLASS', 'ENUM', 'NOTE'].includes(node.type);
@@ -40,4 +43,8 @@ export const isActivityDiagramNode = (node: DomainNode): node is ActivityDiagram
     'DECISION', 'MERGE', 'FORK', 'JOIN', 'FLOW_FINAL', 'OBJECT_NODE',
     'ACTIVITY_PARTITION',
   ].includes(node.type);
+};
+
+export const isErDiagramNode = (node: DomainNode): node is ErDiagramNode => {
+  return ['ER_ENTITY', 'ER_ATTRIBUTE', 'ER_RELATIONSHIP', 'ER_SPECIALIZATION'].includes(node.type);
 };

@@ -32,11 +32,16 @@ import type {
   IRLifeline,
   IRActivityNode,
   IRActivityPartition,
+  IRErEntity,
+  IRErAttribute,
+  IRErRelationship,
+  IRErSpecialization,
   DiagramType,
 } from '../../../core/domain/vfs/vfs.types';
 import type { DomainNode } from '../../../core/domain/models/nodes';
 import type { DomainEdge } from '../../../core/domain/models/edges';
 import { IR_TO_ACTIVITY_NODE_TYPE } from '../../../core/domain/models/nodes/activity-diagram.types';
+import { buildErAttributeOwnerIndex } from '../../../store/erModelOps';
 import {
   irAttributeToClassAttribute,
   irOperationToClassMethod,
@@ -199,6 +204,39 @@ export function resolvedElementToDomainNode(
         updatedAt: NOW,
       } as DomainNode;
     }
+    case 'ER_ENTITY': {
+      const e = element as IRErEntity;
+      return {
+        id: e.id, type: 'ER_ENTITY', name: e.name, isWeak: e.isWeak,
+        attributeIds: e.attributeIds, documentation: e.documentation,
+        createdAt: NOW, updatedAt: NOW,
+      } as DomainNode;
+    }
+    case 'ER_ATTRIBUTE': {
+      const a = element as IRErAttribute;
+      return {
+        id: a.id, type: 'ER_ATTRIBUTE', name: a.name,
+        ownerId: buildErAttributeOwnerIndex(model).get(a.id),
+        isKey: a.isKey, isPartialKey: a.isPartialKey, isMultivalued: a.isMultivalued,
+        isDerived: a.isDerived, dataType: a.dataType, attributeIds: a.attributeIds,
+        documentation: a.documentation, createdAt: NOW, updatedAt: NOW,
+      } as DomainNode;
+    }
+    case 'ER_RELATIONSHIP': {
+      const r = element as IRErRelationship;
+      return {
+        id: r.id, type: 'ER_RELATIONSHIP', name: r.name, isIdentifying: r.isIdentifying,
+        attributeIds: r.attributeIds, documentation: r.documentation,
+        createdAt: NOW, updatedAt: NOW,
+      } as DomainNode;
+    }
+    case 'ER_SPECIALIZATION': {
+      const s = element as IRErSpecialization;
+      return {
+        id: s.id, type: 'ER_SPECIALIZATION', isDisjoint: s.isDisjoint, isTotal: s.isTotal,
+        documentation: s.documentation, createdAt: NOW, updatedAt: NOW,
+      } as DomainNode;
+    }
     // PACKAGE / NOTE / UNKNOWN: no validator treats these as a checkable node.
     default:
       return null;
@@ -224,6 +262,7 @@ const PASSTHROUGH_EDGE_KINDS: Partial<Record<DiagramType, Set<string>>> = {
   USE_CASE_DIAGRAM: new Set(['ASSOCIATION', 'INCLUDE', 'EXTEND', 'GENERALIZATION']),
   DOMAIN_MODEL_DIAGRAM: new Set(['ASSOCIATION', 'GENERALIZATION', 'AGGREGATION', 'COMPOSITION']),
   ACTIVITY_DIAGRAM: new Set(['CONTROL_FLOW', 'OBJECT_FLOW', 'EXCEPTION_HANDLER']),
+  ER_DIAGRAM: new Set(['ER_PARTICIPATION', 'ER_ISA_SUPER', 'ER_ISA_SUB']),
 };
 
 /**
@@ -255,6 +294,9 @@ export function relationToDomainEdge(rel: IRRelation, diagramType: DiagramType):
     guard: rel.guard,
     weight: rel.weight,
     isInterrupting: rel.isInterrupting,
+    ...(rel.kind === 'ER_PARTICIPATION' && rel.erParticipation
+      ? { min: rel.erParticipation.min, max: rel.erParticipation.max, role: rel.erParticipation.role }
+      : {}),
     createdAt: NOW,
     updatedAt: NOW,
   } as DomainEdge;

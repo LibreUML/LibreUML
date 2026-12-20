@@ -206,4 +206,27 @@ describe('relationToDomainEdge', () => {
     // DEPENDENCY has no Domain Model equivalent (deliberately excluded — Larman).
     expect(relationToDomainEdge(rel('DEPENDENCY'), 'DOMAIN_MODEL_DIAGRAM')).toBeNull();
   });
+  it('adapts ER elements and fills the attribute owner from the index', () => {
+    const model = {
+      erEntities: { e1: { id: 'e1', kind: 'ER_ENTITY', name: 'Student', attributeIds: ['a1'] } },
+      erAttributes: { a1: { id: 'a1', kind: 'ER_ATTRIBUTE', name: 'id', isKey: true } },
+      erRelationships: { r1: { id: 'r1', kind: 'ER_RELATIONSHIP', name: 'enrolls', attributeIds: [] } },
+      relations: {},
+    } as never;
+    const ent = resolvedElementToDomainNode({ element: (model as never as { erEntities: Record<string, never> }).erEntities.e1, kind: 'ER_ENTITY' }, model);
+    expect(ent).toMatchObject({ type: 'ER_ENTITY', name: 'Student', attributeIds: ['a1'] });
+    const attr = resolvedElementToDomainNode({ element: (model as never as { erAttributes: Record<string, never> }).erAttributes.a1, kind: 'ER_ATTRIBUTE' }, model);
+    expect(attr).toMatchObject({ type: 'ER_ATTRIBUTE', ownerId: 'e1', isKey: true });
+  });
+
+  it('converts an ER participation relation to a domain edge with min/max', () => {
+    const edge = relationToDomainEdge(
+      { id: 'p', kind: 'ER_PARTICIPATION', sourceId: 'r', targetId: 'e', erParticipation: { min: 0, max: null, role: 'x' } },
+      'ER_DIAGRAM',
+    );
+    expect(edge).toMatchObject({ type: 'ER_PARTICIPATION', min: 0, max: null, role: 'x' });
+    expect(relationToDomainEdge(
+      { id: 'q', kind: 'ASSOCIATION', sourceId: 'a', targetId: 'b' }, 'ER_DIAGRAM',
+    )).toBeNull();
+  });
 });

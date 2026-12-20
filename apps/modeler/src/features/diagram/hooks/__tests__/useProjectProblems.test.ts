@@ -170,4 +170,69 @@ describe('useProjectProblems', () => {
     const { result } = renderHook(() => useProjectProblems());
     expect(result.current).toEqual({ problems: [], errorCount: 0, warningCount: 0, infoCount: 0 });
   });
+  it('surfaces ER validation (node errors, structural warnings, crow\'s foot info)', () => {
+    const model = emptyModel('global');
+    model.erEntities = {
+      e1: { id: 'e1', kind: 'ER_ENTITY', name: 'Student', attributeIds: ['a1'] } as never,
+      e2: { id: 'e2', kind: 'ER_ENTITY', name: 'Course', attributeIds: [] } as never,
+      e3: { id: 'e3', kind: 'ER_ENTITY', name: 'Room', attributeIds: [] } as never,
+    };
+    model.erAttributes = {
+      a1: { id: 'a1', kind: 'ER_ATTRIBUTE', name: 'age', isKey: true, isDerived: true } as never,
+    };
+    model.erRelationships = { r1: { id: 'r1', kind: 'ER_RELATIONSHIP', name: 'uses', attributeIds: [] } as never };
+    model.relations = ['e1', 'e2', 'e3'].reduce((acc, e, i) => ({
+      ...acc,
+      [`p${i}`]: { id: `p${i}`, kind: 'ER_PARTICIPATION', sourceId: 'r1', targetId: e, erParticipation: { min: 0, max: null } },
+    }), {} as SemanticModel['relations']);
+    const file: VFSFile = {
+      id: 'f1', type: 'FILE', name: 'Schema', parentId: null, extension: '.luml',
+      diagramType: 'ER_DIAGRAM', isExternal: false, standalone: false,
+      content: {
+        diagramId: 'f1', erNotation: 'CROWS_FOOT',
+        nodes: ['e1', 'e2', 'e3', 'r1', 'a1'].map((id, i) => ({ id: `v${i}`, elementId: id, x: i * 10, y: 0 })),
+        edges: [],
+      },
+      createdAt: 1, updatedAt: 1,
+    } as VFSFile;
+    act(() => useVFSStore.getState().loadProject({
+      id: 'p1', projectName: 'P', version: '1.0.0', domainModelId: 'global',
+      semanticModel: model, nodes: { [file.id]: file }, createdAt: 1, updatedAt: 1,
+    }));
+
+    const { result } = renderHook(() => useProjectProblems());
+    const messages = result.current.problems.map((p) => `${p.severity}: ${p.message}`);
+
+    expect(messages).toContain('error: Attribute "age" is derived and cannot be a key');
+    expect(messages).toContain('warning: Entity "Course" has no key attribute');
+    expect(messages.some((m) => m.startsWith('info: Relationship "uses" has 3 participants'))).toBe(true);
+    expect(result.current.infoCount).toBe(1);
+    expect(messages.filter((m) => m.includes('"age" is derived'))).toHaveLength(1);
+  });
+
+  it('validates ER attributes that have no ViewNode (crow\'s foot rows, nested too), once', () => {
+    const model = emptyModel('global');
+    model.erEntities = {
+      e1: { id: 'e1', kind: 'ER_ENTITY', name: 'Student', attributeIds: ['a1', 'k1'] } as never,
+    };
+    model.erAttributes = {
+      k1: { id: 'k1', kind: 'ER_ATTRIBUTE', name: 'id', isKey: true } as never,
+      a1: { id: 'a1', kind: 'ER_ATTRIBUTE', name: 'address', attributeIds: ['a2'] } as never,
+      a2: { id: 'a2', kind: 'ER_ATTRIBUTE', name: 'zip', isKey: true, isDerived: true } as never,
+    };
+    const file: VFSFile = {
+      id: 'f1', type: 'FILE', name: 'Schema', parentId: null, extension: '.luml',
+      diagramType: 'ER_DIAGRAM', isExternal: false, standalone: false,
+      content: { diagramId: 'f1', erNotation: 'CROWS_FOOT', nodes: [{ id: 'v0', elementId: 'e1', x: 0, y: 0 }], edges: [] },
+      createdAt: 1, updatedAt: 1,
+    } as VFSFile;
+    act(() => useVFSStore.getState().loadProject({
+      id: 'p1', projectName: 'P', version: '1.0.0', domainModelId: 'global',
+      semanticModel: model, nodes: { [file.id]: file }, createdAt: 1, updatedAt: 1,
+    }));
+
+    const { result } = renderHook(() => useProjectProblems());
+    const errors = result.current.problems.filter((p) => p.severity === 'error').map((p) => p.message);
+    expect(errors).toEqual(['Attribute "zip" is derived and cannot be a key']);
+  });
 });

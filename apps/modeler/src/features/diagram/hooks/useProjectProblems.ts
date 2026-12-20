@@ -7,6 +7,9 @@ import { isDiagramView } from './useVFSCanvasController';
 import { addStandaloneToProject } from '../actions/addStandaloneToProject';
 import { getDiagramRegistry, isDiagramTypeRegistered } from '../../../core/registry/diagram-registry';
 import { activityDiagramValidator } from '../../../core/validation/activity-diagram.validator';
+import { validateErModel } from '../../../core/validation/er-diagram.validator';
+import { DEFAULT_ER_NOTATION } from '../../../core/domain/vfs/vfs.types';
+import { erDeleteCascadeIds } from '../../../store/erModelOps';
 import { resolvedElementToDomainNode, relationToDomainEdge } from './domainNodeAdapter';
 import type { DomainNode } from '../../../core/domain/models/nodes';
 import type { VFSFile, SemanticModel } from '../../../core/domain/vfs/vfs.types';
@@ -94,6 +97,41 @@ function pushRegistryValidation(
     for (const msg of result.warnings ?? []) {
       problems.push({ id: `validation:${file.id}:${i++}`, severity: 'warning', category: 'validation', message: msg, diagramId: file.id, diagramName: file.name });
     }
+  }
+
+  if (file.diagramType === 'ER_DIAGRAM') {
+    const ids = new Set(file.content.nodes.map((n) => n.elementId).filter((id): id is string => !!id));
+    // En pata de gallo los atributos son filas, no ViewNodes, y el bucle de
+    // arriba no los vería: sus reglas locales (derivado como clave…) se pasan
+    // aquí para los atributos (anidados incluidos) de dueños visibles que no
+    // tengan nodo propio. Así el resultado no depende de la notación.
+    const hiddenAttrIds = new Set<string>();
+    for (const ownerId of ids) {
+      if (!model.erEntities?.[ownerId] && !model.erRelationships?.[ownerId]) continue;
+      for (const attrId of erDeleteCascadeIds(model, ownerId)) {
+        if (attrId !== ownerId && !nodesById.has(attrId)) hiddenAttrIds.add(attrId);
+      }
+    }
+    for (const attrId of hiddenAttrIds) {
+      const domainNode = resolvedElementToDomainNode(resolveSemanticElement(model, attrId), model);
+      if (!domainNode) continue;
+      const result = validator.validateNode(domainNode);
+      for (const msg of result.errors ?? []) {
+        problems.push({ id: `validation:${file.id}:${i++}`, severity: 'error', category: 'validation', message: msg, diagramId: file.id, diagramName: file.name });
+      }
+      for (const msg of result.warnings ?? []) {
+        problems.push({ id: `validation:${file.id}:${i++}`, severity: 'warning', category: 'validation', message: msg, diagramId: file.id, diagramName: file.name });
+      }
+    }
+    const findings = validateErModel(model, ids, file.content.erNotation ?? DEFAULT_ER_NOTATION);
+    const push = (severity: ProblemSeverity, msgs: string[]) => {
+      for (const message of msgs) {
+        problems.push({ id: `validation:${file.id}:er:${i++}`, severity, category: 'validation', message, diagramId: file.id, diagramName: file.name });
+      }
+    };
+    push('error', findings.errors);
+    push('warning', findings.warnings);
+    push('info', findings.infos);
   }
 
   if (file.diagramType === 'ACTIVITY_DIAGRAM') {

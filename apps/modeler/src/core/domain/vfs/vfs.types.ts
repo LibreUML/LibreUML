@@ -125,6 +125,10 @@ export interface DiagramView {
   diagramId: string;
   nodes: ViewNode[];
   edges: ViewEdge[];
+  /** ER_DIAGRAM only. Absent = DEFAULT_ER_NOTATION. */
+  erNotation?: ErNotation;
+  /** ER_DIAGRAM + Chen only. Absent = 'MINMAX'. */
+  erChenCardinalityStyle?: 'MINMAX' | 'MINMAX_ACROSS' | 'RATIO';
 }
 
 export interface DiagramDescriptor {
@@ -774,6 +778,58 @@ export interface IRContinuation extends IRElement {
   afterSequenceNumber: number;
 }
 
+// ─── ER Diagram IR (Chen / crow's foot) ───────────────────────────────────────
+
+/** Notation an ER_DIAGRAM is drawn with. Lives on DiagramView, not in the model. */
+export type ErNotation = 'CHEN' | 'CROWS_FOOT';
+/** Value used when DiagramView.erNotation is absent. */
+export const DEFAULT_ER_NOTATION: ErNotation = 'CHEN';
+
+/**
+ * "Look-here" participation constraint (Elmasri/Navathe): every instance of the
+ * entity takes part in min..max instances of the relationship. max null = N.
+ */
+export interface ErCardinality { min: number; max: number | null }
+
+export interface IRErEntity extends IRElement {
+  kind: 'ER_ENTITY';
+  isWeak?: boolean;
+  /** Single source of truth for attribute ownership and order. */
+  attributeIds: string[];
+}
+
+export interface IRErAttribute extends IRElement {
+  kind: 'ER_ATTRIBUTE';
+  /** Free text ('INT', 'VARCHAR(80)'): crow's foot rows and DDL. */
+  dataType?: string;
+  /** Part of the primary key (composite PK = several isKey). */
+  isKey?: boolean;
+  /** Discriminator of a weak entity. */
+  isPartialKey?: boolean;
+  isMultivalued?: boolean;
+  isDerived?: boolean;
+  /** DDL only. Absent = !isKey. */
+  isNullable?: boolean;
+  /** Sub-attributes of a composite attribute. Absent/[] = simple. */
+  attributeIds?: string[];
+}
+
+export interface IRErRelationship extends IRElement {
+  kind: 'ER_RELATIONSHIP';
+  isIdentifying?: boolean;
+  attributeIds: string[];
+  // Participants: relations with kind 'ER_PARTICIPATION' and sourceId === id.
+}
+
+/** EER specialization (typed now; operations and UI come in a later phase). */
+export interface IRErSpecialization extends IRElement {
+  kind: 'ER_SPECIALIZATION';
+  isDisjoint: boolean;
+  isTotal: boolean;
+  // Supertype: one ER_ISA_SUPER relation (source = spec, target = entity).
+  // Subtypes: N ER_ISA_SUB relations (source = spec, target = entity).
+}
+
 export type RelationKind =
   | 'ASSOCIATION'
   | 'AGGREGATION'
@@ -792,7 +848,12 @@ export type RelationKind =
   | 'MANIFESTATION'
   | 'PACKAGE_IMPORT'
   | 'PACKAGE_MERGE'
-  | 'PACKAGE_ACCESS';
+  | 'PACKAGE_ACCESS'
+  | 'ER_PARTICIPATION'
+  | 'ER_ISA_SUPER'
+  | 'ER_ISA_SUB'
+  /** Derived edges only (attribute-to-owner connector). NEVER stored in model.relations. */
+  | 'ER_ATTRIBUTE_LINK';
 
 export interface IRAssociationEnd {
   elementId: string;
@@ -827,6 +888,8 @@ export interface IRRelation {
    * zigzag stroke; same conformance scope cut as guard/weight above.
    */
   isInterrupting?: boolean;
+  /** ER_PARTICIPATION only: look-here (min,max) of the entity and optional role. */
+  erParticipation?: ErCardinality & { role?: string };
 }
 
 export interface SemanticModel {
@@ -870,6 +933,10 @@ export interface SemanticModel {
   timeConstraints?: Record<string, IRTimeConstraint>;
   coregions?: Record<string, IRCoregion>;
   continuations?: Record<string, IRContinuation>;
+  erEntities?: Record<string, IRErEntity>;
+  erAttributes?: Record<string, IRErAttribute>;
+  erRelationships?: Record<string, IRErRelationship>;
+  erSpecializations?: Record<string, IRErSpecialization>;
   relations: Record<string, IRRelation>;
   createdAt: number;
   updatedAt: number;
@@ -897,6 +964,10 @@ export type SemanticKind =
   | 'LIFELINE'
   | 'ACTIVITY_NODE'
   | 'ACTIVITY_PARTITION'
+  | 'ER_ENTITY'
+  | 'ER_ATTRIBUTE'
+  | 'ER_RELATIONSHIP'
+  | 'ER_SPECIALIZATION'
   | 'UNKNOWN';
 
 /**
@@ -917,6 +988,10 @@ export interface ResolvedElement {
     | IRLifeline
     | IRActivityNode
     | IRActivityPartition
+    | IRErEntity
+    | IRErAttribute
+    | IRErRelationship
+    | IRErSpecialization
     | null;
   kind: SemanticKind;
 }

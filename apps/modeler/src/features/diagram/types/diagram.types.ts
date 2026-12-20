@@ -18,7 +18,9 @@ export type stereotype = "class" | "interface" | "abstract" | "note" | "enum" | 
   // region's own context menu instead.
   | "expansion_region"
   // v1.1: the activity parameter node tool id.
-  | "activity_parameter_node";
+  | "activity_parameter_node"
+  // ER diagrams: palette ids (attributes are created from their owner, never dropped).
+  | "er_entity" | "er_relationship" | "er_attribute" | "er_specialization";
 export type UmlRelationType =
   | "association"
   | "inheritance"
