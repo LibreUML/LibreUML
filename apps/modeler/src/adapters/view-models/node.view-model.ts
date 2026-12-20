@@ -149,6 +149,82 @@ export interface DomainEntityViewModel {
   onOpenProps?: () => void;
 }
 
+
+// ─── ER diagrams (Chen / crow's foot) ─────────────────────────────────────────
+// NOTE: no ER view model may carry `content` or `sections` — isNoteViewModel is
+// structural and would misclassify it as a note.
+
+export type ErNotationVM = 'CHEN' | 'CROWS_FOOT';
+
+/** One attribute row (crow's foot table); `depth` indents composite sub-attributes. */
+export interface ErRowVM {
+  id: string;
+  label: string;
+  dataType?: string;
+  isKey: boolean;
+  isPartialKey: boolean;
+  isMultivalued: boolean;
+  isDerived: boolean;
+  depth: number;
+}
+
+interface ErStyleOverrides {
+  colorOverride?: string;
+  borderWidthOverride?: number;
+  borderStyleOverride?: 'solid' | 'dashed' | 'dotted';
+  fontFamilyOverride?: string;
+  fontSizeOverride?: number;
+}
+
+export interface ErEntityViewModel extends ErStyleOverrides {
+  __brand: 'erEntity';
+  id: string;
+  domainId: string;
+  name: string;
+  notation: ErNotationVM;
+  isWeak: boolean;
+  rows: ErRowVM[];
+  onRename?: (name: string) => void;
+  onOpenProps?: () => void;
+}
+
+export interface ErRelationshipViewModel extends ErStyleOverrides {
+  __brand: 'erRelationship';
+  id: string;
+  domainId: string;
+  name: string;
+  notation: ErNotationVM;
+  isIdentifying: boolean;
+  /** Attributes of the relationship, shown as rows in crow's foot only. */
+  rows: ErRowVM[];
+  participantCount: number;
+  onRename?: (name: string) => void;
+  onOpenProps?: () => void;
+}
+
+/** Chen only: crow's foot shows attributes as table rows instead. */
+export interface ErAttributeViewModel extends ErStyleOverrides {
+  __brand: 'erAttribute';
+  id: string;
+  domainId: string;
+  name: string;
+  isKey: boolean;
+  isPartialKey: boolean;
+  isMultivalued: boolean;
+  isDerived: boolean;
+  onRename?: (name: string) => void;
+  onOpenProps?: () => void;
+}
+
+export interface ErSpecializationViewModel extends ErStyleOverrides {
+  __brand: 'erSpecialization';
+  id: string;
+  domainId: string;
+  isDisjoint: boolean;
+  isTotal: boolean;
+  onOpenProps?: () => void;
+}
+
 export type LifelineParticipantKindVM = 'CLASS' | 'INTERFACE' | 'ACTOR' | 'OBJECT' | 'ANONYMOUS';
 
 export interface LifelineViewModel {
@@ -555,7 +631,11 @@ export type AnyNodeViewModel =
   | ActivityPartitionViewModel
   | ActivityObjectNodeViewModel
   | ActivityPinViewModel
-  | ActivityStructuredViewModel;
+  | ActivityStructuredViewModel
+  | ErEntityViewModel
+  | ErRelationshipViewModel
+  | ErAttributeViewModel
+  | ErSpecializationViewModel;
 
 
 export function isNodeViewModel(vm: AnyNodeViewModel): vm is NodeViewModel {
@@ -674,4 +754,20 @@ export function isActivityPinViewModel(vm: AnyNodeViewModel): vm is ActivityPinV
 
 export function isActivityStructuredViewModel(vm: AnyNodeViewModel): vm is ActivityStructuredViewModel {
   return '__brand' in vm && vm.__brand === 'activityStructured';
+}
+
+export function isErEntityViewModel(vm: AnyNodeViewModel): vm is ErEntityViewModel {
+  return '__brand' in vm && vm.__brand === 'erEntity';
+}
+
+export function isErRelationshipViewModel(vm: AnyNodeViewModel): vm is ErRelationshipViewModel {
+  return '__brand' in vm && vm.__brand === 'erRelationship';
+}
+
+export function isErAttributeViewModel(vm: AnyNodeViewModel): vm is ErAttributeViewModel {
+  return '__brand' in vm && vm.__brand === 'erAttribute';
+}
+
+export function isErSpecializationViewModel(vm: AnyNodeViewModel): vm is ErSpecializationViewModel {
+  return '__brand' in vm && vm.__brand === 'erSpecialization';
 }

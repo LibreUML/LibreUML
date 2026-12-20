@@ -37,7 +37,11 @@ export type NodeKind =
   | 'activityPartition'
   | 'activityObjectNode'
   | 'activityPin'
-  | 'activityStructured';
+  | 'activityStructured'
+  | 'erEntity'
+  | 'erRelationship'
+  | 'erAttribute'
+  | 'erSpecialization';
 
 /** Every kind, for exhaustiveness checks over descriptor tables. */
 export const ALL_NODE_KINDS: readonly NodeKind[] = [
@@ -68,6 +72,10 @@ export const ALL_NODE_KINDS: readonly NodeKind[] = [
   'activityObjectNode',
   'activityPin',
   'activityStructured',
+  'erEntity',
+  'erRelationship',
+  'erAttribute',
+  'erSpecialization',
 ] as const;
 
 /**

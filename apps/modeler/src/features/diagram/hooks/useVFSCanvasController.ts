@@ -33,6 +33,8 @@ import { buildUseCaseDiagramNodes } from './controllers/useCaseDiagramNodes';
 import { buildDomainModelNodes } from './controllers/domainModelNodes';
 import { buildSequenceDiagramNodes } from './controllers/sequenceDiagramNodes';
 import { buildActivityDiagramNodes } from './controllers/activityDiagramNodes';
+import { buildErDiagramNodes } from './controllers/erDiagramNodes';
+import { decorateErEdges, buildErAttributeLinks } from './controllers/erProjection';
 import {
   resolveSemanticElement,
   type NodeBuilderContext,
@@ -40,6 +42,7 @@ import {
 import type {
   AnyNodeViewModel,
 } from '../../../adapters/view-models/node.view-model';
+import type { ErEdgeRender } from '../../../canvas/types/canvas.types';
 
 // ─── Module-scoped state ──────────────────────────────────────────────────────
 
@@ -111,6 +114,8 @@ export interface VFSCanvasEdge {
     weight?: string;
     /** CONTROL_FLOW/OBJECT_FLOW interrupting-edge flag (v1.1). */
     isInterrupting?: boolean;
+    /** ER_DIAGRAM only (plan ER §3.2): set by the ER edge decorator (F6/F11). */
+    er?: ErEdgeRender;
   };
 }
 
@@ -246,6 +251,7 @@ const NODE_BUILDERS: Partial<Record<string, NodeBuilder>> = {
   DOMAIN_MODEL_DIAGRAM: (ctx) => buildDomainModelNodes(ctx) as VFSCanvasNode[],
   SEQUENCE_DIAGRAM:  (ctx) => buildSequenceDiagramNodes(ctx) as VFSCanvasNode[],
   ACTIVITY_DIAGRAM:  (ctx) => buildActivityDiagramNodes(ctx) as VFSCanvasNode[],
+  ER_DIAGRAM:        (ctx) => buildErDiagramNodes(ctx) as unknown as VFSCanvasNode[],
 };
 
 function routeNodes(vfsFile: VFSFile, ctx: NodeBuilderContext): VFSCanvasNode[] {
@@ -404,8 +410,11 @@ export function useVFSCanvasController(): VFSCanvasResult {
         },
       });
     }
+    if (vfsFile?.diagramType === 'ER_DIAGRAM') {
+      return [...decorateErEdges(result, diagramView, model), ...buildErAttributeLinks(diagramView, model)];
+    }
     return result;
-  }, [diagramView, model]);
+  }, [diagramView, model, vfsFile?.diagramType]);
 
   // ── Delegate to extracted hooks ───────────────────────────────────────────
 

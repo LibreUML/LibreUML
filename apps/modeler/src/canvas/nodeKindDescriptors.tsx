@@ -27,6 +27,10 @@ import ForkJoinShape, { getForkJoinShapeSize } from './shapes/ForkJoinShape';
 import ObjectNodeShape, { getObjectNodeShapeSize } from './shapes/ObjectNodeShape';
 import PinShape, { getPinShapeSize } from './shapes/PinShape';
 import StructuredNodeShape, { getStructuredNodeShapeSize } from './shapes/StructuredNodeShape';
+import ErEntityShape, { getErEntityShapeSize } from './shapes/ErEntityShape';
+import ErRelationshipShape, { getErRelationshipShapeSize } from './shapes/ErRelationshipShape';
+import ErAttributeShape, { getErAttributeShapeSize } from './shapes/ErAttributeShape';
+import ErSpecializationShape, { getErSpecializationShapeSize } from './shapes/ErSpecializationShape';
 
 export interface NodeSize {
   width: number;
@@ -533,6 +537,53 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
     ),
     editor: 'inlineRename',
     resize: 'activityStructured',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
+
+  // ── ER diagrams (Chen / crow's foot) ────────────────────────────────────
+  // Entities and relationships open their properties modal; attributes only
+  // exist as nodes in Chen and are created from their owner, never the palette.
+  erEntity: describe({
+    size: getErEntityShapeSize,
+    render: (vm, { key, common }) => <ErEntityShape key={key} viewModel={vm} {...common} />,
+    editor: 'openProps',
+    resize: 'systemBoundary',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
+
+  erRelationship: describe({
+    size: getErRelationshipShapeSize,
+    render: (vm, { key, common }) => <ErRelationshipShape key={key} viewModel={vm} {...common} />,
+    editor: 'openProps',
+    resize: 'systemBoundary',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
+
+  erAttribute: describe({
+    size: getErAttributeShapeSize,
+    render: (vm, { key, common }) => <ErAttributeShape key={key} viewModel={vm} {...common} />,
+    editor: 'openProps',
+    resize: 'systemBoundary',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
+
+  erSpecialization: describe({
+    size: getErSpecializationShapeSize,
+    render: (vm, { key, common }) => <ErSpecializationShape key={key} viewModel={vm} {...common} />,
+    editor: 'openProps',
+    resize: 'systemBoundary',
     draggable: true,
     dragAxis: 'free',
     dragEnd: 'node',

@@ -11,6 +11,10 @@ import UseCaseShape from '../shapes/UseCaseShape';
 import SystemBoundaryShape from '../shapes/SystemBoundaryShape';
 import UCModuleShape from '../shapes/UCModuleShape';
 import DomainEntityShape from '../shapes/DomainEntityShape';
+import ErEntityShape from '../shapes/ErEntityShape';
+import ErRelationshipShape from '../shapes/ErRelationshipShape';
+import ErAttributeShape from '../shapes/ErAttributeShape';
+import ErSpecializationShape from '../shapes/ErSpecializationShape';
 import LifelineShape from '../shapes/LifelineShape';
 import MessageShape from '../shapes/MessageShape';
 import ActivationShape from '../shapes/ActivationShape';
@@ -112,6 +116,10 @@ describe('renderShape routing', () => {
     activityForkJoin: ForkJoinShape,
     activityObjectNode: ObjectNodeShape,
     activityPin: PinShape,
+    erEntity: ErEntityShape,
+    erRelationship: ErRelationshipShape,
+    erAttribute: ErAttributeShape,
+    erSpecialization: ErSpecializationShape,
   };
 
   /** Minimal view model that resolves to `kind` — see `getNodeKind`. */
@@ -266,6 +274,11 @@ describe('node kind behaviour matrix', () => {
       dragEnd: 'node',
       resize: 'activityStructured',
     },
+    // ER nodes: plain free-dragged shapes. Attributes are created from their owner.
+    erEntity: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
+    erRelationship: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
+    erAttribute: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
+    erSpecialization: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
   };
 
   it.each(ALL_NODE_KINDS)('%s behaves as it did before the table', (kind) => {
@@ -299,7 +312,7 @@ describe('node kind behaviour matrix', () => {
       (k) => NODE_KIND_DESCRIPTORS[k].editor === 'openProps',
     );
     expect(deferring.sort()).toEqual(
-      ['actor', 'activation', 'domainEntity', 'systemBoundary', 'ucModule'].sort(),
+      ['actor', 'activation', 'domainEntity', 'erAttribute', 'erEntity', 'erRelationship', 'erSpecialization', 'systemBoundary', 'ucModule'].sort(),
     );
     expect(editors).toHaveLength(ALL_NODE_KINDS.length);
   });

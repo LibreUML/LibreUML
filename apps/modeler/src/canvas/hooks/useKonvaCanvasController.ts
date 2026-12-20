@@ -138,6 +138,7 @@ export function useKonvaCanvasController(): KonvaCanvasControllerResult {
       guard: e.data.guard,
       weight: e.data.weight,
       isInterrupting: e.data.isInterrupting,
+      er: e.data.er,
       waypoints: e.waypoints,
       routingMode: e.routingMode,
       color: e.color,

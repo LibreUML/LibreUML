@@ -27,6 +27,10 @@ export type ActiveModal =
   | "actor-props"
   | "extend-props"
   | "domain-entity-props"
+  | "er-entity-props"
+  | "er-relationship-props"
+  | "er-participation-props"
+  | "er-specialization-props"
   | "domain-association-props"
   | "fragment-props"
   | "message-props"
@@ -120,6 +124,11 @@ interface UiStoreState {
   /** Structured node: edit its test/guard condition (loop/conditional, v1.1). */
   openActivityStructuredProps: (elementId: string) => void;
   openDomainEntityProps: (elementId: string) => void;
+  openErEntityProps: (elementId: string) => void;
+  openErRelationshipProps: (elementId: string) => void;
+  /** `relationId` is the ER_PARTICIPATION relation id (not the view edge id). */
+  openErParticipationProps: (relationId: string) => void;
+  openErSpecializationProps: (specializationId: string) => void;
   openDomainAssociationProps: (edgeId: string) => void;
   openFragmentProps: (fragmentId: string) => void;
   openMessageProps: (messageId: string) => void;
@@ -253,6 +262,10 @@ export const useUiStore = create<UiStoreState>((set) => ({
   openActivityPinProps: (elementId) => set({ activeModal: "activity-pin-props", editingId: elementId }),
   openActivityStructuredProps: (elementId) => set({ activeModal: "activity-structured-props", editingId: elementId }),
   openDomainEntityProps: (elementId) => set({ activeModal: "domain-entity-props", editingId: elementId }),
+  openErEntityProps: (elementId) => set({ activeModal: "er-entity-props", editingId: elementId }),
+  openErRelationshipProps: (elementId) => set({ activeModal: "er-relationship-props", editingId: elementId }),
+  openErParticipationProps: (relationId) => set({ activeModal: "er-participation-props", editingId: relationId }),
+  openErSpecializationProps: (specializationId) => set({ activeModal: "er-specialization-props", editingId: specializationId }),
   openDomainAssociationProps: (edgeId) => set({ activeModal: "domain-association-props", editingId: edgeId }),
   openFragmentProps: (fragmentId) => set({ activeModal: "fragment-props", editingId: fragmentId }),
   openMessageProps: (messageId) => set({ activeModal: "message-props", editingId: messageId }),
