@@ -2,6 +2,9 @@ import { FolderTree, Package, Wrench, UserCircle, Cloud, Github, Bug, MonitorPla
 import { useTranslation } from "react-i18next";
 import { useUiStore } from "../../../../store/uiStore";
 import { useLayoutStore } from "../../../../store/layout.store";
+import { useWorkspaceStore } from '../../../../store/workspace.store';
+import { useVFSStore } from '../../../../store/project-vfs.store';
+import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
 
 export type ActivityTab = "structure" | "packages" | "tools" | "profile" | "cloud" | "github" | "history" | null;
 
@@ -14,6 +17,11 @@ export default function ActivityBar({ activeTab, onTabChange }: ActivityBarProps
   const { t } = useTranslation();
   const toggleGetStarted = useUiStore((s) => s.toggleGetStarted);
   const isGetStartedOpen = useUiStore((s) => s.isGetStartedOpen);
+  const activeTabId = useWorkspaceStore((s) => s.activeTabId);
+  const isErFile = useVFSStore((s) => {
+    const node = activeTabId ? s.project?.nodes[activeTabId] : undefined;
+    return node?.type === 'FILE' && (node as VFSFile).diagramType === 'ER_DIAGRAM';
+  });
   const { isLeftPanelOpen, toggleLeftPanel } = useLayoutStore();
 
   const handleTabClick = (tab: ActivityTab) => {
@@ -81,10 +89,14 @@ export default function ActivityBar({ activeTab, onTabChange }: ActivityBarProps
         onClick={() => handleTabClick("history")}
       />
 
+      <div className="mt-auto" />
+
+      {/* Only ER diagrams have a guide so far. */}
+      {isErFile && (
       <button
         onClick={toggleGetStarted}
         title={t("activityBar.getStarted")}
-        className={`mt-auto w-10 h-10 flex items-center justify-center rounded-md transition-all duration-200 ${
+        className={`w-10 h-10 flex items-center justify-center rounded-md transition-all duration-200 ${
           isGetStartedOpen
             ? "text-purple-400 bg-purple-500/10"
             : "text-text-muted hover:text-text-primary hover:bg-surface-hover"
@@ -92,6 +104,7 @@ export default function ActivityBar({ activeTab, onTabChange }: ActivityBarProps
       >
         <MonitorPlay className="w-5 h-5" />
       </button>
+      )}
 
       <a
         href="https://forms.gle/GBTnWcmEMV1EryMZ8"
