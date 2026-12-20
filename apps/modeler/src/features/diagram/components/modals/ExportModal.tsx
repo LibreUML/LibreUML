@@ -56,7 +56,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
   const { track } = useTelemetry();
   const stage = useStageStore((s) => s.stage);
 
-  const { shapes, edges } = useKonvaCanvasController();
+  const { shapes } = useKonvaCanvasController();
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
   const project = useVFSStore((s) => s.project);
   const model = useModelStore((s) => s.model);
@@ -157,7 +157,6 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
         backgroundColor,
         bgPattern,
         shapes,
-        edges,
       });
       setPreviewUrl(url);
     } catch {
@@ -165,7 +164,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
     } finally {
       setIsPreviewing(false);
     }
-  }, [stage, getEffectiveExportColors, shapes, edges]);
+  }, [stage, getEffectiveExportColors, shapes]);
 
   const executePngSvgExport = useCallback(async () => {
     if (!stage) {
@@ -208,7 +207,6 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
         bgPattern,
         nodes,
         shapes,
-        edges,
       });
 
       if (format === "svg" && dontShowAgain) {

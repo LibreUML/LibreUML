@@ -2,7 +2,7 @@
  * EdgeMarker — Konva Group that renders an endpoint glyph (arrowhead, diamond,
  * triangle or navigability ✕) at an anchor point.
  *
- * Marker coordinate convention (matches diagramToSvg.ts markers):
+ * Marker coordinate convention (the SVG export replays this component, so there is one copy):
  *   - Tip at local (0, 0).
  *   - Body extends toward negative-x.
  *   - The Group is rotated by `faceToMarkerAngle(face)` (or `angleOverride`) so

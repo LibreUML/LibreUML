@@ -22,6 +22,7 @@ import { useWorkspaceStore } from '../store/workspace.store';
 import { useAuthStore } from '../features/auth/store/auth.store';
 import { useSettingsStore } from '../store/settingsStore';
 import { layoutPartitions } from '../canvas/engine/partitionLayout';
+import { stageToSvg, measureStageContent } from '../canvas/export/stageToSvg';
 import type {
   LibreUMLProject,
   SemanticModel,
@@ -469,6 +470,10 @@ export interface E2EApi {
   setCulling: (on: boolean) => void;
   /** How many shape groups the stage is actually painting right now. */
   renderedShapeCount: () => number;
+  /** The SVG export of the live stage, exactly as the Export dialog writes it. */
+  exportSvg: (transparent?: boolean) => string;
+  /** What the exports crop to: the painted area plus its margin. */
+  exportBounds: () => { x: number; y: number; width: number; height: number } | null;
 }
 
 declare global {
@@ -595,6 +600,15 @@ export default function E2EHarness() {
         // Culling hides shapes rather than unmounting them, so count the ones
         // actually being painted.
         return stage.find('Group').filter((g) => g.isVisible()).length;
+      },
+      exportSvg: (transparent = false) => {
+        const stage = Konva.stages[Konva.stages.length - 1];
+        if (!stage) return '';
+        return stageToSvg(stage, { backgroundColor: '#ffffff', transparent });
+      },
+      exportBounds: () => {
+        const stage = Konva.stages[Konva.stages.length - 1];
+        return stage ? measureStageContent(stage) : null;
       },
     };
 

@@ -1,6 +1,6 @@
 /**
  * markers.ts — pure marker-resolution logic shared by the Konva renderer
- * (EdgeMarker.tsx) and the SVG exporter (diagramToSvg.ts).
+ * (EdgeMarker.tsx); the SVG export replays what it draws (stageToSvg.ts).
  *
  * A relation draws up to two endpoint markers, one per end. Which glyph an end
  * shows depends on the relation kind AND — for association-family kinds — the

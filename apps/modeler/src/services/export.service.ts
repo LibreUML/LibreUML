@@ -1,44 +1,21 @@
 /**
  * export.service.ts — Konva-native image export (MAG-01.13 + MAG-01.14 + MAG-01.15)
  *
- * Replaces html-to-image / ReactFlow DOM capture.
  * PNG: captures ALL nodes by temporarily resetting the stage transform so
  *      all content maps to screen (0,0), regardless of current pan/zoom.
- * SVG: vector SVG via diagramToSvg (MAG-01.15) when shapes/edges are provided;
- *      falls back to raster PNG-in-SVG otherwise (legacy path).
+ * SVG: the canvas replayed through a vector recorder (`stageToSvg`, ADR-0020),
+ *      so it is the PNG's twin for every diagram type.
+ * Both crop to what is actually painted (`measureStageContent`).
  * JSON export is unchanged (no canvas dependency).
- *
- * Note: This service is legacy. New code should use useKonvaExport hook instead.
  */
 
 import type Konva from 'konva';
 import type { ViewNode } from '../core/domain/vfs/vfs.types';
-import type { ShapeDescriptor, EdgeDescriptor } from '../canvas/types/canvas.types';
-import {
-  isNoteViewModel,
-  isActorViewModel,
-  isUseCaseViewModel,
-  isSystemBoundaryViewModel,
-  isDomainEntityViewModel,
-  isErEntityViewModel,
-  isErRelationshipViewModel,
-  isErAttributeViewModel,
-  isErSpecializationViewModel,
-  type NodeViewModel,
-  type PackageViewModel,
-} from '../adapters/view-models/node.view-model';
-import { getClassShapeSize } from '../canvas/shapes/ClassShape';
-import { getNoteShapeSize } from '../canvas/shapes/NoteShape';
+import type { ShapeDescriptor } from '../canvas/types/canvas.types';
+import type { PackageViewModel } from '../adapters/view-models/node.view-model';
+import { getShapeSize } from '../canvas/ShapeRouter';
 import { getPackageShapeSize } from '../canvas/shapes/PackageShape';
-import { getActorShapeSize } from '../canvas/shapes/ActorShape';
-import { getUseCaseShapeSize } from '../canvas/shapes/UseCaseShape';
-import { getSystemBoundaryShapeSize } from '../canvas/shapes/SystemBoundaryShape';
-import { getDomainEntityShapeSize } from '../canvas/shapes/DomainEntityShape';
-import { getErEntityShapeSize } from '../canvas/shapes/ErEntityShape';
-import { getErRelationshipShapeSize } from '../canvas/shapes/ErRelationshipShape';
-import { getErAttributeShapeSize } from '../canvas/shapes/ErAttributeShape';
-import { getErSpecializationShapeSize } from '../canvas/shapes/ErSpecializationShape';
-import { diagramToSvg } from '../canvas/export/diagramToSvg';
+import { stageToSvg, measureStageContent } from '../canvas/export/stageToSvg';
 
 export interface ExportImageOptions {
   fileName: string;
@@ -48,8 +25,7 @@ export interface ExportImageOptions {
   backgroundColor: string;
   bgPattern?: 'dots' | 'grid';  // Optional canvas pattern overlay
   nodes?: ViewNode[];            // Legacy: ViewNode positions for bounds (fallback only)
-  shapes?: ShapeDescriptor[];   // Preferred: full shape descriptors for accurate bounds + vector SVG
-  edges?: EdgeDescriptor[];     // Optional: edge descriptors for vector SVG
+  shapes?: ShapeDescriptor[];   // Fallback bounds when the canvas has painted nothing measurable
 }
 
 const EXPORT_MARGIN = 50;
@@ -80,25 +56,18 @@ function calculateBoundsFromShapes(shapes: ShapeDescriptor[]): DiagramBounds | n
   for (const shape of shapes) {
     let width: number;
     let height: number;
-    
-    const vm = shape.data;
+
     if (shape.type === 'package') {
       if (shape.width !== undefined && shape.height !== undefined) {
         width = shape.width;
         height = shape.height;
       } else {
-        ({ width, height } = getPackageShapeSize(vm as PackageViewModel));
+        ({ width, height } = getPackageShapeSize(shape.data as PackageViewModel));
       }
-    } else if (isNoteViewModel(vm))            { ({ width, height } = getNoteShapeSize(vm)); }
-    else if (isActorViewModel(vm))             { ({ width, height } = getActorShapeSize(vm)); }
-    else if (isUseCaseViewModel(vm))           { ({ width, height } = getUseCaseShapeSize(vm)); }
-    else if (isSystemBoundaryViewModel(vm))    { ({ width, height } = getSystemBoundaryShapeSize(vm)); }
-    else if (isDomainEntityViewModel(vm))      { ({ width, height } = getDomainEntityShapeSize(vm)); }
-    else if (isErEntityViewModel(vm))          { ({ width, height } = getErEntityShapeSize(vm)); }
-    else if (isErRelationshipViewModel(vm))    { ({ width, height } = getErRelationshipShapeSize(vm)); }
-    else if (isErAttributeViewModel(vm))       { ({ width, height } = getErAttributeShapeSize(vm)); }
-    else if (isErSpecializationViewModel(vm))  { ({ width, height } = getErSpecializationShapeSize(vm)); }
-    else                                       { ({ width, height } = getClassShapeSize(vm as NodeViewModel)); }
+    } else {
+      // Every kind answers through its descriptor (ADR-0009): no if-chain to forget a kind in.
+      ({ width, height } = getShapeSize(shape.data));
+    }
 
     minX = Math.min(minX, shape.x);
     minY = Math.min(minY, shape.y);
@@ -283,18 +252,26 @@ async function compositeWithPattern(
   return canvas.toDataURL('image/png');
 }
 
+/**
+ * What to crop to: what the canvas actually painted (strokes, labels and
+ * waypoints included); the shapes' reserved sizes only if it painted nothing
+ * measurable; the stored node positions as a last resort.
+ */
+function resolveBounds(stage: Konva.Stage, options: ExportImageOptions): DiagramBounds | null {
+  return (
+    measureStageContent(stage) ??
+    (options.shapes && options.shapes.length > 0 ? calculateBoundsFromShapes(options.shapes) : null) ??
+    (options.nodes ? calculateDiagramBounds(options.nodes) : null)
+  );
+}
+
 export const ExportService = {
   // --- PREVIEW: returns data URL without downloading ---
   async getPreviewDataUrl(
     stage: Konva.Stage,
     options: ExportImageOptions,
   ): Promise<string> {
-    const bounds =
-      options.shapes && options.shapes.length > 0
-        ? calculateBoundsFromShapes(options.shapes)
-        : options.nodes
-        ? calculateDiagramBounds(options.nodes)
-        : null;
+    const bounds = resolveBounds(stage, options);
 
     if (options.bgPattern && bounds) {
       return compositeWithPattern(stage, bounds, options.backgroundColor, options.bgPattern, 1);
@@ -331,13 +308,7 @@ export const ExportService = {
   ): Promise<void> => {
     const pixelRatio = options.scale;
 
-    // Prefer shapes (accurate per-shape dimensions) over legacy nodes (estimated sizes)
-    const bounds =
-      options.shapes && options.shapes.length > 0
-        ? calculateBoundsFromShapes(options.shapes)
-        : options.nodes
-        ? calculateDiagramBounds(options.nodes)
-        : null;
+    const bounds = resolveBounds(stage, options);
 
     const bgColor = options.transparent ? undefined : options.backgroundColor;
 
@@ -364,37 +335,11 @@ export const ExportService = {
     }
 
     if (options.format === 'svg') {
-      let svgContent: string;
-
-      if (options.shapes && options.edges) {
-        // MAG-01.15: True vector SVG — programmatic generation from diagram data.
-        svgContent = diagramToSvg(options.shapes, options.edges, {
-          transparent: options.transparent,
-          backgroundColor: options.backgroundColor,
-        });
-      } else {
-        // Legacy fallback: raster PNG embedded in an SVG envelope.
-        let pngDataUrl: string;
-        let w: number;
-        let h: number;
-
-        if (bounds) {
-          pngDataUrl = exportWithTemporaryTransform(stage, bounds, pixelRatio, 'image/png', bgColor);
-          w = bounds.width * pixelRatio;
-          h = bounds.height * pixelRatio;
-        } else {
-          pngDataUrl = stage.toDataURL({ pixelRatio, mimeType: 'image/png' });
-          w = stage.width() * pixelRatio;
-          h = stage.height() * pixelRatio;
-        }
-
-        svgContent = [
-          `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">`,
-          options.transparent ? '' : `<rect width="${w}" height="${h}" fill="${options.backgroundColor}"/>`,
-          `<image href="${pngDataUrl}" width="${w}" height="${h}"/>`,
-          '</svg>',
-        ].join('');
-      }
+      // The canvas replayed as vectors: the PNG's twin (ADR-0020).
+      const svgContent = stageToSvg(stage, {
+        transparent: options.transparent,
+        backgroundColor: options.backgroundColor,
+      });
 
       const blob = new Blob([svgContent], { type: 'image/svg+xml' });
       const svgDataUrl = URL.createObjectURL(blob);
