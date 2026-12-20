@@ -101,6 +101,16 @@ describe('generateErSql', () => {
     expect(sql).toContain('FOREIGN KEY (boss_id) REFERENCES employee (id);');
   });
 
+  it('defers a mandatory reference to its own table so the first row can be inserted', () => {
+    const sql = generateErSql(model(
+      { E: { name: 'Employee', attrs: ['eid'] } },
+      { eid: { name: 'id', isKey: true } },
+      { R: { name: 'supervises', parts: [['E', 1, 1, 'boss'], ['E', 0, null, 'subordinate']] } },
+    ));
+    expect(sql).toContain('subordinate_id INTEGER NOT NULL');
+    expect(sql).toContain('REFERENCES employee (id) DEFERRABLE INITIALLY DEFERRED;');
+  });
+
   it('adds a surrogate key, warns about lone relationships and honors the diagram filter', () => {
     const m = model({ A: { name: 'Thing' }, B: { name: 'Hidden' } }, {}, { R: { name: 'alone', parts: [['A', 0, null]] } });
     const sql = generateErSql(m, { elementIds: new Set(['A', 'R']) });

@@ -378,10 +378,17 @@ function render(tables: Table[], warnings: string[], title: string | undefined):
   if (fks.length > 0) lines.push('', '-- Foreign keys');
   for (const { table, fk } of fks) {
     const name = uniqueName(`fk_${table.name}_${fk.columns[0]}`.slice(0, 60), constraintNames);
+    // A mandatory reference to its own table has no first row to point at, so the
+    // check waits for COMMIT: the first row can then reference itself.
+    const mandatorySelf =
+      fk.refTable === table && fk.columns.every((c) => table.columns.find((col) => col.name === c)?.notNull);
+    if (mandatorySelf) {
+      lines.push(`-- "${table.name}" must reference a row of itself: the check is deferred to COMMIT so the first row can point at itself.`);
+    }
     lines.push(
       `ALTER TABLE ${quote(table.name)} ADD CONSTRAINT ${name}\n` +
       `  FOREIGN KEY (${list(fk.columns)}) REFERENCES ${quote(fk.refTable.name)} (${list(fk.refColumns)})` +
-      `${fk.cascade ? ' ON DELETE CASCADE' : ''};`,
+      `${fk.cascade ? ' ON DELETE CASCADE' : ''}${mandatorySelf ? ' DEFERRABLE INITIALLY DEFERRED' : ''};`,
     );
   }
   return `${lines.join('\n')}\n`;
