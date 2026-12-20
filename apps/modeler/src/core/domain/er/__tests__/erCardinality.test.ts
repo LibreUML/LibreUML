@@ -74,11 +74,11 @@ describe('chenLabelFor', () => {
     expect(chenLabelFor(self, [other], 'RATIO')).toBe('1');
     expect(chenLabelFor(other, [self], 'RATIO')).toBe('N');
   });
-  it('n-ary falls back to look-here', () => {
+  it('n-ary falls back to look-here (also in the ratio style)', () => {
     const others = [other, { min: 0, max: 1 }];
     expect(chenLabelFor(self, others, 'MINMAX')).toBe('(0,N)');
     expect(chenLabelFor(self, others, 'MINMAX_ACROSS')).toBe('(0,N)');
-    expect(chenLabelFor(self, others, 'RATIO')).toBe('N');
-    expect(chenLabelFor(other, others, 'RATIO')).toBe('1');
+    expect(chenLabelFor(self, others, 'RATIO')).toBe('(0,N)');
+    expect(chenLabelFor(other, others, 'RATIO')).toBe('(1,1)');
   });
 });

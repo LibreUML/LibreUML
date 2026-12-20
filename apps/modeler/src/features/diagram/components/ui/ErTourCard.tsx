@@ -169,15 +169,6 @@ export default function ErTourCard({ view, localModel }: ErTourCardProps) {
 
       <footer className="px-3 py-2 border-t border-surface-border text-[11px] leading-relaxed text-text-muted">
         <p>{current ? t('er.tour.tip') : t('er.tour.completed')}</p>
-        {done.length > 0 && (
-          <button
-            type="button"
-            onClick={() => { setDone([]); saveErTour({ done: [] }); }}
-            className="mt-1 text-teal-400 hover:underline"
-          >
-            {t('er.tour.restart')}
-          </button>
-        )}
       </footer>
       </>
       )}

@@ -201,6 +201,9 @@ export function svgErRelationship(shape: ShapeDescriptor, vm: ErRelationshipView
       ` font-family="${family}" font-size="${layout.nameFont}" font-weight="bold" fill="${text}">${escapeXml(vm.name)}</text>`,
     );
   } else if (layout.inline) {
+    if (!vm.name) {
+      out.push(`  <rect width="${W}" height="${H}" rx="${H / 2}" fill="none" stroke="${border}" stroke-width="1" stroke-dasharray="4 3"/>`);
+    }
     out.push(
       `  <text x="${W / 2}" y="${H / 2}" text-anchor="middle" dominant-baseline="central"` +
       ` font-family="${family}" font-size="${layout.nameFont}" font-weight="bold" fill="${text}">${escapeXml(vm.name)}</text>`,

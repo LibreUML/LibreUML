@@ -98,8 +98,8 @@ export function chenLabelFor(
     case 'MINMAX_ACROSS':
       return binary ? formatErCardinality(others[0]) : formatErCardinality(self);
     case 'RATIO':
-      return binary
-        ? (others[0].max === 1 ? '1' : 'N')
-        : (self.max === 1 ? '1' : 'N');
+      // A 1/N/M ratio of three or more ends is "per combination of the others",
+      // which look-here pairs cannot give; those keep their (min,max).
+      return binary ? (others[0].max === 1 ? '1' : 'N') : formatErCardinality(self);
   }
 }

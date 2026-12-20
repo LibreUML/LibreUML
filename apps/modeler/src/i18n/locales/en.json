@@ -1778,7 +1778,6 @@
     "tour": {
       "title": "Your first ER diagram",
       "close": "Close guide",
-      "restart": "Start over",
       "tip": "Optional: right-click an entity to add inheritance (ISA).",
       "completed": "Done! You know the basics. The «Get Started / Tutorial» button in the side bar opens this guide again.",
       "steps": {
@@ -1903,8 +1902,8 @@
       "across": "Across",
       "title": {
         "minmax": "(min,max) next to each entity: how often each one takes part (Elmasri/Navathe)",
-        "ratio": "1:N ratio and a double line for total participation (classic Chen)",
-        "across": "The other end's (min,max) (de Miguel/Piattini)"
+        "ratio": "1:N ratio and a double line for total participation (classic Chen). Relationships with 3+ ends keep (min,max).",
+        "across": "The other end's (min,max) (de Miguel/Piattini). With 3+ ends, its own."
       },
       "hint": {
         "minmax": "Next to each entity: how often it takes part. The minimum already says if it is mandatory.",

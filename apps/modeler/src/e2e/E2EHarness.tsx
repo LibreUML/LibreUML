@@ -12,9 +12,9 @@
  * Only mounted on the `/__e2e` route, which is registered exclusively when the
  * `VITE_E2E` build flag is set — it never ships in a normal build.
  */
-import { setErChenStyle } from '../features/diagram/hooks/controllers/erCommands';
 import { useEffect } from 'react';
 import Konva from 'konva';
+import { setErChenStyle } from '../features/diagram/hooks/controllers/erCommands';
 import DiagramEditor from '../features/diagram/components/layout/DiagramEditor';
 import { useVFSStore } from '../store/project-vfs.store';
 import { useModelStore } from '../store/model.store';

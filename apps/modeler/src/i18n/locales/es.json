@@ -1778,7 +1778,6 @@
     "tour": {
       "title": "Tu primer diagrama ER",
       "close": "Cerrar guía",
-      "restart": "Empezar de nuevo",
       "tip": "Opcional: clic derecho en una entidad para añadir herencia (ISA).",
       "completed": "¡Listo! Ya conoces lo básico. Puedes volver a abrir esta guía con el botón «Primeros Pasos / Tutorial» de la barra lateral.",
       "steps": {
@@ -1903,8 +1902,8 @@
       "across": "Cruzado",
       "title": {
         "minmax": "(mín,máx) junto a cada entidad: cuántas veces participa cada una (Elmasri/Navathe)",
-        "ratio": "Razón 1:N y línea doble en la participación total (Chen clásico)",
-        "across": "(mín,máx) del otro extremo (de Miguel/Piattini)"
+        "ratio": "Razón 1:N y línea doble en la participación total (Chen clásico). En relaciones de 3 o más extremos se usa (mín,máx).",
+        "across": "(mín,máx) del otro extremo (de Miguel/Piattini). En relaciones de 3 o más extremos, el propio."
       },
       "hint": {
         "minmax": "Junto a cada entidad: cuántas veces participa. El mínimo ya indica si es obligatoria.",

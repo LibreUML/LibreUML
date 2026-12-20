@@ -2,9 +2,7 @@ import { FolderTree, Package, Wrench, UserCircle, Cloud, Github, Bug, MonitorPla
 import { useTranslation } from "react-i18next";
 import { useUiStore } from "../../../../store/uiStore";
 import { useLayoutStore } from "../../../../store/layout.store";
-import { useWorkspaceStore } from '../../../../store/workspace.store';
-import { useVFSStore } from '../../../../store/project-vfs.store';
-import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
+import { useIsErFile } from '../../hooks/useIsErFile';
 
 export type ActivityTab = "structure" | "packages" | "tools" | "profile" | "cloud" | "github" | "history" | null;
 
@@ -17,11 +15,7 @@ export default function ActivityBar({ activeTab, onTabChange }: ActivityBarProps
   const { t } = useTranslation();
   const toggleGetStarted = useUiStore((s) => s.toggleGetStarted);
   const isGetStartedOpen = useUiStore((s) => s.isGetStartedOpen);
-  const activeTabId = useWorkspaceStore((s) => s.activeTabId);
-  const isErFile = useVFSStore((s) => {
-    const node = activeTabId ? s.project?.nodes[activeTabId] : undefined;
-    return node?.type === 'FILE' && (node as VFSFile).diagramType === 'ER_DIAGRAM';
-  });
+  const isErFile = useIsErFile();
   const { isLeftPanelOpen, toggleLeftPanel } = useLayoutStore();
 
   const handleTabClick = (tab: ActivityTab) => {

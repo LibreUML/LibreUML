@@ -3322,6 +3322,7 @@ export default function KonvaCanvas() {
 
       {vfsController.vfsFile?.diagramType === 'ER_DIAGRAM' && (
         <ErTourCard
+          key={activeTabId}
           view={vfsController.diagramView}
           localModel={vfsController.isStandalone ? vfsController.localModel : null}
         />

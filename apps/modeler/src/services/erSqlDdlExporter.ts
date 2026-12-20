@@ -238,6 +238,7 @@ export function generateErSql(model: SemanticModel, options: ErSqlOptions = {}):
           ownerPk.push(...addReference(table, target, target.name, { notNull: true, cascade: true }));
           usedAsIdentifying.add(rel.id);
         }
+        if (!usedAsIdentifying.has(rel.id)) continue; // no owner found: it stays a table of its own
         // The relationship folds into this table, and its attributes with it.
         const own = collectAttributes(model, rel.attributeIds);
         identifyingColumns.push(...own.single);

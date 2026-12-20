@@ -13,11 +13,13 @@ import { MenubarItem } from "../../../../../components/ui/menubar/MenubarItem";
 import { useTranslation } from "react-i18next";
 import { useUiStore } from "../../../../../store/uiStore";
 import HelpDocumentationModal from "../../modals/HelpDocumentationModal";
+import { useIsErFile } from "../../../hooks/useIsErFile";
 
 export function HelpMenuContent({ onOpenDocs }: { onOpenDocs: () => void }) {
   const { t } = useTranslation();
   const openKeyboardShortcuts = useUiStore((s) => s.openKeyboardShortcuts);
   const toggleGetStarted = useUiStore((s) => s.toggleGetStarted);
+  const hasGuide = useIsErFile(); // only ER diagrams have a guide so far
 
   const openFeedback = useUiStore((s) => s.openFeedback);
   const reportIssue = () => openFeedback();
@@ -30,11 +32,13 @@ export function HelpMenuContent({ onOpenDocs }: { onOpenDocs: () => void }) {
 
   return (
     <>
-      <MenubarItem
-        label={t("menubar.help.gettingStarted")}
-        icon={<Rocket className="w-4 h-4" />}
-        onClick={toggleGetStarted}
-      />
+      {hasGuide && (
+        <MenubarItem
+          label={t("menubar.help.gettingStarted")}
+          icon={<Rocket className="w-4 h-4" />}
+          onClick={toggleGetStarted}
+        />
+      )}
 
       <MenubarItem
         label={t("menubar.help.keyboardShortcuts")}

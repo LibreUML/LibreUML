@@ -119,7 +119,8 @@ export function decorateErEdges(
           targetRole: role ?? edge.data.targetRole,
           // Elmasri/Navathe: the double line belongs to the 1/N ratio notation;
           // (min,max) already states participation (min ≥ 1), so it never adds it.
-          er: { notation, doubleLine: style === 'RATIO' && isTotalParticipation(self) },
+          // (Relationships of 3+ ends keep (min,max), so no double line either.)
+          er: { notation, doubleLine: style === 'RATIO' && others.length === 1 && isTotalParticipation(self) },
         },
       };
     }

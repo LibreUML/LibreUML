@@ -42,8 +42,9 @@ export function computeErRelationshipLayout(vm: ErRelationshipViewModel): ErRela
   if (vm.rows.length === 0) {
     // Information Engineering draws a relationship as a line with a label. A box
     // remains only where a line cannot say it (attributes, or not two ends).
+    // Same width either way, so connecting the second end never moves the label.
     const inline = vm.participantCount === 2;
-    const width = inline ? nameW + 16 : Math.max(80, nameW + 2 * H_PAD);
+    const width = Math.max(56, nameW + 2 * H_PAD);
     return { width, height: headerH, fontFamily: family, nameFont, rowFont, rowH: 0, headerH, inline };
   }
   const rowH = ROW_H * scale;
@@ -116,8 +117,11 @@ export default function ErRelationshipShape({
         </>
       ) : layout.inline ? (
         <>
-          {/* Invisible, but it keeps the label clickable and draggable. */}
-          <Rect width={W} height={H} fill="transparent" perfectDrawEnabled={false} />
+          {/* Invisible, but it keeps the label clickable and draggable; an unnamed one
+              gets a faint outline so it can still be found. */}
+          <Rect width={W} height={H} fill="transparent" perfectDrawEnabled={false}
+            cornerRadius={H / 2} stroke={vm.name ? undefined : border}
+            strokeWidth={vm.name ? 0 : 1} dash={[4, 3]} opacity={1} />
           <Text x={0} y={0} width={W} height={H} text={vm.name}
             fontSize={layout.nameFont} fontFamily={layout.fontFamily} fontStyle="bold"
             fill={colors.text} align="center" verticalAlign="middle"

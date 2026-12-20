@@ -94,6 +94,15 @@ describe('ErRelationshipShape layout', () => {
     expect(table.height).toBeGreaterThan(pill.height);
   });
 
+  it("crow's foot: only a binary relationship is a bare label, and connecting its second end never moves it", () => {
+    const widths = [0, 1, 2, 3].map(
+      (participantCount) => computeErRelationshipLayout(rel({ notation: 'CROWS_FOOT', participantCount })),
+    );
+    expect(widths.map((l) => l.inline)).toEqual([false, false, true, false]);
+    expect(new Set(widths.map((l) => l.width)).size).toBe(1);
+    expect(computeErRelationshipLayout(rel({ notation: 'CROWS_FOOT', name: '', participantCount: 2 })).width).toBeGreaterThanOrEqual(56);
+  });
+
   it('renders identifying and plain relationships', () => {
     for (const isIdentifying of [false, true]) {
       expect(() => render(<ErRelationshipShape viewModel={rel({ isIdentifying })} x={0} y={0} />)).not.toThrow();

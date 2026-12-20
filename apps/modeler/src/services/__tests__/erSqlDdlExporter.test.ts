@@ -150,3 +150,14 @@ describe('generateErSql — chained weak entities', () => {
   });
 });
 
+describe('generateErSql — weak entities that identify each other', () => {
+  it('warns and writes each multivalued attribute of the relationship once', () => {
+    const sql = generateErSql(model(
+      { W1: { name: 'Left', attrs: ['k1'], isWeak: true }, W2: { name: 'Right', attrs: ['k2'], isWeak: true } },
+      { k1: { name: 'a', isPartialKey: true }, k2: { name: 'b', isPartialKey: true }, t: { name: 'tag', isMultivalued: true } },
+      { R: { name: 'binds', isIdentifying: true, attrs: ['t'], parts: [['W1', 1, 1], ['W2', 1, 1]] } },
+    ));
+    expect(sql).toContain('identify each other');
+    expect((sql.match(/CREATE TABLE \w*tag \(/g) ?? [])).toHaveLength(1);
+  });
+});
