@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SvgRecordingContext, parseFont, RecordedGradient } from '../svgRecorder';
+import { SvgRecordingContext, RecordingSurface, parseFont, RecordedGradient } from '../svgRecorder';
 
 function ctx(): SvgRecordingContext {
   return new SvgRecordingContext();
@@ -258,5 +258,60 @@ describe('SvgRecordingContext — what it cannot express', () => {
     c.fill();
     expect(c.toDefs()).toContain('<linearGradient');
     expect(c.toBody()).toMatch(/fill="url\(#g\d+\)"/);
+  });
+});
+
+describe('RecordingSurface — Konva\'s buffer canvas', () => {
+  it('blits a recorded shape as a group that carries the opacity and shadow of the blit', () => {
+    const buffer = new RecordingSurface('b_');
+    const b = buffer.getContext();
+    b.fillStyle = '#f00';
+    b.beginPath();
+    b.rect(0, 0, 10, 10);
+    b.fill();
+
+    const main = ctx();
+    main.globalAlpha = 0.4;
+    main.shadowColor = 'rgba(0,0,0,0.5)';
+    main.shadowBlur = 4;
+    main.shadowOffsetY = 1;
+    main.drawImage(buffer, 0, 0);
+
+    const body = main.toBody();
+    expect(body).toMatch(/^<g opacity="0.4" filter="url\(#s\d+\)">\n<path /);
+    expect(main.unsupported.size).toBe(0);
+    expect(main.contentBox).toEqual({ x: 0, y: 0, width: 10, height: 10 });
+  });
+
+  it('is empty again once blitted, ready for the next shape', () => {
+    const buffer = new RecordingSurface('b_');
+    buffer.getContext().beginPath();
+    buffer.getContext().rect(0, 0, 5, 5);
+    buffer.getContext().fill();
+    const main = ctx();
+    main.drawImage(buffer, 0, 0);
+    main.drawImage(buffer, 0, 0);
+    expect(main.toBody().match(/<g[ >]/g)).toHaveLength(1);
+  });
+
+  it('wipes the recording when resized, as a canvas does', () => {
+    const surface = new RecordingSurface('');
+    const c = surface.getContext();
+    c.translate(5, 5);
+    c.beginPath();
+    c.rect(0, 0, 5, 5);
+    c.fill();
+    surface.width = 100;
+    expect(c.toBody()).toBe('');
+    c.beginPath();
+    c.rect(0, 0, 1, 1);
+    c.fill();
+    expect(c.toBody()).not.toContain('transform');
+  });
+
+  it('still refuses what is truly a bitmap', () => {
+    const c = ctx();
+    c.drawImage({} as never);
+    expect(c.unsupported.get('drawImage')).toBe(1);
   });
 });

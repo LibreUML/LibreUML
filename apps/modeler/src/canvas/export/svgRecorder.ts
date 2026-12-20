@@ -9,8 +9,13 @@
  *
  * Pure: no Konva, no DOM beyond an optional measuring canvas. It implements the
  * subset of `CanvasRenderingContext2D` that Konva's `Context` forwards to.
- * Things SVG cannot express from a recording (`drawImage`, patterns) are
- * counted in `unsupported` instead of being silently dropped.
+ *
+ * Konva keeps a shape that is translucent, or shadowed with both fill and
+ * stroke, in an off-screen "buffer" canvas and blits it. A `RecordingSurface`
+ * stands in for that canvas too: blitting one writes its recording as a group,
+ * so opacity and shadow apply to the shape as a whole, as Konva intends.
+ * Anything SVG cannot express (a bitmap, a pattern) is counted in `unsupported`
+ * instead of being silently dropped.
  */
 
 export type Matrix = readonly [number, number, number, number, number, number];
@@ -122,6 +127,10 @@ class BoxAccumulator {
     if (y < this.minY) this.minY = y;
     if (x > this.maxX) this.maxX = x;
     if (y > this.maxY) this.maxY = y;
+  }
+  reset(): void {
+    this.minX = this.minY = Infinity;
+    this.maxX = this.maxY = -Infinity;
   }
   get box(): Box | null {
     if (this.minX === Infinity) return null;
@@ -248,7 +257,16 @@ export class SvgRecordingContext {
   private readonly defs: string[] = [];
   private readonly boxAcc = new BoxAccumulator();
   private idSeq = 0;
+  private readonly idPrefix: string;
   private measureCtx: { font: string; measureText(t: string): { width: number } } | null | undefined;
+
+  constructor(options: { idPrefix?: string } = {}) {
+    this.idPrefix = options.idPrefix ?? '';
+  }
+
+  private nextId(kind: string): string {
+    return `${this.idPrefix}${kind}${++this.idSeq}`;
+  }
 
   // ── state stack ──
 
@@ -367,7 +385,8 @@ export class SvgRecordingContext {
 
   closePath(): void {
     if (!this.hasPoint) return;
-    this.segs.push({ k: 'Z' });
+    // Closing a closed subpath is a no-op in canvas (Konva closes after `rect`).
+    if (this.segs[this.segs.length - 1]?.k !== 'Z') this.segs.push({ k: 'Z' });
     this.cx = this.startX;
     this.cy = this.startY;
   }
@@ -528,7 +547,7 @@ export class SvgRecordingContext {
   }
 
   private gradientRef(g: RecordedGradient): string {
-    const id = `g${++this.idSeq}`;
+    const id = this.nextId('g');
     const stops = g.stops
       .map((s) => `<stop offset="${num(s.offset)}" stop-color="${escapeXml(s.color)}"/>`)
       .join('');
@@ -546,7 +565,7 @@ export class SvgRecordingContext {
     const color = this.shadowColor;
     if (!color || /^rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)$/.test(color) || color === 'transparent') return null;
     if (this.shadowBlur === 0 && this.shadowOffsetX === 0 && this.shadowOffsetY === 0) return null;
-    const id = `s${++this.idSeq}`;
+    const id = this.nextId('s');
     // Canvas blur is about twice the Gaussian deviation.
     this.defs.push(
       `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%">` +
@@ -669,7 +688,7 @@ export class SvgRecordingContext {
   clip(rule?: string | unknown): void {
     const d = this.segs.length > 0 ? this.pathData(this.ctm) : null;
     if (!d) return;
-    const id = `c${++this.idSeq}`;
+    const id = this.nextId('c');
     const tf = isIdentity(this.ctm) ? '' : ` transform="${matrixAttr(this.ctm)}"`;
     const inherit = this.clipId ? ` clip-path="url(#${this.clipId})"` : '';
     const ruleAttr = rule === 'evenodd' ? ' clip-rule="evenodd"' : '';
@@ -756,8 +775,35 @@ export class SvgRecordingContext {
 
   // ── things a recording cannot express ──
 
-  drawImage(): void {
-    this.mark('drawImage');
+  /**
+   * Konva blits a shape it drew into a buffer. When the source is one of our
+   * surfaces, its recording becomes a group carrying the opacity and shadow in
+   * force here; any other image cannot be vectorised.
+   */
+  drawImage(source?: unknown, dx = 0, dy = 0): void {
+    if (!(source instanceof RecordingSurface)) {
+      this.mark('drawImage');
+      return;
+    }
+    const taken = source.recorder.take();
+    if (!taken.body) return;
+    for (const d of taken.defs) this.defs.push(d);
+    if (taken.box) {
+      const { x, y, width, height } = taken.box;
+      for (const [px, py] of [[x, y], [x + width, y], [x, y + height], [x + width, y + height]] as const) {
+        this.boxAcc.add(px + dx, py + dy);
+      }
+    }
+    const moved = multiply(this.ctm, [1, 0, 0, 1, dx, dy]);
+    const tf = isIdentity(moved) ? '' : ` transform="${matrixAttr(moved)}"`;
+    const alpha = this.globalAlpha !== 1 ? ` opacity="${num(this.globalAlpha)}"` : '';
+    const shadow = this.shadowRef();
+    const filter = shadow ? ` filter="${shadow}"` : '';
+    this.items.push({
+      kind: 'raw',
+      clipId: this.clipId,
+      svg: `<g${tf}${alpha}${filter}>\n${taken.body}\n</g>`,
+    });
   }
   createPattern(): null {
     this.mark('pattern');
@@ -805,6 +851,40 @@ export class SvgRecordingContext {
     }
     if (openClip) out.push('</g>');
     return out.join('\n');
+  }
+
+  /** What assigning a canvas its width does: blank bitmap, default state, identity transform. */
+  reset(): void {
+    this.ctm = IDENTITY;
+    this.stack.length = 0;
+    this.clipId = null;
+    this.dash = [];
+    this.fillStyle = '#000000';
+    this.strokeStyle = '#000000';
+    this.lineWidth = 1;
+    this.lineCap = 'butt';
+    this.lineJoin = 'miter';
+    this.miterLimit = 10;
+    this.lineDashOffset = 0;
+    this.font = '10px sans-serif';
+    this.textAlign = 'start';
+    this.textBaseline = 'alphabetic';
+    this.globalAlpha = 1;
+    this.shadowColor = 'rgba(0,0,0,0)';
+    this.shadowBlur = this.shadowOffsetX = this.shadowOffsetY = 0;
+    this.beginPath();
+    this.items.length = 0;
+    this.defs.length = 0;
+    this.boxAcc.reset();
+  }
+
+  /** Hands over what has been recorded and starts afresh (a buffer is emptied each use). */
+  take(): { body: string; defs: string[]; box: Box | null } {
+    const out = { body: this.toBody(), defs: [...this.defs], box: this.boxAcc.box };
+    this.items.length = 0;
+    this.defs.length = 0;
+    this.boxAcc.reset();
+    return out;
   }
 
   /** `<defs>` for gradients, clip paths and filters, or '' when none were needed. */
@@ -905,4 +985,42 @@ function ellipseData(
     );
   }
   return out;
+}
+
+
+/**
+ * What Konva sees as a canvas element. Konva builds its canvases through
+ * `Konva.Util.createCanvasElement` — the hook its own non-browser builds use —
+ * so handing back a surface instead of an `HTMLCanvasElement` is enough for
+ * everything Konva paints to land in `recorder`.
+ */
+export class RecordingSurface {
+  private w = 0;
+  private h = 0;
+  readonly style: Record<string, string> = {};
+  readonly recorder: SvgRecordingContext;
+
+  constructor(idPrefix: string) {
+    this.recorder = new SvgRecordingContext({ idPrefix });
+  }
+
+  /** As on a real canvas, resizing wipes the bitmap and resets the context. */
+  get width(): number {
+    return this.w;
+  }
+  set width(value: number) {
+    this.w = value;
+    this.recorder.reset();
+  }
+  get height(): number {
+    return this.h;
+  }
+  set height(value: number) {
+    this.h = value;
+    this.recorder.reset();
+  }
+
+  getContext(): SvgRecordingContext {
+    return this.recorder;
+  }
 }

@@ -14,7 +14,7 @@
 import Konva from 'konva';
 import type { Stage } from 'konva/lib/Stage';
 import type { Layer } from 'konva/lib/Layer';
-import { SvgRecordingContext, escapeXml, type Box } from './svgRecorder';
+import { RecordingSurface, escapeXml, type Box } from './svgRecorder';
 
 /** Layers that carry diagram content, bottom to top. Everything else is editing chrome. */
 export const EXPORT_LAYER_NAMES: readonly string[] = [
@@ -34,7 +34,8 @@ export interface StageSvgOptions {
 }
 
 interface Recording {
-  recorder: SvgRecordingContext;
+  body: string;
+  defs: string;
   box: Box | null;
 }
 
@@ -68,20 +69,23 @@ function withExportView<T>(stage: Stage, layers: Layer[], fn: () => T): T {
 }
 
 /**
- * Konva paints a shape that has both fill and stroke and is translucent (or
- * shadowed) into an off-screen buffer and blits it, which would reach the
- * recording as a bitmap. The recorder already merges fill and stroke into one
- * element, so the buffer is switched off for the replay.
+ * A Konva layer whose canvas is a `RecordingSurface`. Konva builds canvases
+ * through `Util.createCanvasElement`, the hook its non-browser builds replace;
+ * it is swapped only while the layer is constructed. The layer's own native
+ * element — public through `getNativeCanvasElement` — is the surface to read.
  */
-function withoutBufferCanvas<T>(fn: () => T): T {
-  const proto = Konva.Shape.prototype as unknown as { _useBufferCanvas: () => boolean };
-  const original = proto._useBufferCanvas;
-  proto._useBufferCanvas = () => false;
+function recordingLayer(idPrefix: string): { layer: Layer; surface: RecordingSurface } {
+  const util = Konva.Util;
+  const original = util.createCanvasElement;
+  util.createCanvasElement = () => new RecordingSurface(idPrefix) as unknown as HTMLCanvasElement;
+  let layer: Layer;
   try {
-    return fn();
+    layer = new Konva.Layer();
   } finally {
-    proto._useBufferCanvas = original;
+    util.createCanvasElement = original;
   }
+  layer.getCanvas().setPixelRatio(1);
+  return { layer, surface: layer.getNativeCanvasElement() as unknown as RecordingSurface };
 }
 
 function record(stage: Stage): Recording {
@@ -89,22 +93,23 @@ function record(stage: Stage): Recording {
     .getLayers()
     .filter((l) => EXPORT_LAYER_NAMES.includes(l.name()));
 
-  return withExportView(stage, layers, () =>
-    withoutBufferCanvas(() => {
-      // A scratch layer lends us a Konva canvas whose context we can swap.
-      const scratch = new Konva.Layer();
-      const canvas = scratch.getCanvas();
-      canvas.setPixelRatio(1);
-      const recorder = new SvgRecordingContext();
-      (canvas.getContext() as unknown as { _context: unknown })._context = recorder;
-      try {
-        for (const layer of layers) layer.drawScene(canvas);
-      } finally {
-        scratch.destroy();
+  return withExportView(stage, layers, () => {
+    // The main canvas, and the buffer Konva uses for translucent or shadowed
+    // shapes: both are recordings, so nothing is ever rasterised.
+    const main = recordingLayer('');
+    const buffer = recordingLayer('b_');
+    try {
+      for (const layer of layers) {
+        layer.drawScene(main.layer.getCanvas(), undefined, buffer.layer.getCanvas());
       }
-      return { recorder, box: recorder.contentBox };
-    }),
-  );
+      // Read before destroying: releasing a canvas resizes it, which blanks it.
+      const recorder = main.surface.recorder;
+      return { body: recorder.toBody(), defs: recorder.toDefs(), box: recorder.contentBox };
+    } finally {
+      main.layer.destroy();
+      buffer.layer.destroy();
+    }
+  });
 }
 
 /**
@@ -126,7 +131,7 @@ export function measureStageContent(stage: Stage, margin = EXPORT_MARGIN): Box |
 /** A self-contained SVG of the diagram as the canvas draws it. */
 export function stageToSvg(stage: Stage, options: StageSvgOptions): string {
   const margin = options.margin ?? EXPORT_MARGIN;
-  const { recorder, box } = record(stage);
+  const { body, defs, box } = record(stage);
 
   if (!box) {
     const fill = options.transparent ? 'none' : escapeXml(options.backgroundColor);
@@ -143,9 +148,9 @@ export function stageToSvg(stage: Stage, options: StageSvgOptions): string {
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${width}" height="${height}">`,
-    recorder.toDefs(),
+    defs,
     bg,
-    recorder.toBody(),
+    body,
     '</svg>',
   ]
     .filter(Boolean)

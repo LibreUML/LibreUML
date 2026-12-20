@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { createRef } from 'react';
 import { render } from '@testing-library/react';
 import { Stage, Layer, Rect, Circle, Text, Line } from 'react-konva';
-import type Konva from 'konva';
+import Konva from 'konva';
 import { stageToSvg, measureStageContent } from '../stageToSvg';
 import { renderShape, getShapeSize } from '../../ShapeRouter';
 import PartitionShape from '../../shapes/PartitionShape';
@@ -154,5 +154,64 @@ describe('stageToSvg — every node kind the canvas can draw', () => {
       expect(box!.width).toBeLessThanOrEqual(size.width + 80);
       expect(box!.height).toBeLessThanOrEqual(size.height + 80);
     }
+  });
+});
+
+describe('stageToSvg — shapes Konva draws through its off-screen buffer', () => {
+  it('keeps a translucent shape with fill and stroke as one group, not a bitmap', () => {
+    const stage = mountStage(
+      <Rect x={10} y={10} width={60} height={40} fill="#ff0000" stroke="#0000ff" strokeWidth={4} opacity={0.5} />,
+    );
+    const svg = stageToSvg(stage, opts);
+    // Opacity belongs to the shape as a whole: one group around one path that has both paints.
+    expect(svg).toMatch(/<g[^>]* opacity="0.5"[^>]*>\s*<path[^>]*fill="#ff0000"[^>]*stroke="#0000ff"/);
+    expect(svg).not.toContain('<image');
+    expect(measureStageContent(stage, 0)).toEqual({ x: 8, y: 8, width: 64, height: 44 });
+  });
+
+  it('applies a shadow once, to the whole shape', () => {
+    const stage = mountStage(
+      <Rect x={10} y={10} width={60} height={40} fill="#fff" stroke="#000" strokeWidth={2}
+        shadowColor="rgba(0,0,0,0.5)" shadowBlur={6} shadowOffsetY={2} />,
+    );
+    const svg = stageToSvg(stage, opts);
+    expect(svg.match(/filter="url\(#/g)).toHaveLength(1);
+    expect(svg).toContain('feDropShadow');
+  });
+
+  it('gives the buffer\'s clip paths and shadows ids that cannot collide with the canvas\'', () => {
+    const stage = mountStage(
+      <>
+        <Rect x={0} y={0} width={20} height={20} fill="#fff" shadowColor="rgba(0,0,0,.4)" shadowBlur={4} shadowOffsetX={1} />
+        <Rect x={50} y={0} width={20} height={20} fill="#fff" stroke="#000" opacity={0.4}
+          shadowColor="rgba(0,0,0,.4)" shadowBlur={4} shadowOffsetX={1} />
+      </>,
+    );
+    const ids = [...stageToSvg(stage, opts).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(1);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('stageToSvg — leaves Konva as it found it', () => {
+  it('restores the canvas factory and touches no Konva internals', () => {
+    const factory = Konva.Util.createCanvasElement;
+    const useBuffer = (Konva.Shape.prototype as unknown as Record<string, unknown>)._useBufferCanvas;
+    const stage = mountStage(<Rect x={0} y={0} width={10} height={10} fill="#000" opacity={0.5} stroke="#000" />);
+    stageToSvg(stage, opts);
+    measureStageContent(stage);
+    expect(Konva.Util.createCanvasElement).toBe(factory);
+    expect((Konva.Shape.prototype as unknown as Record<string, unknown>)._useBufferCanvas).toBe(useBuffer);
+  });
+
+  it('restores the factory even when the replay throws', () => {
+    const factory = Konva.Util.createCanvasElement;
+    const stage = mountStage(<Rect x={0} y={0} width={10} height={10} fill="#000" />);
+    const layer = stage.getLayers().find((l) => l.name() === 'nodes')!;
+    const original = layer.drawScene.bind(layer);
+    layer.drawScene = () => { throw new Error('boom'); };
+    expect(() => stageToSvg(stage, opts)).toThrow('boom');
+    layer.drawScene = original;
+    expect(Konva.Util.createCanvasElement).toBe(factory);
   });
 });
