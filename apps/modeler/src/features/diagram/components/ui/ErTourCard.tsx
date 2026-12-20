@@ -32,6 +32,9 @@ export default function ErTourCard({ view, localModel }: ErTourCardProps) {
   const notation = view?.erNotation ?? DEFAULT_ER_NOTATION;
   const variant = notation === 'CHEN' ? 'chen' : 'crows';
   const notationName = t(notation === 'CHEN' ? 'er.notation.chen' : 'er.notation.crowsFoot');
+  const chenCardinalityKey = ({ MINMAX: 'cardinality', RATIO: 'cardinalityRatio', MINMAX_ACROSS: 'cardinalityAcross' } as const)[
+    view?.erChenCardinalityStyle ?? 'MINMAX'
+  ];
   const [startNotation] = useState(notation);
   const [minimized, setMinimized] = useState(false);
   const tabId = useWorkspaceStore((s) => s.activeTabId);
@@ -69,15 +72,12 @@ export default function ErTourCard({ view, localModel }: ErTourCardProps) {
     <section
       aria-label={t('er.tour.title')}
       data-testid="er-tour"
-      className="absolute bottom-4 right-4 z-30 w-72 max-h-[70%] overflow-y-auto bg-surface-primary/95 backdrop-blur-sm border border-surface-border rounded-xl shadow-2xl"
+      className="absolute bottom-4 right-4 z-30 w-80 max-h-[70%] overflow-y-auto bg-surface-primary/95 backdrop-blur-sm border border-surface-border rounded-xl shadow-2xl"
     >
-      <header className="flex items-center gap-2 px-3 py-2.5 border-b border-surface-border">
+      <header className="px-3 pt-2.5 pb-2 border-b border-surface-border">
+       <div className="flex items-center gap-2">
         <GraduationCap className="w-4 h-4 text-teal-400 shrink-0" />
-        <h3 className="flex-1 text-sm font-bold text-text-primary">{t('er.tour.title')}</h3>
-        <span data-testid="er-tour-notation" className="rounded bg-teal-500/15 px-1.5 py-0.5 text-[10px] font-bold text-teal-300 whitespace-nowrap">
-          {notationName}
-        </span>
-        <span className="text-[11px] text-text-muted tabular-nums">{done.length}/{ER_TOUR_STEPS.length}</span>
+        <h3 className="flex-1 min-w-0 truncate text-sm font-bold text-text-primary">{t('er.tour.title')}</h3>
         <button
           type="button"
           onClick={() => setMinimized(!minimized)}
@@ -95,6 +95,25 @@ export default function ErTourCard({ view, localModel }: ErTourCardProps) {
         >
           <X className="w-4 h-4" />
         </button>
+       </div>
+       <div className="mt-2 flex items-center gap-2">
+        <span data-testid="er-tour-notation" className="rounded bg-teal-500/15 px-1.5 py-0.5 text-[10px] font-bold text-teal-300 whitespace-nowrap">
+          {notationName}
+        </span>
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={ER_TOUR_STEPS.length}
+          aria-valuenow={done.length}
+          className="h-1 flex-1 overflow-hidden rounded-full bg-surface-border"
+        >
+          <div
+            className="h-full rounded-full bg-teal-400 transition-[width] duration-300"
+            style={{ width: `${(done.length / ER_TOUR_STEPS.length) * 100}%` }}
+          />
+        </div>
+        <span className="text-[11px] text-text-muted tabular-nums">{done.length}/{ER_TOUR_STEPS.length}</span>
+       </div>
       </header>
 
       {!minimized && (
@@ -141,7 +160,9 @@ export default function ErTourCard({ view, localModel }: ErTourCardProps) {
         </summary>
         <ul className="mt-1.5 flex flex-col gap-1 list-disc pl-4 leading-relaxed">
           {SYMBOLS.map((symbol) => (
-            <li key={symbol}>{t(`er.tour.symbols.${variant}.${symbol}`)}</li>
+            <li key={symbol}>
+              {t(`er.tour.symbols.${variant}.${symbol === 'cardinality' && variant === 'chen' ? chenCardinalityKey : symbol}`)}
+            </li>
           ))}
         </ul>
       </details>
