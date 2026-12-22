@@ -92,6 +92,7 @@ import SelfMessageWarningModal from '../features/diagram/components/modals/SelfM
 import DomainEntityPropsModal from '../features/diagram/components/modals/DomainEntityPropsModal';
 import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPropsModal';
 import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
+import { archLevelOpenedBy, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
 import ArchitecturePropsModal from '../features/diagram/components/modals/ArchitecturePropsModal';
 import ErParticipationPropsModal from '../features/diagram/components/modals/ErParticipationPropsModal';
 import ErSpecializationPropsModal from '../features/diagram/components/modals/ErSpecializationPropsModal';
@@ -120,7 +121,7 @@ import CullingWarningModal from './overlays/CullingWarningModal';
 import type { KonvaNodeChange, KonvaEdgeChange } from './types/canvas.types';
 import type { ViewNode } from '../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
-import { isErAttributeViewModel,
+import { isArchElementViewModel, isErAttributeViewModel,
   isNoteViewModel,
   isNodeViewModel,
   isPackageViewModel,
@@ -2453,6 +2454,17 @@ export default function KonvaCanvas() {
         }
       }
       const targetData = shapes.find((s) => s.id === toolbarTarget.id)?.data;
+      // An architecture element that opens a deeper level (system → containers, container → components).
+      if (targetData && isArchElementViewModel(targetData)) {
+        const opens = archLevelOpenedBy(targetData.elementType);
+        if (opens) {
+          actions.unshift({
+            icon: 'open',
+            label: t(`architecture.open.${opens}`),
+            onClick: () => openArchitectureLevel(targetData.domainId),
+          });
+        }
+      }
       const isOval = !!targetData && isErAttributeViewModel(targetData);
       actions.push({ icon: 'delete', label: t('selectionToolbar.delete'), danger: true, onClick: () => isOval ? vfsController.deleteElementFromModel(toolbarTarget.id) : vfsController.removeNodeFromDiagram(toolbarTarget.id) });
       return actions;

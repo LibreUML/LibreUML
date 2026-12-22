@@ -128,6 +128,8 @@
       "useCase": "Use Case",
       "systemBoundary": "System Boundary",
       "ucModule": "Module",
+      "archContainer": "Container",
+      "archComponent": "Component",
       "archPerson": "Person",
       "archSystem": "Software System",
       "archExternalSystem": "External System",
@@ -1780,7 +1782,16 @@
     "generated": "{{ops}} operation(s) generated in {{classifiers}} classifier(s)"
   },
   "architecture": {
+    "level": {
+      "CONTAINER": "Containers",
+      "COMPONENT": "Components"
+    },
+    "open": {
+      "CONTAINER": "Open containers",
+      "COMPONENT": "Open components"
+    },
     "toast": {
+      "openNeedsProject": "Open levels needs the diagram to belong to the project, not be standalone.",
       "aggregatedDelete": "This line summarises relationships between inner elements. Open the detailed diagram to delete them."
     },
     "modal": {

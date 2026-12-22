@@ -128,6 +128,8 @@
       "useCase": "Caso de Uso",
       "systemBoundary": "Límite de Sistema",
       "ucModule": "Módulo",
+      "archContainer": "Contenedor",
+      "archComponent": "Componente",
       "archPerson": "Persona",
       "archSystem": "Sistema de software",
       "archExternalSystem": "Sistema externo",
@@ -1780,7 +1782,16 @@
     "generated": "{{ops}} operación(es) generada(s) en {{classifiers}} clasificador(es)"
   },
   "architecture": {
+    "level": {
+      "CONTAINER": "Contenedores",
+      "COMPONENT": "Componentes"
+    },
+    "open": {
+      "CONTAINER": "Abrir contenedores",
+      "COMPONENT": "Abrir componentes"
+    },
     "toast": {
+      "openNeedsProject": "Abrir niveles requiere que el diagrama pertenezca al proyecto, no que sea independiente.",
       "aggregatedDelete": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para eliminarlas."
     },
     "modal": {

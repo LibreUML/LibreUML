@@ -6,7 +6,7 @@
  * go) are in core/architecture and pure. This file only adapts them to the
  * DiagramView, ViewNode and ViewEdge types the canvas already uses.
  */
-import { project, planViewSync } from '../../../../core/architecture';
+import { creatableTypes, levelOpenedBy, parentForNew, planViewSync, project } from '../../../../core/architecture';
 import type { Projection } from '../../../../core/architecture';
 import type { DiagramView, SemanticModel, ViewEdge, ViewNode } from '../../../../core/domain/vfs/vfs.types';
 import type { ArchElementViewModel } from '../../../../adapters/view-models/node.view-model';
@@ -14,6 +14,11 @@ import type { NodeBuilderContext } from './sharedNodeBuilders';
 import { standaloneModelOps } from '../../../../store/standaloneModelOps';
 import { useModelStore } from '../../../../store/model.store';
 import { useUiStore } from '../../../../store/uiStore';
+import { useVFSStore } from '../../../../store/project-vfs.store';
+import { useWorkspaceStore } from '../../../../store/workspace.store';
+import { useToastStore } from '../../../../store/toast.store';
+import i18n from 'i18next';
+import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
 
 export const DEFAULT_ARCH_VIEWPOINT = 'C4';
 export const DEFAULT_ARCH_LEVEL = 'CONTEXT';
@@ -25,6 +30,9 @@ export function projectArchitectureView(view: DiagramView, model: SemanticModel)
     view.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT,
     view.archLevel ?? DEFAULT_ARCH_LEVEL,
     view.archScopeId ?? null,
+    undefined,
+    // What the user has placed stays, even before anything relates it to the scope.
+    { pinned: view.nodes.map((n) => n.elementId).filter(Boolean) },
   );
   return result.ok ? result.projection : null;
 }
@@ -101,4 +109,90 @@ export function archEdgeLabel(model: SemanticModel, labels: string[], relationId
   const text = labels.join(' · ');
   const only = relationIds.length === 1 ? model.archRelations?.[relationIds[0]] : undefined;
   return only?.technology ? `${text}\n[${only.technology}]` : text;
+}
+
+/**
+ * The palette tools of an architecture diagram and the element each one makes.
+ * The tool decides the type and whether it is external; the level of the diagram
+ * decides whether it may be offered and where it goes (core/architecture/placement).
+ */
+export const ARCH_TOOLS: Record<string, { type: string; external?: boolean }> = {
+  arch_person: { type: 'PERSON' },
+  arch_system: { type: 'SYSTEM' },
+  arch_external_system: { type: 'SYSTEM', external: true },
+  arch_container: { type: 'CONTAINER' },
+  arch_component: { type: 'COMPONENT' },
+};
+
+/** The tool ids a diagram offers: only the types its level can create. */
+export function archToolIdsFor(view: Pick<DiagramView, 'archViewpoint' | 'archLevel'> | null | undefined): Set<string> {
+  const types = new Set(
+    creatableTypes(view?.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT, view?.archLevel ?? DEFAULT_ARCH_LEVEL),
+  );
+  return new Set(Object.entries(ARCH_TOOLS).filter(([, t]) => types.has(t.type)).map(([id]) => id));
+}
+
+/** The parent a tool's element gets on a view, or `undefined` when that view cannot create it. */
+export function archParentFor(
+  view: Pick<DiagramView, 'archViewpoint' | 'archLevel' | 'archScopeId'> | undefined,
+  toolId: string,
+): string | null | undefined {
+  const tool = ARCH_TOOLS[toolId];
+  if (!tool) return undefined;
+  return parentForNew(
+    view?.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT,
+    view?.archLevel ?? DEFAULT_ARCH_LEVEL,
+    view?.archScopeId ?? null,
+    tool.type,
+  );
+}
+
+/** The level that opens from an element of this type (`CONTAINER` from a system), or null. */
+export function archLevelOpenedBy(elementType: string, viewpoint: string = DEFAULT_ARCH_VIEWPOINT): string | null {
+  return levelOpenedBy(viewpoint, elementType);
+}
+
+/**
+ * Goes into an element: opens the diagram of the level it opens, creating it the
+ * first time. There is one such diagram per element and level, so "open" always
+ * leads to the same place and the levels share the repository, never a copy.
+ */
+export function openArchitectureLevel(elementId: string): void {
+  const project = useVFSStore.getState().project;
+  const currentId = useWorkspaceStore.getState().activeTabId;
+  const current = currentId ? project?.nodes[currentId] : undefined;
+  if (!project || !current || current.type !== 'FILE') return;
+  if ((current as VFSFile).standalone) {
+    useToastStore.getState().show(`⚠️ ${i18n.t('architecture.toast.openNeedsProject')}`);
+    return;
+  }
+  const model = useModelStore.getState().model;
+  const el = model?.archElements?.[elementId];
+  if (!el) return;
+  const levelId = archLevelOpenedBy(el.type, el.viewpoint);
+  if (!levelId) return;
+
+  const existing = Object.values(project.nodes).find(
+    (n): n is VFSFile =>
+      n.type === 'FILE' &&
+      (n as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM' &&
+      isViewOf((n as VFSFile).content, levelId, elementId),
+  );
+  if (existing) {
+    useWorkspaceStore.getState().openTab(existing.id);
+    return;
+  }
+
+  const levelName = i18n.t(`architecture.level.${levelId}`);
+  const vfs = useVFSStore.getState();
+  const id = vfs.createFile(current.parentId, `${el.name} · ${levelName}`, 'ARCHITECTURE_DIAGRAM', '.luml', false, false);
+  const created = useVFSStore.getState().project?.nodes[id] as VFSFile | undefined;
+  const base = (created?.content ?? { diagramId: id, nodes: [], edges: [] }) as DiagramView;
+  useVFSStore.getState().updateFileContent(id, { ...base, archViewpoint: el.viewpoint, archLevel: levelId, archScopeId: elementId });
+  useWorkspaceStore.getState().openTab(id);
+}
+
+function isViewOf(content: unknown, level: string, scopeId: string): boolean {
+  const v = content as Partial<DiagramView> | null;
+  return !!v && v.archLevel === level && v.archScopeId === scopeId;
 }

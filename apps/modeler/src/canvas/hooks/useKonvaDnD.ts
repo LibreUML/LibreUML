@@ -8,7 +8,9 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { useToastStore } from '../../store/toast.store';
 import { getLocalModel } from '../../store/standaloneModelOps';
 import { commitArchPatch, planAddArchElement } from '../../store/architectureModelOps';
-import type { ArchElementInput } from '../../store/architectureModelOps';
+import {
+  ARCH_TOOLS, DEFAULT_ARCH_VIEWPOINT, archParentFor,
+} from '../../features/diagram/hooks/controllers/architectureDiagram';
 import { applyCreateErSpecialization, applyCreateErEntity, applyCreateErRelationship } from '../../store/erModelOps';
 import {
   getOrCreateActivityId,
@@ -80,15 +82,25 @@ function controlNodeDropConfig(activityType: ActivityNodeKind): DropConfig {
  * always may); if it refuses, nothing is written and the orphan view node the
  * drop also adds is swept away by the diagram's own reconcile.
  */
-function archDropConfig(base: Omit<ArchElementInput, 'name'>, prefix: string): DropConfig {
-  const apply = (m: any, id: string, name: string) => {
-    const planned = planAddArchElement(m, id, { ...base, name });
+function archDropConfig(toolId: string, prefix: string): DropConfig {
+  const tool = ARCH_TOOLS[toolId];
+  const apply = (m: any, id: string, name: string, view?: DiagramView) => {
+    // The level decides where it goes; a type the level cannot create is refused here.
+    const parentId = archParentFor(view, toolId);
+    if (parentId === undefined) return;
+    const planned = planAddArchElement(m, id, {
+      viewpoint: view?.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT,
+      type: tool.type,
+      name,
+      ...(tool.external ? { external: true } : {}),
+      ...(parentId ? { parentId } : {}),
+    });
     if (planned.ok) commitArchPatch(m, planned.patch);
   };
   return {
     getNextName: (model) => getNextVFSName(Object.values(model.archElements ?? {}).map((e) => e.name), prefix),
-    applyToModelDraft: (m, id, name) => apply(m, id, name),
-    applyToLocalModelDraft: (lm, id, name) => apply(lm, id, name),
+    applyToModelDraft: (m, id, name, _ext, _nodes, view) => apply(m, id, name, view),
+    applyToLocalModelDraft: (lm, id, name, _nodes, view) => apply(lm, id, name, view),
   };
 }
 
@@ -102,10 +114,13 @@ export interface DropConfig {
   applyToModelDraft: (
     modelDraft: any, id: string, name: string, isExternal?: boolean,
     existingViewNodes?: readonly { elementId: string }[],
+    /** The diagram being dropped on — architecture diagrams need its level and scope. */
+    view?: DiagramView,
   ) => void;
   applyToLocalModelDraft: (
     lm: any, id: string, name: string,
     existingViewNodes?: readonly { elementId: string }[],
+    view?: DiagramView,
   ) => void;
   isVisualOnly?: boolean;
   /** Initial ViewNode dimensions — used for resizable containers like SystemBoundary. */
@@ -275,9 +290,11 @@ export const VFS_DROP_CONFIG: Partial<Record<stereotype, DropConfig>> = {
     },
   },
   // ── Architecture diagrams (C4 viewpoint) ────────────────────────────────
-  arch_person: archDropConfig({ viewpoint: 'C4', type: 'PERSON' }, 'Person'),
-  arch_system: archDropConfig({ viewpoint: 'C4', type: 'SYSTEM' }, 'System'),
-  arch_external_system: archDropConfig({ viewpoint: 'C4', type: 'SYSTEM', external: true }, 'External System'),
+  arch_person: archDropConfig('arch_person', 'Person'),
+  arch_system: archDropConfig('arch_system', 'System'),
+  arch_external_system: archDropConfig('arch_external_system', 'External System'),
+  arch_container: archDropConfig('arch_container', 'Container'),
+  arch_component: archDropConfig('arch_component', 'Component'),
   lifeline: {
     getNextName: (model) =>
       getNextVFSName(Object.values(model.lifelines ?? {}).map((l) => l.alias ?? l.name), 'Lifeline'),
@@ -1421,7 +1438,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
                     createdAt: now, updatedAt: now,
                   };
                 }
-                dropConfig.applyToLocalModelDraft(node.localModel, newElementId, elementName, existingViewNodes);
+                dropConfig.applyToLocalModelDraft(node.localModel, newElementId, elementName, existingViewNodes, freshContent);
               }
               if (isDiagramView(node.content)) {
                 node.content.nodes.push({
@@ -1467,7 +1484,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
                     };
                   }
                   dropConfig.applyToModelDraft(
-                    draft.model, newElementId, elementName, isExternalFile || undefined, existingViewNodes,
+                    draft.model, newElementId, elementName, isExternalFile || undefined, existingViewNodes, freshContent,
                   );
                 },
               },

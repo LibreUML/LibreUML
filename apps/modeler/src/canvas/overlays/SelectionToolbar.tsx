@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Copy, Trash2, ArrowLeftRight, Settings2, Palette, Paintbrush, PaintBucket, Ban, Minus, Spline, Waypoints, SquareDashed, Type } from 'lucide-react';
+import { Pencil, Copy, Trash2, ArrowLeftRight, Settings2, Palette, Paintbrush, PaintBucket, Ban, Minus, Spline, Waypoints, SquareDashed, Type, ScanSearch } from 'lucide-react';
 import type { EdgeRoutingMode, NodeBorderStyle } from '../../core/domain/vfs/vfs.types';
 
 export type ToolbarIcon =
   | 'edit' | 'duplicate' | 'delete' | 'reverse' | 'properties'
-  | 'color' | 'copyStyle' | 'pasteStyle' | 'routing' | 'border' | 'font';
+  | 'color' | 'copyStyle' | 'pasteStyle' | 'routing' | 'border' | 'font' | 'open';
 
 const BORDER_STYLE_OPTIONS: NodeBorderStyle[] = ['solid', 'dashed', 'dotted'];
 
@@ -56,6 +56,7 @@ const ICONS: Record<ToolbarIcon, typeof Pencil> = {
   edit: Pencil,
   duplicate: Copy,
   delete: Trash2,
+  open: ScanSearch,
   reverse: ArrowLeftRight,
   properties: Settings2,
   color: Palette,

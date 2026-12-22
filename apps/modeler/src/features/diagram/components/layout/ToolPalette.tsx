@@ -12,6 +12,7 @@ import { getIconComponent } from "../../../../core/registry/icon-map";
 import { useKonvaAutoLayout } from "../../../../canvas/hooks/useKonvaAutoLayout";
 import { DRAG_TYPE_NEW } from "../../../../canvas/hooks/useKonvaDnD";
 import { isDiagramView } from "../../hooks/useVFSCanvasController";
+import { archToolIdsFor } from "../../hooks/controllers/architectureDiagram";
 import type { VFSFile } from "../../../../core/domain/vfs/vfs.types";
 import { getRelationShortcutKey } from "../../../../canvas/interactions/relationShortcuts";
 import {
@@ -75,14 +76,23 @@ export default function ToolPalette() {
 
   // Native node tools first; foreign ones (when shown) are dimmed and sorted
   // last, and dropping one triggers the cross-diagram guard in useKonvaDnD.
+  const archAllowed = useMemo(() => {
+    if (diagramType !== 'ARCHITECTURE_DIAGRAM' || !activeTabId || !project) return null;
+    const node = project.nodes[activeTabId];
+    const content = node?.type === 'FILE' ? (node as VFSFile).content : null;
+    return archToolIdsFor(isDiagramView(content) ? content : null);
+  }, [diagramType, activeTabId, project]);
+
   const nodeTools = useMemo(() => {
+    // An architecture diagram offers only what its level can create (a component has no place on a context).
+    if (archAllowed) return registry.tools.nodes.filter((tool) => archAllowed.has(tool.id));
     if (!showForeign) return registry.tools.nodes;
     return [...getAllTools().nodes].sort((a, b) => {
       const aForeign = nativeNodeIds.has(a.id) ? 0 : 1;
       const bForeign = nativeNodeIds.has(b.id) ? 0 : 1;
       return aForeign - bForeign;
     });
-  }, [showForeign, registry, nativeNodeIds]);
+  }, [archAllowed, showForeign, registry, nativeNodeIds]);
 
   const armedFragmentKind = useSequenceToolStore((s) => s.armedFragmentKind);
   const toggleArmFragment = useSequenceToolStore((s) => s.toggleArm);

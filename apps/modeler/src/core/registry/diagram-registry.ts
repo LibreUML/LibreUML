@@ -1353,6 +1353,8 @@ const architectureDiagramRegistry: DiagramTypeRegistry = {
       { id: 'arch_person', type: 'NODE', category: 'common', label: 'Person', icon: 'User', color: '#08427B', translationKey: 'sidebar.nodes.archPerson' },
       { id: 'arch_system', type: 'NODE', category: 'common', label: 'Software System', icon: 'Square', color: '#1168BD', translationKey: 'sidebar.nodes.archSystem' },
       { id: 'arch_external_system', type: 'NODE', category: 'common', label: 'External System', icon: 'SquareDashed', color: '#999999', translationKey: 'sidebar.nodes.archExternalSystem' },
+      { id: 'arch_container', type: 'NODE', category: 'common', label: 'Container', icon: 'Box', color: '#438DD5', translationKey: 'sidebar.nodes.archContainer' },
+      { id: 'arch_component', type: 'NODE', category: 'common', label: 'Component', icon: 'Puzzle', color: '#85BBF0', translationKey: 'sidebar.nodes.archComponent' },
     ],
     edges: [
       { id: 'arch_relate', type: 'EDGE', category: 'common', label: 'Relationship', icon: 'ArrowRight', translationKey: 'sidebar.connections.archRelate' },

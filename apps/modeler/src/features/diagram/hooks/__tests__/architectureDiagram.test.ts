@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   archEdgeLabel,
+  archLevelOpenedBy,
+  archParentFor,
+  archToolIdsFor,
   buildArchitectureDiagramNodes,
   projectArchitectureView,
   reconcileArchitectureView,
@@ -81,5 +84,41 @@ describe('architecture diagram adapter', () => {
     expect(archEdgeLabel(model, ['Guarda'], ['r6'])).toBe('Guarda\n[SQL]');
     expect(archEdgeLabel(model, ['A', 'B'], ['r1', 'r2'])).toBe('A · B');
     expect(archEdgeLabel(model, [], [])).toBeUndefined();
+  });
+});
+
+describe('levels in the editor', () => {
+  it('offers only the tools a level can create', () => {
+    expect([...archToolIdsFor({ archLevel: 'CONTEXT' })].sort()).toEqual(['arch_external_system', 'arch_person', 'arch_system']);
+    expect([...archToolIdsFor({ archLevel: 'CONTAINER' })].sort()).toEqual(
+      ['arch_container', 'arch_external_system', 'arch_person', 'arch_system'],
+    );
+    // A diagram saved before levels existed is a context diagram.
+    expect(archToolIdsFor({}).has('arch_container')).toBe(false);
+  });
+
+  it('puts a container under the system being opened and a person at the top', () => {
+    const view = { archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'tarro' };
+    expect(archParentFor(view, 'arch_container')).toBe('tarro');
+    expect(archParentFor(view, 'arch_person')).toBeNull();
+    expect(archParentFor({ archLevel: 'CONTEXT' }, 'arch_container')).toBeUndefined();
+  });
+
+  it('knows a system opens containers and a container opens components', () => {
+    expect(archLevelOpenedBy('SYSTEM')).toBe('CONTAINER');
+    expect(archLevelOpenedBy('CONTAINER')).toBe('COMPONENT');
+    expect(archLevelOpenedBy('COMPONENT')).toBeNull();
+  });
+
+  it('keeps a person the user placed beside the containers before it is connected', () => {
+    const model = semantic();
+    (model.archElements as Record<string, unknown>).zed = { id: 'zed', viewpoint: 'C4', type: 'PERSON', name: 'Zed' };
+    const view: DiagramView = {
+      diagramId: 'd', nodes: [{ id: 'n', elementId: 'zed', x: 0, y: 0 }], edges: [],
+      archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'tarro',
+    };
+    const p = projectArchitectureView(view, model)!;
+    expect(p.neighbours.map((e) => e.id)).toContain('zed');
+    expect(reconcileArchitectureView(view, model, ids)!.nodes.some((v) => v.elementId === 'zed')).toBe(true);
   });
 });

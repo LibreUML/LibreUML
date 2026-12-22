@@ -45,12 +45,23 @@ export type ProjectionResult =
   | { ok: true; projection: Projection }
   | { ok: false; reason: 'UNKNOWN_VIEWPOINT' | 'UNKNOWN_LEVEL' | 'SCOPE_REQUIRED' | 'SCOPE_NOT_FOUND' | 'SCOPE_TYPE_MISMATCH' };
 
+export interface ProjectOptions {
+  /**
+   * Elements the user has placed on the diagram on purpose. A pinned element of
+   * a neighbour type stays on the level even when nothing relates it to the scope
+   * yet, so a person dropped next to a container does not vanish before it is
+   * connected. Anything else about it (type, being outside the scope) still applies.
+   */
+  pinned?: readonly string[];
+}
+
 export function project(
   model: ArchitectureModel,
   viewpointId: string,
   levelId: string,
   scopeId: string | null,
   lookup: ViewpointLookup = getViewpoint,
+  options: ProjectOptions = {},
 ): ProjectionResult {
   const viewpoint = lookup(viewpointId);
   if (!viewpoint) return { ok: false, reason: 'UNKNOWN_VIEWPOINT' };
@@ -68,7 +79,7 @@ export function project(
   }
 
   const members = membersOf(model, viewpoint, level, scope);
-  const neighbours = scope ? neighboursOf(model, level, scope) : [];
+  const neighbours = scope ? neighboursOf(model, level, scope, options.pinned ?? []) : [];
   const shown = [...members, ...neighbours];
 
   return {
@@ -99,7 +110,12 @@ function membersOf(
 }
 
 /** Elements of the neighbour types, outside the scope, related to the scope or anything inside it. */
-function neighboursOf(model: ArchitectureModel, level: LevelDef, scope: ArchElement): ArchElement[] {
+function neighboursOf(
+  model: ArchitectureModel,
+  level: LevelDef,
+  scope: ArchElement,
+  pinned: readonly string[],
+): ArchElement[] {
   const inside = new Set([scope.id, ...descendantsOf(model, scope.id).map((d) => d.id)]);
   const types = new Set(level.neighbourTypes);
   const found = new Map<string, ArchElement>();
@@ -111,6 +127,10 @@ function neighboursOf(model: ArchitectureModel, level: LevelDef, scope: ArchElem
     const outsideId = sourceIn ? r.targetId : r.sourceId;
     const representative = nearestOfTypes(model, outsideId, types);
     if (representative && !inside.has(representative.id)) found.set(representative.id, representative);
+  }
+  for (const id of pinned) {
+    const e = model.elements[id];
+    if (e && e.viewpoint === scope.viewpoint && types.has(e.type) && !inside.has(e.id)) found.set(e.id, e);
   }
   return [...found.values()].sort(byName);
 }
