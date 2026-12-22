@@ -1456,6 +1456,32 @@
         ],
         "tip": "Ctrl+S saves immediately. You can also use File → Save."
       },
+      "architecture_diagrams": {
+        "title": "Architecture diagrams (C4)",
+        "description": "Describe a system level by level (context, containers and components) over a single repository: each element exists once and diagrams are views of it.",
+        "how_to": [
+          "Create a file and choose **Architecture**: you start at the context",
+          "Drag people and systems from the palette and join two to relate them; you will be asked for the verb",
+          "Drag a line onto empty canvas to create the element already connected",
+          "Select a system and press **Open containers** (or a container to open its components)",
+          "Double-click an element: technology, lifecycle, the use cases or classes it traces to and what is affected if it changes",
+          "The Model Explorer shows the whole repository; drag an element onto a diagram or download the Markdown report"
+        ],
+        "tip": "Levels never contradict each other: a relationship between inner parts shows up by itself one level higher, as a dashed line."
+      },
+      "decision_register": {
+        "title": "Decision register (ADR)",
+        "description": "Write down why something is the way it is, link it to what it affects and keep it from being rewritten.",
+        "how_to": [
+          "Open the **Decisions** view (the gavel in the side bar) and press **New**, or **Decisions about this** on an element of the canvas",
+          "Write the context, the decision, the alternatives rejected and the consequences",
+          "Link elements, relationships or diagrams, and attach a picture of the open diagram if you like",
+          "**Accept** gives it a number and seals it: it can no longer be edited",
+          "If you change your mind, use **Supersede**: the old one stays in the history",
+          "**Export** downloads one Markdown file per decision with an index, or a draft post"
+        ],
+        "tip": "Decisions belong to the project: a standalone file has no register. If someone alters the .luml by hand, the Problems panel warns that the seal no longer matches."
+      },
       "er_diagram": {
         "title": "Using ER Diagrams",
         "description": "Design databases in Chen or crow's foot notation and switch between them at any time without losing data.",

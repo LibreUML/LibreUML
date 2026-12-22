@@ -1456,6 +1456,32 @@
         ],
         "tip": "Ctrl+S guarda inmediatamente. También puedes usar File → Save."
       },
+      "architecture_diagrams": {
+        "title": "Diagramas de arquitectura (C4)",
+        "description": "Describe un sistema por niveles (contexto, contenedores y componentes) sobre un único repositorio: cada elemento existe una vez y los diagramas son vistas de él.",
+        "how_to": [
+          "Crea un archivo y elige **Architecture**: empiezas en el contexto",
+          "Arrastra personas y sistemas desde la paleta y une dos para crear una relación; te pedirá el verbo",
+          "Arrastra una línea hasta un hueco vacío para crear el elemento ya conectado",
+          "Selecciona un sistema y pulsa **Abrir contenedores** (o un contenedor para abrir sus componentes)",
+          "Haz doble clic en un elemento: tecnología, estado, a qué casos de uso o clases traza y qué se afecta si cambia",
+          "En el Explorador de Modelo ves el repositorio entero; arrastra un elemento a un diagrama o descarga el informe en Markdown"
+        ],
+        "tip": "Los niveles nunca se contradicen: una relación entre partes internas aparece sola en el nivel de arriba, como línea discontinua."
+      },
+      "decision_register": {
+        "title": "Registro de decisiones (ADR)",
+        "description": "Anota por qué algo es como es, enlázalo con lo que afecta y consérvalo sin que nadie lo reescriba.",
+        "how_to": [
+          "Abre la vista **Decisiones** (el mazo de la barra lateral) y pulsa **Nueva**, o **Decisiones sobre esto** en un elemento del lienzo",
+          "Escribe contexto, decisión, alternativas descartadas y consecuencias",
+          "Enlaza elementos, relaciones o diagramas, y si quieres adjunta la foto del diagrama abierto",
+          "**Aceptar** le da número y la sella: ya no se edita",
+          "Si cambias de idea, usa **Reemplazar**: la anterior queda en el historial",
+          "**Exportar** descarga un archivo Markdown por decisión con su índice, o un borrador de publicación"
+        ],
+        "tip": "Las decisiones pertenecen al proyecto: un archivo suelto no tiene registro. Si alguien altera el .luml a mano, el panel de Problemas avisa de que el sello no coincide."
+      },
       "er_diagram": {
         "title": "Usar Diagramas ER",
         "description": "Diseña bases de datos en notación de Chen o de pata de gallo y cambia entre ellas cuando quieras sin perder datos.",

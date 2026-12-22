@@ -143,6 +143,22 @@ export const wikiData: WikiArticle[] = [
 
   // ── TOOL FEATURES: Diagrams ───────────────────────────────────────────────
   {
+    id: "feat_architecture_diagrams",
+    category: "tool_features",
+    subcategory: "diagrams",
+    imagePlaceholder: "placeholder-architecture-diagrams",
+    i18nKey: "wiki.features.architecture_diagrams",
+    relatedIds: ["feat_decision_register"],
+  },
+  {
+    id: "feat_decision_register",
+    category: "tool_features",
+    subcategory: "diagrams",
+    imagePlaceholder: "placeholder-decision-register",
+    i18nKey: "wiki.features.decision_register",
+    relatedIds: ["feat_architecture_diagrams"],
+  },
+  {
     id: "feat_er_diagram",
     category: "tool_features",
     subcategory: "diagrams",
