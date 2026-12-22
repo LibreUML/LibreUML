@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus } from 'lucide-react';
+import { Download, Plus } from 'lucide-react';
 import { byRecency, decisionRef } from '../../../core/decisions';
 import type { DecisionStatus } from '../../../core/decisions';
 import { useModelStore } from '../../../store/model.store';
@@ -18,6 +18,7 @@ export default function DecisionsPanel() {
   const project = useVFSStore((s) => s.project);
   const decisions = useModelStore((s) => s.model?.decisions);
   const open = useUiStore((s) => s.openDecision);
+  const openExport = useUiStore((s) => s.openDecisionExport);
   const [filter, setFilter] = useState<Filter>('ALL');
 
   const all = useMemo(() => Object.values(decisions ?? {}).sort(byRecency), [decisions]);
@@ -73,6 +74,11 @@ export default function DecisionsPanel() {
               </li>
             ))}
           </ul>
+          {all.some((d) => d.status !== 'DRAFT') && (
+            <button type="button" onClick={openExport} className="flex items-center justify-center gap-1.5 px-3 py-2 border-t border-surface-border text-xs text-text-muted hover:text-text-primary hover:bg-surface-hover">
+              <Download className="w-3.5 h-3.5" />{t('decisions.export')}
+            </button>
+          )}
         </>
       )}
     </div>

@@ -25,6 +25,7 @@ import VfsEdgeActionModal from "../modals/VfsEdgeActionModal";
 import FeedbackModal from "../../../feedback/components/FeedbackModal";
 import MethodGeneratorModal from "../modals/MethodGeneratorModal";
 import DecisionModal from "../../../decisions/components/DecisionModal";
+import DecisionExportModal from "../../../decisions/components/DecisionExportModal";
 import DecisionsAboutModal from "../../../decisions/components/DecisionsAbout";
 import JavaImportPreferenceModal from "../../../../components/shared/JavaImportPreferenceModal";
 import TelemetryConsentBanner from "../../../telemetry/components/TelemetryConsentBanner";
@@ -218,6 +219,7 @@ function EditorLogic() {
       <VfsEdgeActionModal />
       <DecisionsAboutModal />
       <DecisionModal />
+      <DecisionExportModal />
       <MethodGeneratorModal
         isOpen={activeModal === 'method-generator'}
         nodeId={activeModal === 'method-generator' ? (editingId ?? null) : null}
