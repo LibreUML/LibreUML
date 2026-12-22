@@ -29,12 +29,12 @@ import { downloadUseCaseDiagramXmi } from "../../../../services/useCaseXmiExport
 import { downloadDomainModelXmi } from "../../../../services/domainModelXmiExporter";
 import { downloadSequenceDiagramXmi } from "../../../../services/sequenceDiagramXmiExporter";
 import { downloadActivityDiagramXmi } from "../../../../services/activityDiagramXmiExporter";
+import { dataFormatsFor, type ExportFormat } from "./exportFormats";
 import { getDiagramIOService } from "../../../../services/diagram";
 import { isDiagramView } from "../../hooks/useVFSCanvasController";
 import { useKonvaCanvasController } from "../../../../canvas/hooks/useKonvaCanvasController";
 import type { VFSFile, DiagramView } from "../../../../core/domain/vfs/vfs.types";
 
-type ExportFormat = "png" | "svg" | "xmi" | "json" | "sql";
 type BgChoice = "transparent" | "canvas" | "white" | "dark" | "canvas-dots" | "canvas-grid";
 
 const BG_OPTIONS: { id: BgChoice; label: string }[] = [
@@ -116,6 +116,8 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
   const selectedVFSFile = isVFSMode
     ? (project!.nodes[selectedFileId] as VFSFile | undefined)
     : undefined;
+
+  const dataFormats = dataFormatsFor(selectedVFSFile?.diagramType);
 
   const selectedDiagramView: DiagramView | null =
     selectedVFSFile && isDiagramView(selectedVFSFile.content)
@@ -347,7 +349,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
                       value={selectedFileId}
                       onChange={(e) => {
                         setSelectedFileId(e.target.value);
-                        if (format === "sql" || format === "xmi") setFormat("png");
+                        if (format !== "png" && format !== "svg") setFormat("png");
                       }}
                       className="w-full appearance-none px-3 py-2 pr-8 bg-surface-secondary border border-surface-border rounded-lg text-sm text-text-primary focus:outline-none focus:ring-2 focus:ring-uml-class-border"
                     >
@@ -394,8 +396,8 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
                     <span className="text-xs font-bold">SVG</span>
                   </button>
 
-                  {/* XMI (VFS only). ER has no XMI mapping — image/JSON export only. */}
-                  {isVFSMode && selectedVFSFile?.diagramType !== "ER_DIAGRAM" && (
+                  {/* XMI (VFS only) */}
+                  {isVFSMode && dataFormats.includes("xmi") && (
                     <button
                       onClick={() => setFormat("xmi")}
                       className={`flex flex-col items-center gap-2 p-3 rounded-lg border transition-all ${
@@ -410,7 +412,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
                   )}
 
                   {/* SQL DDL (ER only) */}
-                  {isVFSMode && selectedVFSFile?.diagramType === "ER_DIAGRAM" && (
+                  {isVFSMode && dataFormats.includes("sql") && (
                     <button
                       onClick={() => setFormat("sql")}
                       className={`flex flex-col items-center gap-2 p-3 rounded-lg border transition-all ${
@@ -425,7 +427,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
                   )}
 
                   {/* JSON (VFS only) */}
-                  {isVFSMode && (
+                  {isVFSMode && dataFormats.includes("json") && (
                     <button
                       onClick={() => setFormat("json")}
                       className={`flex flex-col items-center gap-2 p-3 rounded-lg border transition-all ${
