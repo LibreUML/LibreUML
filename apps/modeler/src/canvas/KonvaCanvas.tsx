@@ -123,6 +123,8 @@ import CullingWarningModal from './overlays/CullingWarningModal';
 import type { KonvaNodeChange, KonvaEdgeChange } from './types/canvas.types';
 import type { ViewNode } from '../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
+import { ArchLegendShape } from './shapes/ArchLegendShape';
+import { archLegendRows } from './shapes/archLegend';
 import { isArchElementViewModel, isErAttributeViewModel,
   isNoteViewModel,
   isNodeViewModel,
@@ -743,6 +745,19 @@ export default function KonvaCanvas() {
     activeTabId: activeTabId ?? '',
     isStandalone: vfsController.isStandalone,
   });
+
+  // The key of an architecture diagram sits under what it explains and follows it.
+  const archLegend = useMemo(() => {
+    if (vfsController.vfsFile?.diagramType !== 'ARCHITECTURE_DIAGRAM') return null;
+    const elements = shapes.map((s) => s.data).filter(isArchElementViewModel);
+    const boxes = [...boundsMap.values()];
+    if (elements.length === 0 || boxes.length === 0) return null;
+    return {
+      x: Math.min(...boxes.map((b) => b.x)),
+      y: Math.max(...boxes.map((b) => b.y + b.height)) + 48,
+      rows: archLegendRows(elements, vfsController.edges.map((e) => ({ dashed: e.lineStyle === 'dashed' }))),
+    };
+  }, [vfsController.vfsFile?.diagramType, vfsController.edges, shapes, boundsMap]);
 
   const visibleNodeIds = useViewportCuller(viewport, size.width, size.height, boundsMap, viewportCulling);
 
@@ -3129,6 +3144,7 @@ export default function KonvaCanvas() {
                   isDropTarget: hoveredPackageId === shape.id || hoveredStructuredId === shape.id,
                 });
               })}
+            {archLegend && <ArchLegendShape {...archLegend} />}
           </Layer>
 
           {/* Edge labels rendered above nodes so they're never occluded by node shapes */}
