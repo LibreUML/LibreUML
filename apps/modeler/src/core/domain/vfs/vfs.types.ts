@@ -1,3 +1,5 @@
+import type { ArchElement, ArchRelation } from '../../architecture/types';
+
 export type VFSNodeType = 'FOLDER' | 'FILE';
 
 export type FileExtension = '.luml' | '.xmi' | '.md' | '.model' | '.json';
@@ -937,6 +939,9 @@ export interface SemanticModel {
   erAttributes?: Record<string, IRErAttribute>;
   erRelationships?: Record<string, IRErRelationship>;
   erSpecializations?: Record<string, IRErSpecialization>;
+  /** Architecture repository (core/architecture). Absent until the first element is added. */
+  archElements?: Record<string, ArchElement>;
+  archRelations?: Record<string, ArchRelation>;
   relations: Record<string, IRRelation>;
   createdAt: number;
   updatedAt: number;

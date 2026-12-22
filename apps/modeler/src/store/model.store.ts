@@ -65,6 +65,23 @@ import {
   applyUpdateErParticipation,
   type ErAttributeInput,
 } from './erModelOps';
+import {
+  commitArchPatch,
+  toArchResult,
+  planAddArchElement,
+  planUpdateArchElement,
+  planMoveArchElement,
+  planRemoveArchElement,
+  planAddArchRelation,
+  planUpdateArchRelation,
+  planRemoveArchRelation,
+  type ArchElementInput,
+  type ArchElementPatch,
+  type ArchOpResult,
+  type ArchRelationInput,
+  type ArchRelationPatch,
+  type Planned,
+} from './architectureModelOps';
 
 /**
  * Backfills absent collections. This is the cheap guard, not the migration
@@ -380,6 +397,20 @@ function removeGatesForFragment(model: SemanticModel, fragmentId: string) {
 
 const newId = () => crypto.randomUUID();
 
+/** Annotated on purpose: it breaks the type cycle between the store and its own actions. */
+function currentModel(): SemanticModel | null {
+  return useModelStore.getState().model;
+}
+
+/** Commits a planned architecture operation as one undo step; a refused one writes nothing. */
+function runArch<X extends object>(label: string, planned: Planned<X>): ArchOpResult<X> {
+  if (!planned.ok) return planned;
+  withUndo('model', label, 'global', (draft) => {
+    if (draft.model) commitArchPatch(draft.model, planned.patch);
+  });
+  return toArchResult(planned);
+}
+
 function cascadeDeleteRelations(model: SemanticModel, elementId: string) {
   Object.keys(model.relations).forEach((relationId) => {
     const rel = model.relations[relationId];
@@ -455,6 +486,17 @@ interface ModelStoreState {
   setErAttributes: (ownerId: string, attrs: ErAttributeInput[]) => void;
   createErParticipation: (relationshipId: string, entityId: string, cardinality: ErCardinality, role?: string) => string;
   setErParticipation: (id: string, patch: { cardinality?: ErCardinality; role?: string }) => void;
+
+  // Architecture repository. Same names and signatures as standaloneModelOps
+  // (parity-tested). A refused operation writes nothing and returns the reason;
+  // a removal is one undo step however many parts and relations go with it.
+  addArchElement: (data: ArchElementInput) => ArchOpResult<{ id: string }>;
+  updateArchElement: (id: string, patch: ArchElementPatch) => ArchOpResult;
+  moveArchElement: (id: string, parentId: string | null) => ArchOpResult;
+  removeArchElement: (id: string) => ArchOpResult<{ removedElementIds: string[]; removedRelationIds: string[] }>;
+  addArchRelation: (data: ArchRelationInput) => ArchOpResult<{ id: string }>;
+  updateArchRelation: (id: string, patch: ArchRelationPatch) => ArchOpResult;
+  removeArchRelation: (id: string) => ArchOpResult;
 
   createMessage: (data: Omit<IRMessage, 'id' | 'kind'>) => string;
   /**
@@ -1048,6 +1090,39 @@ export const useModelStore = create<ModelStoreState>()(
         if (!draft.model) return;
         applyUpdateErParticipation(draft.model, id, patch);
       });
+    },
+
+    addArchElement: (data) => {
+      const id = newId();
+      return runArch(`Create ${data.name}`, planAddArchElement(currentModel(), id, data));
+    },
+
+    updateArchElement: (id, patch) => {
+      const name = currentModel()?.archElements?.[id]?.name ?? id;
+      return runArch(`Update ${name}`, planUpdateArchElement(currentModel(), id, patch));
+    },
+
+    moveArchElement: (id, parentId) => {
+      const name = currentModel()?.archElements?.[id]?.name ?? id;
+      return runArch(`Move ${name}`, planMoveArchElement(currentModel(), id, parentId));
+    },
+
+    removeArchElement: (id) => {
+      const name = currentModel()?.archElements?.[id]?.name ?? id;
+      return runArch(`Delete ${name}`, planRemoveArchElement(currentModel(), id));
+    },
+
+    addArchRelation: (data) => {
+      const id = newId();
+      return runArch(`Relate: ${data.label}`, planAddArchRelation(currentModel(), id, data));
+    },
+
+    updateArchRelation: (id, patch) => {
+      return runArch('Edit Relation', planUpdateArchRelation(currentModel(), id, patch));
+    },
+
+    removeArchRelation: (id) => {
+      return runArch('Delete Relation', planRemoveArchRelation(currentModel(), id));
     },
 
     createMessage: (data) => {

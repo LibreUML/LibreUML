@@ -1,0 +1,106 @@
+/**
+ * Architecture repository operations on a SemanticModel, shared by both store
+ * surfaces (ADR-0001).
+ *
+ * The rules live in `core/architecture` and are pure. This file only connects
+ * them to the model: it *plans* an operation against the model's two
+ * collections without touching it, and hands back either the error or a patch.
+ * A surface commits the patch inside its own transaction (`withUndo` on the
+ * global store, `updateLocalModel` on a standalone file). A refused operation
+ * therefore writes nothing and leaves no undo entry, and a composite one — a
+ * system with its containers, components and relations — is one patch, so one
+ * undo step.
+ */
+import {
+  addElement,
+  addRelation,
+  moveElement,
+  removeElement,
+  removeRelation,
+  updateElement,
+  updateRelation,
+} from '../core/architecture';
+import type {
+  ArchElement,
+  ArchError,
+  ArchRelation,
+  ArchResult,
+  ArchitectureModel,
+  ElementPatch,
+  NewElement,
+  NewRelation,
+  RelationPatch,
+} from '../core/architecture';
+import type { SemanticModel } from '../core/domain/vfs/vfs.types';
+
+export type ArchElementInput = Omit<NewElement, 'id'>;
+export type ArchRelationInput = Omit<NewRelation, 'id'>;
+export type { ElementPatch as ArchElementPatch, RelationPatch as ArchRelationPatch };
+
+/** What a surface returns to its caller. */
+export type ArchOpResult<X extends object = Record<never, never>> =
+  | ({ ok: true } & X)
+  | { ok: false; error: ArchError };
+
+/** The two collections an operation writes, as plain data. */
+export interface ArchPatch {
+  archElements: Record<string, ArchElement>;
+  archRelations: Record<string, ArchRelation>;
+}
+
+export type Planned<X extends object = Record<never, never>> =
+  | { ok: true; patch: ArchPatch; result: X }
+  | { ok: false; error: ArchError };
+
+function read(model: SemanticModel): ArchitectureModel {
+  return { elements: model.archElements ?? {}, relations: model.archRelations ?? {} };
+}
+
+function plan<X extends object>(
+  model: SemanticModel | null | undefined,
+  run: (arch: ArchitectureModel) => ArchResult<X>,
+): Planned<X> {
+  if (!model) return { ok: false, error: { code: 'NOT_FOUND', message: 'No model is open.' } };
+  const out = run(read(model));
+  if (!out.ok) return out;
+  const { ok: _ok, model: next, ...result } = out;
+  void _ok;
+  return {
+    ok: true,
+    patch: { archElements: next.elements, archRelations: next.relations },
+    result: result as unknown as X,
+  };
+}
+
+/** Writes a planned patch. Call it inside the surface's transaction. */
+export function commitArchPatch(model: SemanticModel, patch: ArchPatch): void {
+  model.archElements = patch.archElements;
+  model.archRelations = patch.archRelations;
+  model.updatedAt = Date.now();
+}
+
+/** Turns a plan into what the caller sees, once it has been committed. */
+export function toArchResult<X extends object>(planned: Planned<X>): ArchOpResult<X> {
+  return planned.ok ? { ok: true, ...planned.result } : planned;
+}
+
+export const planAddArchElement = (model: SemanticModel | null | undefined, id: string, input: ArchElementInput) =>
+  plan(model, (m) => addElement(m, { ...input, id }));
+
+export const planUpdateArchElement = (model: SemanticModel | null | undefined, id: string, patch: ElementPatch) =>
+  plan(model, (m) => updateElement(m, id, patch));
+
+export const planMoveArchElement = (model: SemanticModel | null | undefined, id: string, parentId: string | null) =>
+  plan(model, (m) => moveElement(m, id, parentId));
+
+export const planRemoveArchElement = (model: SemanticModel | null | undefined, id: string) =>
+  plan(model, (m) => removeElement(m, id));
+
+export const planAddArchRelation = (model: SemanticModel | null | undefined, id: string, input: ArchRelationInput) =>
+  plan(model, (m) => addRelation(m, { ...input, id }));
+
+export const planUpdateArchRelation = (model: SemanticModel | null | undefined, id: string, patch: RelationPatch) =>
+  plan(model, (m) => updateRelation(m, id, patch));
+
+export const planRemoveArchRelation = (model: SemanticModel | null | undefined, id: string) =>
+  plan(model, (m) => removeRelation(m, id));

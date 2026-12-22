@@ -78,6 +78,23 @@ import {
   applyUpdateErParticipation,
   type ErAttributeInput,
 } from './erModelOps';
+import {
+  commitArchPatch,
+  toArchResult,
+  planAddArchElement,
+  planUpdateArchElement,
+  planMoveArchElement,
+  planRemoveArchElement,
+  planAddArchRelation,
+  planUpdateArchRelation,
+  planRemoveArchRelation,
+  type ArchElementInput,
+  type ArchElementPatch,
+  type ArchOpResult,
+  type ArchRelationInput,
+  type ArchRelationPatch,
+  type Planned,
+} from './architectureModelOps';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -345,6 +362,13 @@ export function ensureLocalModel(fileId: string): void {
 export function standaloneModelOps(fileId: string) {
   const update = (fn: (m: SemanticModel) => void) =>
     useVFSStore.getState().updateLocalModel(fileId, fn);
+
+  /** Commits a planned architecture operation; a refused one writes nothing. */
+  const runArch = <X extends object>(planned: Planned<X>): ArchOpResult<X> => {
+    if (planned.ok) update((m) => commitArchPatch(m, planned.patch));
+    return toArchResult(planned);
+  };
+  const current = () => getLocalModel(fileId);
 
   return {
     // ── Class ────────────────────────────────────────────────────────────────
@@ -716,6 +740,29 @@ export function standaloneModelOps(fileId: string) {
       update((m) => applyCreateErParticipation(m, id, relationshipId, entityId, cardinality, role));
       return id;
     },
+
+    // ── Architecture repository ───────────────────────────────────────────────
+
+    addArchElement: (data: ArchElementInput): ArchOpResult<{ id: string }> =>
+      runArch(planAddArchElement(current(), crypto.randomUUID(), data)),
+
+    updateArchElement: (id: string, patch: ArchElementPatch): ArchOpResult =>
+      runArch(planUpdateArchElement(current(), id, patch)),
+
+    moveArchElement: (id: string, parentId: string | null): ArchOpResult =>
+      runArch(planMoveArchElement(current(), id, parentId)),
+
+    removeArchElement: (id: string): ArchOpResult<{ removedElementIds: string[]; removedRelationIds: string[] }> =>
+      runArch(planRemoveArchElement(current(), id)),
+
+    addArchRelation: (data: ArchRelationInput): ArchOpResult<{ id: string }> =>
+      runArch(planAddArchRelation(current(), crypto.randomUUID(), data)),
+
+    updateArchRelation: (id: string, patch: ArchRelationPatch): ArchOpResult =>
+      runArch(planUpdateArchRelation(current(), id, patch)),
+
+    removeArchRelation: (id: string): ArchOpResult =>
+      runArch(planRemoveArchRelation(current(), id)),
 
     setErParticipation: (id: string, patch: { cardinality?: ErCardinality; role?: string }) => {
       update((m) => applyUpdateErParticipation(m, id, patch));
