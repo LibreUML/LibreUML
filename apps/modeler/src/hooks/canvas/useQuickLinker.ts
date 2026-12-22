@@ -22,6 +22,7 @@ import { getLocalModel } from '../../store/standaloneModelOps';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
 import { undoTransaction } from '../../core/undo/undoBridge';
 import { VFS_DROP_CONFIG } from '../../canvas/hooks/useKonvaDnD';
+import { quickLinkArch } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import type { stereotype } from '../../features/diagram/types/diagram.types';
 import type {
   RelationKind,
@@ -105,6 +106,12 @@ export function useQuickLinker({ activeTabId }: UseQuickLinkerParams): UseQuickL
       // Center the node box on the drop point; lifelines etc. may override.
       const base = { x: worldPos.x - NODE_WIDTH / 2, y: worldPos.y - NODE_HEIGHT / 2 };
       const pos = dropConfig.overridePosition ? dropConfig.overridePosition(base) : base;
+
+      // Architecture relations live in the repository, which has its own rules.
+      if (file.diagramType === 'ARCHITECTURE_DIAGRAM') {
+        if (model) quickLinkArch(activeTabId, sourceVNId, stereo, dropConfig.getNextName(model), pos);
+        return;
+      }
 
       const isVisualOnly = !!dropConfig.isVisualOnly; // notes have no semantic element
       const newElementId = crypto.randomUUID();

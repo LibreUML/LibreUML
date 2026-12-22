@@ -1168,6 +1168,11 @@
     "title": "Create and connect"
   },
   "nodeTypes": {
+    "arch_person": "Person",
+    "arch_system": "Software System",
+    "arch_external_system": "External System",
+    "arch_container": "Container",
+    "arch_component": "Component",
     "class": "Class",
     "interface": "Interface",
     "abstract": "Abstract class",

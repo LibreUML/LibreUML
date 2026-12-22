@@ -93,7 +93,7 @@ import SelfMessageWarningModal from '../features/diagram/components/modals/SelfM
 import DomainEntityPropsModal from '../features/diagram/components/modals/DomainEntityPropsModal';
 import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPropsModal';
 import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
-import { archLevelOpenedBy, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
+import { archLevelOpenedBy, archToolIdsFor, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
 import ArchitecturePropsModal from '../features/diagram/components/modals/ArchitecturePropsModal';
 import { listLinkTargets } from '../features/decisions/linkTargets';
 import ErParticipationPropsModal from '../features/diagram/components/modals/ErParticipationPropsModal';
@@ -520,14 +520,17 @@ export default function KonvaCanvas() {
 
   const handleDropEmpty = useCallback(
     (sourceNodeId: string, worldPos: { x: number; y: number }) => {
-      const types = QUICK_LINK_NODE_TYPES[vfsController.vfsFile?.diagramType ?? 'UNSPECIFIED'];
+      // An architecture diagram offers what its level can create.
+      const types = vfsController.vfsFile?.diagramType === 'ARCHITECTURE_DIAGRAM'
+        ? ([...archToolIdsFor(vfsController.diagramView)] as stereotype[])
+        : QUICK_LINK_NODE_TYPES[vfsController.vfsFile?.diagramType ?? 'UNSPECIFIED'];
       if (!types || types.length === 0) return; // diagram not Quick-Linker-enabled
       const stage = stageRef.current;
       if (!stage) return;
       const sp = worldToScreen(stage, worldPos);
       setNodeTypePicker({ x: sp.x, y: sp.y, source: sourceNodeId, worldPos, types });
     },
-    [vfsController.vfsFile?.diagramType, stageRef],
+    [vfsController.vfsFile?.diagramType, vfsController.diagramView, stageRef],
   );
 
   const connectionDraw = useConnectionDraw({

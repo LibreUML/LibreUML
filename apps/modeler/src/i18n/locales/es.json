@@ -1168,6 +1168,11 @@
     "title": "Crear y conectar"
   },
   "nodeTypes": {
+    "arch_person": "Persona",
+    "arch_system": "Sistema de software",
+    "arch_external_system": "Sistema externo",
+    "arch_container": "Contenedor",
+    "arch_component": "Componente",
     "class": "Clase",
     "interface": "Interfaz",
     "abstract": "Clase abstracta",

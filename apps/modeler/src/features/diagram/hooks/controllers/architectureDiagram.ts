@@ -12,7 +12,8 @@ import type { DiagramView, SemanticModel, ViewEdge, ViewNode } from '../../../..
 import type { ArchElementViewModel } from '../../../../adapters/view-models/node.view-model';
 import type { NodeBuilderContext } from './sharedNodeBuilders';
 import { standaloneModelOps } from '../../../../store/standaloneModelOps';
-import { withUndo } from '../../../../core/undo/undoBridge';
+import { undoTransaction, withUndo } from '../../../../core/undo/undoBridge';
+import { commitArchPatch, planAddArchElement, planAddArchRelation } from '../../../../store/architectureModelOps';
 import { useModelStore } from '../../../../store/model.store';
 import { useUiStore } from '../../../../store/uiStore';
 import { useVFSStore } from '../../../../store/project-vfs.store';
@@ -237,6 +238,72 @@ export function placeArchElement(fileId: string, elementId: string, position: { 
     draft.project?.nodes[fileId]?.content?.nodes?.push(node);
   });
   return 'placed';
+}
+
+/**
+ * Quick linker: a line released on empty canvas makes the element and the
+ * relationship to it, as one step. If the repository refuses either, nothing is
+ * written. The relationship then asks for its verb, as a drawn one does.
+ */
+export function quickLinkArch(
+  fileId: string,
+  sourceViewNodeId: string,
+  toolId: string,
+  name: string,
+  position: { x: number; y: number },
+): string | null {
+  const file = useVFSStore.getState().project?.nodes[fileId];
+  if (!file || file.type !== 'FILE') return null;
+  const { standalone, localModel, content } = file as VFSFile;
+  const model = standalone ? localModel : useModelStore.getState().model;
+  const view = content as DiagramView | null;
+  const source = view?.nodes.find((n) => n.id === sourceViewNodeId);
+  const tool = ARCH_TOOLS[toolId];
+  const parentId = archParentFor(view ?? undefined, toolId);
+  if (!model || !source?.elementId || !tool || parentId === undefined) return null;
+
+  const viewpoint = view?.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT;
+  const elementId = crypto.randomUUID();
+  const relationId = crypto.randomUUID();
+  const refuse = (message: string) => {
+    useToastStore.getState().show(`⚠️ ${message}`);
+    return null;
+  };
+  const element = planAddArchElement(model, elementId, {
+    viewpoint,
+    type: tool.type,
+    name,
+    ...(tool.external ? { external: true } : {}),
+    ...(parentId ? { parentId } : {}),
+  });
+  if (!element.ok) return refuse(element.error.message);
+  const relation = planAddArchRelation({ ...model, ...element.patch }, relationId, {
+    viewpoint, type: 'USES', sourceId: source.elementId, targetId: elementId, label: '',
+  });
+  if (!relation.ok) return refuse(relation.error.message);
+
+  const node: ViewNode = { id: crypto.randomUUID(), elementId, x: position.x, y: position.y };
+  // A block body: an Immer recipe that returns push's count would be rejected.
+  const draw = (draft: any) => { draft.project?.nodes[fileId]?.content?.nodes?.push(node); };
+  if (standalone) {
+    withUndo('vfs', 'Quick Linker', fileId, (draft: any) => {
+      const own = draft.project?.nodes[fileId]?.localModel;
+      if (!own) return;
+      commitArchPatch(own, relation.patch);
+      draw(draft);
+    });
+  } else {
+    undoTransaction({
+      label: 'Quick Linker',
+      scope: 'global',
+      mutations: [
+        { store: 'model', mutate: (draft: any) => { if (draft.model) commitArchPatch(draft.model, relation.patch); } },
+        { store: 'vfs', mutate: draw },
+      ],
+    });
+  }
+  useUiStore.getState().openArchRelationProps(relationId);
+  return relationId;
 }
 
 function isViewOf(content: unknown, level: string, scopeId: string): boolean {
