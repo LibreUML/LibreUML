@@ -31,7 +31,7 @@ export function archFill(vm: Pick<ArchElementViewModel, 'elementType' | 'externa
 }
 
 /** The bracketed line under the name: what kind of thing this is, and with what. */
-export function archTag(vm: Pick<ArchElementViewModel, 'elementType' | 'external' | 'technology'>): string {
+export function archTag(vm: Pick<ArchElementViewModel, 'elementType' | 'external' | 'technology' | 'lifecycle'>): string {
   const base: Record<string, string> = {
     PERSON: 'Person',
     SYSTEM: 'Software System',
@@ -39,7 +39,9 @@ export function archTag(vm: Pick<ArchElementViewModel, 'elementType' | 'external
     COMPONENT: 'Component',
   };
   const label = base[vm.elementType] ?? vm.elementType;
-  const ext = vm.external ? ' (external)' : '';
+  // What is in use is the normal case and says nothing.
+  const stage = vm.lifecycle && vm.lifecycle !== 'ACTIVE' ? ` (${vm.lifecycle.toLowerCase()})` : '';
+  const ext = `${vm.external ? ' (external)' : ''}${stage}`;
   return vm.technology ? `[${label}: ${vm.technology}]${ext}` : `[${label}]${ext}`;
 }
 

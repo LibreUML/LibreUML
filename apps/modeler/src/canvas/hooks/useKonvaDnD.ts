@@ -7,9 +7,10 @@ import { useModelStore } from '../../store/model.store';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useToastStore } from '../../store/toast.store';
 import { getLocalModel } from '../../store/standaloneModelOps';
+import { DRAG_TYPE_ARCH } from './dragTypes';
 import { commitArchPatch, planAddArchElement } from '../../store/architectureModelOps';
 import {
-  ARCH_TOOLS, DEFAULT_ARCH_VIEWPOINT, archParentFor,
+  ARCH_TOOLS, DEFAULT_ARCH_VIEWPOINT, archParentFor, placeArchElement,
 } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import { applyCreateErSpecialization, applyCreateErEntity, applyCreateErRelationship } from '../../store/erModelOps';
 import {
@@ -1534,6 +1535,14 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       const hasSidebarClass = event.dataTransfer.types.includes(SIDEBAR_DND_TYPE.toLowerCase());
 
       console.debug('[DnD:onDrop] types:', [...event.dataTransfer.types], { hasPackageData, hasNewData, hasExistingData, hasSidebarClass });
+
+      const archElementId = event.dataTransfer.getData(DRAG_TYPE_ARCH);
+      if (archElementId) {
+        if (!activeTabId) return;
+        const outcome = placeArchElement(activeTabId, archElementId, getCenteredPosition(event.clientX, event.clientY));
+        if (outcome !== 'placed') showToast(t(`architecture.toast.place.${outcome}`));
+        return;
+      }
 
       if (!hasPackageData && !hasNewData && !hasExistingData && !hasSidebarClass) {
         return;

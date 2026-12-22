@@ -199,6 +199,7 @@ export interface ArchElementViewModel extends ErStyleOverrides {
   description?: string;
   technology?: string;
   external: boolean;
+  lifecycle?: 'PROPOSED' | 'ACTIVE' | 'RETIRED';
   onRename?: (name: string) => void;
   onOpenProps?: () => void;
 }

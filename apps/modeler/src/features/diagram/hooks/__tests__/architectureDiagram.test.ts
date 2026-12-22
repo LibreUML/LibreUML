@@ -8,6 +8,7 @@ import {
   projectArchitectureView,
   reconcileArchitectureView,
 } from '../controllers/architectureDiagram';
+import { archTag } from '../../../../canvas/shapes/ArchElementShape';
 import { tarroModel } from '../../../../core/architecture/__tests__/fixtures';
 import type { DiagramView, SemanticModel } from '../../../../core/domain/vfs/vfs.types';
 import type { ArchElementViewModel } from '../../../../adapters/view-models/node.view-model';
@@ -120,5 +121,24 @@ describe('levels in the editor', () => {
     const p = projectArchitectureView(view, model)!;
     expect(p.neighbours.map((e) => e.id)).toContain('zed');
     expect(reconcileArchitectureView(view, model, ids)!.nodes.some((v) => v.elementId === 'zed')).toBe(true);
+  });
+});
+
+describe('lifecycle on the drawing', () => {
+  it('is said only when the element is not in use yet, or no longer', () => {
+    expect(archTag({ elementType: 'SYSTEM', external: false, lifecycle: 'PROPOSED' })).toBe('[Software System] (proposed)');
+    expect(archTag({ elementType: 'SYSTEM', external: true, lifecycle: 'RETIRED' })).toBe('[Software System] (external) (retired)');
+    expect(archTag({ elementType: 'SYSTEM', external: false, lifecycle: 'ACTIVE' })).toBe('[Software System]');
+    expect(archTag({ elementType: 'SYSTEM', external: false })).toBe('[Software System]');
+  });
+
+  it('reaches the canvas from the repository', () => {
+    const model = semantic();
+    model.archElements!.tarro = { ...model.archElements!.tarro, lifecycle: 'PROPOSED' };
+    const view = reconcileArchitectureView(emptyView(), model, ids)!;
+    const nodes = buildArchitectureDiagramNodes({
+      diagramView: view, model, isStandalone: false, activeTabId: 'f', handleNoteUpdate: () => {},
+    });
+    expect(nodes.find((x) => x.domainId === 'tarro')!.data).toMatchObject({ lifecycle: 'PROPOSED' });
   });
 });

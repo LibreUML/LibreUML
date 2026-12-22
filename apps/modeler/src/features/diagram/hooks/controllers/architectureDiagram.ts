@@ -12,6 +12,7 @@ import type { DiagramView, SemanticModel, ViewEdge, ViewNode } from '../../../..
 import type { ArchElementViewModel } from '../../../../adapters/view-models/node.view-model';
 import type { NodeBuilderContext } from './sharedNodeBuilders';
 import { standaloneModelOps } from '../../../../store/standaloneModelOps';
+import { withUndo } from '../../../../core/undo/undoBridge';
 import { useModelStore } from '../../../../store/model.store';
 import { useUiStore } from '../../../../store/uiStore';
 import { useVFSStore } from '../../../../store/project-vfs.store';
@@ -89,6 +90,7 @@ export function buildArchitectureDiagramNodes(ctx: NodeBuilderContext) {
       description: element.description,
       technology: element.technology,
       external: !!element.external,
+      lifecycle: element.lifecycle,
       colorOverride: vn.color,
       borderWidthOverride: vn.borderWidth,
       borderStyleOverride: vn.borderStyle,
@@ -190,6 +192,35 @@ export function openArchitectureLevel(elementId: string): void {
   const base = (created?.content ?? { diagramId: id, nodes: [], edges: [] }) as DiagramView;
   useVFSStore.getState().updateFileContent(id, { ...base, archViewpoint: el.viewpoint, archLevel: levelId, archScopeId: elementId });
   useWorkspaceStore.getState().openTab(id);
+}
+
+export type PlaceOutcome = 'placed' | 'already' | 'notShown' | 'notHere';
+
+/**
+ * Draws an element that already exists on an architecture diagram. A diagram's
+ * content is computed from the repository, so this only matters for what the
+ * level admits but does not show yet: a person or a system nobody has related
+ * to the scope. Whether it is admitted is the projection's answer, not a second
+ * set of rules.
+ */
+export function placeArchElement(fileId: string, elementId: string, position: { x: number; y: number }): PlaceOutcome {
+  const file = useVFSStore.getState().project?.nodes[fileId];
+  if (!file || file.type !== 'FILE' || (file as VFSFile).diagramType !== 'ARCHITECTURE_DIAGRAM') return 'notHere';
+  const { standalone, localModel, content } = file as VFSFile;
+  const model = standalone ? localModel : useModelStore.getState().model;
+  const view = content as DiagramView | null;
+  if (!view?.nodes || !model?.archElements?.[elementId]) return 'notShown';
+  if (view.nodes.some((n) => n.elementId === elementId)) return 'already';
+
+  const node: ViewNode = { id: crypto.randomUUID(), elementId, x: position.x, y: position.y };
+  const projection = projectArchitectureView({ ...view, nodes: [...view.nodes, node] }, model);
+  const admitted = !!projection && [...projection.members, ...projection.neighbours].some((e) => e.id === elementId);
+  if (!admitted) return 'notShown';
+
+  withUndo('vfs', 'Add to Diagram', fileId, (draft: any) => {
+    draft.project?.nodes[fileId]?.content?.nodes?.push(node);
+  });
+  return 'placed';
 }
 
 function isViewOf(content: unknown, level: string, scopeId: string): boolean {

@@ -1814,7 +1814,12 @@
     },
     "toast": {
       "openNeedsProject": "Open levels needs the diagram to belong to the project, not be standalone.",
-      "aggregatedDelete": "This line summarises relationships between inner elements. Open the detailed diagram to delete them."
+      "aggregatedDelete": "This line summarises relationships between inner elements. Open the detailed diagram to delete them.",
+      "place": {
+        "already": "That element is already on the diagram.",
+        "notShown": "This level does not show that kind of element.",
+        "notHere": "It can only be placed on an architecture diagram."
+      }
     },
     "modal": {
       "element": "Element",
@@ -1830,7 +1835,14 @@
       "delete": "Delete relationship",
       "aggregated": "This line summarises relationships between elements inside. Open the detailed diagram to edit them.",
       "cancel": "Cancel",
-      "save": "Save"
+      "save": "Save",
+      "lifecycle": "Lifecycle"
+    },
+    "lifecycle": {
+      "unset": "Not stated",
+      "PROPOSED": "Proposed",
+      "ACTIVE": "Active",
+      "RETIRED": "Retired"
     }
   },
   "er": {

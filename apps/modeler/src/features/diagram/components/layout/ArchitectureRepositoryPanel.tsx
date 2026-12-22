@@ -5,6 +5,7 @@ import { useModelStore } from "../../../../store/model.store";
 import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useUiStore } from "../../../../store/uiStore";
 import { useWorkspaceStore } from "../../../../store/workspace.store";
+import { DRAG_TYPE_ARCH } from "../../../../canvas/hooks/dragTypes";
 import { repositoryTree } from "../../../../core/architecture";
 import type { DiagramRef, RepositoryNode } from "../../../../core/architecture";
 import type { DiagramView, VFSFile } from "../../../../core/domain/vfs/vfs.types";
@@ -31,6 +32,11 @@ function Row({ node, depth }: { node: RepositoryNode; depth: number }) {
         data-testid={`arch-repo-row-${element.id}`}
         className="group flex items-center gap-1.5 pr-2 py-1 hover:bg-surface-hover cursor-pointer select-none"
         style={{ paddingLeft: 8 + depth * 14 }}
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData(DRAG_TYPE_ARCH, element.id);
+          e.dataTransfer.effectAllowed = "move";
+        }}
         title={`${element.name} — ${usage}`}
         onClick={() => useUiStore.getState().openArchElementProps(element.id)}
         onDoubleClick={() => usedIn[0] && useWorkspaceStore.getState().openTab(usedIn[0].id)}
@@ -51,7 +57,7 @@ function Row({ node, depth }: { node: RepositoryNode; depth: number }) {
         >
           {t(`architecture.typeShort.${element.type}`, { defaultValue: element.type.charAt(0) })}
         </span>
-        <span className={`flex-1 truncate text-xs ${element.external ? "italic text-text-muted" : "text-text-primary"}`}>
+        <span className={`flex-1 truncate text-xs ${element.external ? "italic text-text-muted" : "text-text-primary"} ${element.lifecycle === "RETIRED" ? "line-through" : ""}`}>
           {element.name}
         </span>
         <span className="text-[10px] text-text-muted/60 tabular-nums shrink-0" title={t("architecture.explorer.relations", { count: relationCount })}>
@@ -76,20 +82,27 @@ function Row({ node, depth }: { node: RepositoryNode; depth: number }) {
  */
 export default function ArchitectureRepositoryPanel() {
   const { t } = useTranslation();
-  const elements = useModelStore((s) => s.model?.archElements);
-  const relations = useModelStore((s) => s.model?.archRelations);
   const nodes = useVFSStore((s) => s.project?.nodes);
+  // A standalone file keeps its own repository; everything else shares the project's.
+  const activeTabId = useWorkspaceStore((s) => s.activeTabId);
+  const active = activeTabId ? (nodes?.[activeTabId] as VFSFile | undefined) : undefined;
+  const alone = active?.standalone ? active : undefined;
+  const projectElements = useModelStore((s) => s.model?.archElements);
+  const projectRelations = useModelStore((s) => s.model?.archRelations);
+  const elements = alone ? alone.localModel?.archElements : projectElements;
+  const relations = alone ? alone.localModel?.archRelations : projectRelations;
 
   const tree = useMemo(() => {
     const diagrams: DiagramRef[] = Object.values(nodes ?? {})
       .filter((n): n is VFSFile => n.type === "FILE" && (n as VFSFile).diagramType === "ARCHITECTURE_DIAGRAM")
+      .filter((f) => (alone ? f.id === alone.id : !f.standalone))
       .map((f) => ({
         id: f.id,
         name: f.name,
         elementIds: ((f.content as DiagramView | undefined)?.nodes ?? []).map((n) => n.elementId).filter(Boolean),
       }));
     return repositoryTree({ elements: elements ?? {}, relations: relations ?? {} }, diagrams);
-  }, [elements, relations, nodes]);
+  }, [elements, relations, nodes, alone]);
 
   if (tree.length === 0) return null;
 

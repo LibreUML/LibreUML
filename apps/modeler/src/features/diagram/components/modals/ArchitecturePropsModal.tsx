@@ -9,6 +9,7 @@ import { DecisionsAbout } from '../../../decisions/components/DecisionsAbout';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
+import type { ArchLifecycle } from '../../../../core/architecture';
 
 const FIELD =
   'w-full px-2.5 py-1.5 bg-[#0f1419] border border-[#2a3358] rounded text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7C83FF]';
@@ -79,6 +80,7 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
   const [name, setName] = useState(element?.name ?? '');
   const [description, setDescription] = useState(element?.description ?? '');
   const [technology, setTechnology] = useState(element?.technology ?? '');
+  const [lifecycle, setLifecycle] = useState<ArchLifecycle | ''>(element?.lifecycle ?? '');
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => { first.current?.select(); }, []);
   // Decisions belong to the project: a standalone file has none (ADR-0023).
@@ -91,6 +93,7 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
       name: name.trim() || element.name,
       description: description.trim() || undefined,
       technology: technology.trim() || undefined,
+      lifecycle: lifecycle || undefined,
     });
     if (result.ok) onClose();
   };
@@ -111,6 +114,15 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
           <input id="arch-tech" className={FIELD} placeholder={t('architecture.modal.technologyHint')} value={technology} onChange={(e) => setTechnology(e.target.value)} />
         </div>
       )}
+      <div>
+        <label className={LABEL} htmlFor="arch-life">{t('architecture.modal.lifecycle')}</label>
+        <select id="arch-life" className={FIELD} value={lifecycle} onChange={(e) => setLifecycle(e.target.value as ArchLifecycle | '')}>
+          <option value="">{t('architecture.lifecycle.unset')}</option>
+          {(['PROPOSED', 'ACTIVE', 'RETIRED'] as const).map((v) => (
+            <option key={v} value={v}>{t(`architecture.lifecycle.${v}`)}</option>
+          ))}
+        </select>
+      </div>
       <ArchitectureImpact
         model={{ elements: getModel()?.archElements ?? {}, relations: getModel()?.archRelations ?? {} }}
         elementId={id}

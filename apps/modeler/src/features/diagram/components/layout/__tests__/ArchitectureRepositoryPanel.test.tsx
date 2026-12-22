@@ -99,4 +99,29 @@ describe('ArchitectureRepositoryPanel', () => {
     });
     expect(useWorkspaceStore.getState().activeTabId).toBe('ctx');
   });
+
+  it('can be dragged, carrying the element it stands for', () => {
+    render(<ArchitectureRepositoryPanel />);
+    const data: Record<string, string> = {};
+    fireEvent.dragStart(screen.getByTestId('arch-repo-row-user'), {
+      dataTransfer: { setData: (k: string, v: string) => { data[k] = v; } },
+    });
+    expect(data).toEqual({ 'application/libreuml-arch-element': 'user' });
+  });
+
+  it('shows a standalone file its own repository, not the project one', () => {
+    const own = project();
+    own.nodes.alone = {
+      ...(own.nodes.ctx as VFSFile), id: 'alone', name: 'Suelto', standalone: true,
+      content: { diagramId: 'alone', nodes: [], edges: [] },
+      localModel: { ...semantic(), archElements: { z: { id: 'z', viewpoint: 'C4', type: 'SYSTEM', name: 'Aparte' } }, archRelations: {} },
+    } as VFSFile;
+    act(() => {
+      useVFSStore.getState().loadProject(own);
+      useWorkspaceStore.setState({ openTabs: ['alone'], activeTabId: 'alone' });
+    });
+    render(<ArchitectureRepositoryPanel />);
+    expect(screen.getByText('Aparte')).toBeTruthy();
+    expect(screen.queryByText('Tarro')).toBeNull();
+  });
 });

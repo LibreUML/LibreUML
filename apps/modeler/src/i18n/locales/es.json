@@ -1814,7 +1814,12 @@
     },
     "toast": {
       "openNeedsProject": "Abrir niveles requiere que el diagrama pertenezca al proyecto, no que sea independiente.",
-      "aggregatedDelete": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para eliminarlas."
+      "aggregatedDelete": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para eliminarlas.",
+      "place": {
+        "already": "Ese elemento ya está en el diagrama.",
+        "notShown": "Este nivel no muestra ese tipo de elemento.",
+        "notHere": "Solo se puede colocar en un diagrama de arquitectura."
+      }
     },
     "modal": {
       "element": "Elemento",
@@ -1830,7 +1835,14 @@
       "delete": "Eliminar relación",
       "aggregated": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para editarlas.",
       "cancel": "Cancelar",
-      "save": "Guardar"
+      "save": "Guardar",
+      "lifecycle": "Estado"
+    },
+    "lifecycle": {
+      "unset": "Sin indicar",
+      "PROPOSED": "Propuesto",
+      "ACTIVE": "Vigente",
+      "RETIRED": "Retirado"
     }
   },
   "er": {
