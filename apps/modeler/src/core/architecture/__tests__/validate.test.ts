@@ -15,9 +15,48 @@ function broken(edit: (m: ArchitectureModel) => void): ArchitectureModel {
   return m;
 }
 
+/** Tarro with every arrow that reaches the app also saying which component it is for. */
+function refinedTarro(): ArchitectureModel {
+  let m = tarroModel();
+  for (const [id, sourceId, targetId] of [['f1', 'user', 'ui'], ['f3', 'ledger', 'notif'], ['f4', 'ledger', 'backup']]) {
+    m = must(addRelation(m, { id, viewpoint: 'C4', type: 'USES', sourceId, targetId, label: 'Detalla' })).model;
+  }
+  return m;
+}
+
+const unrefined = (m: ArchitectureModel) =>
+  validateModel(m)
+    .filter((p) => p.code === 'RELATION_NOT_REFINED')
+    .map((p) => p.subjectId);
+
 describe('validateModel', () => {
   it('has nothing to say about a sound model', () => {
-    expect(validateModel(tarroModel())).toEqual([]);
+    expect(validateModel(refinedTarro())).toEqual([]);
+  });
+
+  it('warns about an arrow that an opened element would not show', () => {
+    // The app has components; these three arrows do not say which one.
+    expect(unrefined(tarroModel())).toEqual(['r1', 'r3', 'r4']);
+    const message = validateModel(tarroModel()).find((p) => p.subjectId === 'r1')!.message;
+    expect(message).toBe('"Usuario" → "App móvil" does not show inside "App móvil": say which of its parts is involved.');
+  });
+
+  it('is satisfied only by a finer relation in the same direction', () => {
+    const reversed = must(
+      addRelation(tarroModel(), { id: 'back', viewpoint: 'C4', type: 'USES', sourceId: 'ui', targetId: 'user', label: 'Responde' }),
+    ).model;
+    expect(unrefined(reversed)).toContain('r1');
+    const forward = must(
+      addRelation(tarroModel(), { id: 'fine', viewpoint: 'C4', type: 'USES', sourceId: 'user', targetId: 'ui', label: 'Toca' }),
+    ).model;
+    expect(unrefined(forward)).toEqual(['r3', 'r4']);
+  });
+
+  it('says nothing about an arrow between elements that have no parts', () => {
+    const m = must(
+      addRelation(tarroModel(), { id: 'leaf', viewpoint: 'C4', type: 'USES', sourceId: 'user', targetId: 'notif', label: 'Lee' }),
+    ).model;
+    expect(unrefined(m)).not.toContain('leaf');
   });
 
   it.each<[string, (m: ArchitectureModel) => void, ProblemCode, 'error' | 'warning']>([

@@ -5,10 +5,10 @@
  * can arrive damaged (an import, an older file, a hand edit).
  */
 
-import { ancestorsOf, isInSameLineage, canRelate } from './queries';
+import { ancestorsOf, descendantsOf, isInSameLineage, canRelate } from './queries';
 import { getViewpoint } from './viewpoints';
 import type { ViewpointLookup } from './repository';
-import type { ArchProblem, ArchitectureModel } from './types';
+import type { ArchElement, ArchProblem, ArchRelation, ArchitectureModel } from './types';
 
 export function validateModel(
   model: ArchitectureModel,
@@ -96,7 +96,50 @@ export function validateModel(
     }
   }
 
+  for (const { relation, inside } of unrefinedRelations(model)) {
+    const from = model.elements[relation.sourceId].name;
+    const to = model.elements[relation.targetId].name;
+    add({ code: 'RELATION_NOT_REFINED', severity: 'warning', subjectId: relation.id, message: `"${from}" → "${to}" does not show inside "${inside.name}": say which of its parts is involved.` });
+  }
+
   return problems.sort((a, b) => severityRank(a) - severityRank(b) || a.subjectId.localeCompare(b.subjectId) || a.code.localeCompare(b.code));
+}
+
+/**
+ * Coherence between levels. A relation drawn to an element that has since been
+ * opened into parts is not visible inside it, so the inner diagram silently
+ * loses it. It is covered once some relation between the same two ends goes
+ * further in.
+ */
+function unrefinedRelations(model: ArchitectureModel): { relation: ArchRelation; inside: ArchElement }[] {
+  const relations = Object.values(model.relations);
+  const subtrees = new Map<string, Set<string>>();
+  const subtree = (id: string): Set<string> => {
+    let found = subtrees.get(id);
+    if (!found) {
+      found = new Set([id, ...descendantsOf(model, id).map((e) => e.id)]);
+      subtrees.set(id, found);
+    }
+    return found;
+  };
+
+  const out: { relation: ArchRelation; inside: ArchElement }[] = [];
+  for (const relation of relations) {
+    const source = model.elements[relation.sourceId];
+    const target = model.elements[relation.targetId];
+    // Damaged and one-inside-the-other relations are reported on their own.
+    if (!source || !target || isInSameLineage(model, source.id, target.id)) continue;
+    const inside = [source, target].find((e) => subtree(e.id).size > 1);
+    if (!inside) continue;
+    const refined = relations.some(
+      (finer) =>
+        (finer.sourceId !== source.id || finer.targetId !== target.id) &&
+        subtree(source.id).has(finer.sourceId) &&
+        subtree(target.id).has(finer.targetId),
+    );
+    if (!refined) out.push({ relation, inside });
+  }
+  return out;
 }
 
 function severityRank(p: ArchProblem): number {

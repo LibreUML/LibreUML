@@ -136,6 +136,7 @@ export type ArchResult<T = Record<never, never>> =
 export type ProblemSeverity = 'error' | 'warning';
 
 export type ProblemCode =
+  | 'RELATION_NOT_REFINED'
   | 'UNKNOWN_VIEWPOINT'
   | 'UNKNOWN_ELEMENT_TYPE'
   | 'UNKNOWN_RELATION_TYPE'
