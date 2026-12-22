@@ -23,6 +23,7 @@ import { useToastStore } from "../../../../store/toast.store";
 import { standaloneModelOps } from "../../../../store/standaloneModelOps";
 import { DRAG_TYPE_EXISTING, getNextVFSName } from "../../../../canvas/hooks/useKonvaDnD";
 import CreatePackageModal from "./CreatePackageModal";
+import ArchitectureRepositoryPanel from "./ArchitectureRepositoryPanel";
 import type {
   VFSFile,
   SemanticModel,
@@ -632,6 +633,7 @@ export default function RightSidebar() {
           {Array.from(packageGroups.entries()).map(([key, group]) =>
             renderGroup(key, group),
           )}
+          <ArchitectureRepositoryPanel />
         </div>
       )}
 

@@ -1782,6 +1782,20 @@
     "generated": "{{ops}} operation(s) generated in {{classifiers}} classifier(s)"
   },
   "architecture": {
+    "typeShort": {
+      "PERSON": "P",
+      "SYSTEM": "S",
+      "CONTAINER": "Ct",
+      "COMPONENT": "Cp"
+    },
+    "explorer": {
+      "title": "Architecture",
+      "unused": "Not drawn in any diagram",
+      "usedIn": "Drawn in: {{diagrams}}",
+      "relations": "{{count}} relationships",
+      "collapse": "Collapse",
+      "expand": "Expand"
+    },
     "level": {
       "CONTAINER": "Containers",
       "COMPONENT": "Components"

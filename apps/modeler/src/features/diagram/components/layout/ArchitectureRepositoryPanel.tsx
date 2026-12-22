@@ -1,0 +1,107 @@
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ChevronDown, ChevronRight, Boxes } from "lucide-react";
+import { useModelStore } from "../../../../store/model.store";
+import { useVFSStore } from "../../../../store/project-vfs.store";
+import { useUiStore } from "../../../../store/uiStore";
+import { useWorkspaceStore } from "../../../../store/workspace.store";
+import { repositoryTree } from "../../../../core/architecture";
+import type { DiagramRef, RepositoryNode } from "../../../../core/architecture";
+import type { DiagramView, VFSFile } from "../../../../core/domain/vfs/vfs.types";
+
+const BADGE_CLASS: Record<string, string> = {
+  PERSON: "bg-sky-500/20 text-sky-300",
+  SYSTEM: "bg-blue-500/20 text-blue-400",
+  CONTAINER: "bg-indigo-500/20 text-indigo-300",
+  COMPONENT: "bg-cyan-500/20 text-cyan-300",
+};
+
+function Row({ node, depth }: { node: RepositoryNode; depth: number }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(true);
+  const { element, children, usedIn, relationCount } = node;
+  const hasChildren = children.length > 0;
+  const usage = usedIn.length === 0
+    ? t("architecture.explorer.unused")
+    : t("architecture.explorer.usedIn", { diagrams: usedIn.map((d) => d.name).join(", ") });
+
+  return (
+    <>
+      <div
+        data-testid={`arch-repo-row-${element.id}`}
+        className="group flex items-center gap-1.5 pr-2 py-1 hover:bg-surface-hover cursor-pointer select-none"
+        style={{ paddingLeft: 8 + depth * 14 }}
+        title={`${element.name} — ${usage}`}
+        onClick={() => useUiStore.getState().openArchElementProps(element.id)}
+        onDoubleClick={() => usedIn[0] && useWorkspaceStore.getState().openTab(usedIn[0].id)}
+      >
+        <button
+          type="button"
+          className="w-3 h-3 shrink-0 text-text-muted"
+          aria-label={hasChildren ? (open ? t("architecture.explorer.collapse") : t("architecture.explorer.expand")) : undefined}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (hasChildren) setOpen((v) => !v);
+          }}
+        >
+          {hasChildren ? (open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />) : null}
+        </button>
+        <span
+          className={`inline-flex items-center justify-center min-w-4 h-4 px-0.5 text-[9px] font-bold rounded shrink-0 ${BADGE_CLASS[element.type] ?? "bg-surface-hover text-text-muted"}`}
+        >
+          {t(`architecture.typeShort.${element.type}`, { defaultValue: element.type.charAt(0) })}
+        </span>
+        <span className={`flex-1 truncate text-xs ${element.external ? "italic text-text-muted" : "text-text-primary"}`}>
+          {element.name}
+        </span>
+        <span className="text-[10px] text-text-muted/60 tabular-nums shrink-0" title={t("architecture.explorer.relations", { count: relationCount })}>
+          {relationCount > 0 ? `↔${relationCount}` : ""}
+        </span>
+        <span
+          className={`text-[10px] tabular-nums shrink-0 ${usedIn.length === 0 ? "text-amber-400/70" : "text-text-muted/60"}`}
+          title={usage}
+        >
+          {usedIn.length === 0 ? "∅" : `▣${usedIn.length}`}
+        </span>
+      </div>
+      {open && children.map((c) => <Row key={c.element.id} node={c} depth={depth + 1} />)}
+    </>
+  );
+}
+
+/**
+ * The architecture repository as a tree, independent of any diagram: every
+ * element once, with what it is related to and where it is drawn. Clicking
+ * edits it; double-clicking goes to a diagram that draws it.
+ */
+export default function ArchitectureRepositoryPanel() {
+  const { t } = useTranslation();
+  const elements = useModelStore((s) => s.model?.archElements);
+  const relations = useModelStore((s) => s.model?.archRelations);
+  const nodes = useVFSStore((s) => s.project?.nodes);
+
+  const tree = useMemo(() => {
+    const diagrams: DiagramRef[] = Object.values(nodes ?? {})
+      .filter((n): n is VFSFile => n.type === "FILE" && (n as VFSFile).diagramType === "ARCHITECTURE_DIAGRAM")
+      .map((f) => ({
+        id: f.id,
+        name: f.name,
+        elementIds: ((f.content as DiagramView | undefined)?.nodes ?? []).map((n) => n.elementId).filter(Boolean),
+      }));
+    return repositoryTree({ elements: elements ?? {}, relations: relations ?? {} }, diagrams);
+  }, [elements, relations, nodes]);
+
+  if (tree.length === 0) return null;
+
+  return (
+    <section data-testid="arch-repository" className="border-t border-surface-border mt-1 pt-1">
+      <div className="flex items-center gap-2 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+        <Boxes className="w-3 h-3" />
+        {t("architecture.explorer.title")}
+      </div>
+      {tree.map((n) => (
+        <Row key={n.element.id} node={n} depth={0} />
+      ))}
+    </section>
+  );
+}
