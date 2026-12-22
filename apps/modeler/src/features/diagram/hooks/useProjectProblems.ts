@@ -6,6 +6,8 @@ import { resolveSemanticElement } from './controllers/sharedNodeBuilders';
 import { isDiagramView } from './useVFSCanvasController';
 import { addStandaloneToProject } from '../actions/addStandaloneToProject';
 import { decisionProblems } from '../../decisions/decisionProblems';
+import { danglingTraces } from '../../../store/archTraceOps';
+import { useUiStore } from '../../../store/uiStore';
 import { getDiagramRegistry, isDiagramTypeRegistered } from '../../../core/registry/diagram-registry';
 import { activityDiagramValidator } from '../../../core/validation/activity-diagram.validator';
 import { problemsInScope, validateModel as validateArchitecture } from '../../../core/architecture';
@@ -199,6 +201,17 @@ export function useProjectProblems(): ProjectProblems {
     // ── model: global model validation (project-wide, no single diagram) ──────
     for (const [i, msg] of validateModel(globalModel).errors.entries()) {
       problems.push({ id: `model:global:${i}`, severity: 'error', category: 'model', message: msg });
+    }
+
+    // ── traces: architecture pointing at something that no longer exists ──
+    for (const d of globalModel ? danglingTraces(globalModel) : []) {
+      problems.push({
+        id: `traces:${d.elementId}`,
+        severity: 'warning',
+        category: 'structure',
+        message: `"${d.name}" traces ${d.count} element${d.count !== 1 ? 's' : ''} that no longer exist${d.count !== 1 ? '' : 's'}.`,
+        open: () => useUiStore.getState().openArchElementProps(d.elementId),
+      });
     }
 
     // ── decisions: the register of the project (ADR-0023) ─────────────────

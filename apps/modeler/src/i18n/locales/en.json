@@ -1788,7 +1788,8 @@
       "title": "If you change this",
       "none": "Nothing is stated to use it.",
       "affected": "Affected: {{total}}",
-      "possibly": "Possibly affected, they use something that contains it: {{total}}"
+      "possibly": "Possibly affected, they use something that contains it: {{total}}",
+      "useCases": "Use cases involved ({{total}}):"
     },
     "typeShort": {
       "PERSON": "P",
@@ -1843,6 +1844,18 @@
       "PROPOSED": "Proposed",
       "ACTIVE": "Active",
       "RETIRED": "Retired"
+    },
+    "traces": {
+      "title": "Realizes / implemented by",
+      "add": "Trace to a use case, class or interface",
+      "hint": "Use case, class or interface…",
+      "remove": "Remove {{name}}",
+      "gone": "no longer exists",
+      "kind": {
+        "useCases": "use case",
+        "classes": "class",
+        "interfaces": "interface"
+      }
     }
   },
   "er": {

@@ -5,6 +5,8 @@ import { X } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
 import { useActiveSemanticModelOps } from '../../../../store/useActiveSemanticModelOps';
 import ArchitectureImpact from './ArchitectureImpact';
+import ArchitectureTraces from './ArchitectureTraces';
+import { traceTargets } from '../../../../store/archTraceOps';
 import { DecisionsAbout } from '../../../decisions/components/DecisionsAbout';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
@@ -81,6 +83,7 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
   const [description, setDescription] = useState(element?.description ?? '');
   const [technology, setTechnology] = useState(element?.technology ?? '');
   const [lifecycle, setLifecycle] = useState<ArchLifecycle | ''>(element?.lifecycle ?? '');
+  const [traces, setTraces] = useState<string[]>(element?.traces ?? []);
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => { first.current?.select(); }, []);
   // Decisions belong to the project: a standalone file has none (ADR-0023).
@@ -94,6 +97,7 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
       description: description.trim() || undefined,
       technology: technology.trim() || undefined,
       lifecycle: lifecycle || undefined,
+      traces: traces.length > 0 ? traces : undefined,
     });
     if (result.ok) onClose();
   };
@@ -123,9 +127,11 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
           ))}
         </select>
       </div>
+      <ArchitectureTraces targets={traceTargets(getModel())} value={traces} onChange={setTraces} />
       <ArchitectureImpact
         model={{ elements: getModel()?.archElements ?? {}, relations: getModel()?.archRelations ?? {} }}
         elementId={id}
+        targets={traceTargets(getModel())}
       />
       {!standalone && (
         <div className="border-t border-[#2a3358] pt-3">

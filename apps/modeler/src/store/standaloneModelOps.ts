@@ -13,6 +13,7 @@
  *   ops.deleteRelation(relId);
  */
 
+import { clearArchTraces } from './archTraceOps';
 import { useVFSStore } from './project-vfs.store';
 import type {
   VFSFile,
@@ -425,6 +426,7 @@ export function standaloneModelOps(fileId: string) {
       update((m) => {
         delete m.classes[id];
         cascadeDeleteRelations(m, id);
+        clearArchTraces(m, id);
         clearRepresentsRef(m, id);
         clearObjectNodeClassifierRefs(m, id);
         m.updatedAt = Date.now();
@@ -465,6 +467,7 @@ export function standaloneModelOps(fileId: string) {
       update((m) => {
         delete m.interfaces[id];
         cascadeDeleteRelations(m, id);
+        clearArchTraces(m, id);
         m.updatedAt = Date.now();
       });
     },

@@ -1,4 +1,5 @@
 import { useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback } from 'react';
+import { clearArchTraces } from '../store/archTraceOps';
 import { Stage, Layer, Line, Circle, Rect, Text } from 'react-konva';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
@@ -1701,6 +1702,7 @@ export default function KonvaCanvas() {
                   delete file.localModel.classes?.[el.id];
                   delete file.localModel.interfaces?.[el.id];
                   delete file.localModel.enums?.[el.id];
+                  clearArchTraces(file.localModel, el.id);
                 });
                 for (const rid of deletedRelationIds) {
                   if (file.localModel.relations) delete file.localModel.relations[rid];
@@ -1754,6 +1756,7 @@ export default function KonvaCanvas() {
                   delete draft.model.classes[el.id];
                   delete draft.model.interfaces[el.id];
                   delete draft.model.enums[el.id];
+                  clearArchTraces(draft.model, el.id);
                 });
                 for (const rid of deletedRelationIds) {
                   delete draft.model.relations[rid];

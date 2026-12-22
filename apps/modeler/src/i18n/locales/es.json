@@ -1788,7 +1788,8 @@
       "title": "Si cambias esto",
       "none": "No hay nada dibujado que lo use.",
       "affected": "Afectados: {{total}}",
-      "possibly": "Posiblemente afectados, usan algo que lo contiene: {{total}}"
+      "possibly": "Posiblemente afectados, usan algo que lo contiene: {{total}}",
+      "useCases": "Casos de uso implicados ({{total}}):"
     },
     "typeShort": {
       "PERSON": "P",
@@ -1843,6 +1844,18 @@
       "PROPOSED": "Propuesto",
       "ACTIVE": "Vigente",
       "RETIRED": "Retirado"
+    },
+    "traces": {
+      "title": "Realiza / implementado por",
+      "add": "Trazar a un caso de uso, clase o interfaz",
+      "hint": "Caso de uso, clase o interfaz…",
+      "remove": "Quitar {{name}}",
+      "gone": "ya no existe",
+      "kind": {
+        "useCases": "caso de uso",
+        "classes": "clase",
+        "interfaces": "interfaz"
+      }
     }
   },
   "er": {

@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { clearArchTraces } from './archTraceOps';
 import { immer } from 'zustand/middleware/immer';
 import { withUndo } from '../core/undo/undoBridge';
 import type {
@@ -684,6 +685,7 @@ export const useModelStore = create<ModelStoreState>()(
         if (!draft.model) return;
         delete draft.model.classes[id];
         cascadeDeleteRelations(draft.model, id);
+        clearArchTraces(draft.model, id);
         clearRepresentsRef(draft.model, id);
         clearObjectNodeClassifierRefs(draft.model, id);
         draft.model.updatedAt = Date.now();
@@ -727,6 +729,7 @@ export const useModelStore = create<ModelStoreState>()(
         if (!draft.model) return;
         delete draft.model.interfaces[id];
         cascadeDeleteRelations(draft.model, id);
+        clearArchTraces(draft.model, id);
         draft.model.updatedAt = Date.now();
       });
     },

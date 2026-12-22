@@ -34,6 +34,8 @@ export interface ArchElement {
   lifecycle?: ArchLifecycle;
   /** Decomposition: a container lives in a system, a component in a container. */
   parentId?: string;
+  /** Ids of use cases, classes or interfaces elsewhere in the model (ADR-0010). */
+  traces?: string[];
   taggedValues?: ArchTaggedValue[];
 }
 

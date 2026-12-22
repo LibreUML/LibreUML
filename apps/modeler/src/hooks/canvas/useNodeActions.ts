@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { clearArchTraces } from '../../store/archTraceOps';
 import { useVFSStore } from '../../store/project-vfs.store';
 import { useModelStore } from '../../store/model.store';
 import { useToastStore } from '../../store/toast.store';
@@ -249,6 +250,7 @@ export function useNodeActions({
               // lane or an activity — same reasoning as cascadeDeleteRelations above.
               clearRepresentsRef(lm, elementId);
               clearRealizesUseCaseRef(lm, elementId);
+              clearArchTraces(lm, elementId);
               lm.updatedAt = Date.now();
               if (isDiagramView(node.content)) {
                 node.content.nodes = node.content.nodes.filter((vn: ViewNode) => !removedElementIds.has(vn.elementId));
@@ -328,6 +330,7 @@ export function useNodeActions({
                 // ADR-0010: same cascade as the standalone branch above.
                 clearRepresentsRef(draft.model, elementId);
                 clearRealizesUseCaseRef(draft.model, elementId);
+                clearArchTraces(draft.model, elementId);
                 draft.model.updatedAt = Date.now();
               },
             },

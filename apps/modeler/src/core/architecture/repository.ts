@@ -46,6 +46,7 @@ export interface ElementPatch {
   technology?: string;
   external?: boolean;
   lifecycle?: ArchLifecycle;
+  traces?: string[];
   taggedValues?: ArchTaggedValue[];
 }
 
