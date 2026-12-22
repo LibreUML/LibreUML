@@ -31,6 +31,8 @@ export type ActiveModal =
   | "er-relationship-props"
   | "er-participation-props"
   | "er-specialization-props"
+  | "decision"
+  | "decisions-about"
   | "arch-element-props"
   | "arch-relation-props"
   | "domain-association-props"
@@ -131,6 +133,8 @@ interface UiStoreState {
   /** `relationId` is the ER_PARTICIPATION relation id (not the view edge id). */
   openErParticipationProps: (relationId: string) => void;
   openErSpecializationProps: (specializationId: string) => void;
+  openDecision: (decisionId: string) => void;
+  openDecisionsAbout: (targetId: string) => void;
   openArchElementProps: (elementId: string) => void;
   /** `relationId` is the repository relation id, not the view edge id. */
   openArchRelationProps: (relationId: string) => void;
@@ -271,6 +275,8 @@ export const useUiStore = create<UiStoreState>((set) => ({
   openErRelationshipProps: (elementId) => set({ activeModal: "er-relationship-props", editingId: elementId }),
   openErParticipationProps: (relationId) => set({ activeModal: "er-participation-props", editingId: relationId }),
   openErSpecializationProps: (specializationId) => set({ activeModal: "er-specialization-props", editingId: specializationId }),
+  openDecision: (decisionId) => set({ activeModal: "decision", editingId: decisionId }),
+  openDecisionsAbout: (targetId) => set({ activeModal: "decisions-about", editingId: targetId }),
   openArchElementProps: (elementId) => set({ activeModal: "arch-element-props", editingId: elementId }),
   openArchRelationProps: (relationId) => set({ activeModal: "arch-relation-props", editingId: relationId }),
   openDomainAssociationProps: (edgeId) => set({ activeModal: "domain-association-props", editingId: edgeId }),

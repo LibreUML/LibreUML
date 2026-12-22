@@ -24,6 +24,8 @@ import WikiModal from "../../../../components/Wiki/WikiModal";
 import VfsEdgeActionModal from "../modals/VfsEdgeActionModal";
 import FeedbackModal from "../../../feedback/components/FeedbackModal";
 import MethodGeneratorModal from "../modals/MethodGeneratorModal";
+import DecisionModal from "../../../decisions/components/DecisionModal";
+import DecisionsAboutModal from "../../../decisions/components/DecisionsAbout";
 import JavaImportPreferenceModal from "../../../../components/shared/JavaImportPreferenceModal";
 import TelemetryConsentBanner from "../../../telemetry/components/TelemetryConsentBanner";
 import { useUiStore } from "../../../../store/uiStore";
@@ -214,6 +216,8 @@ function EditorLogic() {
       <SSoTClassEditorModal />
       <GlobalDeleteModal />
       <VfsEdgeActionModal />
+      <DecisionsAboutModal />
+      <DecisionModal />
       <MethodGeneratorModal
         isOpen={activeModal === 'method-generator'}
         nodeId={activeModal === 'method-generator' ? (editingId ?? null) : null}

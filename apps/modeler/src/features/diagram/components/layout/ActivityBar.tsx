@@ -1,10 +1,10 @@
-import { FolderTree, Package, Wrench, UserCircle, Cloud, Github, Bug, MonitorPlay, History } from "lucide-react";
+import { FolderTree, Package, Wrench, UserCircle, Cloud, Github, Bug, MonitorPlay, History, Gavel } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useUiStore } from "../../../../store/uiStore";
 import { useLayoutStore } from "../../../../store/layout.store";
 import { useIsErFile } from '../../hooks/useIsErFile';
 
-export type ActivityTab = "structure" | "packages" | "tools" | "profile" | "cloud" | "github" | "history" | null;
+export type ActivityTab = "structure" | "packages" | "tools" | "profile" | "cloud" | "github" | "history" | "decisions" | null;
 
 interface ActivityBarProps {
   activeTab: ActivityTab;
@@ -53,6 +53,13 @@ export default function ActivityBar({ activeTab, onTabChange }: ActivityBarProps
         label={t('activityBar.modelingTools')}
         isActive={activeTab === "tools"}
         onClick={() => handleTabClick("tools")}
+      />
+
+      <ActivityBarIcon
+        icon={<Gavel className="w-5 h-5" />}
+        label={t('activityBar.decisions')}
+        isActive={activeTab === "decisions"}
+        onClick={() => handleTabClick("decisions")}
       />
 
       <ActivityBarIcon

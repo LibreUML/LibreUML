@@ -527,6 +527,7 @@
     "addToProject": "Añadir al proyecto"
   },
   "activityBar": {
+    "decisions": "Decisiones",
     "projectStructure": "Estructura del Proyecto",
     "packageExplorer": "Explorador de Paquetes",
     "modelingTools": "Herramientas de Modelado",
@@ -1725,6 +1726,7 @@
     "closeTab": "Cerrar pestaña"
   },
   "selectionToolbar": {
+    "decisions": "Decisiones sobre esto",
     "edit": "Editar",
     "editSpec": "Editar especificación",
     "editProps": "Editar propiedades",
@@ -1967,6 +1969,91 @@
         "ratio": "1 / N junto a cada entidad. La línea doble marca la participación obligatoria.",
         "across": "Junto a cada entidad: el (mín,máx) del otro extremo."
       }
+    }
+  },
+  "decisions": {
+    "panelTitle": "Decisiones",
+    "new": "Nueva",
+    "needsProject": "Abre o crea un proyecto para llevar sus decisiones.",
+    "empty": "Todavía no hay decisiones. Anota por qué algo es como es y enlázalo con lo que afecta.",
+    "all": "Todas",
+    "untitled": "Borrador sin título",
+    "status": {
+      "DRAFT": "Borrador",
+      "ACCEPTED": "Aceptada",
+      "SUPERSEDED": "Reemplazada"
+    },
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "about": "Decisiones sobre esto",
+    "noneAbout": "Ninguna decisión lo menciona todavía.",
+    "newAboutThis": "Escribir una decisión sobre esto",
+    "section": {
+      "title": "Título",
+      "context": "Contexto",
+      "decision": "Decisión",
+      "alternatives": "Alternativas descartadas",
+      "consequences": "Consecuencias",
+      "links": "Afecta a",
+      "snapshots": "Diagramas como estaban"
+    },
+    "hint": {
+      "title": "Qué se decidió, en una línea",
+      "context": "Qué obliga a decidir. Con evidencia.",
+      "decision": "Qué se decide",
+      "alternatives": "Qué más se consideró y por qué no",
+      "consequences": "Qué queda fácil, caro o hipotecado"
+    },
+    "confirmDelete": "¿Borrar este borrador?",
+    "deleteDraft": "Borrar borrador",
+    "confirmAccept": "Al aceptarla ya no se puede editar, solo reemplazar.",
+    "confirmAcceptUnlinked": "No está enlazada a nada, y al aceptarla ya no se pueden añadir enlaces.",
+    "acceptNow": "Aceptar y sellar",
+    "accept": "Aceptar…",
+    "needsMore": "Falta título, contexto o decisión",
+    "saveDraft": "Guardar borrador",
+    "willSupersede": "Al aceptarla reemplaza a {{ref}} — {{title}}",
+    "supersede": "Reemplazar…",
+    "openReplacement": "Abrir el borrador que la reemplaza",
+    "supersedesRef": "Reemplaza a {{ref}} — {{title}}",
+    "supersededByRef": "Reemplazada por {{ref}} — {{title}}",
+    "decidedOn": "Decidida el {{date}}",
+    "immutable": "No se puede editar",
+    "sealBroken": "Este registro se modificó después de aceptarse.",
+    "noLinks": "No está enlazada a nada.",
+    "gone": "ya no existe",
+    "removeLink": "Quitar el enlace con {{name}}",
+    "addLink": "Enlazar un elemento o diagrama",
+    "addLinkHint": "Escribe un nombre para enlazarlo…",
+    "noMatches": "Nada con ese nombre.",
+    "attachDiagram": "Adjuntar foto de «{{name}}»",
+    "attachNone": "Abre un diagrama para adjuntar su foto",
+    "remove": "Quitar",
+    "targetType": {
+      "archElements": "arquitectura",
+      "classes": "clase",
+      "interfaces": "interfaz",
+      "enums": "enumeración",
+      "dataTypes": "tipo de dato",
+      "actors": "actor",
+      "useCases": "caso de uso",
+      "domainEntities": "entidad de dominio",
+      "erEntities": "entidad ER",
+      "erRelationships": "relación ER",
+      "components": "componente",
+      "nodes": "nodo",
+      "artifacts": "artefacto",
+      "activities": "actividad",
+      "lifelines": "línea de vida",
+      "packages": "paquete",
+      "archRelations": "relación",
+      "relations": "relación",
+      "diagram": "diagrama"
+    },
+    "toast": {
+      "accepted": "Decisión aceptada y sellada",
+      "noDiagram": "Abre primero un diagrama",
+      "tooLarge": "Ese diagrama es demasiado grande para guardarlo en el registro"
     }
   }
 }

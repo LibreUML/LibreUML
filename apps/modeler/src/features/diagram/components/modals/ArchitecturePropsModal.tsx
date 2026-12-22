@@ -5,6 +5,10 @@ import { X } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
 import { useActiveSemanticModelOps } from '../../../../store/useActiveSemanticModelOps';
 import ArchitectureImpact from './ArchitectureImpact';
+import { DecisionsAbout } from '../../../decisions/components/DecisionsAbout';
+import { useWorkspaceStore } from '../../../../store/workspace.store';
+import { useVFSStore } from '../../../../store/project-vfs.store';
+import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
 
 const FIELD =
   'w-full px-2.5 py-1.5 bg-[#0f1419] border border-[#2a3358] rounded text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7C83FF]';
@@ -77,6 +81,9 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
   const [technology, setTechnology] = useState(element?.technology ?? '');
   const first = useRef<HTMLInputElement>(null);
   useEffect(() => { first.current?.select(); }, []);
+  // Decisions belong to the project: a standalone file has none (ADR-0023).
+  const activeTabId = useWorkspaceStore((s) => s.activeTabId);
+  const standalone = useVFSStore((s) => !!(activeTabId && (s.project?.nodes[activeTabId] as VFSFile | undefined)?.standalone));
   if (!element) return null;
 
   const save = () => {
@@ -108,6 +115,11 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
         model={{ elements: getModel()?.archElements ?? {}, relations: getModel()?.archRelations ?? {} }}
         elementId={id}
       />
+      {!standalone && (
+        <div className="border-t border-[#2a3358] pt-3">
+          <DecisionsAbout target={{ kind: 'element', id, label: element.name }} />
+        </div>
+      )}
     </Shell>
   );
 }

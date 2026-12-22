@@ -94,6 +94,7 @@ import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPr
 import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
 import { archLevelOpenedBy, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
 import ArchitecturePropsModal from '../features/diagram/components/modals/ArchitecturePropsModal';
+import { listLinkTargets } from '../features/decisions/linkTargets';
 import ErParticipationPropsModal from '../features/diagram/components/modals/ErParticipationPropsModal';
 import ErSpecializationPropsModal from '../features/diagram/components/modals/ErSpecializationPropsModal';
 import ErTourCard from '../features/diagram/components/ui/ErTourCard';
@@ -2464,6 +2465,17 @@ export default function KonvaCanvas() {
             onClick: () => openArchitectureLevel(targetData.domainId),
           });
         }
+      }
+      // Why it is the way it is: the decisions about this element (ADR-0023).
+      const aboutId =
+        vfsController.diagramView?.nodes.find((vn) => vn.id === toolbarTarget.id)?.elementId ||
+        (targetData as { domainId?: string } | undefined)?.domainId;
+      if (aboutId && !vfsController.isStandalone && listLinkTargets(activeModel, undefined).some((x) => x.id === aboutId)) {
+        actions.push({
+          icon: 'decisions',
+          label: t('selectionToolbar.decisions'),
+          onClick: () => useUiStore.getState().openDecisionsAbout(aboutId),
+        });
       }
       const isOval = !!targetData && isErAttributeViewModel(targetData);
       actions.push({ icon: 'delete', label: t('selectionToolbar.delete'), danger: true, onClick: () => isOval ? vfsController.deleteElementFromModel(toolbarTarget.id) : vfsController.removeNodeFromDiagram(toolbarTarget.id) });

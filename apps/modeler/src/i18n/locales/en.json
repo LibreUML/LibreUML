@@ -527,6 +527,7 @@
     "addToProject": "Add to project"
   },
   "activityBar": {
+    "decisions": "Decisions",
     "projectStructure": "Project Structure",
     "packageExplorer": "Package Explorer",
     "modelingTools": "Modeling Tools",
@@ -1725,6 +1726,7 @@
     "closeTab": "Close tab"
   },
   "selectionToolbar": {
+    "decisions": "Decisions about this",
     "edit": "Edit",
     "editSpec": "Edit specification",
     "editProps": "Edit properties",
@@ -1967,6 +1969,91 @@
         "ratio": "1 / N next to each entity. The double line marks mandatory participation.",
         "across": "Next to each entity: the other end's (min,max)."
       }
+    }
+  },
+  "decisions": {
+    "panelTitle": "Decisions",
+    "new": "New",
+    "needsProject": "Open or create a project to keep its decisions.",
+    "empty": "No decisions yet. Write down why something is the way it is, and link it to what it affects.",
+    "all": "All",
+    "untitled": "Untitled draft",
+    "status": {
+      "DRAFT": "Draft",
+      "ACCEPTED": "Accepted",
+      "SUPERSEDED": "Superseded"
+    },
+    "close": "Close",
+    "cancel": "Cancel",
+    "about": "Decisions about this",
+    "noneAbout": "No decision mentions it yet.",
+    "newAboutThis": "Write a decision about this",
+    "section": {
+      "title": "Title",
+      "context": "Context",
+      "decision": "Decision",
+      "alternatives": "Alternatives rejected",
+      "consequences": "Consequences",
+      "links": "Applies to",
+      "snapshots": "Diagrams as they were"
+    },
+    "hint": {
+      "title": "What was decided, in a line",
+      "context": "What forces a decision. With evidence.",
+      "decision": "What is decided",
+      "alternatives": "What else was considered, and why not",
+      "consequences": "What becomes easy, expensive or mortgaged"
+    },
+    "confirmDelete": "Delete this draft?",
+    "deleteDraft": "Delete draft",
+    "confirmAccept": "Once accepted it cannot be edited, only superseded.",
+    "confirmAcceptUnlinked": "It is not linked to anything, and once accepted links cannot be added.",
+    "acceptNow": "Accept and seal",
+    "accept": "Accept…",
+    "needsMore": "Needs title, context and decision",
+    "saveDraft": "Save draft",
+    "willSupersede": "On acceptance it replaces {{ref}} — {{title}}",
+    "supersede": "Supersede…",
+    "openReplacement": "Open the replacement draft",
+    "supersedesRef": "Replaces {{ref}} — {{title}}",
+    "supersededByRef": "Replaced by {{ref}} — {{title}}",
+    "decidedOn": "Decided {{date}}",
+    "immutable": "Cannot be edited",
+    "sealBroken": "This record was changed after it was accepted.",
+    "noLinks": "Not linked to anything.",
+    "gone": "no longer exists",
+    "removeLink": "Remove link to {{name}}",
+    "addLink": "Link to an element or diagram",
+    "addLinkHint": "Type a name to link it…",
+    "noMatches": "Nothing by that name.",
+    "attachDiagram": "Attach a picture of “{{name}}”",
+    "attachNone": "Open a diagram to attach its picture",
+    "remove": "Remove",
+    "targetType": {
+      "archElements": "architecture",
+      "classes": "class",
+      "interfaces": "interface",
+      "enums": "enum",
+      "dataTypes": "data type",
+      "actors": "actor",
+      "useCases": "use case",
+      "domainEntities": "domain entity",
+      "erEntities": "ER entity",
+      "erRelationships": "ER relationship",
+      "components": "component",
+      "nodes": "node",
+      "artifacts": "artifact",
+      "activities": "activity",
+      "lifelines": "lifeline",
+      "packages": "package",
+      "archRelations": "relationship",
+      "relations": "relationship",
+      "diagram": "diagram"
+    },
+    "toast": {
+      "accepted": "Decision accepted and sealed",
+      "noDiagram": "Open a diagram first",
+      "tooLarge": "That diagram is too large to keep inside the record"
     }
   }
 }
