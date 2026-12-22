@@ -11,3 +11,4 @@ export { getViewpoint, listViewpoints, C4_VIEWPOINT } from './viewpoints';
 export * from './viewSync';
 export * from './placement';
 export * from './usage';
+export * from './impact';

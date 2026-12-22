@@ -1782,6 +1782,12 @@
     "generated": "{{ops}} operación(es) generada(s) en {{classifiers}} clasificador(es)"
   },
   "architecture": {
+    "impact": {
+      "title": "Si cambias esto",
+      "none": "No hay nada dibujado que lo use.",
+      "affected": "Afectados: {{total}}",
+      "possibly": "Posiblemente afectados, usan algo que lo contiene: {{total}}"
+    },
     "typeShort": {
       "PERSON": "P",
       "SYSTEM": "S",

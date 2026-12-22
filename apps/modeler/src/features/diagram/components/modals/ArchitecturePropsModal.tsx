@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
 import { useActiveSemanticModelOps } from '../../../../store/useActiveSemanticModelOps';
+import ArchitectureImpact from './ArchitectureImpact';
 
 const FIELD =
   'w-full px-2.5 py-1.5 bg-[#0f1419] border border-[#2a3358] rounded text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7C83FF]';
@@ -103,6 +104,10 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
           <input id="arch-tech" className={FIELD} placeholder={t('architecture.modal.technologyHint')} value={technology} onChange={(e) => setTechnology(e.target.value)} />
         </div>
       )}
+      <ArchitectureImpact
+        model={{ elements: getModel()?.archElements ?? {}, relations: getModel()?.archRelations ?? {} }}
+        elementId={id}
+      />
     </Shell>
   );
 }
