@@ -1,0 +1,170 @@
+/**
+ * What a diagram of a given level and scope shows.
+ *
+ * A diagram is a view of the repository, so its content is *computed*: the
+ * members of the level, the neighbours that talk to the scope, and the
+ * relations between them. A relation between two things deeper in the model is
+ * **lifted** to the nearest elements the level does show, so the context
+ * diagram of a system always agrees with its container diagram — the
+ * consistency between levels is a property of the projection, not something
+ * the user has to keep by hand.
+ */
+
+import { ancestorsOf, descendantsOf } from './queries';
+import { getViewpoint } from './viewpoints';
+import type { ViewpointLookup } from './repository';
+import type { ArchElement, ArchRelation, ArchitectureModel, LevelDef, Viewpoint } from './types';
+
+export interface ProjectedRelation {
+  /** `rel:<id>` for a single direct relation; `agg:<source>><target>` otherwise. */
+  key: string;
+  sourceId: string;
+  targetId: string;
+  /** Labels of the relations behind it, without repeats. */
+  labels: string[];
+  /** The repository relations this edge stands for. */
+  relationIds: string[];
+  /** True when it stands for several relations, or for ones between deeper elements. */
+  aggregated: boolean;
+}
+
+export interface Projection {
+  viewpoint: string;
+  level: string;
+  scopeId: string | null;
+  /** The element the level opens, when it has a scope. */
+  scope: ArchElement | null;
+  /** What the level draws as its own content. */
+  members: ArchElement[];
+  /** Elements outside the scope that talk to it. */
+  neighbours: ArchElement[];
+  relations: ProjectedRelation[];
+}
+
+export type ProjectionResult =
+  | { ok: true; projection: Projection }
+  | { ok: false; reason: 'UNKNOWN_VIEWPOINT' | 'UNKNOWN_LEVEL' | 'SCOPE_REQUIRED' | 'SCOPE_NOT_FOUND' | 'SCOPE_TYPE_MISMATCH' };
+
+export function project(
+  model: ArchitectureModel,
+  viewpointId: string,
+  levelId: string,
+  scopeId: string | null,
+  lookup: ViewpointLookup = getViewpoint,
+): ProjectionResult {
+  const viewpoint = lookup(viewpointId);
+  if (!viewpoint) return { ok: false, reason: 'UNKNOWN_VIEWPOINT' };
+  const level = viewpoint.levels[levelId];
+  if (!level) return { ok: false, reason: 'UNKNOWN_LEVEL' };
+
+  let scope: ArchElement | null = null;
+  if (level.scopeType !== null) {
+    if (scopeId === null) return { ok: false, reason: 'SCOPE_REQUIRED' };
+    scope = model.elements[scopeId] ?? null;
+    if (!scope) return { ok: false, reason: 'SCOPE_NOT_FOUND' };
+    if (scope.viewpoint !== viewpoint.id || scope.type !== level.scopeType) {
+      return { ok: false, reason: 'SCOPE_TYPE_MISMATCH' };
+    }
+  }
+
+  const members = membersOf(model, viewpoint, level, scope);
+  const neighbours = scope ? neighboursOf(model, level, scope) : [];
+  const shown = [...members, ...neighbours];
+
+  return {
+    ok: true,
+    projection: {
+      viewpoint: viewpoint.id,
+      level: levelId,
+      scopeId: scope?.id ?? null,
+      scope,
+      members,
+      neighbours,
+      relations: liftRelations(model, shown, scope),
+    },
+  };
+}
+
+function membersOf(
+  model: ArchitectureModel,
+  viewpoint: Viewpoint,
+  level: LevelDef,
+  scope: ArchElement | null,
+): ArchElement[] {
+  const types = new Set(level.memberTypes);
+  const pool = scope
+    ? Object.values(model.elements).filter((e) => e.parentId === scope.id)
+    : Object.values(model.elements).filter((e) => e.viewpoint === viewpoint.id && e.parentId === undefined);
+  return pool.filter((e) => types.has(e.type)).sort(byName);
+}
+
+/** Elements of the neighbour types, outside the scope, related to the scope or anything inside it. */
+function neighboursOf(model: ArchitectureModel, level: LevelDef, scope: ArchElement): ArchElement[] {
+  const inside = new Set([scope.id, ...descendantsOf(model, scope.id).map((d) => d.id)]);
+  const types = new Set(level.neighbourTypes);
+  const found = new Map<string, ArchElement>();
+
+  for (const r of Object.values(model.relations)) {
+    const sourceIn = inside.has(r.sourceId);
+    const targetIn = inside.has(r.targetId);
+    if (sourceIn === targetIn) continue;
+    const outsideId = sourceIn ? r.targetId : r.sourceId;
+    const representative = nearestOfTypes(model, outsideId, types);
+    if (representative && !inside.has(representative.id)) found.set(representative.id, representative);
+  }
+  return [...found.values()].sort(byName);
+}
+
+/** The element itself or its nearest ancestor whose type is in `types`. */
+function nearestOfTypes(model: ArchitectureModel, id: string, types: Set<string>): ArchElement | null {
+  const self = model.elements[id];
+  if (!self) return null;
+  if (types.has(self.type)) return self;
+  return ancestorsOf(model, id).find((a) => types.has(a.type)) ?? null;
+}
+
+function liftRelations(
+  model: ArchitectureModel,
+  shown: ArchElement[],
+  scope: ArchElement | null,
+): ProjectedRelation[] {
+  const shownIds = new Set(shown.map((e) => e.id));
+  const representativeOf = (id: string): string | null => {
+    if (shownIds.has(id)) return id;
+    return ancestorsOf(model, id).find((a) => shownIds.has(a.id))?.id ?? null;
+  };
+
+  const grouped = new Map<string, { source: string; target: string; rels: ArchRelation[]; lifted: boolean }>();
+  for (const r of Object.values(model.relations)) {
+    const source = representativeOf(r.sourceId);
+    const target = representativeOf(r.targetId);
+    if (!source || !target || source === target) continue;
+    // A relation with the scope itself has no one to draw it on: the scope is a boundary here.
+    if (scope && (source === scope.id || target === scope.id)) continue;
+
+    const lifted = source !== r.sourceId || target !== r.targetId;
+    const key = `${source}>${target}`;
+    const entry = grouped.get(key) ?? { source, target, rels: [], lifted: false };
+    entry.rels.push(r);
+    entry.lifted = entry.lifted || lifted;
+    grouped.set(key, entry);
+  }
+
+  return [...grouped.values()]
+    .map((g): ProjectedRelation => {
+      const direct = !g.lifted && g.rels.length === 1;
+      return {
+        key: direct ? `rel:${g.rels[0].id}` : `agg:${g.source}>${g.target}`,
+        sourceId: g.source,
+        targetId: g.target,
+        labels: [...new Set(g.rels.map((r) => r.label).filter((l) => l !== ''))].sort(),
+        relationIds: g.rels.map((r) => r.id).sort(),
+        aggregated: !direct,
+      };
+    })
+    .sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function byName(a: ArchElement, b: ArchElement): number {
+  return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+}

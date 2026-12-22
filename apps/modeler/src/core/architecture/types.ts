@@ -1,0 +1,160 @@
+/**
+ * Architecture modelling core — types.
+ *
+ * Pure TypeScript: nothing here imports React, Konva or Zustand (ADR-0021).
+ * The same module is meant to run in the editor, in a CLI and in a skill.
+ *
+ * The repository holds *elements* and *relations*. A diagram is only a view of
+ * it, so an element exists once and may appear in many diagrams. What the
+ * elements and relations may be, and which can be connected, is not code: it is
+ * a `Viewpoint`, plain data (see `viewpoints/`).
+ */
+
+export interface ArchTaggedValue {
+  key: string;
+  value: string;
+}
+
+/** Where an element stands in its life. Free to ignore; useful in reports. */
+export type ArchLifecycle = 'PROPOSED' | 'ACTIVE' | 'RETIRED';
+
+export interface ArchElement {
+  id: string;
+  /** Which viewpoint defines this element's type. */
+  viewpoint: string;
+  /** One of the viewpoint's element types, e.g. `SYSTEM`. */
+  type: string;
+  name: string;
+  /** One line: what it is for. Shown on the diagram. */
+  description?: string;
+  /** Main technology or platform, e.g. `Kotlin / Android`. */
+  technology?: string;
+  /** Outside the boundary of what is being designed. Not decomposed. */
+  external?: boolean;
+  lifecycle?: ArchLifecycle;
+  /** Decomposition: a container lives in a system, a component in a container. */
+  parentId?: string;
+  taggedValues?: ArchTaggedValue[];
+}
+
+export interface ArchRelation {
+  id: string;
+  viewpoint: string;
+  /** One of the viewpoint's relation types, e.g. `USES`. */
+  type: string;
+  sourceId: string;
+  targetId: string;
+  /** The verb: what flows or is asked. A relation without one says nothing. */
+  label: string;
+  technology?: string;
+  async?: boolean;
+  taggedValues?: ArchTaggedValue[];
+}
+
+export interface ArchitectureModel {
+  elements: Record<string, ArchElement>;
+  relations: Record<string, ArchRelation>;
+}
+
+export function emptyArchitectureModel(): ArchitectureModel {
+  return { elements: {}, relations: {} };
+}
+
+// ─── Viewpoints (data) ────────────────────────────────────────────────────────
+
+export interface ElementTypeDef {
+  /** Types this one may be the child of. `null` allows no parent (a root). */
+  parents: ReadonlyArray<string | null>;
+  /** May be marked as outside the boundary. */
+  canBeExternal: boolean;
+}
+
+export interface RelationTypeDef {
+  /** `*` stands for any element type. */
+  pairs: ReadonlyArray<readonly [source: string, target: string]>;
+}
+
+/**
+ * What one level of the viewpoint shows. A level may be opened on a *scope*
+ * (the element being zoomed into); the context level has none.
+ */
+export interface LevelDef {
+  /** Type of the element this level opens, or `null` when there is none. */
+  scopeType: string | null;
+  /**
+   * What the level draws as its own content: the children of the scope with
+   * these types, or — with no scope — every top-level element of these types.
+   */
+  memberTypes: readonly string[];
+  /** Elements outside the scope that talk to it, of these types. */
+  neighbourTypes: readonly string[];
+}
+
+export interface ViewpointRules {
+  /** An element and its own ancestor or descendant may not be related. */
+  forbidHierarchicalRelations: boolean;
+  /** Relations on this viewpoint must carry a label. */
+  labelRequired: boolean;
+  /** An external element may not have children. */
+  externalIsAtomic: boolean;
+}
+
+export interface Viewpoint {
+  id: string;
+  elementTypes: Readonly<Record<string, ElementTypeDef>>;
+  relationTypes: Readonly<Record<string, RelationTypeDef>>;
+  levels: Readonly<Record<string, LevelDef>>;
+  rules: ViewpointRules;
+}
+
+// ─── Results ──────────────────────────────────────────────────────────────────
+
+export type ArchErrorCode =
+  | 'UNKNOWN_VIEWPOINT'
+  | 'UNKNOWN_ELEMENT_TYPE'
+  | 'UNKNOWN_RELATION_TYPE'
+  | 'DUPLICATE_ID'
+  | 'NOT_FOUND'
+  | 'PARENT_NOT_FOUND'
+  | 'PARENT_TYPE_NOT_ALLOWED'
+  | 'PARENT_CYCLE'
+  | 'EXTERNAL_NOT_ALLOWED'
+  | 'EXTERNAL_HAS_CHILDREN'
+  | 'ENDPOINT_NOT_FOUND'
+  | 'SELF_RELATION'
+  | 'VIEWPOINT_MISMATCH';
+
+export interface ArchError {
+  code: ArchErrorCode;
+  message: string;
+}
+
+export type ArchResult<T = Record<never, never>> =
+  | ({ ok: true; model: ArchitectureModel } & T)
+  | { ok: false; error: ArchError };
+
+export type ProblemSeverity = 'error' | 'warning';
+
+export type ProblemCode =
+  | 'UNKNOWN_VIEWPOINT'
+  | 'UNKNOWN_ELEMENT_TYPE'
+  | 'UNKNOWN_RELATION_TYPE'
+  | 'PARENT_MISSING'
+  | 'PARENT_TYPE_NOT_ALLOWED'
+  | 'PARENT_CYCLE'
+  | 'EXTERNAL_NOT_ALLOWED'
+  | 'EXTERNAL_HAS_CHILDREN'
+  | 'RELATION_ENDPOINT_MISSING'
+  | 'RELATION_SELF'
+  | 'RELATION_PAIR_NOT_ALLOWED'
+  | 'RELATION_HIERARCHICAL'
+  | 'RELATION_LABEL_MISSING'
+  | 'RELATION_DUPLICATE';
+
+export interface ArchProblem {
+  code: ProblemCode;
+  severity: ProblemSeverity;
+  /** The element or relation the problem is about. */
+  subjectId: string;
+  message: string;
+}

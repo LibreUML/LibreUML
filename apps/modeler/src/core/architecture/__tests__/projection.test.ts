@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import { project } from '../projection';
+import type { Projection } from '../projection';
+import { addRelation, removeElement } from '../repository';
+import { must, tarroModel } from './fixtures';
+
+function at(level: string, scope: string | null, model = tarroModel()): Projection {
+  const r = project(model, 'C4', level, scope);
+  if (!r.ok) throw new Error(`projection failed: ${r.reason}`);
+  return r.projection;
+}
+
+const names = (xs: { name: string }[]) => xs.map((x) => x.name);
+
+describe('context level', () => {
+  const p = at('CONTEXT', null);
+
+  it('shows people and systems, never the insides', () => {
+    expect(names(p.members)).toEqual(['Copia de seguridad', 'Notificaciones del teléfono', 'Tarro', 'Usuario']);
+  });
+
+  it('lifts relations from the parts to the system that holds them', () => {
+    const pairs = p.relations.map((r) => `${r.sourceId}>${r.targetId}`);
+    expect(pairs).toEqual(['tarro>backup', 'tarro>notif', 'user>tarro']);
+  });
+
+  it('marks lifted relations as aggregated and keeps what is behind them', () => {
+    const toTarro = p.relations.find((r) => r.targetId === 'tarro')!;
+    expect(toTarro.aggregated).toBe(true);
+    expect(toTarro.relationIds).toEqual(['r1']);
+    expect(toTarro.labels).toEqual(['Registra movimientos']);
+  });
+
+  it('drops what happens entirely inside one system', () => {
+    expect(p.relations.some((r) => r.relationIds.includes('r2'))).toBe(false);
+  });
+});
+
+describe('container level', () => {
+  const p = at('CONTAINER', 'tarro');
+
+  it('shows the system\'s containers as content and the people and systems around as neighbours', () => {
+    expect(names(p.members)).toEqual(['App móvil', 'Base local']);
+    expect(names(p.neighbours)).toEqual(['Copia de seguridad', 'Notificaciones del teléfono', 'Usuario']);
+    expect(p.scope?.name).toBe('Tarro');
+  });
+
+  it('keeps a lone direct relation as itself', () => {
+    const r = p.relations.find((x) => x.relationIds.includes('r4'))!;
+    expect(r.key).toBe('rel:r4');
+    expect(r.aggregated).toBe(false);
+  });
+
+  it('lifts a relation from a component up to its container', () => {
+    // r6: ledger → db, with ledger inside app.
+    const r = p.relations.find((x) => x.relationIds.includes('r6'))!;
+    expect([r.sourceId, r.targetId]).toEqual(['app', 'db']);
+    expect(r.aggregated).toBe(true);
+  });
+
+  it('merges several relations between the same two things into one edge', () => {
+    // r2 (app→db) and r6 (ledger→db, lifted) become one app→db edge.
+    const edges = p.relations.filter((x) => x.sourceId === 'app' && x.targetId === 'db');
+    expect(edges).toHaveLength(1);
+    expect(edges[0].relationIds).toEqual(['r2', 'r6']);
+    expect(edges[0].labels).toEqual(['Guarda', 'Lee y escribe']);
+  });
+});
+
+describe('component level', () => {
+  const p = at('COMPONENT', 'app');
+
+  it('shows the container\'s components, with the containers, people and systems that talk to it', () => {
+    expect(names(p.members)).toEqual(['Libro de movimientos', 'Pantallas']);
+    expect(names(p.neighbours)).toEqual(['Base local', 'Copia de seguridad', 'Notificaciones del teléfono', 'Usuario']);
+  });
+
+  it('draws the relations between its components and what is around', () => {
+    const pairs = p.relations.map((r) => `${r.sourceId}>${r.targetId}`);
+    expect(pairs).toEqual(['ui>ledger', 'ledger>db']);
+  });
+
+  it('lists a neighbour that only talks to the container itself, without an arrow to draw', () => {
+    // r1 is user → app (the scope). The user is listed; the arrow is not, because the scope is a boundary here.
+    expect(names(p.neighbours)).toContain('Usuario');
+    expect(p.relations.some((r) => r.relationIds.includes('r1'))).toBe(false);
+  });
+});
+
+describe('consistency between levels', () => {
+  it('every neighbour of the container level is connected to the system at the context level', () => {
+    const context = at('CONTEXT', null);
+    const container = at('CONTAINER', 'tarro');
+    for (const n of container.neighbours) {
+      const connected = context.relations.some(
+        (r) => (r.sourceId === 'tarro' && r.targetId === n.id) || (r.targetId === 'tarro' && r.sourceId === n.id),
+      );
+      expect(connected, `${n.name} is a neighbour but not linked to Tarro in the context`).toBe(true);
+    }
+  });
+
+  it('a relation added deep inside appears, lifted, at every level above', () => {
+    let m = tarroModel();
+    m = must(addRelation(m, { id: 'rz', viewpoint: 'C4', type: 'USES', sourceId: 'ui', targetId: 'user', label: 'Muestra' })).model;
+    const ctx = at('CONTEXT', null, m);
+    expect(ctx.relations.some((r) => r.relationIds.includes('rz') && r.sourceId === 'tarro' && r.targetId === 'user')).toBe(true);
+    const cont = at('CONTAINER', 'tarro', m);
+    expect(cont.relations.some((r) => r.relationIds.includes('rz') && r.sourceId === 'app' && r.targetId === 'user')).toBe(true);
+  });
+
+  it('removing a system leaves no trace of it in any projection', () => {
+    const m = must(removeElement(tarroModel(), 'notif')).model;
+    const ctx = at('CONTEXT', null, m);
+    expect(names(ctx.members)).not.toContain('Notificaciones del teléfono');
+    expect(ctx.relations.every((r) => r.sourceId !== 'notif' && r.targetId !== 'notif')).toBe(true);
+  });
+});
+
+describe('asking for something that cannot be shown', () => {
+  const m = tarroModel();
+  it.each([
+    ['an unknown viewpoint', ['NOPE', 'CONTEXT', null], 'UNKNOWN_VIEWPOINT'],
+    ['an unknown level', ['C4', 'GALAXY', null], 'UNKNOWN_LEVEL'],
+    ['a level that needs a scope, with none', ['C4', 'CONTAINER', null], 'SCOPE_REQUIRED'],
+    ['a scope that does not exist', ['C4', 'CONTAINER', 'ghost'], 'SCOPE_NOT_FOUND'],
+    ['a scope of the wrong type', ['C4', 'CONTAINER', 'user'], 'SCOPE_TYPE_MISMATCH'],
+  ] as const)('refuses %s', (_label, [vp, level, scope], reason) => {
+    const r = project(m, vp, level, scope);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toBe(reason);
+  });
+});
+
+describe('determinism', () => {
+  it('gives the same order however the model was built', () => {
+    const a = at('CONTAINER', 'tarro');
+    const reversed = tarroModel();
+    reversed.elements = Object.fromEntries(Object.entries(reversed.elements).reverse());
+    reversed.relations = Object.fromEntries(Object.entries(reversed.relations).reverse());
+    expect(at('CONTAINER', 'tarro', reversed)).toEqual(a);
+  });
+});
