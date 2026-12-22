@@ -3152,6 +3152,7 @@ export default function KonvaCanvas() {
                 fontFamilyOverride={edge.fontFamily}
                 fontSizeOverride={edge.fontSize}
                 label={edge.label}
+                labelShift={edge.labelShift}
                 sourceMultiplicity={edge.sourceMultiplicity}
                 targetMultiplicity={edge.targetMultiplicity}
                 sourceRole={edge.sourceRole}

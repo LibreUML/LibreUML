@@ -7,6 +7,7 @@ import {
   buildArchitectureDiagramNodes,
   projectArchitectureView,
   reconcileArchitectureView,
+  separateOpposingLabels,
 } from '../controllers/architectureDiagram';
 import { archTag } from '../../../../canvas/shapes/ArchElementShape';
 import { tarroModel } from '../../../../core/architecture/__tests__/fixtures';
@@ -140,5 +141,16 @@ describe('lifecycle on the drawing', () => {
       diagramView: view, model, isStandalone: false, activeTabId: 'f', handleNoteUpdate: () => {},
     });
     expect(nodes.find((x) => x.domainId === 'tarro')!.data).toMatchObject({ lifecycle: 'PROPOSED' });
+  });
+});
+
+describe('separateOpposingLabels', () => {
+  const edge = (source: string, target: string) => ({ source, target, data: { labelShift: undefined as number | undefined } });
+
+  it('moves the two labels of an opposite pair to different sides', () => {
+    const [ab, ba, ac] = separateOpposingLabels([edge('a', 'b'), edge('b', 'a'), edge('a', 'c')]);
+    expect(ab.data.labelShift).toBe(-18);
+    expect(ba.data.labelShift).toBe(18);
+    expect(ac.data.labelShift).toBeUndefined();
   });
 });

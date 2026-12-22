@@ -122,6 +122,7 @@ export function useKonvaCanvasController(): KonvaCanvasControllerResult {
       targetId: e.target,
       kind: e.data.kind,
       label: e.data.label,
+      labelShift: e.data.labelShift,
       sourceMultiplicity: e.data.sourceMultiplicity,
       targetMultiplicity: e.data.targetMultiplicity,
       sourceRole: e.data.sourceRole,

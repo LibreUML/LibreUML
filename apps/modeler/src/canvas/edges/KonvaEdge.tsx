@@ -229,6 +229,8 @@ export interface KonvaEdgeProps {
   onDblClick?: (edgeId: string) => void;
   /** Center label — verb for domain model associations */
   label?: string;
+  /** Vertical move of the center label, away from an edge sharing its spot. */
+  labelShift?: number;
   /** «extend» guard condition — rendered below the stereotype label */
   condition?: string;
   /** CONTROL_FLOW/OBJECT_FLOW guard, e.g. 'balance > 0' — rendered as `[guard]` (A2). */
@@ -327,6 +329,7 @@ export default function KonvaEdge({
   onMouseLeave,
   onDblClick,
   label,
+  labelShift = 0,
   condition,
   guard,
   weight,
@@ -886,9 +889,9 @@ export default function KonvaEdge({
           {!stereotypeLabel && label && (
             <Label
               x={labelPositions.centerX}
-              y={labelPositions.centerY}
-              offsetX={Math.round(label.length * 3.3 * labelScale + labelPad)}
-              offsetY={Math.round((labelSize + labelPad * 2) / 2)}
+              y={labelPositions.centerY + labelShift}
+              offsetX={Math.round(Math.max(...label.split('\n').map((l) => l.length)) * 3.3 * labelScale + labelPad)}
+              offsetY={Math.round((labelSize * label.split('\n').length + labelPad * 2) / 2)}
               onDblClick={() => onDblClick?.(id)}
               onClick={(e) => { e.cancelBubble = true; onSelect?.(id); }}
               onTap={(e) => { e.cancelBubble = true; onSelect?.(id); }}

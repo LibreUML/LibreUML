@@ -114,6 +114,22 @@ export function archEdgeLabel(model: SemanticModel, labels: string[], relationId
 }
 
 /**
+ * Two relations going opposite ways between the same pair are drawn on the same
+ * line, so their labels would sit on top of each other. Each is moved to one side.
+ */
+export function separateOpposingLabels<E extends { source: string; target: string; data: { labelShift?: number } }>(
+  edges: E[],
+): E[] {
+  const drawn = new Set(edges.map((e) => `${e.source}>${e.target}`));
+  return edges.map((e) =>
+    drawn.has(`${e.target}>${e.source}`)
+      ? { ...e, data: { ...e.data, labelShift: e.source < e.target ? -LABEL_SHIFT : LABEL_SHIFT } }
+      : e,
+  );
+}
+const LABEL_SHIFT = 18;
+
+/**
  * The palette tools of an architecture diagram and the element each one makes.
  * The tool decides the type and whether it is external; the level of the diagram
  * decides whether it may be offered and where it goes (core/architecture/placement).

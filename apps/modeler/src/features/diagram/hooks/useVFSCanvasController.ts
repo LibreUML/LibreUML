@@ -35,6 +35,7 @@ import { buildSequenceDiagramNodes } from './controllers/sequenceDiagramNodes';
 import { buildActivityDiagramNodes } from './controllers/activityDiagramNodes';
 import {
   archEdgeLabel,
+  separateOpposingLabels,
   buildArchitectureDiagramNodes,
   projectArchitectureView,
   reconcileArchitectureView,
@@ -105,6 +106,8 @@ export interface VFSCanvasEdge {
     kind: RelationKind;
     isHovered: boolean;
     label?: string;
+    /** Moves the label off the line's middle, when another edge shares that spot. */
+    labelShift?: number;
     sourceMultiplicity?: string;
     targetMultiplicity?: string;
     sourceRole?: string;
@@ -415,7 +418,7 @@ export function useVFSCanvasController(): VFSCanvasResult {
           },
         });
       }
-      return archEdges;
+      return separateOpposingLabels(archEdges);
     }
 
     const result: VFSCanvasEdge[] = [];

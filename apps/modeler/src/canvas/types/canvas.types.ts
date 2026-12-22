@@ -47,6 +47,7 @@ export interface EdgeDescriptor {
   kind: RelationKind;
   // Label data (MAG-01.28)
   label?: string;
+  labelShift?: number;
   sourceMultiplicity?: string;
   targetMultiplicity?: string;
   sourceRole?: string;
