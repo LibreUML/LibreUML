@@ -5,7 +5,7 @@
  * can arrive damaged (an import, an older file, a hand edit).
  */
 
-import { isInSameLineage, canRelate } from './queries';
+import { ancestorsOf, isInSameLineage, canRelate } from './queries';
 import { getViewpoint } from './viewpoints';
 import type { ViewpointLookup } from './repository';
 import type { ArchProblem, ArchitectureModel } from './types';
@@ -112,4 +112,24 @@ function isCyclic(model: ArchitectureModel, id: string): boolean {
     current = model.elements[current]?.parentId;
   }
   return false;
+}
+
+/**
+ * The problems a given diagram should show: those about an element it draws, and
+ * those about a relation touching an element it draws or anything inside one
+ * (the relation may be drawn there as a lifted line). Several diagrams of the
+ * same repository therefore each report what concerns them, not the whole model.
+ */
+export function problemsInScope(
+  model: ArchitectureModel,
+  problems: readonly ArchProblem[],
+  shownElementIds: ReadonlySet<string>,
+): ArchProblem[] {
+  const touches = (elementId: string): boolean =>
+    shownElementIds.has(elementId) || ancestorsOf(model, elementId).some((a) => shownElementIds.has(a.id));
+  return problems.filter((p) => {
+    if (model.elements[p.subjectId]) return shownElementIds.has(p.subjectId);
+    const relation = model.relations[p.subjectId];
+    return !!relation && (touches(relation.sourceId) || touches(relation.targetId));
+  });
 }

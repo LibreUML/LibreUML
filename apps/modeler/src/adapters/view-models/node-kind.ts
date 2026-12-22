@@ -41,7 +41,8 @@ export type NodeKind =
   | 'erEntity'
   | 'erRelationship'
   | 'erAttribute'
-  | 'erSpecialization';
+  | 'erSpecialization'
+  | 'archElement';
 
 /** Every kind, for exhaustiveness checks over descriptor tables. */
 export const ALL_NODE_KINDS: readonly NodeKind[] = [
@@ -76,6 +77,7 @@ export const ALL_NODE_KINDS: readonly NodeKind[] = [
   'erRelationship',
   'erAttribute',
   'erSpecialization',
+  'archElement',
 ] as const;
 
 /**

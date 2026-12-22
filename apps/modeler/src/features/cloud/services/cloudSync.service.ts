@@ -58,6 +58,9 @@ function toApiDiagramType(vfsType: VfsDiagramType): ProjectDiagramType {
     PACKAGE_DIAGRAM:       'PACKAGE',
     OBJECT_DIAGRAM:        'OBJECT',
     ER_DIAGRAM:            'ER',
+    // The backend's diagram enum is not extended for this type; the full project
+    // travels in vfsSnapshot (preferred on download), which keeps the real type.
+    ARCHITECTURE_DIAGRAM:  'UNSPECIFIED',
     UNSPECIFIED:           'UNSPECIFIED',
   };
   return map[vfsType];

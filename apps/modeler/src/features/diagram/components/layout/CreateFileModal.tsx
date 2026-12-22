@@ -14,11 +14,13 @@ import {
   Package,
   Database,
   Table2,
+  Boxes,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useToastStore } from "../../../../store/toast.store";
+import { DEFAULT_ARCH_LEVEL, DEFAULT_ARCH_VIEWPOINT } from "../../hooks/controllers/architectureDiagram";
 import type { DiagramType, VFSFolder, VFSFile, ErNotation, DiagramView } from "../../../../core/domain/vfs/vfs.types";
 
 interface DiagramTypeConfig {
@@ -37,6 +39,7 @@ const DIAGRAM_TYPE_CONFIG: DiagramTypeConfig[] = [
   { type: "SEQUENCE_DIAGRAM",      label: "Sequence",   icon: ArrowRightLeft,  enabled: true  },
   { type: "ACTIVITY_DIAGRAM",      label: "Activity",   icon: Activity,        enabled: true, hintKey: "createFileModal.activityHint" },
   { type: "ER_DIAGRAM",           label: "ER",        icon: Table2,          enabled: true, hintKey: "createFileModal.erHint" },
+  { type: "ARCHITECTURE_DIAGRAM", label: "Architecture", icon: Boxes,        enabled: true, hintKey: "createFileModal.architectureHint" },
   { type: "STATE_MACHINE_DIAGRAM", label: "State",      icon: GitBranch,       enabled: false },
   { type: "COMPONENT_DIAGRAM",     label: "Component",  icon: Puzzle,          enabled: false },
   { type: "DEPLOYMENT_DIAGRAM",    label: "Deployment", icon: Server,          enabled: false },
@@ -151,6 +154,17 @@ export default function CreateFileModal({
         const created = useVFSStore.getState().project?.nodes[newFileId] as VFSFile | undefined;
         const base = (created?.content ?? { diagramId: newFileId, nodes: [], edges: [] }) as DiagramView;
         useVFSStore.getState().updateFileContent(newFileId, { ...base, erNotation });
+      }
+      if (diagramType === "ARCHITECTURE_DIAGRAM") {
+        // A new architecture diagram starts at the context level of the C4 viewpoint;
+        // deeper levels are opened from an element, not chosen here.
+        const created = useVFSStore.getState().project?.nodes[newFileId] as VFSFile | undefined;
+        const base = (created?.content ?? { diagramId: newFileId, nodes: [], edges: [] }) as DiagramView;
+        useVFSStore.getState().updateFileContent(newFileId, {
+          ...base,
+          archViewpoint: DEFAULT_ARCH_VIEWPOINT,
+          archLevel: DEFAULT_ARCH_LEVEL,
+        });
       }
       openTab(newFileId);
       useToastStore.getState().show(`"${fileName.trim()}" created`);

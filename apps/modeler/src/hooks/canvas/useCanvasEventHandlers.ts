@@ -4,6 +4,7 @@ import { useVFSStore } from '../../store/project-vfs.store';
 import { useModelStore } from '../../store/model.store';
 import { useWorkspaceStore } from '../../store/workspace.store';
 import { useToastStore } from '../../store/toast.store';
+import { useUiStore } from '../../store/uiStore';
 import i18n from 'i18next';
 import { TOOL_TO_RELATION_KIND } from '../../canvas/interactions/relationKinds';
 import { getDiagramRegistry } from '../../core/registry/diagram-registry';
@@ -318,6 +319,29 @@ export function useCanvasEventHandlers({
             ops.updateFragment(autoAssignment.fragmentId, { operands: updatedOperands });
           }
         }
+        return;
+      }
+
+      // ── Architecture branch: a line is a relationship in the repository ──
+      // Nothing is written to the diagram here: the relation enters the repository
+      // and the diagram's own reconcile draws the edge, so the line a user draws and
+      // the one the model implies can never disagree.
+      if ((fileNode as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM') {
+        if (!sourceVN.elementId || !targetVN.elementId) return;
+        const ops = isStandalone ? standaloneModelOps(activeTabId) : useModelStore.getState();
+        const result = ops.addArchRelation({
+          viewpoint: currentView.archViewpoint ?? 'C4',
+          type: 'USES',
+          sourceId: sourceVN.elementId,
+          targetId: targetVN.elementId,
+          label: '',
+        });
+        if (!result.ok) {
+          useToastStore.getState().show(`⚠️ ${result.error.message}`);
+          return;
+        }
+        // A relation without a verb is unfinished: open its label so naming it is the next keystroke.
+        useUiStore.getState().openArchRelationProps(result.id);
         return;
       }
 

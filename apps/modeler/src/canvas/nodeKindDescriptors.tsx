@@ -31,6 +31,7 @@ import ErEntityShape, { getErEntityShapeSize } from './shapes/ErEntityShape';
 import ErRelationshipShape, { getErRelationshipShapeSize } from './shapes/ErRelationshipShape';
 import ErAttributeShape, { getErAttributeShapeSize } from './shapes/ErAttributeShape';
 import ErSpecializationShape, { getErSpecializationShapeSize } from './shapes/ErSpecializationShape';
+import ArchElementShape, { getArchElementShapeSize } from './shapes/ArchElementShape';
 
 export interface NodeSize {
   width: number;
@@ -582,6 +583,19 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
   erSpecialization: describe({
     size: getErSpecializationShapeSize,
     render: (vm, { key, common }) => <ErSpecializationShape key={key} viewModel={vm} {...common} />,
+    editor: 'openProps',
+    resize: 'systemBoundary',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
+
+  // One kind for every architecture element: the element type (person, system,
+  // container, component) is data on the view model, not a new kind each.
+  archElement: describe({
+    size: getArchElementShapeSize,
+    render: (vm, { key, common }) => <ArchElementShape key={key} viewModel={vm} {...common} />,
     editor: 'openProps',
     resize: 'systemBoundary',
     draggable: true,

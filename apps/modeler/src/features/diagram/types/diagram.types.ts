@@ -20,7 +20,9 @@ export type stereotype = "class" | "interface" | "abstract" | "note" | "enum" | 
   // v1.1: the activity parameter node tool id.
   | "activity_parameter_node"
   // ER diagrams: palette ids (attributes are created from their owner, never dropped).
-  | "er_entity" | "er_relationship" | "er_attribute" | "er_specialization";
+  | "er_entity" | "er_relationship" | "er_attribute" | "er_specialization"
+  // Architecture diagrams: one palette tool per element kind.
+  | "arch_person" | "arch_system" | "arch_external_system";
 export type UmlRelationType =
   | "association"
   | "inheritance"

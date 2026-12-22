@@ -33,6 +33,12 @@ import { buildUseCaseDiagramNodes } from './controllers/useCaseDiagramNodes';
 import { buildDomainModelNodes } from './controllers/domainModelNodes';
 import { buildSequenceDiagramNodes } from './controllers/sequenceDiagramNodes';
 import { buildActivityDiagramNodes } from './controllers/activityDiagramNodes';
+import {
+  archEdgeLabel,
+  buildArchitectureDiagramNodes,
+  projectArchitectureView,
+  reconcileArchitectureView,
+} from './controllers/architectureDiagram';
 import { buildErDiagramNodes } from './controllers/erDiagramNodes';
 import { decorateErEdges, buildErAttributeLinks } from './controllers/erProjection';
 import {
@@ -252,6 +258,7 @@ const NODE_BUILDERS: Partial<Record<string, NodeBuilder>> = {
   SEQUENCE_DIAGRAM:  (ctx) => buildSequenceDiagramNodes(ctx) as VFSCanvasNode[],
   ACTIVITY_DIAGRAM:  (ctx) => buildActivityDiagramNodes(ctx) as VFSCanvasNode[],
   ER_DIAGRAM:        (ctx) => buildErDiagramNodes(ctx) as unknown as VFSCanvasNode[],
+  ARCHITECTURE_DIAGRAM: (ctx) => buildArchitectureDiagramNodes(ctx) as unknown as VFSCanvasNode[],
 };
 
 function routeNodes(vfsFile: VFSFile, ctx: NodeBuilderContext): VFSCanvasNode[] {
@@ -318,6 +325,16 @@ export function useVFSCanvasController(): VFSCanvasResult {
     );
   }, [diagramView, model, activeTabId, vfsFile]);
 
+  // An architecture diagram stores only positions: what it shows is computed from
+  // the repository. When an element or relation appears or disappears there, the
+  // stored nodes and edges catch up. `reconcileArchitectureView` returns null once
+  // they agree, so this settles after one write and never loops.
+  useEffect(() => {
+    if (vfsFile?.diagramType !== 'ARCHITECTURE_DIAGRAM' || !diagramView || !model || !activeTabId) return;
+    const next = reconcileArchitectureView(diagramView, model);
+    if (next) useVFSStore.getState().updateFileContent(activeTabId, next);
+  }, [vfsFile?.diagramType, diagramView, model, activeTabId]);
+
   const handleNoteUpdate = useCallback(
     (viewNodeId: string, update: { content?: string; title?: string }) => {
       if (!activeTabId || !diagramView) return;
@@ -363,6 +380,42 @@ export function useVFSCanvasController(): VFSCanvasResult {
       } else {
         elementIdToNodeId.set(vn.id, vn.id);
       }
+    }
+
+    if (vfsFile?.diagramType === 'ARCHITECTURE_DIAGRAM') {
+      const projection = projectArchitectureView(diagramView, model);
+      if (!projection) return [];
+      const byKey = new Map(projection.relations.map((r) => [r.key, r]));
+      const archEdges: VFSCanvasEdge[] = [];
+      for (const viewEdge of diagramView.edges) {
+        const rel = byKey.get(viewEdge.relationId);
+        const source = rel && elementIdToNodeId.get(rel.sourceId);
+        const target = rel && elementIdToNodeId.get(rel.targetId);
+        if (!rel || !source || !target) continue;
+        archEdges.push({
+          id: viewEdge.id,
+          source,
+          target,
+          type: 'vfsUmlEdge',
+          sourceAnchor: viewEdge.sourceAnchor,
+          targetAnchor: viewEdge.targetAnchor,
+          waypoints: viewEdge.waypoints,
+          routingMode: viewEdge.routingMode,
+          color: viewEdge.color,
+          lineWidth: viewEdge.lineWidth,
+          // A relation that stands for several lifted from deeper elements is dashed.
+          lineStyle: viewEdge.lineStyle ?? (rel.aggregated ? 'dashed' : undefined),
+          fontFamily: viewEdge.fontFamily,
+          fontSize: viewEdge.fontSize,
+          data: {
+            domainId: rel.key,
+            kind: 'ARCH_RELATION',
+            isHovered: false,
+            label: archEdgeLabel(model, rel.labels, rel.relationIds),
+          },
+        });
+      }
+      return archEdges;
     }
 
     const result: VFSCanvasEdge[] = [];

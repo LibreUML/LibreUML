@@ -16,6 +16,7 @@ export type DiagramType =
   | 'PACKAGE_DIAGRAM'
   | 'OBJECT_DIAGRAM'
   | 'ER_DIAGRAM'
+  | 'ARCHITECTURE_DIAGRAM'
   | 'UNSPECIFIED';
 
 export interface VFSBaseNode {
@@ -131,6 +132,11 @@ export interface DiagramView {
   erNotation?: ErNotation;
   /** ER_DIAGRAM + Chen only. Absent = 'MINMAX'. */
   erChenCardinalityStyle?: 'MINMAX' | 'MINMAX_ACROSS' | 'RATIO';
+  /** ARCHITECTURE_DIAGRAM only: which viewpoint, level and scope this diagram shows. */
+  archViewpoint?: string;
+  archLevel?: string;
+  /** The element being opened (a system for the container level). Absent at the context level. */
+  archScopeId?: string;
 }
 
 export interface DiagramDescriptor {
@@ -854,6 +860,8 @@ export type RelationKind =
   | 'ER_PARTICIPATION'
   | 'ER_ISA_SUPER'
   | 'ER_ISA_SUB'
+  /** Architecture relation (core/architecture): a verb between two elements. */
+  | 'ARCH_RELATION'
   /** Derived edges only (attribute-to-owner connector). NEVER stored in model.relations. */
   | 'ER_ATTRIBUTE_LINK';
 
@@ -973,6 +981,7 @@ export type SemanticKind =
   | 'ER_ATTRIBUTE'
   | 'ER_RELATIONSHIP'
   | 'ER_SPECIALIZATION'
+  | 'ARCH_ELEMENT'
   | 'UNKNOWN';
 
 /**
@@ -997,6 +1006,7 @@ export interface ResolvedElement {
     | IRErAttribute
     | IRErRelationship
     | IRErSpecialization
+    | ArchElement
     | null;
   kind: SemanticKind;
 }

@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import {
+  archEdgeLabel,
+  buildArchitectureDiagramNodes,
+  projectArchitectureView,
+  reconcileArchitectureView,
+} from '../controllers/architectureDiagram';
+import { tarroModel } from '../../../../core/architecture/__tests__/fixtures';
+import type { DiagramView, SemanticModel } from '../../../../core/domain/vfs/vfs.types';
+import type { ArchElementViewModel } from '../../../../adapters/view-models/node.view-model';
+
+function semantic(): SemanticModel {
+  const a = tarroModel();
+  return { archElements: a.elements, archRelations: a.relations } as unknown as SemanticModel;
+}
+const emptyView = (): DiagramView => ({
+  diagramId: 'd', nodes: [], edges: [], archViewpoint: 'C4', archLevel: 'CONTEXT',
+});
+let n = 0;
+const ids = () => `id-${++n}`;
+
+describe('architecture diagram adapter', () => {
+  it('projects the context level: the system and its surroundings, not its insides', () => {
+    const p = projectArchitectureView(emptyView(), semantic())!;
+    expect([...p.members, ...p.neighbours].map((e) => e.id).sort()).toEqual(['backup', 'notif', 'tarro', 'user']);
+  });
+
+  it('draws everything the repository implies on an empty diagram, then settles', () => {
+    const model = semantic();
+    const first = reconcileArchitectureView(emptyView(), model, ids)!;
+    expect(first.nodes.map((v) => v.elementId).sort()).toEqual(['backup', 'notif', 'tarro', 'user']);
+    // The user's relation to the app is lifted to the system; so are the app's to the externals.
+    expect(first.edges.map((e) => e.relationId).sort()).toEqual(
+      ['agg:tarro>backup', 'agg:tarro>notif', 'agg:user>tarro'].sort(),
+    );
+    expect(reconcileArchitectureView(first, model, ids)).toBeNull();
+  });
+
+  it('keeps what the user arranged when something else changes', () => {
+    const model = semantic();
+    const view = reconcileArchitectureView(emptyView(), model, ids)!;
+    const moved = { ...view, nodes: view.nodes.map((v) => (v.elementId === 'tarro' ? { ...v, x: 999, y: 888 } : v)) };
+    delete (model.archElements as Record<string, unknown>).backup;
+    delete (model.archRelations as Record<string, unknown>).r4;
+    const next = reconcileArchitectureView(moved, model, ids)!;
+    expect(next.nodes.find((v) => v.elementId === 'tarro')).toMatchObject({ x: 999, y: 888 });
+    expect(next.nodes.some((v) => v.elementId === 'backup')).toBe(false);
+    expect(next.edges.some((e) => e.relationId === 'agg:tarro>backup')).toBe(false);
+  });
+
+  it('treats a diagram saved without viewpoint or level as C4 context', () => {
+    const bare: DiagramView = { diagramId: 'd', nodes: [], edges: [] };
+    const p = projectArchitectureView(bare, semantic())!;
+    expect([...p.members, ...p.neighbours].map((e) => e.id).sort()).toEqual(['backup', 'notif', 'tarro', 'user']);
+  });
+
+  it('draws nothing for a viewpoint it does not know, instead of failing', () => {
+    const view = { ...emptyView(), archViewpoint: 'NOPE' };
+    expect(projectArchitectureView(view, semantic())).toBeNull();
+    expect(reconcileArchitectureView(view, semantic(), ids)).toBeNull();
+  });
+
+  it('builds one canvas node per placed element, and skips ones the repository no longer has', () => {
+    const model = semantic();
+    const view = reconcileArchitectureView(emptyView(), model, ids)!;
+    const ghost = { ...view, nodes: [...view.nodes, { id: 'g', elementId: 'ghost', x: 0, y: 0 }] };
+    const nodes = buildArchitectureDiagramNodes({
+      diagramView: ghost, model, isStandalone: false, activeTabId: 'f', handleNoteUpdate: () => {},
+    });
+    expect(nodes).toHaveLength(4);
+    const tarro = nodes.find((x) => x.domainId === 'tarro')!.data as ArchElementViewModel;
+    expect(tarro).toMatchObject({ __brand: 'archElement', elementType: 'SYSTEM', name: 'Tarro', external: false });
+    const notif = nodes.find((x) => x.domainId === 'notif')!.data as ArchElementViewModel;
+    expect(notif.external).toBe(true);
+  });
+
+  it('labels a line with its verbs, and the technology when it is one relation', () => {
+    const model = semantic();
+    expect(archEdgeLabel(model, ['Guarda'], ['r6'])).toBe('Guarda');
+    (model.archRelations as Record<string, { technology?: string }>).r6.technology = 'SQL';
+    expect(archEdgeLabel(model, ['Guarda'], ['r6'])).toBe('Guarda\n[SQL]');
+    expect(archEdgeLabel(model, ['A', 'B'], ['r1', 'r2'])).toBe('A · B');
+    expect(archEdgeLabel(model, [], [])).toBeUndefined();
+  });
+});

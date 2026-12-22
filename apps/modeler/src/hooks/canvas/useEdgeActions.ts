@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useVFSStore } from '../../store/project-vfs.store';
 import { useModelStore } from '../../store/model.store';
-import { getLocalModel } from '../../store/standaloneModelOps';
+import { getLocalModel, standaloneModelOps } from '../../store/standaloneModelOps';
 import { undoTransaction, withUndo } from '../../core/undo/undoBridge';
 import type {
   DiagramView,
@@ -105,6 +105,19 @@ export function useEdgeActions({
       if (!viewEdge) return;
 
       const { relationId } = viewEdge;
+
+      // Architecture: the edge is the projection of one or more repository
+      // relations, so deleting it deletes them (one undo step). A line that
+      // summarises relations between inner elements cannot be deleted from here.
+      if ((fileNode as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM') {
+        const ops = isStandalone ? standaloneModelOps(activeTabId) : useModelStore.getState();
+        if (!relationId.startsWith('rel:')) {
+          useToastStore.getState().show(`⚠️ ${i18n.t('architecture.toast.aggregatedDelete')}`);
+          return;
+        }
+        ops.removeArchRelation(relationId.slice(4));
+        return;
+      }
 
       if (isStandalone) {
         undoTransaction({

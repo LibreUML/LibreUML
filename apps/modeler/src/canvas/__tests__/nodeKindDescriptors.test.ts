@@ -15,6 +15,7 @@ import ErEntityShape from '../shapes/ErEntityShape';
 import ErRelationshipShape from '../shapes/ErRelationshipShape';
 import ErAttributeShape from '../shapes/ErAttributeShape';
 import ErSpecializationShape from '../shapes/ErSpecializationShape';
+import ArchElementShape from '../shapes/ArchElementShape';
 import LifelineShape from '../shapes/LifelineShape';
 import MessageShape from '../shapes/MessageShape';
 import ActivationShape from '../shapes/ActivationShape';
@@ -120,6 +121,7 @@ describe('renderShape routing', () => {
     erRelationship: ErRelationshipShape,
     erAttribute: ErAttributeShape,
     erSpecialization: ErSpecializationShape,
+    archElement: ArchElementShape,
   };
 
   /** Minimal view model that resolves to `kind` — see `getNodeKind`. */
@@ -279,6 +281,7 @@ describe('node kind behaviour matrix', () => {
     erRelationship: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     erAttribute: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     erSpecialization: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
+    archElement: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
   };
 
   it.each(ALL_NODE_KINDS)('%s behaves as it did before the table', (kind) => {
@@ -312,7 +315,7 @@ describe('node kind behaviour matrix', () => {
       (k) => NODE_KIND_DESCRIPTORS[k].editor === 'openProps',
     );
     expect(deferring.sort()).toEqual(
-      ['actor', 'activation', 'domainEntity', 'erAttribute', 'erEntity', 'erRelationship', 'erSpecialization', 'systemBoundary', 'ucModule'].sort(),
+      ['actor', 'activation', 'archElement', 'domainEntity', 'erAttribute', 'erEntity', 'erRelationship', 'erSpecialization', 'systemBoundary', 'ucModule'].sort(),
     );
     expect(editors).toHaveLength(ALL_NODE_KINDS.length);
   });

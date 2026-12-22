@@ -37,6 +37,7 @@ const DIRECTIONAL_ARROW_KINDS = new Set<RelationKind>([
   'DEPENDENCY', 'USAGE', 'INCLUDE', 'EXTEND',
   'PACKAGE_IMPORT', 'PACKAGE_MERGE', 'PACKAGE_ACCESS',
   'TRANSITION', 'CONTROL_FLOW', 'OBJECT_FLOW', 'EXCEPTION_HANDLER', 'DEPLOYMENT', 'MANIFESTATION',
+  'ARCH_RELATION',
 ]);
 
 /** Kinds whose ends carry navigability (arrow / ✕ / nothing) instead of a fixed glyph. */

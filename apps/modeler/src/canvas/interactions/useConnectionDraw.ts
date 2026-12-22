@@ -58,6 +58,7 @@ import {
   isActivityPinViewModel,
   isActivityStructuredViewModel,
   isErEntityViewModel,
+  isArchElementViewModel,
   isErRelationshipViewModel,
   isErAttributeViewModel,
   isErSpecializationViewModel,
@@ -105,6 +106,9 @@ export const ACTIVITY_STEREOTYPES = new Set<stereotype>(['activity_node']);
  * specializations show no anchors-to-connect semantic here (their connectors are
  * derived), so they resolve to the relationship/entity pair rule and fail it.
  */
+/** Architecture elements connect in any pair the repository allows; it, not the draw gesture, refuses. */
+export const ARCH_STEREOTYPES = new Set<stereotype>(['arch_person', 'arch_system', 'arch_external_system']);
+
 export const ER_STEREOTYPES = new Set<stereotype>([
   'er_entity', 'er_relationship', 'er_attribute', 'er_specialization',
 ]);
@@ -170,6 +174,7 @@ export function resolveStereotype(vm: AnyNodeViewModel): stereotype {
   // TODO: route through a ShapeRouter
   if (isDomainEntityViewModel(vm)) return 'domain_entity';
   if (isLifelineViewModel(vm)) return 'lifeline';
+  if (isArchElementViewModel(vm)) return vm.external ? 'arch_external_system' : vm.elementType === 'PERSON' ? 'arch_person' : 'arch_system';
   if (isErEntityViewModel(vm)) return 'er_entity';
   if (isErRelationshipViewModel(vm)) return 'er_relationship';
   if (isErAttributeViewModel(vm)) return 'er_attribute';
@@ -566,6 +571,7 @@ export function useConnectionDraw({
       if (DOMAIN_MODEL_STEREOTYPES.has(s) || DOMAIN_MODEL_STEREOTYPES.has(t)) return null;
       if (SEQUENCE_STEREOTYPES.has(s) || SEQUENCE_STEREOTYPES.has(t)) return null;
       if (ACTIVITY_STEREOTYPES.has(s) || ACTIVITY_STEREOTYPES.has(t)) return null;
+      if (ARCH_STEREOTYPES.has(s) || ARCH_STEREOTYPES.has(t)) return null;
       if (ER_STEREOTYPES.has(s) || ER_STEREOTYPES.has(t)) {
         const mode = useWorkspaceStore.getState().connectionModes?.[activeTabId ?? ''] as string | undefined;
         const isa = s === 'er_specialization' || t === 'er_specialization';
@@ -736,6 +742,9 @@ export function useConnectionDraw({
               } else if (SEQUENCE_STEREOTYPES.has(srcStereotype) || SEQUENCE_STEREOTYPES.has(tgtStereotype)) {
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else if (ACTIVITY_STEREOTYPES.has(srcStereotype) || ACTIVITY_STEREOTYPES.has(tgtStereotype)) {
+                onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
+              } else if (ARCH_STEREOTYPES.has(srcStereotype) || ARCH_STEREOTYPES.has(tgtStereotype)) {
+                // The architecture repository owns the rule (and the toast) for its relations.
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else if (ER_STEREOTYPES.has(srcStereotype) || ER_STEREOTYPES.has(tgtStereotype)) {
                 // onConnect owns the ER rule + the toast, same as the other delegated diagrams.

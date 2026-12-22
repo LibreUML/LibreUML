@@ -92,6 +92,7 @@ import SelfMessageWarningModal from '../features/diagram/components/modals/SelfM
 import DomainEntityPropsModal from '../features/diagram/components/modals/DomainEntityPropsModal';
 import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPropsModal';
 import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
+import ArchitecturePropsModal from '../features/diagram/components/modals/ArchitecturePropsModal';
 import ErParticipationPropsModal from '../features/diagram/components/modals/ErParticipationPropsModal';
 import ErSpecializationPropsModal from '../features/diagram/components/modals/ErSpecializationPropsModal';
 import ErTourCard from '../features/diagram/components/ui/ErTourCard';
@@ -2021,6 +2022,11 @@ export default function KonvaCanvas() {
         openErEdgeProps(edgeId);
         return;
       }
+      if (vfsController.vfsFile?.diagramType === 'ARCHITECTURE_DIAGRAM') {
+        const relationId = vfsController.edges.find((ve) => ve.id === edgeId)?.data.domainId;
+        if (relationId) useUiStore.getState().openArchRelationProps(relationId);
+        return;
+      }
       if (vfsController.vfsFile?.diagramType === 'DOMAIN_MODEL_DIAGRAM') {
         // Association-family edges (association / aggregation / composition) open the
         // verb·multiplicity·navigability modal; generalization falls through to the
@@ -2057,6 +2063,10 @@ export default function KonvaCanvas() {
       }
       if (edge.kind === 'CONTROL_FLOW' || edge.kind === 'OBJECT_FLOW') {
         if (relationId) openControlFlowProps(relationId);
+        return;
+      }
+      if (edge.kind === 'ARCH_RELATION') {
+        if (relationId) useUiStore.getState().openArchRelationProps(relationId);
         return;
       }
       if (openErEdgeProps(edgeId)) return;
@@ -3449,6 +3459,7 @@ export default function KonvaCanvas() {
       <ErEntityPropsModal />
       <ErRelationshipPropsModal />
       <ErParticipationPropsModal />
+      <ArchitecturePropsModal />
       <ErSpecializationPropsModal />
       <DomainAssociationPropsModal />
       <FragmentPropertiesModal />

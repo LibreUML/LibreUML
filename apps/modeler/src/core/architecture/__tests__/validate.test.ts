@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canRelate } from '../queries';
 import { addRelation } from '../repository';
-import { validateModel } from '../validate';
+import { problemsInScope, validateModel } from '../validate';
 import { C4_VIEWPOINT } from '../viewpoints/c4';
 import type { ArchitectureModel, ProblemCode } from '../types';
 import { must, tarroModel } from './fixtures';
@@ -71,5 +71,18 @@ describe('canRelate', () => {
   it('is the viewpoint\'s verdict on a pair, for the editor to use while drawing', () => {
     expect(canRelate(C4_VIEWPOINT, 'USES', m.elements.user, m.elements.app)).toBe(true);
     expect(canRelate(C4_VIEWPOINT, 'EATS', m.elements.user, m.elements.app)).toBe(false);
+  });
+});
+
+describe('problemsInScope', () => {
+  it('keeps only what concerns the elements a diagram draws, including lifted relations', () => {
+    const m = tarroModel();
+    const withBlank = must(addRelation(m, { id: 'blank', viewpoint: 'C4', type: 'USES', sourceId: 'ui', targetId: 'db', label: '' })).model;
+    const problems = validateModel(withBlank);
+    expect(problems.map((p) => p.subjectId)).toContain('blank');
+    // A context diagram draws the system; the blank relation sits inside it (ui, db are within tarro).
+    expect(problemsInScope(withBlank, problems, new Set(['tarro'])).map((p) => p.subjectId)).toContain('blank');
+    // A diagram that draws only the user and an external does not show it.
+    expect(problemsInScope(withBlank, problems, new Set(['user', 'notif'])).map((p) => p.subjectId)).not.toContain('blank');
   });
 });

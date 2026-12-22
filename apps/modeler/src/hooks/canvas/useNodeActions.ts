@@ -4,6 +4,7 @@ import { useModelStore } from '../../store/model.store';
 import { useToastStore } from '../../store/toast.store';
 import { useSelectionStore } from '../../store/selection.store';
 import { getLocalModel } from '../../store/standaloneModelOps';
+import { commitArchPatch, planRemoveArchElement } from '../../store/architectureModelOps';
 import {
   clearRealizesUseCaseRef,
   clearRepresentsRef,
@@ -72,6 +73,65 @@ export interface UseNodeActionsResult {
   applyNodeStyle: (viewNodeIds: string[], style: NodeStylePatch) => void;
 }
 
+/**
+ * An architecture diagram is a view of the repository, so a node cannot be taken
+ * off one diagram and stay in the model: the next reconcile would draw it again.
+ * Removing it is therefore deleting the element, with its relationships, as one
+ * undo step. Returns true when the node was an architecture element.
+ */
+function deleteArchitectureElement(fileId: string, vn: ViewNode, standalone: boolean): boolean {
+  const file = useVFSStore.getState().project?.nodes[fileId];
+  if (!file || file.type !== 'FILE' || (file as VFSFile).diagramType !== 'ARCHITECTURE_DIAGRAM') return false;
+  if (!vn.elementId) return false;
+  const elementId = vn.elementId;
+  const model = standalone ? getLocalModel(fileId) : useModelStore.getState().model;
+  const name = model?.archElements?.[elementId]?.name ?? 'Element';
+
+  // Planned against the model as it stands; a refusal writes nothing.
+  const planned = planRemoveArchElement(model, elementId);
+  if (!planned.ok) {
+    useToastStore.getState().show(`⚠️ ${planned.error.message}`);
+    return true;
+  }
+  const lost = planned.result.removedRelationIds.length;
+
+  // The element and its node leave in one transaction, so one undo brings back
+  // the element, its relationships AND the place the user had put it.
+  const dropNode = (draft: any) => {
+    const node = draft.project?.nodes[fileId];
+    if (node && node.type === 'FILE' && isDiagramView(node.content)) {
+      node.content.nodes = node.content.nodes.filter((n: ViewNode) => n.elementId !== elementId);
+    }
+  };
+  if (standalone) {
+    undoTransaction({
+      label: `Delete: ${name}`,
+      scope: fileId,
+      mutations: [{
+        store: 'vfs',
+        mutate: (draft: any) => {
+          const node = draft.project?.nodes[fileId];
+          if (node?.type === 'FILE' && node.localModel) commitArchPatch(node.localModel, planned.patch);
+          dropNode(draft);
+        },
+      }],
+    });
+  } else {
+    undoTransaction({
+      label: `Delete: ${name}`,
+      scope: 'global',
+      mutations: [
+        { store: 'model', mutate: (draft: any) => { if (draft.model) commitArchPatch(draft.model, planned.patch); } },
+        { store: 'vfs', mutate: dropNode },
+      ],
+    });
+  }
+  useToastStore.getState().show(
+    lost > 0 ? `"${name}" deleted with ${lost} relationship${lost === 1 ? '' : 's'}. Ctrl+Z undoes it.` : `"${name}" deleted. Ctrl+Z undoes it.`,
+  );
+  return true;
+}
+
 export function useNodeActions({
   activeTabId,
   isStandalone,
@@ -89,6 +149,7 @@ export function useNodeActions({
       const currentView = (fileNode as VFSFile).content as DiagramView;
       const removedVN = currentView.nodes.find((vn) => vn.id === viewNodeId);
       if (!removedVN) return;
+      if (deleteArchitectureElement(activeTabId, removedVN, isStandalone)) return;
 
       const activeModel = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
 
@@ -124,6 +185,7 @@ export function useNodeActions({
       const currentView = (fileNode as VFSFile).content as DiagramView;
       const removedVN = currentView.nodes.find((vn) => vn.id === viewNodeId);
       if (!removedVN?.elementId) return;
+      if (deleteArchitectureElement(activeTabId, removedVN, isStandalone)) return;
 
       const elementId = removedVN.elementId;
 

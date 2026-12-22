@@ -188,6 +188,21 @@ export interface ErEntityViewModel extends ErStyleOverrides {
   onOpenProps?: () => void;
 }
 
+/** One shape for every architecture element (core/architecture); the type picks its look. */
+export interface ArchElementViewModel extends ErStyleOverrides {
+  __brand: 'archElement';
+  id: string;
+  domainId: string;
+  /** PERSON | SYSTEM | CONTAINER | COMPONENT (C4 viewpoint). */
+  elementType: string;
+  name: string;
+  description?: string;
+  technology?: string;
+  external: boolean;
+  onRename?: (name: string) => void;
+  onOpenProps?: () => void;
+}
+
 export interface ErRelationshipViewModel extends ErStyleOverrides {
   __brand: 'erRelationship';
   id: string;
@@ -635,7 +650,8 @@ export type AnyNodeViewModel =
   | ErEntityViewModel
   | ErRelationshipViewModel
   | ErAttributeViewModel
-  | ErSpecializationViewModel;
+  | ErSpecializationViewModel
+  | ArchElementViewModel;
 
 
 export function isNodeViewModel(vm: AnyNodeViewModel): vm is NodeViewModel {
@@ -754,6 +770,10 @@ export function isActivityPinViewModel(vm: AnyNodeViewModel): vm is ActivityPinV
 
 export function isActivityStructuredViewModel(vm: AnyNodeViewModel): vm is ActivityStructuredViewModel {
   return '__brand' in vm && vm.__brand === 'activityStructured';
+}
+
+export function isArchElementViewModel(vm: AnyNodeViewModel): vm is ArchElementViewModel {
+  return '__brand' in vm && vm.__brand === 'archElement';
 }
 
 export function isErEntityViewModel(vm: AnyNodeViewModel): vm is ErEntityViewModel {

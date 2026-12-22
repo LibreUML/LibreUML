@@ -235,4 +235,33 @@ describe('useProjectProblems', () => {
     const errors = result.current.problems.filter((p) => p.severity === 'error').map((p) => p.message);
     expect(errors).toEqual(['Attribute "zip" is derived and cannot be a key']);
   });
+
+  it('reports an unfinished architecture relation on the diagram that draws it, not on others', () => {
+    const model = emptyModel('global');
+    model.archElements = {
+      user: { id: 'user', viewpoint: 'C4', type: 'PERSON', name: 'Usuario' },
+      tarro: { id: 'tarro', viewpoint: 'C4', type: 'SYSTEM', name: 'Tarro' },
+      other: { id: 'other', viewpoint: 'C4', type: 'SYSTEM', name: 'Otro' },
+    };
+    model.archRelations = {
+      r1: { id: 'r1', viewpoint: 'C4', type: 'USES', sourceId: 'user', targetId: 'tarro', label: '' },
+    };
+    const view = (id: string, elements: string[]): VFSFile => ({
+      id, type: 'FILE', name: id, parentId: null, extension: '.luml',
+      diagramType: 'ARCHITECTURE_DIAGRAM', isExternal: false, standalone: false,
+      content: { diagramId: id, archViewpoint: 'C4', archLevel: 'CONTEXT', nodes: elements.map((e, i) => ({ id: `${id}${i}`, elementId: e, x: i, y: 0 })), edges: [] },
+      createdAt: 1, updatedAt: 1,
+    } as VFSFile);
+    const a = view('a', ['user', 'tarro']);
+    const b = view('b', ['other']);
+    act(() => useVFSStore.getState().loadProject({
+      id: 'p1', projectName: 'P', version: '1.0.0', domainModelId: 'global',
+      semanticModel: model, nodes: { a, b }, createdAt: 1, updatedAt: 1,
+    }));
+
+    const { result } = renderHook(() => useProjectProblems());
+    const arch = result.current.problems.filter((p) => p.id.includes(':arch:'));
+    expect(arch).toHaveLength(1);
+    expect(arch[0]).toMatchObject({ diagramId: 'a', severity: 'warning', category: 'validation' });
+  });
 });

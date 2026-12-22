@@ -55,6 +55,7 @@ import { domainModelDiagramValidator } from '../validation/domain-model.validato
 import { sequenceDiagramValidator } from '../validation/sequence-diagram.validator';
 import { activityDiagramValidator } from '../validation/activity-diagram.validator';
 import { erDiagramValidator } from '../validation/er-diagram.validator';
+import { architectureDiagramValidator } from '../validation/architecture-diagram.validator';
 
 
 /**
@@ -1310,6 +1311,83 @@ const erDiagramRegistry: DiagramTypeRegistry = {
 };
 
 /**
+ * Architecture diagram: a view of the architecture repository (core/architecture).
+ * Elements are not nodes of their own; the viewpoint, level and scope live on the
+ * DiagramView and decide what appears.
+ */
+function createArchitectureDiagramNode(type: string, partial?: Partial<DomainNode>): DomainNode {
+  const now = Date.now();
+  if (type !== 'ARCH_ELEMENT') throw new Error(`Unknown Architecture Diagram node type: ${type}`);
+  return { id: crypto.randomUUID(), createdAt: now, updatedAt: now, ...partial, type: 'ARCH_ELEMENT' } as unknown as DomainNode;
+}
+
+function createArchitectureDiagramEdge(
+  type: string,
+  sourceId: string,
+  targetId: string,
+  partial?: Partial<DomainEdge>,
+): DomainEdge {
+  const now = Date.now();
+  if (type !== 'ARCH_RELATION') throw new Error(`Unknown Architecture Diagram edge type: ${type}`);
+  return {
+    id: crypto.randomUUID(), sourceNodeId: sourceId, targetNodeId: targetId, createdAt: now, updatedAt: now,
+    ...partial, type: 'ARCH_RELATION',
+  } as unknown as DomainEdge;
+}
+
+const architectureDiagramRegistry: DiagramTypeRegistry = {
+  type: 'ARCHITECTURE_DIAGRAM',
+  displayName: 'Architecture',
+  icon: 'layers',
+
+  supportedNodeTypes: ['ARCH_ELEMENT', 'NOTE'],
+  supportedEdgeTypes: ['ARCH_RELATION'],
+
+  defaultNodeType: 'ARCH_ELEMENT',
+  defaultEdgeType: 'ARCH_RELATION',
+
+  hideForeignTools: true,
+
+  tools: {
+    nodes: [
+      { id: 'arch_person', type: 'NODE', category: 'common', label: 'Person', icon: 'User', color: '#08427B', translationKey: 'sidebar.nodes.archPerson' },
+      { id: 'arch_system', type: 'NODE', category: 'common', label: 'Software System', icon: 'Square', color: '#1168BD', translationKey: 'sidebar.nodes.archSystem' },
+      { id: 'arch_external_system', type: 'NODE', category: 'common', label: 'External System', icon: 'SquareDashed', color: '#999999', translationKey: 'sidebar.nodes.archExternalSystem' },
+    ],
+    edges: [
+      { id: 'arch_relate', type: 'EDGE', category: 'common', label: 'Relationship', icon: 'ArrowRight', translationKey: 'sidebar.connections.archRelate' },
+    ],
+  },
+
+  codeGenerationActions: [],
+
+  exportActions: [
+    {
+      id: 'export-image',
+      label: 'Export Image',
+      translationKey: 'menubar.export.image',
+      icon: 'ImageIcon',
+      enabled: true,
+    },
+  ],
+
+  nodeComponents: {},
+  edgeComponents: {},
+
+  validator: architectureDiagramValidator,
+
+  factories: {
+    createNode: createArchitectureDiagramNode,
+    createEdge: createArchitectureDiagramEdge,
+  },
+
+  semanticLookup: (model: SemanticModel, id: string): ResolvedElement | null => {
+    const element = model.archElements?.[id];
+    return element ? { element, kind: 'ARCH_ELEMENT' } : null;
+  },
+};
+
+/**
  * Global Diagram Registry (Singleton)
  *
  * This is the central registry for all diagram types in the application.
@@ -1322,6 +1400,7 @@ export const diagramRegistry: DiagramRegistryMap = {
   SEQUENCE_DIAGRAM: sequenceDiagramRegistry,
   ACTIVITY_DIAGRAM: activityDiagramRegistry,
   ER_DIAGRAM: erDiagramRegistry,
+  ARCHITECTURE_DIAGRAM: architectureDiagramRegistry,
 };
 
 /**
@@ -1371,7 +1450,7 @@ export function getAllTools(): AggregatedTools {
   for (const type of getRegisteredDiagramTypes()) {
     // ER tools make no sense elsewhere: dropped into a class diagram they would
     // create an ER element that diagram can only draw as an empty class.
-    if (type === 'ER_DIAGRAM') continue;
+    if (type === 'ER_DIAGRAM' || type === 'ARCHITECTURE_DIAGRAM') continue;
     const reg = diagramRegistry[type];
     for (const tool of reg.tools.nodes) if (!nodes.has(tool.id)) nodes.set(tool.id, tool);
     for (const tool of reg.tools.edges) if (!edges.has(tool.id)) edges.set(tool.id, tool);

@@ -128,6 +128,9 @@
       "useCase": "Caso de Uso",
       "systemBoundary": "Límite de Sistema",
       "ucModule": "Módulo",
+      "archPerson": "Persona",
+      "archSystem": "Sistema de software",
+      "archExternalSystem": "Sistema externo",
       "erEntity": "Entidad ER",
       "erSpecialization": "Herencia",
       "erRelationship": "Relación",
@@ -168,6 +171,7 @@
       "messageReply": "Respuesta",
       "messageCreate": "Mensaje de Creación",
       "messageDestroy": "Mensaje de Destrucción",
+      "archRelate": "Relación",
       "erRelate": "Relacionar",
       "erParticipation": "Participación",
       "controlFlow": "Flujo de Control",
@@ -1647,6 +1651,7 @@
     "createDiagram": "Crear Diagrama",
     "saveChanges": "Guardar Cambios",
     "fileNameExists": "Ya existe un archivo con este nombre en esta ubicación",
+    "architectureHint": "C4: contexto y contenedores",
     "erHint": "Chen y pata de gallo",
     "erNotation": "Notación ER",
     "erChen": "Chen",
@@ -1773,6 +1778,27 @@
   "sequenceStubs": {
     "noNamedMessages": "No hay mensajes con nombre que generen stubs",
     "generated": "{{ops}} operación(es) generada(s) en {{classifiers}} clasificador(es)"
+  },
+  "architecture": {
+    "toast": {
+      "aggregatedDelete": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para eliminarlas."
+    },
+    "modal": {
+      "element": "Elemento",
+      "relation": "Relación",
+      "name": "Nombre",
+      "description": "Descripción",
+      "descriptionHint": "Qué es y para qué sirve, en una frase",
+      "technology": "Tecnología",
+      "technologyHint": "p. ej. Kotlin, PostgreSQL, HTTPS/JSON",
+      "verb": "¿Qué le hace al otro?",
+      "verbHint": "p. ej. Envía recordatorios a",
+      "async": "Asíncrona",
+      "delete": "Eliminar relación",
+      "aggregated": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para editarlas.",
+      "cancel": "Cancelar",
+      "save": "Guardar"
+    }
   },
   "er": {
     "tour": {

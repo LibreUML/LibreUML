@@ -7,6 +7,7 @@ import { isDiagramView } from './useVFSCanvasController';
 import { addStandaloneToProject } from '../actions/addStandaloneToProject';
 import { getDiagramRegistry, isDiagramTypeRegistered } from '../../../core/registry/diagram-registry';
 import { activityDiagramValidator } from '../../../core/validation/activity-diagram.validator';
+import { problemsInScope, validateModel as validateArchitecture } from '../../../core/architecture';
 import { validateErModel } from '../../../core/validation/er-diagram.validator';
 import { DEFAULT_ER_NOTATION } from '../../../core/domain/vfs/vfs.types';
 import { erDeleteCascadeIds } from '../../../store/erModelOps';
@@ -96,6 +97,22 @@ function pushRegistryValidation(
     }
     for (const msg of result.warnings ?? []) {
       problems.push({ id: `validation:${file.id}:${i++}`, severity: 'warning', category: 'validation', message: msg, diagramId: file.id, diagramName: file.name });
+    }
+  }
+
+  if (file.diagramType === 'ARCHITECTURE_DIAGRAM') {
+    // The repository validates itself (core/architecture); a diagram shows what concerns what it draws.
+    const arch = { elements: model.archElements ?? {}, relations: model.archRelations ?? {} };
+    const drawn = new Set(file.content.nodes.map((n) => n.elementId).filter((id): id is string => !!id));
+    for (const p of problemsInScope(arch, validateArchitecture(arch), drawn)) {
+      problems.push({
+        id: `validation:${file.id}:arch:${p.code}:${p.subjectId}`,
+        severity: p.severity,
+        category: 'validation',
+        message: p.message,
+        diagramId: file.id,
+        diagramName: file.name,
+      });
     }
   }
 

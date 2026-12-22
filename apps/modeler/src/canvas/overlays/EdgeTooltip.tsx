@@ -47,6 +47,7 @@ const RELATION_LABELS: Record<RelationKind, string> = {
   DEPLOYMENT: 'Deployment',
   MANIFESTATION: 'Manifestation',
   PACKAGE_IMPORT: 'Package Import',
+  ARCH_RELATION: 'Relationship',
   PACKAGE_MERGE: 'Package Merge',
   PACKAGE_ACCESS: 'Package Access',
   ER_PARTICIPATION: 'Participation',

@@ -7,6 +7,8 @@ import { useModelStore } from '../../store/model.store';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useToastStore } from '../../store/toast.store';
 import { getLocalModel } from '../../store/standaloneModelOps';
+import { commitArchPatch, planAddArchElement } from '../../store/architectureModelOps';
+import type { ArchElementInput } from '../../store/architectureModelOps';
 import { applyCreateErSpecialization, applyCreateErEntity, applyCreateErRelationship } from '../../store/erModelOps';
 import {
   getOrCreateActivityId,
@@ -69,6 +71,24 @@ function controlNodeDropConfig(activityType: ActivityNodeKind): DropConfig {
       const activityId = getOrCreateActivityId(lm, existingViewNodes, 'Activity');
       applyCreateActivityNode(lm, id, { activityType, activityId, name: '' });
     },
+  };
+}
+
+/**
+ * A palette tool that drops one architecture element. The repository decides
+ * whether it may exist (a person or system is a root, so at the context level it
+ * always may); if it refuses, nothing is written and the orphan view node the
+ * drop also adds is swept away by the diagram's own reconcile.
+ */
+function archDropConfig(base: Omit<ArchElementInput, 'name'>, prefix: string): DropConfig {
+  const apply = (m: any, id: string, name: string) => {
+    const planned = planAddArchElement(m, id, { ...base, name });
+    if (planned.ok) commitArchPatch(m, planned.patch);
+  };
+  return {
+    getNextName: (model) => getNextVFSName(Object.values(model.archElements ?? {}).map((e) => e.name), prefix),
+    applyToModelDraft: (m, id, name) => apply(m, id, name),
+    applyToLocalModelDraft: (lm, id, name) => apply(lm, id, name),
   };
 }
 
@@ -254,6 +274,10 @@ export const VFS_DROP_CONFIG: Partial<Record<stereotype, DropConfig>> = {
       applyCreateErSpecialization(lm, id, { name });
     },
   },
+  // ── Architecture diagrams (C4 viewpoint) ────────────────────────────────
+  arch_person: archDropConfig({ viewpoint: 'C4', type: 'PERSON' }, 'Person'),
+  arch_system: archDropConfig({ viewpoint: 'C4', type: 'SYSTEM' }, 'System'),
+  arch_external_system: archDropConfig({ viewpoint: 'C4', type: 'SYSTEM', external: true }, 'External System'),
   lifeline: {
     getNextName: (model) =>
       getNextVFSName(Object.values(model.lifelines ?? {}).map((l) => l.alias ?? l.name), 'Lifeline'),

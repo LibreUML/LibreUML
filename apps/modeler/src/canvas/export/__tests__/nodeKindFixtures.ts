@@ -80,4 +80,8 @@ export const NODE_KIND_FIXTURES: Record<NodeKind, AnyNodeViewModel> = {
   },
   erAttribute: { __brand: 'erAttribute', ...common, name: 'id', isKey: true, isPartialKey: false, isMultivalued: false, isDerived: false },
   erSpecialization: { __brand: 'erSpecialization', ...common, isDisjoint: true, isTotal: false },
+  archElement: {
+    __brand: 'archElement', ...common, elementType: 'SYSTEM', name: 'Tarro', external: false,
+    description: 'Controla ingresos, gastos, metas y deudas', technology: 'Android',
+  },
 };
