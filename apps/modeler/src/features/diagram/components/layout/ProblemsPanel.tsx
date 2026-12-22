@@ -102,9 +102,9 @@ export default function ProblemsPanel() {
               return (
                 <li
                   key={p.id}
-                  onClick={() => p.diagramId && openTab(p.diagramId)}
+                  onClick={() => (p.open ? p.open() : p.diagramId && openTab(p.diagramId))}
                   className={`flex items-start gap-2.5 px-2 py-1.5 rounded transition-colors group ${
-                    p.diagramId ? 'hover:bg-[#1e2738] cursor-pointer' : ''
+                    p.open || p.diagramId ? 'hover:bg-[#1e2738] cursor-pointer' : ''
                   }`}
                 >
                   <Icon className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${SEVERITY_COLOR[p.severity]}`} />

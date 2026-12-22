@@ -5,6 +5,7 @@ import { validateModel } from '../utils/validateModel';
 import { resolveSemanticElement } from './controllers/sharedNodeBuilders';
 import { isDiagramView } from './useVFSCanvasController';
 import { addStandaloneToProject } from '../actions/addStandaloneToProject';
+import { decisionProblems } from '../../decisions/decisionProblems';
 import { getDiagramRegistry, isDiagramTypeRegistered } from '../../../core/registry/diagram-registry';
 import { activityDiagramValidator } from '../../../core/validation/activity-diagram.validator';
 import { problemsInScope, validateModel as validateArchitecture } from '../../../core/architecture';
@@ -32,6 +33,8 @@ export interface Problem {
   diagramId?: string;
   diagramName?: string;
   fix?: ProblemFix;
+  /** Where clicking the row goes, when it is not a diagram. */
+  open?: () => void;
 }
 
 export interface ProjectProblems {
@@ -197,6 +200,9 @@ export function useProjectProblems(): ProjectProblems {
     for (const [i, msg] of validateModel(globalModel).errors.entries()) {
       problems.push({ id: `model:global:${i}`, severity: 'error', category: 'model', message: msg });
     }
+
+    // ── decisions: the register of the project (ADR-0023) ─────────────────
+    problems.push(...decisionProblems(globalModel, project.nodes));
 
     for (const file of diagramFiles) {
       const isStandalone = file.standalone === true;
