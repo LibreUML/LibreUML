@@ -1,0 +1,63 @@
+/** Gathers what the report needs from the stores and hands the file to the browser. */
+import i18n from 'i18next';
+import { architectureReport } from '../../../core/architecture';
+import type { ReportDiagram, ReportStrings } from '../../../core/architecture';
+import { decisionRef, decisionsAbout } from '../../../core/decisions';
+import { slug } from '../../../core/decisions/markdown';
+import type { DiagramView, VFSFile } from '../../../core/domain/vfs/vfs.types';
+import { traceTargets } from '../../../store/archTraceOps';
+import { readRegister } from '../../../store/decisionOps';
+import { useModelStore } from '../../../store/model.store';
+import { useVFSStore } from '../../../store/project-vfs.store';
+import { useWorkspaceStore } from '../../../store/workspace.store';
+import { downloadText } from '../../decisions/downloadRegister';
+
+/** The report of the repository the active file works on: its own when standalone, else the project's. */
+export function buildArchitectureReport(strings: ReportStrings): { fileName: string; content: string } | null {
+  const project = useVFSStore.getState().project;
+  if (!project) return null;
+  const activeId = useWorkspaceStore.getState().activeTabId;
+  const active = activeId ? (project.nodes[activeId] as VFSFile | undefined) : undefined;
+  const alone = active?.standalone ? active : undefined;
+  const model = alone ? alone.localModel : useModelStore.getState().model;
+
+  const elements = model?.archElements ?? {};
+  const diagrams: ReportDiagram[] = Object.values(project.nodes)
+    .filter((n): n is VFSFile => n.type === 'FILE' && (n as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM')
+    .filter((f) => (alone ? f.id === alone.id : !f.standalone))
+    .map((f) => {
+      const view = f.content as DiagramView;
+      return {
+        id: f.id,
+        name: f.name,
+        elementIds: (view?.nodes ?? []).map((n) => n.elementId).filter(Boolean),
+        viewpoint: view?.archViewpoint ?? 'C4',
+        level: view?.archLevel ?? 'CONTEXT',
+        scopeId: view?.archScopeId ?? null,
+      };
+    });
+
+  // A standalone file has no decisions of its own (ADR-0023).
+  const register = readRegister(alone ? null : model);
+  const decisions = Object.fromEntries(
+    Object.keys(elements).map((id) => [id, decisionsAbout(register, id).filter((d) => d.number !== undefined).map((d) => `${decisionRef(d)} ${d.title}`)]),
+  );
+  const name = alone ? alone.name : project.projectName;
+
+  return {
+    fileName: `${slug(name) || 'project'}-architecture.md`,
+    content: architectureReport({
+      projectName: name,
+      model: { elements, relations: model?.archRelations ?? {} },
+      diagrams,
+      traceNames: Object.fromEntries(traceTargets(model).map((x) => [x.id, x.name])),
+      decisions,
+      strings,
+    }),
+  };
+}
+
+export function downloadArchitectureReport(): void {
+  const report = buildArchitectureReport(i18n.t('architecture.report', { returnObjects: true }) as unknown as ReportStrings);
+  if (report) downloadText(report.content, report.fileName);
+}

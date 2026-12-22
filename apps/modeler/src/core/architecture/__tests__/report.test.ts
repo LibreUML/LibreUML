@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { architectureReport, mermaidOf } from '../report';
+import type { ReportDiagram, ReportStrings } from '../report';
+import { tarroModel } from './fixtures';
+import en from '../../../i18n/locales/en.json';
+import es from '../../../i18n/locales/es.json';
+
+const strings = en.architecture.report as ReportStrings;
+
+const context: ReportDiagram = { id: 'd1', name: 'Context', elementIds: ['user', 'tarro'], viewpoint: 'C4', level: 'CONTEXT', scopeId: null };
+const containers: ReportDiagram = { id: 'd2', name: 'Containers', elementIds: ['app'], viewpoint: 'C4', level: 'CONTAINER', scopeId: 'tarro' };
+
+describe('architectureReport', () => {
+  const model = tarroModel();
+  model.elements.app = { ...model.elements.app, technology: 'Kotlin', description: 'The\napp', lifecycle: 'PROPOSED', traces: ['u', 'gone'] };
+  const report = architectureReport({
+    projectName: 'Tarro', model, diagrams: [context, containers],
+    traceNames: { u: 'Save money' }, decisions: { app: ['ADR-0001 Keep it local'] }, strings,
+  });
+
+  it('draws each diagram, with the scope as a boundary', () => {
+    expect(report).toContain('### Context\n\n```mermaid\nflowchart TB');
+    const chart = mermaidOf(model, containers, strings)!;
+    expect(chart).toContain('subgraph scope["Tarro"]');
+    expect(chart).toContain('<br/>[Container: Kotlin] (proposed)');
+    expect(mermaidOf(model, context, strings)).not.toContain('subgraph');
+  });
+
+  it('nests parts under their wholes, with what is known about each', () => {
+    expect(report).toContain('  - **App móvil** — [Container: Kotlin] (proposed)\n    The app\n    - Drawn in: Containers');
+    expect(report).toContain('- Traces: Save money\n');
+    expect(report).toContain('- Decisions: ADR-0001 Keep it local');
+  });
+
+  it('lists the relationships and crosses them in a matrix, rows acting on columns', () => {
+    expect(report).toContain('## Relationships');
+    const matrix = report.slice(report.indexOf('## Relation matrix'));
+    const [head, , ...rows] = matrix.split('\n').filter((l) => l.startsWith('|'));
+    const columns = head.split('|').slice(2, -1).map((c) => c.trim());
+    const usuario = rows.find((r) => r.startsWith('| **Usuario**'))!.split('|').slice(2, -1).map((c) => c.trim());
+    expect(usuario[columns.indexOf('App móvil')]).not.toBe('');
+    expect(usuario.filter((c) => c !== '')).toHaveLength(1);
+  });
+
+  it('keeps odd names from breaking the chart or the tables', () => {
+    const odd = tarroModel();
+    odd.elements.tarro = { ...odd.elements.tarro, name: 'A "quoted" <tag> | pipe' };
+    const text = architectureReport({ projectName: 'P', model: odd, diagrams: [context], strings });
+    expect(mermaidOf(odd, context, strings)).toContain('A #quot;quoted#quot; #lt;tag#gt; | pipe');
+    expect(text).not.toMatch(/\| A "quoted" <tag> \| pipe \|/);
+  });
+
+  it('says so when there is nothing, and skips a diagram that no longer makes sense', () => {
+    const none = architectureReport({ projectName: 'P', model: { elements: {}, relations: {} }, diagrams: [], strings });
+    expect(none).toContain(strings.empty);
+    expect(mermaidOf(model, { ...containers, scopeId: 'nobody' }, strings)).toBeNull();
+  });
+
+  it('has the same report strings in both languages', () => {
+    expect(Object.keys(es.architecture.report).sort()).toEqual(Object.keys(en.architecture.report).sort());
+  });
+});

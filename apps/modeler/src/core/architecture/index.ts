@@ -12,3 +12,4 @@ export * from './viewSync';
 export * from './placement';
 export * from './usage';
 export * from './impact';
+export * from './report';

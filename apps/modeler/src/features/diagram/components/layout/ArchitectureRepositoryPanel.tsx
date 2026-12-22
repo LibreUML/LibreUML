@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, Boxes } from "lucide-react";
+import { ChevronDown, ChevronRight, Boxes, FileDown } from "lucide-react";
 import { useModelStore } from "../../../../store/model.store";
 import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useUiStore } from "../../../../store/uiStore";
@@ -8,6 +8,7 @@ import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { DRAG_TYPE_ARCH } from "../../../../canvas/hooks/dragTypes";
 import { repositoryTree } from "../../../../core/architecture";
 import type { DiagramRef, RepositoryNode } from "../../../../core/architecture";
+import { downloadArchitectureReport } from "../../actions/downloadArchitectureReport";
 import type { DiagramView, VFSFile } from "../../../../core/domain/vfs/vfs.types";
 
 const BADGE_CLASS: Record<string, string> = {
@@ -110,7 +111,10 @@ export default function ArchitectureRepositoryPanel() {
     <section data-testid="arch-repository" className="border-t border-surface-border mt-1 pt-1">
       <div className="flex items-center gap-2 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
         <Boxes className="w-3 h-3" />
-        {t("architecture.explorer.title")}
+        <span className="flex-1">{t("architecture.explorer.title")}</span>
+        <button type="button" onClick={downloadArchitectureReport} title={t("architecture.explorer.report")} aria-label={t("architecture.explorer.report")} className="hover:text-text-primary">
+          <FileDown className="w-3.5 h-3.5" />
+        </button>
       </div>
       {tree.map((n) => (
         <Row key={n.element.id} node={n} depth={0} />

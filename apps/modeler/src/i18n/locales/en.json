@@ -1803,7 +1803,8 @@
       "usedIn": "Drawn in: {{diagrams}}",
       "relations": "{{count}} relationships",
       "collapse": "Collapse",
-      "expand": "Expand"
+      "expand": "Expand",
+      "report": "Download report (.md)"
     },
     "level": {
       "CONTAINER": "Containers",
@@ -1855,6 +1856,34 @@
         "useCases": "use case",
         "classes": "class",
         "interfaces": "interface"
+      }
+    },
+    "report": {
+      "title": "Architecture report",
+      "diagrams": "Diagrams",
+      "elements": "Elements",
+      "relations": "Relationships",
+      "matrix": "Relation matrix",
+      "matrixHint": "Each row acts on the columns.",
+      "from": "From",
+      "relation": "Relationship",
+      "to": "To",
+      "technology": "Technology",
+      "external": "external",
+      "drawnIn": "Drawn in",
+      "traces": "Traces",
+      "decisions": "Decisions",
+      "empty": "There is nothing in the architecture yet.",
+      "types": {
+        "PERSON": "Person",
+        "SYSTEM": "Software System",
+        "CONTAINER": "Container",
+        "COMPONENT": "Component"
+      },
+      "lifecycle": {
+        "PROPOSED": "proposed",
+        "ACTIVE": "active",
+        "RETIRED": "retired"
       }
     }
   },

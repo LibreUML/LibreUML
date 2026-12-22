@@ -1803,7 +1803,8 @@
       "usedIn": "Dibujado en: {{diagrams}}",
       "relations": "{{count}} relaciones",
       "collapse": "Contraer",
-      "expand": "Expandir"
+      "expand": "Expandir",
+      "report": "Descargar informe (.md)"
     },
     "level": {
       "CONTAINER": "Contenedores",
@@ -1855,6 +1856,34 @@
         "useCases": "caso de uso",
         "classes": "clase",
         "interfaces": "interfaz"
+      }
+    },
+    "report": {
+      "title": "Informe de arquitectura",
+      "diagrams": "Diagramas",
+      "elements": "Elementos",
+      "relations": "Relaciones",
+      "matrix": "Matriz de relaciones",
+      "matrixHint": "Cada fila actúa sobre las columnas.",
+      "from": "Desde",
+      "relation": "Relación",
+      "to": "Hacia",
+      "technology": "Tecnología",
+      "external": "externo",
+      "drawnIn": "Dibujado en",
+      "traces": "Trazas",
+      "decisions": "Decisiones",
+      "empty": "Todavía no hay nada en la arquitectura.",
+      "types": {
+        "PERSON": "Persona",
+        "SYSTEM": "Sistema de software",
+        "CONTAINER": "Contenedor",
+        "COMPONENT": "Componente"
+      },
+      "lifecycle": {
+        "PROPOSED": "propuesto",
+        "ACTIVE": "vigente",
+        "RETIRED": "retirado"
       }
     }
   },
