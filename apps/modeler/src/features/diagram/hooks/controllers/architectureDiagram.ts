@@ -6,7 +6,7 @@
  * go) are in core/architecture and pure. This file only adapts them to the
  * DiagramView, ViewNode and ViewEdge types the canvas already uses.
  */
-import { creatableTypes, getViewpoint, levelsOpenedBy, notationLanguageOf, parentForNew, planViewSync, project } from '../../../../core/architecture';
+import { instancesLostBy, creatableTypes, getViewpoint, levelsOpenedBy, notationLanguageOf, parentForNew, planViewSync, project } from '../../../../core/architecture';
 import type { ArchElement, ArchLanguage, Projection } from '../../../../core/architecture';
 import { getArchElementShapeSize } from '../../../../canvas/shapes/ArchElementShape';
 import { archFrame, clearOfFrame } from '../../../../canvas/shapes/archFrame';
@@ -456,6 +456,8 @@ export interface ArchDeletionImpact {
   steps: number;
   /** Diagrams that open it or one of its parts, left without their subject. */
   diagrams: string[];
+  /** Copies of it running somewhere else, deleted too, and in which environments. */
+  instances: { count: number; environments: string[] };
 }
 
 export function archDeletionImpact(fileId: string, elementId: string): ArchDeletionImpact | null {
@@ -470,9 +472,11 @@ export function archDeletionImpact(fileId: string, elementId: string): ArchDelet
     // A standalone file has its own repository; its scopes are not this one's.
     return scope && gone.has(scope) && !file.standalone ? [n.name] : [];
   });
+  const instances = instancesLostBy(archModelOf(file.model), elementId);
   return {
     name: element.name,
-    parts: gone.size - 1,
+    parts: gone.size - 1 - instances.count,
+    instances,
     relations: planned.result.removedRelationIds.length,
     steps: planned.result.removedStepCount,
     diagrams,
@@ -526,7 +530,8 @@ export function deleteArchElement(fileId: string, elementId: string): boolean {
 export function requestDeleteArchElement(fileId: string, elementId: string): void {
   const impact = archDeletionImpact(fileId, elementId);
   if (!impact) return;
-  if (impact.parts === 0 && impact.steps === 0 && impact.diagrams.length === 0) deleteArchElement(fileId, elementId);
+  const alone = impact.parts === 0 && impact.instances.count === 0 && impact.steps === 0 && impact.diagrams.length === 0;
+  if (alone) deleteArchElement(fileId, elementId);
   else useUiStore.getState().openArchDeleteConfirm(elementId);
 }
 

@@ -18,6 +18,15 @@ export function validateModel(
   const problems: ArchProblem[] = [];
   const add = (p: ArchProblem) => problems.push(p);
 
+  /** Which environment holds each copy, and of what. */
+  const running = new Map<string, Set<string>>();
+  const environmentOf = (e: ArchElement) => ancestorsOf(model, e.id).at(-1)?.id ?? '';
+  for (const e of Object.values(model.elements)) {
+    if (e.instanceOf === undefined) continue;
+    const at = environmentOf(e);
+    running.set(at, (running.get(at) ?? new Set()).add(e.instanceOf));
+  }
+
   const childCount = new Map<string, number>();
   for (const e of Object.values(model.elements)) {
     if (e.parentId) childCount.set(e.parentId, (childCount.get(e.parentId) ?? 0) + 1);
@@ -55,6 +64,25 @@ export function validateModel(
     }
     if (e.external && viewpoint.rules.externalIsAtomic && (childCount.get(e.id) ?? 0) > 0) {
       add({ code: 'EXTERNAL_HAS_CHILDREN', severity: 'warning', subjectId: e.id, params: { name: e.name }, message: `"${e.name}" is external but has parts inside it.` });
+    }
+
+    if (def.instanceOf) {
+      const original = e.instanceOf === undefined ? undefined : model.elements[e.instanceOf];
+      if (!original || !def.instanceOf.includes(original.type)) {
+        add({ code: 'INSTANCE_TARGET_MISSING', severity: 'error', subjectId: e.id, params: { name: e.name }, message: `"${e.name}" is a copy of nothing that exists.` });
+      } else {
+        const together = running.get(environmentOf(e));
+        const whole = ancestorsOf(model, original.id).find((a) => together?.has(a.id));
+        if (whole) {
+          add({ code: 'INSTANCE_LINEAGE', severity: 'warning', subjectId: e.id, params: { name: e.name, whole: whole.name }, message: `"${whole.name}" and its part "${e.name}" both run in the same environment.` });
+        }
+      }
+    }
+    if (def.expectsContent && !childCount.get(e.id)) {
+      add({ code: 'NODE_EMPTY', severity: 'warning', subjectId: e.id, params: { name: e.name }, message: `"${e.name}" has nothing inside.` });
+    }
+    if (e.replicas !== undefined && (!def.canReplicate || !Number.isInteger(e.replicas) || e.replicas < 1)) {
+      add({ code: 'REPLICAS_INVALID', severity: 'error', subjectId: e.id, params: { name: e.name }, message: `"${e.name}" has a replica count that makes no sense.` });
     }
   }
 
@@ -97,7 +125,7 @@ export function validateModel(
     }
   }
 
-  for (const { relation, inside } of unrefinedRelations(model)) {
+  for (const { relation, inside } of unrefinedRelations(model, lookup)) {
     const from = model.elements[relation.sourceId].name;
     const to = model.elements[relation.targetId].name;
     add({ code: 'RELATION_NOT_REFINED', severity: 'warning', subjectId: relation.id, params: { from, to, inside: inside.name }, message: `"${from}" → "${to}" does not show inside "${inside.name}": say which of its parts is involved.` });
@@ -114,7 +142,7 @@ export function validateModel(
  * loses it. It is covered once some relation between the same two ends goes
  * further in.
  */
-function unrefinedRelations(model: ArchitectureModel): { relation: ArchRelation; inside: ArchElement }[] {
+function unrefinedRelations(model: ArchitectureModel, lookup: ViewpointLookup): { relation: ArchRelation; inside: ArchElement }[] {
   const relations = Object.values(model.relations);
   const subtrees = new Map<string, Set<string>>();
   const subtree = (id: string): Set<string> => {
@@ -132,6 +160,8 @@ function unrefinedRelations(model: ArchitectureModel): { relation: ArchRelation;
     const target = model.elements[relation.targetId];
     // Damaged and one-inside-the-other relations are reported on their own.
     if (!source || !target || isInSameLineage(model, source.id, target.id)) continue;
+    // Infrastructure is wired to what it reaches, not refined level by level.
+    if ([source, target].some((e) => lookup(e.viewpoint)?.elementTypes[e.type]?.plane)) continue;
     const inside = [source, target].find((e) => subtree(e.id).size > 1);
     if (!inside) continue;
     const refined = relations.some(

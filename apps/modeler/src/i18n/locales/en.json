@@ -1831,7 +1831,11 @@
       "PERSON": "P",
       "SYSTEM": "S",
       "CONTAINER": "Ct",
-      "COMPONENT": "Cp"
+      "COMPONENT": "Cp",
+      "ENVIRONMENT": "En",
+      "DEPLOYMENT_NODE": "N",
+      "INFRA_NODE": "I",
+      "INSTANCE": "In"
     },
     "explorer": {
       "title": "Architecture",
@@ -1846,12 +1850,14 @@
       "CONTAINER": "Containers",
       "COMPONENT": "Components",
       "SYSTEM_CONTEXT": "Context",
-      "DYNAMIC": "Dynamic"
+      "DYNAMIC": "Dynamic",
+      "DEPLOYMENT": "Deployment"
     },
     "open": {
       "CONTAINER": "Open containers",
       "COMPONENT": "Open components",
-      "SYSTEM_CONTEXT": "Open system context"
+      "SYSTEM_CONTEXT": "Open system context",
+      "DEPLOYMENT": "Open deployment"
     },
     "toast": {
       "aggregatedDelete": "This line summarises relationships between inner elements. Open the detailed diagram to delete them.",
@@ -1923,7 +1929,11 @@
         "PERSON": "Person",
         "SYSTEM": "Software System",
         "CONTAINER": "Container",
-        "COMPONENT": "Component"
+        "COMPONENT": "Component",
+        "ENVIRONMENT": "Environment",
+        "DEPLOYMENT_NODE": "Deployment node",
+        "INFRA_NODE": "Infrastructure node",
+        "INSTANCE": "Instance"
       },
       "lifecycle": {
         "PROPOSED": "proposed",
@@ -1951,7 +1961,9 @@
       "undo": "Ctrl+Z undoes it.",
       "confirm": "Delete",
       "steps_one": "1 step of a scenario goes with it.",
-      "steps_other": "{{count}} steps of scenarios go with it."
+      "steps_other": "{{count}} steps of scenarios go with it.",
+      "instances_one": "{{count}} instance of it running in {{names}} goes too.",
+      "instances_other": "{{count}} instances of it running in {{names}} go too."
     },
     "orphan": {
       "canvas": "What this diagram is about was deleted, so there is nothing to show. Undo to bring it back, or delete this diagram.",
@@ -1975,13 +1987,18 @@
         "SYSTEM_CONTEXT": "System Context diagram",
         "CONTAINER": "Container diagram",
         "COMPONENT": "Component diagram",
-        "DYNAMIC": "Dynamic diagram"
+        "DYNAMIC": "Dynamic diagram",
+        "DEPLOYMENT": "Deployment diagram"
       },
       "type": {
         "PERSON": "Person",
         "SYSTEM": "Software System",
         "CONTAINER": "Container",
-        "COMPONENT": "Component"
+        "COMPONENT": "Component",
+        "ENVIRONMENT": "Environment",
+        "DEPLOYMENT_NODE": "Deployment node",
+        "INFRA_NODE": "Infrastructure node",
+        "INSTANCE": "Instance"
       },
       "external": "external",
       "lifecycle": {
@@ -2028,12 +2045,17 @@
       "ELEMENT_DESCRIPTION_MISSING_one": "No description: {{names}}. Say in a line what it is for.",
       "ELEMENT_DESCRIPTION_MISSING_other": "{{count}} elements have no description: {{names}}.",
       "ELEMENT_TECHNOLOGY_MISSING_one": "No technology: {{names}}. Say what it is built with.",
-      "ELEMENT_TECHNOLOGY_MISSING_other": "{{count}} containers or components do not say their technology: {{names}}.",
+      "ELEMENT_TECHNOLOGY_MISSING_other": "{{count}} elements do not say their technology: {{names}}.",
       "RELATION_TECHNOLOGY_MISSING_one": "No protocol: {{names}}. Say how they communicate.",
       "RELATION_TECHNOLOGY_MISSING_other": "{{count}} relations between containers have no protocol: {{names}}.",
       "RELATION_LABEL_VAGUE_one": "Vague verb: {{names}}. Say what is asked or sent.",
       "RELATION_LABEL_VAGUE_other": "{{count}} relations have a vague verb: {{names}}.",
-      "more": "{{names}} and {{count}} more"
+      "more": "{{names}} and {{count}} more",
+      "INSTANCE_TARGET_MISSING": "\"{{name}}\" is an instance of something that does not exist.",
+      "INSTANCE_LINEAGE": "\"{{whole}}\" and its part \"{{name}}\" both run in the same environment.",
+      "NODE_EMPTY_one": "Nothing runs on {{names}}.",
+      "NODE_EMPTY_other": "{{count}} nodes have nothing inside: {{names}}.",
+      "REPLICAS_INVALID": "\"{{name}}\" has a replica count that makes no sense."
     },
     "scenario": {
       "steps": "Steps",

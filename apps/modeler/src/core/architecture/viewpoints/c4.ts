@@ -15,6 +15,20 @@ export const C4_VIEWPOINT: Viewpoint = {
     SYSTEM: { parents: [null], canBeExternal: true },
     CONTAINER: { parents: ['SYSTEM'], canBeExternal: false, technologyExpected: true, runsOnItsOwn: true },
     COMPONENT: { parents: ['CONTAINER'], canBeExternal: false, technologyExpected: true },
+    // Deployment: where copies of the software run.
+    ENVIRONMENT: { parents: [null], canBeExternal: false, plane: 'deployment' },
+    DEPLOYMENT_NODE: {
+      parents: ['ENVIRONMENT', 'DEPLOYMENT_NODE'], canBeExternal: false, plane: 'deployment',
+      technologyExpected: true, canReplicate: true, expectsContent: true,
+    },
+    INFRA_NODE: {
+      parents: ['ENVIRONMENT', 'DEPLOYMENT_NODE'], canBeExternal: false, plane: 'deployment',
+      technologyExpected: true, runsOnItsOwn: true,
+    },
+    INSTANCE: {
+      parents: ['DEPLOYMENT_NODE'], canBeExternal: false, plane: 'deployment',
+      instanceOf: ['CONTAINER', 'SYSTEM'], runsOnItsOwn: true,
+    },
   },
   relationTypes: {
     // One kind of relation in C4: "uses", always with a verb.
@@ -53,6 +67,15 @@ export const C4_VIEWPOINT: Viewpoint = {
       scenario: true,
       // Parts are born inside their whole, on the level that shows it.
       creates: ['PERSON', 'SYSTEM'],
+    },
+    // One environment: its nodes, one inside another, and what runs on them.
+    DEPLOYMENT: {
+      scopeType: 'ENVIRONMENT',
+      memberTypes: ['DEPLOYMENT_NODE', 'INFRA_NODE', 'INSTANCE'],
+      neighbourTypes: [],
+      nested: true,
+      // A copy is made of something that exists, not drawn from nothing.
+      creates: ['DEPLOYMENT_NODE', 'INFRA_NODE'],
     },
   },
   rules: {

@@ -13,6 +13,7 @@ const GROUPED: ReadonlySet<ProblemCode> = new Set([
   'ELEMENT_TECHNOLOGY_MISSING',
   'RELATION_TECHNOLOGY_MISSING',
   'RELATION_LABEL_VAGUE',
+  'NODE_EMPTY',
 ]);
 /** Enough to know where to look; the rest are counted. */
 const NAMED = 3;

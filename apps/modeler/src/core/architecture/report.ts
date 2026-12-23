@@ -55,10 +55,14 @@ const cell = (text: string) => oneLine(text).replace(/\|/g, '\\|');
 /** Mermaid labels are quoted strings read as HTML. */
 const label = (text: string) => oneLine(text).replace(/&/g, '#amp;').replace(/"/g, '#quot;').replace(/</g, '#lt;').replace(/>/g, '#gt;');
 
-function kind(e: ArchElement, s: ReportStrings): string {
-  const type = s.types[e.type] ?? e.type;
-  return e.technology ? `${type}: ${e.technology}` : type;
+/** A copy is described by what it is a copy of, as C4 draws it. */
+function kind(model: ArchitectureModel, e: ArchElement, s: ReportStrings): string {
+  const described = (e.instanceOf && model.elements[e.instanceOf]) || e;
+  const type = s.types[described.type] ?? described.type;
+  return described.technology ? `${type}: ${described.technology}` : type;
 }
+
+const times = (e: ArchElement) => (e.replicas && e.replicas > 1 ? ` ×${e.replicas}` : '');
 
 /** One diagram as a Mermaid flowchart, or null when its level or scope no longer holds. */
 export function mermaidOf(model: ArchitectureModel, diagram: ReportDiagram, s: ReportStrings): string | null {
@@ -67,7 +71,7 @@ export function mermaidOf(model: ArchitectureModel, diagram: ReportDiagram, s: R
     hidden: diagram.hiddenIds,
   });
   if (!result.ok) return null;
-  const { members, neighbours, relations, scope, focus } = result.projection;
+  const { members, neighbours, relations, scope, focus, nested } = result.projection;
   const all = [...members, ...neighbours];
   if (all.length === 0) return null;
 
@@ -76,11 +80,24 @@ export function mermaidOf(model: ArchitectureModel, diagram: ReportDiagram, s: R
     const marks = [e.external ? s.external : '', e.lifecycle && e.lifecycle !== 'ACTIVE' ? s.lifecycle[e.lifecycle] : '']
       .filter(Boolean).map((m) => ` (${m})`).join('');
     // Added after escaping: `label` trims, and the space before a mark matters.
-    return `${ids.get(e.id)}["${label(e.name)}<br/>[${label(kind(e, s))}]${marks && ` ${label(marks)}`}"]`;
+    return `${ids.get(e.id)}["${label(e.name)}<br/>[${label(kind(model, e, s))}]${times(e)}${marks && ` ${label(marks)}`}"]`;
+  };
+  /** A holder and everything in it, one box inside another. */
+  const holder = (e: ArchElement, pad: string): string[] => {
+    const inside = members.filter((m) => m.parentId === e.id);
+    if (inside.length === 0) return [`${pad}${node(e)}`];
+    return [
+      `${pad}subgraph ${ids.get(e.id)}["${label(e.name)}<br/>[${label(kind(model, e, s))}]${times(e)}"]`,
+      ...inside.flatMap((m) => holder(m, `${pad}  `)),
+      `${pad}end`,
+    ];
   };
 
   const lines = ['flowchart TB'];
-  if (scope && !focus) lines.push(`  subgraph scope["${label(scope.name)}"]`, ...members.map((e) => `    ${node(e)}`), '  end');
+  if (scope && nested) {
+    const top = members.filter((m) => m.parentId === scope.id);
+    lines.push(`  subgraph scope["${label(scope.name)}"]`, ...top.flatMap((e) => holder(e, '    ')), '  end');
+  } else if (scope && !focus) lines.push(`  subgraph scope["${label(scope.name)}"]`, ...members.map((e) => `    ${node(e)}`), '  end');
   else lines.push(...members.map((e) => `  ${node(e)}`));
   lines.push(...neighbours.map((e) => `  ${node(e)}`));
   for (const r of relations) {
@@ -134,13 +151,14 @@ function scenarioBlocks(input: ReportInput): string[] {
 }
 
 function elementLines(nodes: readonly RepositoryNode[], input: ReportInput, depth: number): string[] {
+  const { model } = input;
   const { strings: s, traceNames = {}, decisions = {} } = input;
   const pad = '  '.repeat(depth);
   return nodes.flatMap(({ element: e, children, usedIn }) => {
     const marks = [e.external ? s.external : '', e.lifecycle ? s.lifecycle[e.lifecycle] : ''].filter(Boolean);
     const detail = (name: string, values: string[]) => (values.length ? [`${pad}  - ${name}: ${values.join(', ')}`] : []);
     return [
-      `${pad}- **${oneLine(e.name)}** — [${kind(e, s)}]${marks.map((m) => ` (${m})`).join('')}`,
+      `${pad}- **${oneLine(e.name)}** — [${kind(model, e, s)}]${times(e)}${marks.map((m) => ` (${m})`).join('')}`,
       ...(e.description ? [`${pad}  ${oneLine(e.description)}`] : []),
       ...detail(s.drawnIn, usedIn.map((d) => d.name)),
       ...detail(s.traces, (e.traces ?? []).map((id) => traceNames[id]).filter(Boolean)),

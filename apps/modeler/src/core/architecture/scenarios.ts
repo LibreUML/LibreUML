@@ -9,7 +9,7 @@
  *
  * Operations return a new model or an error, like those of `repository`.
  */
-import { ancestorsOf, descendantsOf } from './queries';
+import { ancestorsOf, descendantsOf, removalClosure } from './queries';
 import { getViewpoint } from './viewpoints';
 import type { ViewpointLookup } from './repository';
 import type { ArchError, ArchErrorCode, ArchProblem, ArchResult, ArchScenario, ArchStep, ArchitectureModel } from './types';
@@ -150,8 +150,7 @@ export function withoutStepsOf(
 
 /** Steps that name any of these elements, for a confirmation message. */
 export function stepsLostBy(model: ArchitectureModel, id: string): number {
-  const gone = new Set([id, ...descendantsOf(model, id).map((d) => d.id)]);
-  return withoutStepsOf(model.scenarios, gone).removed;
+  return withoutStepsOf(model.scenarios, removalClosure(model, id)).removed;
 }
 
 /** The elements a scenario involves that still exist, in order of appearance. */

@@ -10,7 +10,7 @@
  *     can always be drawn and saved.
  */
 
-import { descendantsOf } from './queries';
+import { ancestorsOf, descendantsOf, removalClosure } from './queries';
 import { withoutStepsOf } from './scenarios';
 import { getViewpoint } from './viewpoints';
 import type {
@@ -38,6 +38,8 @@ export interface NewElement {
   external?: boolean;
   lifecycle?: ArchLifecycle;
   parentId?: string;
+  instanceOf?: string;
+  replicas?: number;
   taggedValues?: ArchTaggedValue[];
 }
 
@@ -47,6 +49,7 @@ export interface ElementPatch {
   technology?: string;
   external?: boolean;
   lifecycle?: ArchLifecycle;
+  replicas?: number;
   traces?: string[];
   taggedValues?: ArchTaggedValue[];
 }
@@ -106,6 +109,15 @@ function checkPlacement(
   return null;
 }
 
+/** A replica count is a whole number of at least one, on a type that has them. */
+function checkReplicas(viewpoint: Viewpoint, type: string, replicas: number | undefined) {
+  if (replicas === undefined) return null;
+  if (!viewpoint.elementTypes[type]?.canReplicate || !Number.isInteger(replicas) || replicas < 1) {
+    return fail('REPLICAS_INVALID', `A ${type} cannot run ${replicas} times.`);
+  }
+  return null;
+}
+
 export function addElement(
   model: ArchitectureModel,
   input: NewElement,
@@ -124,7 +136,21 @@ export function addElement(
     return fail('EXTERNAL_NOT_ALLOWED', `A ${input.type} cannot be external.`);
   }
 
+  const replicas = checkReplicas(viewpoint, input.type, input.replicas);
+  if (replicas) return replicas;
+
   const element: ArchElement = { ...input };
+  const allowed = viewpoint.elementTypes[input.type].instanceOf;
+  const original = input.instanceOf === undefined ? undefined : model.elements[input.instanceOf];
+  if (allowed) {
+    if (!original || original.viewpoint !== viewpoint.id || !allowed.includes(original.type)) {
+      return fail('INSTANCE_TARGET_INVALID', `A ${input.type} needs a ${allowed.join(' or ')} to be a copy of.`);
+    }
+    // A copy goes by the name of its original.
+    element.name = original.name;
+  } else if (input.instanceOf !== undefined) {
+    return fail('INSTANCE_TARGET_INVALID', `A ${input.type} is not a copy of anything.`);
+  }
   return {
     ok: true,
     id: input.id,
@@ -155,13 +181,22 @@ export function updateElement(
     }
   }
 
+  const replicas = checkReplicas(viewpoint, current.type, patch.replicas);
+  if (replicas) return replicas;
+
   const next: ArchElement = { ...current };
   for (const key of Object.keys(patch) as Array<keyof ElementPatch>) {
     const value = patch[key];
     if (value === undefined) delete (next as unknown as Record<string, unknown>)[key];
     else (next as unknown as Record<string, unknown>)[key] = value;
   }
-  return { ok: true, model: { ...model, elements: { ...model.elements, [id]: next } } };
+  const elements = { ...model.elements, [id]: next };
+  if (next.name !== current.name) {
+    for (const copy of Object.values(model.elements)) {
+      if (copy.instanceOf === id) elements[copy.id] = { ...copy, name: next.name };
+    }
+  }
+  return { ok: true, model: { ...model, elements } };
 }
 
 /** Moves an element under another parent, or to the root with `null`. */
@@ -189,8 +224,8 @@ export function moveElement(
 }
 
 /**
- * Removes an element, everything inside it, and every relation that touched
- * any of them. The ids come back so the views of those elements can go too.
+ * Removes an element, everything inside it, every copy of any of them, and every
+ * relation that touched one. The ids come back so their views can go too.
  */
 export function removeElement(
   model: ArchitectureModel,
@@ -198,8 +233,8 @@ export function removeElement(
 ): ArchResult<{ removedElementIds: string[]; removedRelationIds: string[]; removedStepCount: number }> {
   if (!model.elements[id]) return fail('NOT_FOUND', `Element "${id}" does not exist.`);
 
-  const removedElementIds = [id, ...descendantsOf(model, id).map((d) => d.id)];
-  const gone = new Set(removedElementIds);
+  const gone = removalClosure(model, id);
+  const removedElementIds = [...gone];
   const removedRelationIds = Object.values(model.relations)
     .filter((r) => gone.has(r.sourceId) || gone.has(r.targetId))
     .map((r) => r.id);
@@ -296,8 +331,19 @@ export function removeRelation(model: ArchitectureModel, id: string): ArchResult
   return { ok: true, model: { ...model, relations } };
 }
 
+/**
+ * Copies that would go with an element without being inside it, and the
+ * environments they run in (for a confirmation message).
+ */
+export function instancesLostBy(model: ArchitectureModel, id: string): { count: number; environments: string[] } {
+  const inside = new Set([id, ...descendantsOf(model, id).map((d) => d.id)]);
+  const lost = [...removalClosure(model, id)].filter((e) => !inside.has(e)).map((e) => model.elements[e]).filter((e) => e?.instanceOf !== undefined);
+  const environments = new Set(lost.map((e) => ancestorsOf(model, e.id).at(-1)?.name).filter((n): n is string => !!n));
+  return { count: lost.length, environments: [...environments].sort((a, b) => a.localeCompare(b)) };
+}
+
 /** Relations that would disappear if the element were removed (for a confirmation message). */
 export function relationsLostBy(model: ArchitectureModel, id: string): ArchRelation[] {
-  const ids = new Set([id, ...descendantsOf(model, id).map((d) => d.id)]);
+  const ids = removalClosure(model, id);
   return Object.values(model.relations).filter((r) => ids.has(r.sourceId) || ids.has(r.targetId));
 }

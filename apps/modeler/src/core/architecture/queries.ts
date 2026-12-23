@@ -38,6 +38,38 @@ export function ancestorsOf(model: ArchitectureModel, id: string): ArchElement[]
   return out;
 }
 
+/** Every element's direct children, by name, read once: for work over the whole model. */
+export function childIndex(model: ArchitectureModel): Map<string, ArchElement[]> {
+  const index = new Map<string, ArchElement[]>();
+  for (const e of Object.values(model.elements)) {
+    if (e.parentId === undefined) continue;
+    const siblings = index.get(e.parentId);
+    if (siblings) siblings.push(e);
+    else index.set(e.parentId, [e]);
+  }
+  for (const siblings of index.values()) siblings.sort(byName);
+  return index;
+}
+
+/**
+ * What goes when an element does: itself, its parts, and every copy of any of
+ * them with whatever the copy holds. Safe on a corrupt model.
+ */
+export function removalClosure(model: ArchitectureModel, id: string): Set<string> {
+  const children = childIndex(model);
+  const copies = new Map<string, ArchElement[]>();
+  for (const e of Object.values(model.elements)) {
+    if (e.instanceOf === undefined) continue;
+    copies.set(e.instanceOf, [...(copies.get(e.instanceOf) ?? []), e]);
+  }
+  const gone = new Set([id]);
+  // A set is read in the order it grew, including what is added while reading.
+  for (const next of gone) {
+    for (const e of [...(children.get(next) ?? []), ...(copies.get(next) ?? [])]) gone.add(e.id);
+  }
+  return gone;
+}
+
 /** Relations that start or end at the element. */
 export function relationsOf(model: ArchitectureModel, id: string): ArchRelation[] {
   return Object.values(model.relations).filter((r) => r.sourceId === id || r.targetId === id);
@@ -65,6 +97,10 @@ export function canRelate(
 ): boolean {
   const def = viewpoint.relationTypes[relationType];
   if (!def) return false;
+  const from = viewpoint.elementTypes[source.type];
+  const to = viewpoint.elementTypes[target.type];
+  // Software does not call a server, and copies are joined by their originals.
+  if (from?.plane !== to?.plane || (from?.instanceOf && to?.instanceOf)) return false;
   return def.pairs.some(
     ([s, t]) => (s === '*' || s === source.type) && (t === '*' || t === target.type),
   );

@@ -37,6 +37,10 @@ export interface ArchElement {
   lifecycle?: ArchLifecycle;
   /** Decomposition: a container lives in a system, a component in a container. */
   parentId?: string;
+  /** For a copy that runs somewhere: the element it is a copy of. */
+  instanceOf?: string;
+  /** How many of it run, on a type that may be replicated. Absent means one. */
+  replicas?: number;
   /** Ids of use cases, classes or interfaces elsewhere in the model (ADR-0010). */
   traces?: string[];
   taggedValues?: ArchTaggedValue[];
@@ -98,6 +102,20 @@ export interface ElementTypeDef {
   technologyExpected?: boolean;
   /** It runs or stores on its own: talking across two of these takes a protocol. */
   runsOnItsOwn?: boolean;
+  /**
+   * Where it is deployed, as opposed to what the software is made of (absent).
+   * A relation does not cross from one to the other.
+   */
+  plane?: 'deployment';
+  /**
+   * It is a copy of an element of one of these types. Two copies are not related
+   * by hand: they are joined because what they are copies of is.
+   */
+  instanceOf?: readonly string[];
+  /** It may say how many of it run. */
+  canReplicate?: boolean;
+  /** One with nothing inside says nothing yet. */
+  expectsContent?: boolean;
 }
 
 export interface RelationTypeDef {
@@ -126,6 +144,11 @@ export interface LevelDef {
   focus?: boolean;
   /** The level draws the participants of one scenario, and its steps as lines. */
   scenario?: boolean;
+  /**
+   * The level draws everything inside the scope, each element inside the one
+   * that holds it, and joins copies as their originals are joined.
+   */
+  nested?: boolean;
   /** What can be created here, when it is less than what can be shown. */
   creates?: readonly string[];
 }
@@ -166,7 +189,9 @@ export type ArchErrorCode =
   | 'EXTERNAL_HAS_CHILDREN'
   | 'ENDPOINT_NOT_FOUND'
   | 'SELF_RELATION'
-  | 'VIEWPOINT_MISMATCH';
+  | 'VIEWPOINT_MISMATCH'
+  | 'INSTANCE_TARGET_INVALID'
+  | 'REPLICAS_INVALID';
 
 export interface ArchError {
   code: ArchErrorCode;
@@ -203,7 +228,11 @@ export type ProblemCode =
   | 'STEP_ENDPOINT_MISSING'
   | 'STEP_LABEL_MISSING'
   | 'STEP_WITHOUT_RELATION'
-  | 'SCENARIO_LINEAGE';
+  | 'SCENARIO_LINEAGE'
+  | 'INSTANCE_TARGET_MISSING'
+  | 'INSTANCE_LINEAGE'
+  | 'NODE_EMPTY'
+  | 'REPLICAS_INVALID';
 
 export interface ArchProblem {
   code: ProblemCode;

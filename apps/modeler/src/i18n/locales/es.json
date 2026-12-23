@@ -1831,7 +1831,11 @@
       "PERSON": "P",
       "SYSTEM": "S",
       "CONTAINER": "Ct",
-      "COMPONENT": "Cp"
+      "COMPONENT": "Cp",
+      "ENVIRONMENT": "En",
+      "DEPLOYMENT_NODE": "N",
+      "INFRA_NODE": "I",
+      "INSTANCE": "In"
     },
     "explorer": {
       "title": "Arquitectura",
@@ -1846,12 +1850,14 @@
       "CONTAINER": "Contenedores",
       "COMPONENT": "Componentes",
       "SYSTEM_CONTEXT": "Contexto",
-      "DYNAMIC": "Dinámica"
+      "DYNAMIC": "Dinámica",
+      "DEPLOYMENT": "Despliegue"
     },
     "open": {
       "CONTAINER": "Abrir contenedores",
       "COMPONENT": "Abrir componentes",
-      "SYSTEM_CONTEXT": "Abrir contexto del sistema"
+      "SYSTEM_CONTEXT": "Abrir contexto del sistema",
+      "DEPLOYMENT": "Abrir despliegue"
     },
     "toast": {
       "aggregatedDelete": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para eliminarlas.",
@@ -1923,7 +1929,11 @@
         "PERSON": "Persona",
         "SYSTEM": "Sistema de software",
         "CONTAINER": "Contenedor",
-        "COMPONENT": "Componente"
+        "COMPONENT": "Componente",
+        "ENVIRONMENT": "Entorno",
+        "DEPLOYMENT_NODE": "Nodo de despliegue",
+        "INFRA_NODE": "Nodo de infraestructura",
+        "INSTANCE": "Instancia"
       },
       "lifecycle": {
         "PROPOSED": "propuesto",
@@ -1951,7 +1961,9 @@
       "undo": "Ctrl+Z lo deshace.",
       "confirm": "Eliminar",
       "steps_one": "Se va 1 paso de un escenario.",
-      "steps_other": "Se van {{count}} pasos de escenarios."
+      "steps_other": "Se van {{count}} pasos de escenarios.",
+      "instances_one": "También se va {{count}} instancia suya que corre en {{names}}.",
+      "instances_other": "También se van {{count}} instancias suyas que corren en {{names}}."
     },
     "orphan": {
       "canvas": "Lo que este diagrama muestra se eliminó, así que no hay nada que ver. Deshaz para recuperarlo o elimina este diagrama.",
@@ -1975,13 +1987,18 @@
         "SYSTEM_CONTEXT": "Diagrama de contexto del sistema",
         "CONTAINER": "Diagrama de contenedores",
         "COMPONENT": "Diagrama de componentes",
-        "DYNAMIC": "Diagrama dinámico"
+        "DYNAMIC": "Diagrama dinámico",
+        "DEPLOYMENT": "Diagrama de despliegue"
       },
       "type": {
         "PERSON": "Persona",
         "SYSTEM": "Sistema de software",
         "CONTAINER": "Contenedor",
-        "COMPONENT": "Componente"
+        "COMPONENT": "Componente",
+        "ENVIRONMENT": "Entorno",
+        "DEPLOYMENT_NODE": "Nodo de despliegue",
+        "INFRA_NODE": "Nodo de infraestructura",
+        "INSTANCE": "Instancia"
       },
       "external": "externo",
       "lifecycle": {
@@ -2028,12 +2045,17 @@
       "ELEMENT_DESCRIPTION_MISSING_one": "Sin descripción: {{names}}. Di en una frase para qué sirve.",
       "ELEMENT_DESCRIPTION_MISSING_other": "{{count}} elementos no tienen descripción: {{names}}.",
       "ELEMENT_TECHNOLOGY_MISSING_one": "Sin tecnología: {{names}}. Di con qué está construido.",
-      "ELEMENT_TECHNOLOGY_MISSING_other": "{{count}} contenedores o componentes no dicen su tecnología: {{names}}.",
+      "ELEMENT_TECHNOLOGY_MISSING_other": "{{count}} elementos no indican su tecnología: {{names}}.",
       "RELATION_TECHNOLOGY_MISSING_one": "Sin protocolo: {{names}}. Di cómo se comunican.",
       "RELATION_TECHNOLOGY_MISSING_other": "{{count}} relaciones entre contenedores no tienen protocolo: {{names}}.",
       "RELATION_LABEL_VAGUE_one": "Verbo vago: {{names}}. Di qué se pide o se envía.",
       "RELATION_LABEL_VAGUE_other": "{{count}} relaciones tienen un verbo vago: {{names}}.",
-      "more": "{{names}} y {{count}} más"
+      "more": "{{names}} y {{count}} más",
+      "INSTANCE_TARGET_MISSING": "«{{name}}» es una instancia de algo que no existe.",
+      "INSTANCE_LINEAGE": "«{{whole}}» y su parte «{{name}}» corren en el mismo entorno.",
+      "NODE_EMPTY_one": "No hay nada en {{names}}.",
+      "NODE_EMPTY_other": "{{count}} nodos están vacíos: {{names}}.",
+      "REPLICAS_INVALID": "«{{name}}» tiene un número de réplicas sin sentido."
     },
     "scenario": {
       "steps": "Pasos",

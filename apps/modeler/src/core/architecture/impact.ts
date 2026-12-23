@@ -10,7 +10,7 @@
  * so they are listed as *possibly* affected instead of being counted or hidden.
  */
 
-import { ancestorsOf, descendantsOf } from './queries';
+import { ancestorsOf, removalClosure } from './queries';
 import type { ArchElement, ArchRelation, ArchitectureModel } from './types';
 
 export interface ImpactEntry {
@@ -31,7 +31,8 @@ export interface ImpactReport {
 export function impactOf(model: ArchitectureModel, id: string): ImpactReport {
   if (!model.elements[id]) return { affected: [], possibly: [] };
 
-  const changed = [id, ...descendantsOf(model, id).map((e) => e.id)];
+  // Whatever talks to a running copy of a part is reached by changing the part.
+  const changed = [...removalClosure(model, id)];
   const relations = Object.values(model.relations);
   const reached = new Set<string>(changed);
   const affected: ImpactEntry[] = [];

@@ -10,7 +10,7 @@
  * the user has to keep by hand.
  */
 
-import { ancestorsOf, descendantsOf } from './queries';
+import { ancestorsOf, childIndex, descendantsOf } from './queries';
 import { getViewpoint } from './viewpoints';
 import { participantsOf } from './scenarios';
 import type { ViewpointLookup } from './repository';
@@ -40,6 +40,8 @@ export interface Projection {
   scope: ArchElement | null;
   /** The scope is one of the members drawn (see `LevelDef.focus`), not a boundary. */
   focus: boolean;
+  /** Members are drawn inside one another (see `LevelDef.nested`); holders come first. */
+  nested?: boolean;
   /** What the level draws as its own content. */
   members: ArchElement[];
   /** Elements outside the scope that talk to it. */
@@ -93,6 +95,7 @@ export function project(
   }
 
   if (level.scenario) return projectScenario(model, viewpoint, levelId, level, options);
+  if (level.nested && scope) return projectNested(model, viewpoint, levelId, level, scope, options);
 
   const focus = !!level.focus && scope !== null;
   const members = focus ? [scope!] : membersOf(model, viewpoint, level, scope);
@@ -166,6 +169,113 @@ function projectScenario(
       relations: [...lines.values()],
     },
   };
+}
+
+/**
+ * Everything inside the scope, holders before what they hold. Taking a holder
+ * off the diagram takes its contents with it. Lines drawn by hand are kept, and
+ * copies are joined the way their originals are.
+ */
+function projectNested(
+  model: ArchitectureModel,
+  viewpoint: Viewpoint,
+  levelId: string,
+  level: LevelDef,
+  scope: ArchElement,
+  options: ProjectOptions,
+): ProjectionResult {
+  const types = new Set(level.memberTypes);
+  const hidden = new Set(options.hidden ?? []);
+  const children = childIndex(model);
+  const members: ArchElement[] = [];
+  const seen = new Set([scope.id]);
+  const walk = (holder: string) => {
+    for (const e of children.get(holder) ?? []) {
+      if (seen.has(e.id) || hidden.has(e.id) || !types.has(e.type)) continue;
+      seen.add(e.id);
+      members.push(e);
+      walk(e.id);
+    }
+  };
+  walk(scope.id);
+
+  return {
+    ok: true,
+    projection: {
+      viewpoint: viewpoint.id,
+      level: levelId,
+      scopeId: scope.id,
+      scope,
+      focus: false,
+      nested: true,
+      members,
+      neighbours: [],
+      relations: deploymentLines(model, viewpoint, members),
+    },
+  };
+}
+
+function deploymentLines(model: ArchitectureModel, viewpoint: Viewpoint, shown: ArchElement[]): ProjectedRelation[] {
+  const shownIds = new Set(shown.map((e) => e.id));
+  const copiesOf = new Map<string, ArchElement[]>();
+  for (const e of shown) {
+    if (e.instanceOf === undefined) continue;
+    copiesOf.set(e.instanceOf, [...(copiesOf.get(e.instanceOf) ?? []), e]);
+  }
+
+  /** The copies standing for an element here: its own, else those of the nearest thing holding it. */
+  const lineages = new Map<string, string[]>();
+  const lineageOf = (id: string): string[] => {
+    let found = lineages.get(id);
+    if (!found) {
+      found = [id, ...ancestorsOf(model, id).map((a) => a.id)];
+      lineages.set(id, found);
+    }
+    return found;
+  };
+  const standingFor = (id: string) => lineageOf(id).find((x) => copiesOf.has(x));
+  const logical = (id: string) => {
+    const e = model.elements[id];
+    return !!e && viewpoint.elementTypes[e.type]?.plane === undefined;
+  };
+
+  const lines = new Map<string, { source: string; target: string; rels: ArchRelation[]; derived: boolean }>();
+  const add = (source: string, target: string, rel: ArchRelation, derived: boolean) => {
+    const key = `${source}>${target}`;
+    const line = lines.get(key) ?? { source, target, rels: [], derived: false };
+    line.rels.push(rel);
+    line.derived = line.derived || derived;
+    lines.set(key, line);
+  };
+
+  for (const r of Object.values(model.relations)) {
+    if (shownIds.has(r.sourceId) && shownIds.has(r.targetId)) {
+      if (r.sourceId !== r.targetId) add(r.sourceId, r.targetId, r, false);
+      continue;
+    }
+    if (!logical(r.sourceId) || !logical(r.targetId)) continue;
+    const from = standingFor(r.sourceId);
+    const to = standingFor(r.targetId);
+    // Within one running thing, or between a whole and its own part, nothing is said here.
+    if (!from || !to || lineageOf(from).includes(to) || lineageOf(to).includes(from)) continue;
+    for (const source of copiesOf.get(from)!) {
+      for (const target of copiesOf.get(to)!) add(source.id, target.id, r, true);
+    }
+  }
+
+  return [...lines.values()]
+    .map((g): ProjectedRelation => {
+      const direct = !g.derived && g.rels.length === 1;
+      return {
+        key: direct ? `rel:${g.rels[0].id}` : `agg:${g.source}>${g.target}`,
+        sourceId: g.source,
+        targetId: g.target,
+        labels: [...new Set(g.rels.map((r) => r.label).filter((l) => l !== ''))].sort(),
+        relationIds: g.rels.map((r) => r.id).sort(),
+        aggregated: !direct,
+      };
+    })
+    .sort((a, b) => a.key.localeCompare(b.key));
 }
 
 function membersOf(

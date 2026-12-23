@@ -40,3 +40,31 @@ export function tarroModel(): ArchitectureModel {
 }
 
 export { must };
+
+/**
+ * Tarro deployed: the phone of its user, holding the app and its database, and a
+ * server room with a balancer and two nodes running the sync service.
+ */
+export function deployedModel(): ArchitectureModel {
+  let m = tarroModel();
+  const el = (id: string, type: string, name: string, extra: object = {}) => {
+    m = must(addElement(m, { id, viewpoint: 'C4', type, name, ...extra })).model;
+  };
+  const rel = (id: string, sourceId: string, targetId: string, label: string) => {
+    m = must(addRelation(m, { id, viewpoint: 'C4', type: 'USES', sourceId, targetId, label })).model;
+  };
+
+  el('sync', 'CONTAINER', 'Sincronizador', { parentId: 'tarro', technology: 'Java' });
+  rel('r7', 'app', 'sync', 'Envía cambios');
+
+  el('prod', 'ENVIRONMENT', 'Producción');
+  el('phone', 'DEPLOYMENT_NODE', 'Teléfono', { parentId: 'prod', technology: 'Android' });
+  el('cloud', 'DEPLOYMENT_NODE', 'Nube', { parentId: 'prod', technology: 'AWS' });
+  el('server', 'DEPLOYMENT_NODE', 'Servidor', { parentId: 'cloud', technology: 'Linux', replicas: 2 });
+  el('balancer', 'INFRA_NODE', 'Balanceador', { parentId: 'cloud', technology: 'nginx' });
+  el('i-app', 'INSTANCE', '', { parentId: 'phone', instanceOf: 'app' });
+  el('i-db', 'INSTANCE', '', { parentId: 'phone', instanceOf: 'db' });
+  el('i-sync', 'INSTANCE', '', { parentId: 'server', instanceOf: 'sync' });
+  rel('r8', 'balancer', 'i-sync', 'Reparte peticiones');
+  return m;
+}

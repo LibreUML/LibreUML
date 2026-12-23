@@ -7,6 +7,7 @@
  * plain data; the editor applies it to its own view type.
  */
 
+import { FRAME_PAD, nestedBoxes } from './nesting';
 import type { Projection } from './projection';
 import type { ArchElement } from './types';
 
@@ -28,6 +29,8 @@ export interface ViewSyncPlan {
 }
 
 const COLUMN_GAP = 300;
+/** Between two boxes placed side by side inside the same holder. */
+const NESTED_GAP = 60;
 const ROW_GAP = 210;
 
 /** Which row an element goes in by default: people above, the system in the middle, the outside below. */
@@ -64,12 +67,15 @@ export function planViewSync(
   }
 
   const add: PlacedNode[] = [];
-  for (const e of shown) {
-    if (placedIds.has(e.id)) continue;
-    const row = rowOf(e);
-    const x = nextX.get(row) ?? 0;
-    nextX.set(row, x + COLUMN_GAP);
-    add.push({ elementId: e.id, x, y: row * ROW_GAP });
+  if (projection.nested) add.push(...placeNested(projection, placed));
+  else {
+    for (const e of shown) {
+      if (placedIds.has(e.id)) continue;
+      const row = rowOf(e);
+      const x = nextX.get(row) ?? 0;
+      nextX.set(row, x + COLUMN_GAP);
+      add.push({ elementId: e.id, x, y: row * ROW_GAP });
+    }
   }
 
   const shownKeys = new Set(projection.relations.map((r) => r.key));
@@ -78,4 +84,42 @@ export function planViewSync(
   const removeEdgeKeys = [...haveKeys].filter((k) => !shownKeys.has(k)).sort();
 
   return { add, removeElementIds, addEdgeKeys, removeEdgeKeys };
+}
+
+/**
+ * Where new elements go on a nested level: inside their holder, to the right of
+ * what it already holds, or at its own position when it holds nothing yet.
+ */
+function placeNested(projection: Projection, placed: readonly PlacedNode[]): PlacedNode[] {
+  const holderOf = new Map(projection.members.map((e) => [e.id, e.parentId ?? '']));
+  const held = new Map<string, string[]>();
+  for (const e of projection.members) held.set(e.parentId ?? '', [...(held.get(e.parentId ?? '') ?? []), e.id]);
+
+  const at = new Map(placed.filter((p) => holderOf.has(p.elementId)).map((p) => [p.elementId, p]));
+  const added: PlacedNode[] = [];
+  /** The boxes of everything placed so far, contents first. */
+  const boxes = () => nestedBoxes([...at.values()].map((p) => ({ id: p.elementId, parentId: holderOf.get(p.elementId), x: p.x, y: p.y })));
+
+  const arrange = (holder: string, first: { x: number; y: number }) => {
+    const inside = held.get(holder) ?? [];
+    // What is already placed may have gained contents: settle those first, so its size is known.
+    for (const id of inside) {
+      const own = at.get(id);
+      if (own) arrange(id, { x: own.x + FRAME_PAD, y: own.y + FRAME_PAD });
+    }
+    for (const id of inside) {
+      if (at.has(id)) continue;
+      const now = boxes();
+      const beside = inside.flatMap((sibling) => now.get(sibling) ?? []);
+      const where = beside.length > 0
+        ? { x: Math.max(...beside.map((b) => b.x + b.width)) + NESTED_GAP, y: Math.min(...beside.map((b) => b.y)) }
+        : first;
+      const node = { elementId: id, x: where.x, y: where.y };
+      at.set(id, node);
+      added.push(node);
+      arrange(id, { x: where.x + FRAME_PAD, y: where.y + FRAME_PAD });
+    }
+  };
+  arrange(projection.scopeId ?? '', { x: 0, y: 0 });
+  return added;
 }

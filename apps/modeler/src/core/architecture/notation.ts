@@ -38,7 +38,8 @@ export function notationProblems(model: ArchitectureModel, lookup: ViewpointLook
     const def = typeOf(e);
     if (!def) continue;
     const params = { name: e.name };
-    if (lookup(e.viewpoint)?.rules.descriptionExpected && !e.description?.trim()) {
+    // Infrastructure speaks through its name and technology; a copy, through its original.
+    if (!def.plane && lookup(e.viewpoint)?.rules.descriptionExpected && !e.description?.trim()) {
       problems.push({ code: 'ELEMENT_DESCRIPTION_MISSING', severity: 'warning', subjectId: e.id, params, message: `"${e.name}" has no description.` });
     }
     if (def.technologyExpected && !e.technology?.trim()) {

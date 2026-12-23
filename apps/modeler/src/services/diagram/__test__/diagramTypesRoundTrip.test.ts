@@ -83,6 +83,25 @@ const CASES: Case[] = [
     expected: { archElements: 3, archScenarios: 1, useCases: 1 },
   },
   {
+    // Where it runs: the environment, its node, the copies and what they are copies of.
+    type: 'ARCHITECTURE_DIAGRAM',
+    model: {
+      archElements: {
+        shop: { id: 'shop', viewpoint: 'C4', type: 'SYSTEM', name: 'Shop' },
+        web: { id: 'web', viewpoint: 'C4', type: 'CONTAINER', name: 'Web', parentId: 'shop' },
+        api: { id: 'api', viewpoint: 'C4', type: 'CONTAINER', name: 'Api', parentId: 'shop' },
+        prod: { id: 'prod', viewpoint: 'C4', type: 'ENVIRONMENT', name: 'Production' },
+        host: { id: 'host', viewpoint: 'C4', type: 'DEPLOYMENT_NODE', name: 'Host', parentId: 'prod', replicas: 3 },
+        iweb: { id: 'iweb', viewpoint: 'C4', type: 'INSTANCE', name: 'Web', parentId: 'host', instanceOf: 'web' },
+        iapi: { id: 'iapi', viewpoint: 'C4', type: 'INSTANCE', name: 'Api', parentId: 'host', instanceOf: 'api' },
+        qa: { id: 'qa', viewpoint: 'C4', type: 'ENVIRONMENT', name: 'Unrelated' },
+      },
+      archRelations: { r1: { id: 'r1', viewpoint: 'C4', type: 'USES', sourceId: 'web', targetId: 'api', label: 'Calls' } },
+    },
+    view: { archViewpoint: 'C4', archLevel: 'DEPLOYMENT', archScopeId: 'prod', nodes: [node('host'), node('iweb', 300), node('iapi', 600)], edges: [edge('agg:iweb>iapi')] },
+    expected: { archElements: 7, archRelations: 1 },
+  },
+  {
     type: 'USE_CASE_DIAGRAM',
     model: {
       actors: { a: { id: 'a', kind: 'ACTOR', name: 'Buyer' } },
@@ -199,6 +218,10 @@ describe.each(CASES)('$type on its own', (c) => {
       for (const e of told.edges) {
         for (const id of e.relationId.match(/^(agg|step):(.+)>(.+)$/)?.slice(2) ?? []) expect(target.archElements![id], e.relationId).toBeDefined();
       }
+      // Copies still name their originals, wherever both landed.
+      const copies = Object.values(target.archElements ?? {}).filter((e) => e.instanceOf !== undefined);
+      for (const copy of copies) expect(target.archElements![copy.instanceOf!].name).toBe(copy.name);
+      expect(copies.length > 0).toBe(c.view.archLevel === 'DEPLOYMENT');
       if (c.view.archScenarioId) {
         const story = target.archScenarios![told.archScenarioId!];
         expect(target.archElements![story.steps[0].sourceId].name).toBe('User');
