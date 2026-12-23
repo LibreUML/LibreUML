@@ -256,20 +256,25 @@ export function freeBorderLanding(b: NodeBounds, pos: { x: number; y: number }):
  * Returns the nearest anchor within `radius` (with its distance), optionally
  * excluding a node. Free-border nodes (lifelines, `freeBorderIds`) snap to their
  * vertical centerline; every other node uses the 8 cardinal/corner marks.
+ *
+ * `lineTops` says how far below its top a free-border node's line begins: above
+ * that is the head, which is held to move the node and starts no connection.
  */
-function findNearest(
+export function findNearest(
   pos: { x: number; y: number },
   boundsMap: Map<string, NodeBounds>,
   radius: number,
   freeBorderIds: Set<string>,
   excludeNodeId?: string,
   skipIds?: Set<string>,
+  lineTops?: Map<string, number>,
 ): SnappedDot | null {
   let best: SnappedDot | null = null;
   for (const [nodeId, bounds] of boundsMap.entries()) {
     if (nodeId === excludeNodeId) continue;
     if (skipIds?.has(nodeId)) continue;
     if (freeBorderIds.has(nodeId)) {
+      if (pos.y < bounds.y + (lineTops?.get(nodeId) ?? 0)) continue;
       const fb = freeBorderNearest(pos, nodeId, bounds, radius);
       if (fb && (!best || fb.dist < best.dist)) best = fb;
       continue;
@@ -474,6 +479,17 @@ export function useConnectionDraw({
     () => new Set(nodes.filter((n) => nodeUsesFreeBorderAnchors(n.data)).map((n) => n.id)),
     [nodes],
   );
+  /** Where each lifeline's line starts, measured from the top of its node. */
+  const lineTopsRef = useRef<Map<string, number>>(new Map());
+  lineTopsRef.current = useMemo(
+    () =>
+      new Map(
+        nodes.flatMap((n) =>
+          isLifelineViewModel(n.data) ? [[n.id, (n.data.headTopOffset ?? 0) + n.data.headHeight] as const] : [],
+        ),
+      ),
+    [nodes],
+  );
   /** IDs of sequence-specific elements that must never show connection anchors. */
   const nonConnectableIdsRef = useRef<Set<string>>(new Set());
   nonConnectableIdsRef.current = useMemo(
@@ -495,7 +511,7 @@ export function useConnectionDraw({
         setHoveredFreeBorder({
           nodeId,
           x: bounds.x + bounds.width / 2,
-          y1: bounds.y,
+          y1: bounds.y + (lineTopsRef.current.get(nodeId) ?? 0),
           y2: bounds.y + bounds.height,
         });
         setHoveredNodeAnchors([]);
@@ -640,7 +656,7 @@ export function useConnectionDraw({
         }
       } else {
         // ── Hover mode: update nearAnchorRef + visible anchor affordance ──
-        const near = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, nonConnectableIdsRef.current);
+        const near = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, nonConnectableIdsRef.current, lineTopsRef.current);
         nearAnchorRef.current = !!near;
 
         // Only update the hovered-node overlay when the hovered node changes.
@@ -667,7 +683,7 @@ export function useConnectionDraw({
       const pos = stage.getRelativePointerPosition();
       if (!pos) return;
 
-      const nearest = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, nonConnectableIdsRef.current);
+      const nearest = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, nonConnectableIdsRef.current, lineTopsRef.current);
       if (!nearest) {
         nearAnchorRef.current = false;
         return;

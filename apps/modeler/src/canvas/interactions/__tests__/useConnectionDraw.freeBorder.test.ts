@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { freeBorderNearest, freeBorderLanding } from '../useConnectionDraw';
+import { findNearest, freeBorderNearest, freeBorderLanding } from '../useConnectionDraw';
 import type { NodeBounds } from '../../edges/geometry';
 
 // A lifeline: 140-wide head, tall timeline. Center X = 70.
@@ -40,5 +40,19 @@ describe('freeBorderLanding (C7 — drop target on the timeline)', () => {
 
   it('clamps to the timeline span', () => {
     expect(freeBorderLanding(LIFELINE, { x: 70, y: 9999 })).toEqual({ x: 70, y: 600 });
+  });
+});
+
+describe('where a connection can start on a lifeline', () => {
+  const at = (y: number) =>
+    findNearest({ x: 70, y }, new Map([['ll1', LIFELINE]]), 16, new Set(['ll1']), undefined, undefined, new Map([['ll1', 50]]));
+
+  it('starts on the line, below the head', () => {
+    expect(at(51)).toMatchObject({ nodeId: 'll1', y: 51 });
+  });
+
+  it('does not start on the head, which is held to move the lifeline', () => {
+    expect(at(16)).toBeNull();
+    expect(at(49)).toBeNull();
   });
 });
