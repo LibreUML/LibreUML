@@ -41,15 +41,16 @@ export function parentForNew(
 }
 
 /**
- * The level a diagram opens when you go into an element of `type`, if the
- * viewpoint has one: a system opens its containers, a container its components.
+ * The levels that can be opened from an element, in the order the viewpoint
+ * declares them: a system its context and its containers, a container its
+ * components. An element that cannot be decomposed opens none.
  */
-export function levelOpenedBy(
+export function levelsOpenedBy(
   viewpointId: string,
-  type: string,
+  element: { type: string; external?: boolean },
   lookup: ViewpointLookup = getViewpoint,
-): string | null {
-  const levels = lookup(viewpointId)?.levels;
-  if (!levels) return null;
-  return Object.keys(levels).find((id) => levels[id].scopeType === type) ?? null;
+): string[] {
+  const viewpoint = lookup(viewpointId);
+  if (!viewpoint || (element.external && viewpoint.rules.externalIsAtomic)) return [];
+  return Object.keys(viewpoint.levels).filter((id) => viewpoint.levels[id].scopeType === element.type);
 }

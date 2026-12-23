@@ -21,10 +21,19 @@ export const C4_VIEWPOINT: Viewpoint = {
     USES: { pairs: [['*', '*']] },
   },
   levels: {
+    // The system landscape: every person and system, with no one of them at the
+    // centre. The stored name predates the context of a single system.
     CONTEXT: {
       scopeType: null,
       memberTypes: ['PERSON', 'SYSTEM'],
       neighbourTypes: [],
+    },
+    // One system and who talks to it, its insides out of sight.
+    SYSTEM_CONTEXT: {
+      scopeType: 'SYSTEM',
+      memberTypes: [],
+      neighbourTypes: ['PERSON', 'SYSTEM'],
+      focus: true,
     },
     CONTAINER: {
       scopeType: 'SYSTEM',

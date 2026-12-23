@@ -17,8 +17,9 @@ describe('archFrame', () => {
 
 describe('archTitle', () => {
   it('names the level and what was opened', () => {
-    expect(archTitle('CONTEXT', undefined)).toBe('System Context diagram');
-    expect(archTitle(undefined, undefined)).toBe('System Context diagram');
+    expect(archTitle('CONTEXT', undefined)).toBe('System Landscape diagram');
+    expect(archTitle(undefined, undefined)).toBe('System Landscape diagram');
+    expect(archTitle('SYSTEM_CONTEXT', 'Tarro')).toBe('System Context diagram: Tarro');
     expect(archTitle('CONTAINER', 'Tarro')).toBe('Container diagram: Tarro');
     expect(archTitle('COMPONENT', 'App')).toBe('Component diagram: App');
   });

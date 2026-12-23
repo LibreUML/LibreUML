@@ -9,8 +9,15 @@ const PAD = 28;
 /** Room under the parts for the name and kind of the boundary. */
 const LABEL_H = 44;
 
+const TITLES: Record<string, string> = {
+  CONTEXT: 'System Landscape',
+  SYSTEM_CONTEXT: 'System Context',
+  CONTAINER: 'Container',
+  COMPONENT: 'Component',
+};
+
 export function archTitle(level: string | undefined, scopeName: string | undefined): string {
-  const kind = level === 'CONTAINER' ? 'Container' : level === 'COMPONENT' ? 'Component' : 'System Context';
+  const kind = TITLES[level ?? 'CONTEXT'] ?? TITLES.CONTEXT;
   return scopeName ? `${kind} diagram: ${scopeName}` : `${kind} diagram`;
 }
 

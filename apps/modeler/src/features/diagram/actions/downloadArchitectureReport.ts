@@ -34,6 +34,7 @@ export function buildArchitectureReport(strings: ReportStrings): { fileName: str
         viewpoint: view?.archViewpoint ?? 'C4',
         level: view?.archLevel ?? 'CONTEXT',
         scopeId: view?.archScopeId ?? null,
+        hiddenIds: Object.keys(view?.archHidden ?? {}),
       };
     });
 

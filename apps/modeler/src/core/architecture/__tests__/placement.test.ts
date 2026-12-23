@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { creatableTypes, levelOpenedBy, parentForNew } from '../placement';
+import { creatableTypes, levelsOpenedBy, parentForNew } from '../placement';
 import { project } from '../projection';
 import { must, tarroModel } from './fixtures';
 import { addElement } from '../repository';
@@ -23,11 +23,21 @@ describe('placement', () => {
     expect(parentForNew('C4', 'NOPE', null, 'SYSTEM')).toBeUndefined();
   });
 
-  it('knows which level opens from which type', () => {
-    expect(levelOpenedBy('C4', 'SYSTEM')).toBe('CONTAINER');
-    expect(levelOpenedBy('C4', 'CONTAINER')).toBe('COMPONENT');
-    expect(levelOpenedBy('C4', 'COMPONENT')).toBeNull();
-    expect(levelOpenedBy('C4', 'PERSON')).toBeNull();
+  it('knows which levels open from which type', () => {
+    expect(levelsOpenedBy('C4', { type: 'SYSTEM' })).toEqual(['SYSTEM_CONTEXT', 'CONTAINER']);
+    expect(levelsOpenedBy('C4', { type: 'CONTAINER' })).toEqual(['COMPONENT']);
+    expect(levelsOpenedBy('C4', { type: 'COMPONENT' })).toEqual([]);
+    expect(levelsOpenedBy('C4', { type: 'PERSON' })).toEqual([]);
+  });
+
+  it('opens nothing from a system that is not ours to take apart', () => {
+    expect(levelsOpenedBy('C4', { type: 'SYSTEM', external: true })).toEqual([]);
+  });
+
+  it('creates a new system beside the subject of a context diagram, never inside it', () => {
+    expect(creatableTypes('C4', 'SYSTEM_CONTEXT').sort()).toEqual(['PERSON', 'SYSTEM']);
+    expect(parentForNew('C4', 'SYSTEM_CONTEXT', 'shop', 'SYSTEM')).toBeNull();
+    expect(parentForNew('C4', 'SYSTEM_CONTEXT', 'shop', 'CONTAINER')).toBeUndefined();
   });
 });
 

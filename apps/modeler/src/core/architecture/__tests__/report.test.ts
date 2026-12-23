@@ -26,6 +26,18 @@ describe('architectureReport', () => {
     expect(mermaidOf(model, context, strings)).not.toContain('subgraph');
   });
 
+  it('draws the subject of a context diagram as a box among the others', () => {
+    const chart = mermaidOf(model, { ...context, level: 'SYSTEM_CONTEXT', scopeId: 'tarro' }, strings)!;
+    expect(chart).not.toContain('subgraph');
+    expect(chart).toContain('Tarro');
+    expect(chart).not.toContain('App móvil');
+  });
+
+  it('leaves out what was taken off the diagram, as the drawing does', () => {
+    expect(mermaidOf(model, context, strings)).toContain('Usuario');
+    expect(mermaidOf(model, { ...context, hiddenIds: ['user'] }, strings)).not.toContain('Usuario');
+  });
+
   it('nests parts under their wholes, with what is known about each', () => {
     expect(report).toContain('  - **App móvil** — [Container: Kotlin] (proposed)\n    The app\n    - Drawn in: Containers');
     expect(report).toContain('- Traces: Save money\n');

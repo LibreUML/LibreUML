@@ -375,11 +375,15 @@ function buildActivityProject(spec: E2EActivitySpec): { project: LibreUMLProject
   return { project, model: model as unknown as SemanticModel };
 }
 
+/** `CONTEXT` is the landscape; `ORPHAN` a container diagram whose system is gone. */
+type ArchSeed = 'CONTEXT' | 'SYSTEM_CONTEXT' | 'CONTAINER' | 'ORPHAN';
+
 function buildArchitectureProject(
-  level: 'CONTEXT' | 'CONTAINER' | 'ORPHAN',
+  level: ArchSeed,
   standalone = false,
 ): { project: LibreUMLProject; model: SemanticModel } {
   const opened = level === 'CONTAINER';
+  const about = level === 'SYSTEM_CONTEXT';
   // A container diagram whose system is no longer in the model.
   const orphan = level === 'ORPHAN';
   const now = Date.now();
@@ -397,7 +401,7 @@ function buildArchitectureProject(
   } as unknown as SemanticModel;
   const content = {
     diagramId: FILE_ID, archViewpoint: 'C4', archLevel: orphan ? 'CONTAINER' : level, edges: [],
-    ...(opened ? { archScopeId: 'shop' } : {}), ...(orphan ? { archScopeId: 'deleted' } : {}),
+    ...(opened || about ? { archScopeId: 'shop' } : {}), ...(orphan ? { archScopeId: 'deleted' } : {}),
     nodes: [
       { id: 'vn-user', elementId: 'user', x: 120, y: 40 },
       opened ? { id: 'vn-web', elementId: 'web', x: 120, y: 260 } : { id: 'vn-shop', elementId: 'shop', x: 120, y: 260 },
@@ -502,7 +506,7 @@ export interface E2EApi {
    * Seed a C4 diagram, project-backed: at the context level a person (vn-user)
    * using a system (vn-shop); at the container level the person and the shop's web app (vn-web).
    */
-  seedArchitecture: (level?: 'CONTEXT' | 'CONTAINER' | 'ORPHAN', standalone?: boolean) => void;
+  seedArchitecture: (level?: ArchSeed, standalone?: boolean) => void;
   /** Read a collection of the shared project model (decisions, archElements…). */
   projectDump: (collection: string) => Record<string, unknown> | null;
   /** Chen cardinality style, as the palette control does (the harness renders no palette). */
@@ -592,7 +596,7 @@ export default function E2EHarness() {
       forceHitRedraw();
     };
 
-    const seedArchitecture = (level: 'CONTEXT' | 'CONTAINER' | 'ORPHAN' = 'CONTEXT', standalone = false) => {
+    const seedArchitecture = (level: ArchSeed = 'CONTEXT', standalone = false) => {
       const { project, model } = buildArchitectureProject(level, standalone);
       useVFSStore.getState().loadProject(project);
       useModelStore.getState().loadModel(model);

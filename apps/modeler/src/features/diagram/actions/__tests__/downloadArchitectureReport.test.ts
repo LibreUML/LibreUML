@@ -55,6 +55,13 @@ describe('buildArchitectureReport', () => {
     expect(report.content).not.toContain('### alone');
   });
 
+  it('draws each diagram without what was taken off it', () => {
+    const chart = () => buildArchitectureReport(strings)!.content.split('```mermaid')[1]?.split('```')[0] ?? '';
+    expect(chart()).toContain('Shared');
+    useVFSStore.getState().updateFileContent('ctx', { diagramId: 'ctx', nodes: [], edges: [], archHidden: { s: { id: 'vn', elementId: 's', x: 0, y: 0 } } });
+    expect(chart()).not.toContain('Shared');
+  });
+
   it('writes only its own repository for a standalone file', () => {
     useWorkspaceStore.setState({ openTabs: ['alone'], activeTabId: 'alone' });
     const report = buildArchitectureReport(strings)!;

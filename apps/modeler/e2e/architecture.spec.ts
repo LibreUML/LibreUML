@@ -10,6 +10,8 @@ type Dump = Record<string, Record<string, unknown>>;
 const dump = (page: Page, collection: string): Promise<Dump> =>
   page.evaluate((c) => (window.__libreumlE2E as unknown as { projectDump: (n: string) => Dump }).projectDump(c) ?? {}, collection);
 const names = async (page: Page) => Object.values(await dump(page, 'archElements')).map((e) => e.name);
+const stageTexts = (page: Page) =>
+  page.evaluate(() => (window.__libreumlE2E as unknown as { stageTexts: () => string[] }).stageTexts());
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/__e2e');
@@ -235,4 +237,41 @@ test('a neighbour dropped on the boundary is moved off it', async ({ page }) => 
       return { apart, moved: Math.abs(u.x - user.x) + Math.abs(u.y - user.y) > 20, stagePanned: Math.abs(w.x - web.x) > 1 };
     })
     .toEqual({ apart: true, moved: true, stagePanned: false });
+});
+
+test('the context of a system shows only who talks to it', async ({ page }) => {
+  await page.evaluate(() => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string) => void }).seedArchitecture('CONTEXT'));
+  await openMenu(page, 'vn-shop', 'Open system context');
+  await page.getByRole('button', { name: 'Open system context' }).last().click();
+
+  await expect.poll(() => stageTexts(page)).toContain('System Context diagram: Shop');
+  expect(await stageTexts(page)).toEqual(expect.arrayContaining(['Shop', 'Customer']));
+  // The system is a box among the others, not a boundary around its parts.
+  expect(await stageTexts(page)).not.toContain('Web app');
+  expect(await nodeRect(page, 'arch-frame')).toBeFalsy();
+});
+
+test('the floating toolbar offers both levels of a system, and never takes a subject off', async ({ page }) => {
+  const seed = (level: string) =>
+    page.evaluate((l) => (window.__libreumlE2E as unknown as { seedArchitecture: (x: string) => void }).seedArchitecture(l), level);
+  const select = async (id: string) => {
+    await expect.poll(async () => (await nodeRect(page, id))?.width ?? 0).toBeGreaterThan(0);
+    const at = nodeCenter((await nodeRect(page, id))!);
+    await expect(async () => {
+      await page.mouse.click(at.x, at.y);
+      await expect(page.getByRole('button', { name: 'Open containers' })).toBeVisible({ timeout: 1000 });
+    }).toPass();
+  };
+  const remove = page.getByRole('button', { name: 'Remove from Diagram' });
+
+  await seed('CONTEXT');
+  await select('vn-shop');
+  await expect(page.getByRole('button', { name: 'Open system context' })).toBeVisible();
+  await expect(remove).toBeVisible();
+
+  await seed('SYSTEM_CONTEXT');
+  await page.mouse.click(10, 400);
+  await select('vn-shop');
+  await expect(page.getByRole('button', { name: 'Open system context' })).toHaveCount(0);
+  await expect(remove).toHaveCount(0);
 });

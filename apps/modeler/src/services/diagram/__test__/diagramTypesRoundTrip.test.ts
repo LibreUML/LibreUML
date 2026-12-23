@@ -48,6 +48,19 @@ const CASES: Case[] = [
     expected: { archElements: 3, archRelations: 1 },
   },
   {
+    // The context of one system: the subject travels even with nothing else named.
+    type: 'ARCHITECTURE_DIAGRAM',
+    model: {
+      archElements: {
+        user: { id: 'user', viewpoint: 'C4', type: 'PERSON', name: 'User' },
+        shop: { id: 'shop', viewpoint: 'C4', type: 'SYSTEM', name: 'Shop' },
+      },
+      archRelations: { r1: { id: 'r1', viewpoint: 'C4', type: 'USES', sourceId: 'user', targetId: 'shop', label: 'Buys' } },
+    },
+    view: { archViewpoint: 'C4', archLevel: 'SYSTEM_CONTEXT', archScopeId: 'shop', nodes: [node('user'), node('shop', 300)], edges: [edge('rel:r1')] },
+    expected: { archElements: 2, archRelations: 1 },
+  },
+  {
     type: 'USE_CASE_DIAGRAM',
     model: {
       actors: { a: { id: 'a', kind: 'ACTOR', name: 'Buyer' } },
@@ -154,6 +167,7 @@ describe.each(CASES)('$type on its own', (c) => {
       const imported = nodes.find((n) => n.type === 'FILE' && n.id !== 'f' && (n as VFSFile).extension === '.luml') as VFSFile;
       expect(imported.diagramType).toBe(c.type);
       expect((imported.content as DiagramView).nodes).toHaveLength(c.view.nodes!.length);
+      expect((imported.content as DiagramView).archLevel).toBe(c.view.archLevel);
 
       const target = mode === 'standalone' ? imported.localModel! : useModelStore.getState().model!;
       expectComplete(imported, target);
@@ -169,7 +183,7 @@ describe.each(CASES)('$type on its own', (c) => {
 
 describe('what travels with a diagram', () => {
   it('leaves behind what the diagram does not use', () => {
-    const c = CASES[1];
+    const c = CASES.find((x) => x.type === 'USE_CASE_DIAGRAM')!;
     const partial = extractDiagramModel(c.view as DiagramView, modelOf(c));
     expect(Object.keys(partial.useCases)).toEqual(['u']);
   });

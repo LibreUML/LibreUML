@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { project } from '../projection';
 import type { Projection } from '../projection';
-import { addRelation, removeElement, retargetRelation } from '../repository';
+import { addElement, addRelation, removeElement, retargetRelation } from '../repository';
 import { must, tarroModel } from './fixtures';
 
 function at(level: string, scope: string | null, model = tarroModel()): Projection {
@@ -33,6 +33,52 @@ describe('context level', () => {
 
   it('drops what happens entirely inside one system', () => {
     expect(p.relations.some((r) => r.relationIds.includes('r2'))).toBe(false);
+  });
+});
+
+describe('context of one system', () => {
+  // A second system the first does not talk to, and a person who only talks to it.
+  const model = () => {
+    let m = tarroModel();
+    const add = (id: string, type: string, name: string) => {
+      m = must(addElement(m, { id, viewpoint: 'C4', type, name })).model;
+    };
+    add('erp', 'SYSTEM', 'ERP');
+    add('clerk', 'PERSON', 'Contable');
+    m = must(addRelation(m, { id: 'r7', viewpoint: 'C4', type: 'USES', sourceId: 'clerk', targetId: 'erp', label: 'Usa' })).model;
+    return m;
+  };
+  const p = at('SYSTEM_CONTEXT', 'tarro', model());
+
+  it('draws the system as itself and only who talks to it or to its parts', () => {
+    expect(p.focus).toBe(true);
+    expect(names(p.members)).toEqual(['Tarro']);
+    expect(names(p.neighbours)).toEqual(['Copia de seguridad', 'Notificaciones del teléfono', 'Usuario']);
+  });
+
+  it('draws the lines of the system, lifted from its parts', () => {
+    expect(p.relations.map((r) => `${r.sourceId}>${r.targetId}`)).toEqual(['tarro>backup', 'tarro>notif', 'user>tarro']);
+  });
+
+  it('keeps someone the user placed on it, related or not', () => {
+    const r = project(model(), 'C4', 'SYSTEM_CONTEXT', 'tarro', undefined, { pinned: ['clerk', 'app'] });
+    if (!r.ok) throw new Error(r.reason);
+    // A container is not something a context diagram shows.
+    expect(names(r.projection.neighbours)).toContain('Contable');
+    expect(names(r.projection.neighbours)).not.toContain('App móvil');
+  });
+
+  it('never takes its own subject off', () => {
+    const r = project(model(), 'C4', 'SYSTEM_CONTEXT', 'tarro', undefined, { hidden: ['tarro', 'user'] });
+    if (!r.ok) throw new Error(r.reason);
+    expect(names(r.projection.members)).toEqual(['Tarro']);
+    expect(names(r.projection.neighbours)).not.toContain('Usuario');
+    expect(r.projection.relations.map((x) => x.targetId)).toEqual(['backup', 'notif']);
+  });
+
+  it('needs a system to be about', () => {
+    expect(project(model(), 'C4', 'SYSTEM_CONTEXT', null)).toEqual({ ok: false, reason: 'SCOPE_REQUIRED' });
+    expect(project(model(), 'C4', 'SYSTEM_CONTEXT', 'app')).toEqual({ ok: false, reason: 'SCOPE_TYPE_MISMATCH' });
   });
 });
 

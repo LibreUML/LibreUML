@@ -90,6 +90,11 @@ export interface LevelDef {
   memberTypes: readonly string[];
   /** Elements outside the scope that talk to it, of these types. */
   neighbourTypes: readonly string[];
+  /**
+   * The scope is drawn as an element among the others — the subject of the
+   * diagram — instead of as a boundary around its parts, which are not shown.
+   */
+  focus?: boolean;
 }
 
 export interface ViewpointRules {

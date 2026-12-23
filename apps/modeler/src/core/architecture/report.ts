@@ -12,6 +12,8 @@ export interface ReportDiagram extends DiagramRef {
   viewpoint: string;
   level: string;
   scopeId: string | null;
+  /** Elements taken off the diagram: the drawing does not show them either. */
+  hiddenIds?: string[];
 }
 
 export interface ReportStrings {
@@ -58,9 +60,12 @@ function kind(e: ArchElement, s: ReportStrings): string {
 
 /** One diagram as a Mermaid flowchart, or null when its level or scope no longer holds. */
 export function mermaidOf(model: ArchitectureModel, diagram: ReportDiagram, s: ReportStrings): string | null {
-  const result = project(model, diagram.viewpoint, diagram.level, diagram.scopeId, undefined, { pinned: diagram.elementIds });
+  const result = project(model, diagram.viewpoint, diagram.level, diagram.scopeId, undefined, {
+    pinned: diagram.elementIds,
+    hidden: diagram.hiddenIds,
+  });
   if (!result.ok) return null;
-  const { members, neighbours, relations, scope } = result.projection;
+  const { members, neighbours, relations, scope, focus } = result.projection;
   const all = [...members, ...neighbours];
   if (all.length === 0) return null;
 
@@ -73,7 +78,7 @@ export function mermaidOf(model: ArchitectureModel, diagram: ReportDiagram, s: R
   };
 
   const lines = ['flowchart TB'];
-  if (scope) lines.push(`  subgraph scope["${label(scope.name)}"]`, ...members.map((e) => `    ${node(e)}`), '  end');
+  if (scope && !focus) lines.push(`  subgraph scope["${label(scope.name)}"]`, ...members.map((e) => `    ${node(e)}`), '  end');
   else lines.push(...members.map((e) => `  ${node(e)}`));
   lines.push(...neighbours.map((e) => `  ${node(e)}`));
   for (const r of relations) {

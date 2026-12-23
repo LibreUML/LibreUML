@@ -186,12 +186,12 @@ describe.each([
   });
 
   it('asks to join the project before opening a level from a standalone file, and undoes whole', () => {
-    openArchitectureLevel('shop');
+    openArchitectureLevel('shop', 'CONTAINER');
     if (!standalone) {
       expect(useUiStore.getState().activeModal).toBeNull();
       return;
     }
-    expect(useUiStore.getState()).toMatchObject({ activeModal: 'arch-join-confirm', editingId: 'shop' });
+    expect(useUiStore.getState()).toMatchObject({ activeModal: 'arch-join-confirm', editingId: 'shop', archJoinLevel: 'CONTAINER' });
     const added = addStandaloneToProject('f');
     const file = () => useVFSStore.getState().project!.nodes.f as VFSFile;
     expect(file().standalone).toBe(false);
@@ -200,6 +200,27 @@ describe.each([
     expect(file().standalone).toBe(true);
     expect(file().localModel?.archElements?.shop?.name).toBe('Shop');
     expect(useModelStore.getState().model!.archElements?.[added.idMap!.get('shop')!]).toBeUndefined();
+  });
+
+  it('keeps the system a context diagram is about on it', () => {
+    const about = () => {
+      const content = { ...view(), archLevel: 'SYSTEM_CONTEXT', archScopeId: 'shop' };
+      useVFSStore.getState().updateFileContent('f', content);
+      return content;
+    };
+    about();
+    expect(menu({ type: 'node', id: 'vn-shop' }).labels).not.toContain('contextMenu.node.removeFromDiagram');
+    // The level already open is not offered again; the other one is.
+    expect(menu({ type: 'node', id: 'vn-shop' }).labels).toContain('architecture.open.CONTAINER');
+    expect(menu({ type: 'node', id: 'vn-shop' }).labels).not.toContain('architecture.open.SYSTEM_CONTEXT');
+
+    expect(hideFromDiagram('f', ['vn-shop'])).toBe(0);
+    expect(view().nodes.map((n) => n.id)).toContain('vn-shop');
+    expect(useToastStore.getState().toasts.at(-1)?.message).toBe(i18n.t('architecture.toast.focusStays'));
+
+    // With something else selected too, that one still goes.
+    expect(hideFromDiagram('f', ['vn-shop', 'vn-user'])).toBe(1);
+    expect(view().nodes.map((n) => n.id)).toEqual(['vn-shop', 'vn-bank']);
   });
 
   it('does not duplicate an element', () => {
@@ -234,6 +255,7 @@ describe.each([
     const { labels } = menu({ type: 'node', id: 'vn-shop' });
     expect(labels).toEqual([
       'architecture.menu.properties',
+      'architecture.open.SYSTEM_CONTEXT',
       'architecture.open.CONTAINER',
       ...(standalone ? [] : ['selectionToolbar.decisions']),
       'contextMenu.node.removeFromDiagram',

@@ -13,15 +13,16 @@ export default function ArchitectureJoinConfirm() {
   const { t } = useTranslation();
   const open = useUiStore((s) => s.activeModal === 'arch-join-confirm');
   const elementId = useUiStore((s) => s.editingId);
+  const level = useUiStore((s) => s.archJoinLevel);
   const closeModals = useUiStore((s) => s.closeModals);
   const fileId = useWorkspaceStore((s) => s.activeTabId);
-  if (!open || !fileId || !elementId) return null;
+  if (!open || !fileId || !elementId || !level) return null;
 
   const join = () => {
     closeModals();
     const added = addStandaloneToProject(fileId);
     // Joining gives every element a new id.
-    if (added.ok) openArchitectureLevel(added.idMap?.get(elementId) ?? elementId);
+    if (added.ok) openArchitectureLevel(added.idMap?.get(elementId) ?? elementId, level);
   };
 
   return (

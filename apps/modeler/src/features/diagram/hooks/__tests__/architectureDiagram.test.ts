@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   archEdgeLabel,
-  archLevelOpenedBy,
+  archLevelsOpenedBy,
   archParentFor,
   archToolIdsFor,
   buildArchitectureDiagramNodes,
@@ -107,9 +107,9 @@ describe('levels in the editor', () => {
   });
 
   it('knows a system opens containers and a container opens components', () => {
-    expect(archLevelOpenedBy('SYSTEM')).toBe('CONTAINER');
-    expect(archLevelOpenedBy('CONTAINER')).toBe('COMPONENT');
-    expect(archLevelOpenedBy('COMPONENT')).toBeNull();
+    expect(archLevelsOpenedBy({ type: 'SYSTEM' })).toEqual(['SYSTEM_CONTEXT', 'CONTAINER']);
+    expect(archLevelsOpenedBy({ type: 'CONTAINER' })).toEqual(['COMPONENT']);
+    expect(archLevelsOpenedBy({ type: 'COMPONENT' })).toEqual([]);
   });
 
   it('keeps a person the user placed beside the containers before it is connected', () => {

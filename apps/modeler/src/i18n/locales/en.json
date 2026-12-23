@@ -1458,12 +1458,12 @@
       },
       "architecture_diagrams": {
         "title": "Architecture diagrams (C4)",
-        "description": "Describe a system level by level (context, containers and components) over a single repository: each element exists once and diagrams are views of it.",
+        "description": "Describe a system level by level (landscape, context, containers and components) over a single repository: each element exists once and diagrams are views of it.",
         "how_to": [
-          "Create a file and choose **Architecture**: you start at the context",
+          "Create a file and pick **Architecture**: you start at the system landscape",
           "Drag people and systems from the palette and join two to relate them; you will be asked for the verb",
           "Drag a line onto empty canvas to create the element already connected",
-          "Select a system and press **Open containers** (or a container to open its components)",
+          "Select a system and press **Open system context** or **Open containers** (or a container to open its components)",
           "Double-click an element: technology, lifecycle, the use cases or classes it traces to and what is affected if it changes",
           "The Model Explorer shows the whole repository; drag an element onto a diagram or download the Markdown report"
         ],
@@ -1685,7 +1685,7 @@
     "createDiagram": "Create Diagram",
     "saveChanges": "Save Changes",
     "fileNameExists": "A file with this name already exists in this location",
-    "architectureHint": "C4: context and containers",
+    "architectureHint": "C4: landscape, context and containers",
     "erHint": "Chen & crow's foot",
     "erNotation": "ER notation",
     "erChen": "Chen",
@@ -1839,11 +1839,13 @@
     },
     "level": {
       "CONTAINER": "Containers",
-      "COMPONENT": "Components"
+      "COMPONENT": "Components",
+      "SYSTEM_CONTEXT": "Context"
     },
     "open": {
       "CONTAINER": "Open containers",
-      "COMPONENT": "Open components"
+      "COMPONENT": "Open components",
+      "SYSTEM_CONTEXT": "Open system context"
     },
     "toast": {
       "aggregatedDelete": "This line summarises relationships between inner elements. Open the detailed diagram to delete them.",
@@ -1855,7 +1857,8 @@
       "hidden_one": "Removed from this diagram. It is still in the model.",
       "hidden_other": "{{count}} removed from this diagram. They are still in the model.",
       "deleted": "\"{{name}}\" deleted from the model, with {{count}} relationships. Ctrl+Z undoes it.",
-      "aggregatedEdit": "This line summarises relationships between inner elements. Open the detailed diagram to change them."
+      "aggregatedEdit": "This line summarises relationships between inner elements. Open the detailed diagram to change them.",
+      "focusStays": "This diagram is about this system: it stays on it."
     },
     "modal": {
       "element": "Element",

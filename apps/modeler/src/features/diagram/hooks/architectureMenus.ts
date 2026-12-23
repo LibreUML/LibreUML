@@ -12,7 +12,8 @@ import { getDiagramRegistry } from '../../../core/registry/diagram-registry';
 import type { DiagramView, VFSFile } from '../../../core/domain/vfs/vfs.types';
 import {
   ARCH_DEFAULT_NAMES,
-  archLevelOpenedBy,
+  archFocusOf,
+  archLevelsOpenedBy,
   archToolIdsFor,
   createArchElement,
   hiddenElementIds,
@@ -76,13 +77,18 @@ export function architectureMenuOptions(
     const options: ArchMenuOption[] = [
       { label: t('architecture.menu.properties'), onClick: () => useUiStore.getState().openArchElementProps(elementId) },
     ];
-    const opens = archLevelOpenedBy(element.type, element.viewpoint);
-    if (opens) options.push({ label: t(`architecture.open.${opens}`), onClick: () => openArchitectureLevel(elementId) });
+    for (const level of archLevelsOpenedBy(element)) {
+      // The diagram already in front of the user is not offered.
+      if (view.archScopeId === elementId && view.archLevel === level) continue;
+      options.push({ label: t(`architecture.open.${level}`), onClick: () => openArchitectureLevel(elementId, level) });
+    }
     if (!file.standalone && model && listLinkTargets(model, undefined).some((x) => x.id === elementId)) {
       options.push({ label: t('selectionToolbar.decisions'), onClick: () => useUiStore.getState().openDecisionsAbout(elementId) });
     }
+    if (archFocusOf(view) !== elementId) {
+      options.push({ label: t('contextMenu.node.removeFromDiagram'), onClick: () => ctx.onRemoveNode(nodeId) });
+    }
     options.push(
-      { label: t('contextMenu.node.removeFromDiagram'), onClick: () => ctx.onRemoveNode(nodeId) },
       { label: t('contextMenu.node.deleteFromModel'), onClick: () => ctx.onDeleteNodeFromModel(nodeId), danger: true },
     );
     return options;

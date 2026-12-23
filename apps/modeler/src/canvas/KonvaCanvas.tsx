@@ -93,7 +93,7 @@ import SelfMessageWarningModal from '../features/diagram/components/modals/SelfM
 import DomainEntityPropsModal from '../features/diagram/components/modals/DomainEntityPropsModal';
 import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPropsModal';
 import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
-import { archLevelOpenedBy, archToolIdsFor, hideFromDiagram, isOrphanArchView, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
+import { archFocusOf, archLevelsOpenedBy, archToolIdsFor, hideFromDiagram, isOrphanArchView, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
 import ArchitecturePropsModal from '../features/diagram/components/modals/ArchitecturePropsModal';
 import ArchitectureDeleteConfirm from '../features/diagram/components/modals/ArchitectureDeleteConfirm';
 import ArchitectureJoinConfirm from '../features/diagram/components/modals/ArchitectureJoinConfirm';
@@ -2503,14 +2503,14 @@ export default function KonvaCanvas() {
       const targetData = shapes.find((s) => s.id === toolbarTarget.id)?.data;
       // An architecture element that opens a deeper level (system → containers, container → components).
       if (targetData && isArchElementViewModel(targetData)) {
-        const opens = archLevelOpenedBy(targetData.elementType);
-        if (opens) {
-          actions.unshift({
-            icon: 'open',
-            label: t(`architecture.open.${opens}`),
-            onClick: () => openArchitectureLevel(targetData.domainId),
-          });
-        }
+        const view = vfsController.diagramView;
+        const levels = archLevelsOpenedBy({ type: targetData.elementType, external: targetData.external })
+          .filter((level) => !(view?.archScopeId === targetData.domainId && view.archLevel === level));
+        actions.unshift(...levels.map((level) => ({
+          icon: level === 'SYSTEM_CONTEXT' ? ('context' as const) : ('open' as const),
+          label: t(`architecture.open.${level}`),
+          onClick: () => openArchitectureLevel(targetData.domainId, level),
+        })));
       }
       // Why it is the way it is: the decisions about this element (ADR-0023).
       const aboutId =
@@ -2528,7 +2528,9 @@ export default function KonvaCanvas() {
       const deleteLabel = targetData && isArchElementViewModel(targetData)
         ? t('contextMenu.node.removeFromDiagram')
         : t('selectionToolbar.delete');
-      actions.push({ icon: 'delete', label: deleteLabel, danger: true, onClick: () => isOval ? vfsController.deleteElementFromModel(toolbarTarget.id) : vfsController.removeNodeFromDiagram(toolbarTarget.id) });
+      // The subject of a context diagram cannot be taken off it.
+      const isFocus = !!targetData && isArchElementViewModel(targetData) && archFocusOf(vfsController.diagramView) === targetData.domainId;
+      if (!isFocus) actions.push({ icon: 'delete', label: deleteLabel, danger: true, onClick: () => isOval ? vfsController.deleteElementFromModel(toolbarTarget.id) : vfsController.removeNodeFromDiagram(toolbarTarget.id) });
       return actions;
     }
     const selEdge = edges.find((e) => e.id === toolbarTarget.id);

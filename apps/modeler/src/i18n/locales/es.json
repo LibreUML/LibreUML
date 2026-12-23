@@ -1458,12 +1458,12 @@
       },
       "architecture_diagrams": {
         "title": "Diagramas de arquitectura (C4)",
-        "description": "Describe un sistema por niveles (contexto, contenedores y componentes) sobre un único repositorio: cada elemento existe una vez y los diagramas son vistas de él.",
+        "description": "Describe un sistema por niveles (panorama, contexto, contenedores y componentes) sobre un único repositorio: cada elemento existe una vez y los diagramas son vistas de él.",
         "how_to": [
-          "Crea un archivo y elige **Architecture**: empiezas en el contexto",
+          "Crea un archivo y elige **Architecture**: empiezas en el panorama de sistemas",
           "Arrastra personas y sistemas desde la paleta y une dos para crear una relación; te pedirá el verbo",
           "Arrastra una línea hasta un hueco vacío para crear el elemento ya conectado",
-          "Selecciona un sistema y pulsa **Abrir contenedores** (o un contenedor para abrir sus componentes)",
+          "Selecciona un sistema y pulsa **Abrir contexto del sistema** o **Abrir contenedores** (o un contenedor para abrir sus componentes)",
           "Haz doble clic en un elemento: tecnología, estado, a qué casos de uso o clases traza y qué se afecta si cambia",
           "En el Explorador de Modelo ves el repositorio entero; arrastra un elemento a un diagrama o descarga el informe en Markdown"
         ],
@@ -1685,7 +1685,7 @@
     "createDiagram": "Crear Diagrama",
     "saveChanges": "Guardar Cambios",
     "fileNameExists": "Ya existe un archivo con este nombre en esta ubicación",
-    "architectureHint": "C4: contexto y contenedores",
+    "architectureHint": "C4: panorama, contexto y contenedores",
     "erHint": "Chen y pata de gallo",
     "erNotation": "Notación ER",
     "erChen": "Chen",
@@ -1839,11 +1839,13 @@
     },
     "level": {
       "CONTAINER": "Contenedores",
-      "COMPONENT": "Componentes"
+      "COMPONENT": "Componentes",
+      "SYSTEM_CONTEXT": "Contexto"
     },
     "open": {
       "CONTAINER": "Abrir contenedores",
-      "COMPONENT": "Abrir componentes"
+      "COMPONENT": "Abrir componentes",
+      "SYSTEM_CONTEXT": "Abrir contexto del sistema"
     },
     "toast": {
       "aggregatedDelete": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para eliminarlas.",
@@ -1855,7 +1857,8 @@
       "hidden_one": "Quitado de este diagrama. Sigue en el modelo.",
       "hidden_other": "{{count}} quitados de este diagrama. Siguen en el modelo.",
       "deleted": "\"{{name}}\" eliminado del modelo, con {{count}} relaciones. Ctrl+Z lo deshace.",
-      "aggregatedEdit": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para cambiarlas."
+      "aggregatedEdit": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para cambiarlas.",
+      "focusStays": "Este diagrama trata de este sistema: se queda en él."
     },
     "modal": {
       "element": "Elemento",

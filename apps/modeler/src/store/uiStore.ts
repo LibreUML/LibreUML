@@ -143,7 +143,9 @@ interface UiStoreState {
   /** `relationId` is the repository relation id, not the view edge id. */
   openArchRelationProps: (relationId: string) => void;
   openArchDeleteConfirm: (elementId: string) => void;
-  openArchJoinConfirm: (elementId: string) => void;
+  openArchJoinConfirm: (elementId: string, level: string) => void;
+  /** The level to open once the file has joined the project. */
+  archJoinLevel: string | null;
   openDomainAssociationProps: (edgeId: string) => void;
   openFragmentProps: (fragmentId: string) => void;
   openMessageProps: (messageId: string) => void;
@@ -287,7 +289,8 @@ export const useUiStore = create<UiStoreState>((set) => ({
   openArchElementProps: (elementId) => set({ activeModal: "arch-element-props", editingId: elementId }),
   openArchRelationProps: (relationId) => set({ activeModal: "arch-relation-props", editingId: relationId }),
   openArchDeleteConfirm: (elementId) => set({ activeModal: "arch-delete-confirm", editingId: elementId }),
-  openArchJoinConfirm: (elementId) => set({ activeModal: "arch-join-confirm", editingId: elementId }),
+  archJoinLevel: null,
+  openArchJoinConfirm: (elementId, level) => set({ activeModal: "arch-join-confirm", editingId: elementId, archJoinLevel: level }),
   openDomainAssociationProps: (edgeId) => set({ activeModal: "domain-association-props", editingId: edgeId }),
   openFragmentProps: (fragmentId) => set({ activeModal: "fragment-props", editingId: fragmentId }),
   openMessageProps: (messageId) => set({ activeModal: "message-props", editingId: messageId }),

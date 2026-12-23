@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act } from '@testing-library/react';
-import { openArchitectureLevel } from '../controllers/architectureDiagram';
+import { openArchitectureLevel, reconcileArchitectureView } from '../controllers/architectureDiagram';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { useModelStore } from '../../../../store/model.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
@@ -44,7 +44,7 @@ describe('openArchitectureLevel', () => {
   });
 
   it('creates the container diagram of a system once, scoped to it, and opens it', () => {
-    act(() => openArchitectureLevel('tarro'));
+    act(() => openArchitectureLevel('tarro', 'CONTAINER'));
     const created = files().filter((f) => f.id !== 'ctx');
     expect(created).toHaveLength(1);
     expect(created[0].content as DiagramView).toMatchObject({ archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'tarro' });
@@ -52,20 +52,42 @@ describe('openArchitectureLevel', () => {
   });
 
   it('opens the same diagram the second time instead of creating another', () => {
-    act(() => openArchitectureLevel('tarro'));
+    act(() => openArchitectureLevel('tarro', 'CONTAINER'));
     const first = useWorkspaceStore.getState().activeTabId;
     act(() => useWorkspaceStore.getState().openTab('ctx'));
-    act(() => openArchitectureLevel('tarro'));
+    act(() => openArchitectureLevel('tarro', 'CONTAINER'));
     expect(files()).toHaveLength(2);
     expect(useWorkspaceStore.getState().activeTabId).toBe(first);
   });
 
+  it('fills a newly opened level away from the canvas corner', () => {
+    const empty = { diagramId: 'x', nodes: [], edges: [], archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'tarro' };
+    const filled = reconcileArchitectureView(empty, useModelStore.getState().model!)!;
+    expect(Math.min(...filled.nodes.map((n) => n.x))).toBeGreaterThan(0);
+    expect(Math.min(...filled.nodes.map((n) => n.y))).toBeGreaterThan(0);
+    // What arrives later is placed beside what is there, not shifted again.
+    const one = { ...filled, nodes: filled.nodes.slice(0, 1) };
+    const refilled = reconcileArchitectureView(one, useModelStore.getState().model!)!;
+    expect(refilled.nodes[0]).toEqual(one.nodes[0]);
+    // Rows are 210 apart from the origin; a second margin would knock them off.
+    expect(refilled.nodes.slice(1).map((n) => n.y % 210)).toEqual(refilled.nodes.slice(1).map(() => 0));
+  });
+
+  it('opens the context of a system as its own diagram, apart from its containers', () => {
+    act(() => openArchitectureLevel('tarro', 'CONTAINER'));
+    act(() => useWorkspaceStore.getState().openTab('ctx'));
+    act(() => openArchitectureLevel('tarro', 'SYSTEM_CONTEXT'));
+    const active = files().find((f) => f.id === useWorkspaceStore.getState().activeTabId)!;
+    expect(active.content as DiagramView).toMatchObject({ archLevel: 'SYSTEM_CONTEXT', archScopeId: 'tarro' });
+    expect(files()).toHaveLength(3);
+  });
+
   it('opens components from a container, and nothing from an element with no deeper level', () => {
-    act(() => openArchitectureLevel('app'));
+    act(() => openArchitectureLevel('app', 'COMPONENT'));
     expect(files().some((f) => (f.content as DiagramView).archLevel === 'COMPONENT' && (f.content as DiagramView).archScopeId === 'app')).toBe(true);
     const before = files().length;
-    act(() => openArchitectureLevel('ui'));
-    act(() => openArchitectureLevel('user'));
+    act(() => openArchitectureLevel('ui', 'COMPONENT'));
+    act(() => openArchitectureLevel('user', 'SYSTEM_CONTEXT'));
     expect(files()).toHaveLength(before);
   });
 });

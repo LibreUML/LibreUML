@@ -6,7 +6,7 @@
  * go) are in core/architecture and pure. This file only adapts them to the
  * DiagramView, ViewNode and ViewEdge types the canvas already uses.
  */
-import { creatableTypes, levelOpenedBy, parentForNew, planViewSync, project } from '../../../../core/architecture';
+import { creatableTypes, getViewpoint, levelsOpenedBy, parentForNew, planViewSync, project } from '../../../../core/architecture';
 import type { ArchElement, Projection } from '../../../../core/architecture';
 import { getArchElementShapeSize } from '../../../../canvas/shapes/ArchElementShape';
 import { archFrame, clearOfFrame } from '../../../../canvas/shapes/archFrame';
@@ -32,6 +32,7 @@ import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
 
 export const DEFAULT_ARCH_VIEWPOINT = 'C4';
 export const DEFAULT_ARCH_LEVEL = 'CONTEXT';
+const FIRST_PLACEMENT_MARGIN = 80;
 
 /** What this diagram shows, from the model and the viewpoint/level/scope it was created with. */
 export function projectArchitectureView(view: DiagramView, model: SemanticModel): Projection | null {
@@ -66,10 +67,12 @@ export function reconcileArchitectureView(
     view.nodes.map((n) => ({ elementId: n.elementId, x: n.x, y: n.y })),
     view.edges.map((e) => e.relationId),
   );
+  // A diagram being filled for the first time starts away from the canvas corner.
+  const margin = view.nodes.length === 0 ? FIRST_PLACEMENT_MARGIN : 0;
   const unchanged = !plan.add.length && !plan.removeElementIds.length && !plan.addEdgeKeys.length && !plan.removeEdgeKeys.length;
   const placed: ViewNode[] = [
     ...view.nodes.filter((n) => !plan.removeElementIds.includes(n.elementId)),
-    ...plan.add.map((a): ViewNode => ({ id: newId(), elementId: a.elementId, x: a.x, y: a.y })),
+    ...plan.add.map((a): ViewNode => ({ id: newId(), elementId: a.elementId, x: a.x + margin, y: a.y + margin })),
   ];
   const nodes = clearOfBoundary(view, model, placed);
   if (unchanged && nodes === placed) return null;
@@ -273,9 +276,16 @@ export function createArchElement(
   return elementId;
 }
 
-/** The level that opens from an element of this type (`CONTAINER` from a system), or null. */
-export function archLevelOpenedBy(elementType: string, viewpoint: string = DEFAULT_ARCH_VIEWPOINT): string | null {
-  return levelOpenedBy(viewpoint, elementType);
+/** The levels that open from an element (context and containers from a system). */
+export function archLevelsOpenedBy(element: { type: string; external?: boolean; viewpoint?: string }): string[] {
+  return levelsOpenedBy(element.viewpoint ?? DEFAULT_ARCH_VIEWPOINT, element);
+}
+
+/** The element a diagram is about, when it is drawn on it rather than around it. */
+export function archFocusOf(view: Pick<DiagramView, 'archViewpoint' | 'archLevel' | 'archScopeId'> | null | undefined): string | undefined {
+  if (!view) return undefined;
+  const level = getViewpoint(view.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT)?.levels[view.archLevel ?? DEFAULT_ARCH_LEVEL];
+  return level?.focus ? view.archScopeId : undefined;
 }
 
 /**
@@ -283,7 +293,7 @@ export function archLevelOpenedBy(elementType: string, viewpoint: string = DEFAU
  * first time. There is one such diagram per element and level, so "open" always
  * leads to the same place and the levels share the repository, never a copy.
  */
-export function openArchitectureLevel(elementId: string): void {
+export function openArchitectureLevel(elementId: string, levelId: string): void {
   const project = useVFSStore.getState().project;
   const currentId = useWorkspaceStore.getState().activeTabId;
   const current = currentId ? project?.nodes[currentId] : undefined;
@@ -291,14 +301,13 @@ export function openArchitectureLevel(elementId: string): void {
   // The levels share one repository, which a standalone file does not: offer
   // to add it to the project first.
   if ((current as VFSFile).standalone) {
-    useUiStore.getState().openArchJoinConfirm(elementId);
+    useUiStore.getState().openArchJoinConfirm(elementId, levelId);
     return;
   }
   const model = useModelStore.getState().model;
   const el = model?.archElements?.[elementId];
   if (!el) return;
-  const levelId = archLevelOpenedBy(el.type, el.viewpoint);
-  if (!levelId) return;
+  if (!archLevelsOpenedBy(el).includes(levelId)) return;
 
   const existing = Object.values(project.nodes).find(
     (n): n is VFSFile =>
@@ -379,9 +388,12 @@ function writeView(fileId: string, label: string, view: DiagramView): void {
 export function hideFromDiagram(fileId: string, viewNodeIds: readonly string[]): number {
   const file = archFile(fileId);
   if (!file) return 0;
-  const gone = new Set(viewNodeIds);
-  const removed = file.view.nodes.filter((n) => gone.has(n.id));
+  const focus = archFocusOf(file.view);
+  const asked = file.view.nodes.filter((n) => viewNodeIds.includes(n.id));
+  const removed = asked.filter((n) => !focus || n.elementId !== focus);
+  if (removed.length < asked.length) useToastStore.getState().show(i18n.t('architecture.toast.focusStays'));
   if (removed.length === 0) return 0;
+  const gone = new Set(removed.map((n) => n.id));
 
   const hidden = { ...file.view.archHidden };
   for (const node of removed) if (node.elementId) hidden[node.elementId] = node;

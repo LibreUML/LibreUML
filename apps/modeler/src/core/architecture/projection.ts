@@ -34,6 +34,8 @@ export interface Projection {
   scopeId: string | null;
   /** The element the level opens, when it has a scope. */
   scope: ArchElement | null;
+  /** The scope is one of the members drawn (see `LevelDef.focus`), not a boundary. */
+  focus: boolean;
   /** What the level draws as its own content. */
   members: ArchElement[];
   /** Elements outside the scope that talk to it. */
@@ -84,12 +86,15 @@ export function project(
     }
   }
 
-  const members = membersOf(model, viewpoint, level, scope);
+  const focus = !!level.focus && scope !== null;
+  const members = focus ? [scope!] : membersOf(model, viewpoint, level, scope);
   const neighbours = scope ? neighboursOf(model, level, scope, options.pinned ?? []) : [];
   const hidden = new Set(options.hidden ?? []);
+  // The subject of a diagram cannot be taken off it.
+  if (focus) hidden.delete(scope!.id);
   const visible = (e: ArchElement) => !hidden.has(e.id);
   // Lines are worked out with everything present and then filtered.
-  const relations = liftRelations(model, [...members, ...neighbours], scope)
+  const relations = liftRelations(model, [...members, ...neighbours], focus ? null : scope)
     .filter((r) => !hidden.has(r.sourceId) && !hidden.has(r.targetId));
 
   return {
@@ -99,6 +104,7 @@ export function project(
       level: levelId,
       scopeId: scope?.id ?? null,
       scope,
+      focus,
       members: members.filter(visible),
       neighbours: neighbours.filter(visible),
       relations,
@@ -156,7 +162,8 @@ function nearestOfTypes(model: ArchitectureModel, id: string, types: Set<string>
 function liftRelations(
   model: ArchitectureModel,
   shown: ArchElement[],
-  scope: ArchElement | null,
+  /** The element drawn as a boundary, which therefore has no lines of its own. */
+  boundary: ArchElement | null,
 ): ProjectedRelation[] {
   const shownIds = new Set(shown.map((e) => e.id));
   const representativeOf = (id: string): string | null => {
@@ -170,7 +177,7 @@ function liftRelations(
     const target = representativeOf(r.targetId);
     if (!source || !target || source === target) continue;
     // A relation with the scope itself has no one to draw it on: the scope is a boundary here.
-    if (scope && (source === scope.id || target === scope.id)) continue;
+    if (boundary && (source === boundary.id || target === boundary.id)) continue;
 
     const lifted = source !== r.sourceId || target !== r.targetId;
     const key = `${source}>${target}`;
