@@ -1,3 +1,5 @@
+import { reportSaveFailed, reportSaved } from './saveStatus';
+
 export interface StorageAdapter {
 
   getItem(key: string): string | null;
@@ -36,8 +38,10 @@ export class WebStorageAdapter implements StorageAdapter {
   setItem(key: string, value: string): void {
     try {
       localStorage.setItem(key, value);
+      reportSaved(key);
     } catch (error) {
       console.error('[WebStorageAdapter] Error setting item:', error);
+      reportSaveFailed(key, error);
     }
   }
 
@@ -124,10 +128,12 @@ export class ElectronStorageAdapter implements StorageAdapter {
       if (typeof window !== 'undefined' && window.localStorage) {
         localStorage.setItem(key, value);
       }
+      reportSaved(key);
 
       // TODO: Add Electron file system persistence
     } catch (error) {
       console.error('[ElectronStorageAdapter] Error setting item:', error);
+      reportSaveFailed(key, error);
     }
   }
 

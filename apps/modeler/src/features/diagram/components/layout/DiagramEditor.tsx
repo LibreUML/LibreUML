@@ -32,6 +32,7 @@ import TelemetryConsentBanner from "../../../telemetry/components/TelemetryConse
 import { useUiStore } from "../../../../store/uiStore";
 import { useVFSAutoSave } from "../../../../hooks/actions/useVFSAutoSave";
 import { useAutoRestore } from "../../../../hooks/useAutoRestore";
+import SaveFailureBanner from "./SaveFailureBanner";
 import { useThemeSystem } from "../../../../hooks/useThemeSystem";
 import { useKeyboardShortcuts } from "../../hooks/useKeyboardShortcuts";
 import { useVFSStore } from "../../../../store/project-vfs.store";
@@ -174,6 +175,7 @@ function EditorLogic() {
 
   return (
     <div className="flex flex-col w-screen h-screen overflow-hidden bg-gray-50">
+      <SaveFailureBanner />
       <AppMenubar />
       <LegacyCloudMigrationBanner />
 

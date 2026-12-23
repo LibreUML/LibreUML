@@ -2213,5 +2213,11 @@
       "noDiagram": "Abre primero un diagrama",
       "tooLarge": "Ese diagrama es demasiado grande para guardarlo en el registro"
     }
+  },
+  "saveFailure": {
+    "full": "Tus cambios NO se están guardando: el almacenamiento del navegador está lleno. Descarga una copia ahora para no perderlos.",
+    "other": "El navegador NO está guardando tus cambios. Descarga una copia ahora para no perderlos.",
+    "download": "Descargar una copia",
+    "downloadFailed": "No se pudo crear la copia."
   }
 }

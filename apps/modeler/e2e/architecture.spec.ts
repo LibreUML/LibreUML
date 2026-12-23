@@ -144,3 +144,35 @@ test('a diagram whose system was deleted says so instead of showing leftovers', 
   await expect(page.getByTestId('arch-orphan')).toBeVisible();
   await gone(page, 'vn-user');
 });
+
+test('a full browser storage is said out loud, and a copy can be taken', async ({ page }) => {
+  // Fill the storage to the last character, then change something.
+  await page.evaluate(() => {
+    let chunk = 'x'.repeat(1 << 20);
+    for (let i = 0; chunk.length > 0; i++) {
+      try { localStorage.setItem(`filler-${i}`, chunk); } catch { chunk = chunk.slice(0, chunk.length >> 1); }
+    }
+  });
+  await openMenu(page, 'vn-user', 'Properties…');
+  await page.getByRole('button', { name: 'Properties…' }).click();
+  await page.locator('#arch-desc').fill('A long enough description that no longer fits in what is left of the storage.'.repeat(4));
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  const banner = page.getByTestId('save-failure');
+  await expect(banner).toContainText('NOT being saved');
+  const closingAsks = () => page.evaluate(() => {
+    const e = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  expect(await closingAsks()).toBe(true);
+  const download = page.waitForEvent('download');
+  await banner.getByRole('button', { name: 'Download a copy' }).click();
+  expect((await download).suggestedFilename()).toBe('e2e.luml.zip');
+
+  // Once there is room again the change is written by itself and the notice goes.
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('filler-')).forEach((k) => localStorage.removeItem(k)));
+  await expect(banner).toHaveCount(0, { timeout: 10_000 });
+  expect(await closingAsks()).toBe(false);
+  expect(await page.evaluate(() => localStorage.getItem('libreuml-vfs-storage'))).toContain('A long enough description');
+});

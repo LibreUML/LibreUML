@@ -12,6 +12,7 @@ import type {
   SemanticModel,
 } from '../core/domain/vfs/vfs.types';
 import { storageAdapter } from '../adapters/storage/storage.adapter';
+import { hasSaveFailed } from '../adapters/storage/saveStatus';
 import { migrateModel } from './migrations/schema';
 import { undoManager } from '../core/undo/instance';
 
@@ -44,15 +45,34 @@ function readLegacyModelFromStorage(
   }
 }
 
+/** The second copy of the project that used to be written every 3 s. */
+const LEGACY_SNAPSHOT_KEY = 'libreuml-autosave-snapshot';
+
 /**
- * Reads the local autosave snapshot written by useAutoSave (every 3 s).
- * Acts as a second recovery source: even if the legacy key is gone, the
- * snapshot holds a complete {project, semanticModel} blob from the last
- * 3 s of activity in the previous session.
+ * Writes the project. It is the only copy kept: the old snapshot, which halved
+ * the room available, is dropped once the project is safely written — or set
+ * aside to make room, and put back if that was not enough.
+ */
+export function writeProject(key: string, text: string, complete: boolean): void {
+  storageAdapter.setItem(key, text);
+  if (!hasSaveFailed(key)) {
+    if (complete) storageAdapter.removeItem(LEGACY_SNAPSHOT_KEY);
+    return;
+  }
+  const snapshot = storageAdapter.getItem(LEGACY_SNAPSHOT_KEY);
+  if (!complete || !snapshot) return;
+  storageAdapter.removeItem(LEGACY_SNAPSHOT_KEY);
+  storageAdapter.setItem(key, text);
+  if (hasSaveFailed(key)) storageAdapter.setItem(LEGACY_SNAPSHOT_KEY, snapshot);
+}
+
+/**
+ * Reads the snapshot older versions wrote next to the project. It recovers the
+ * semantic model of a project saved without one.
  */
 function readAutosaveSnapshot(expectedProjectId: string): SemanticModel | null {
   try {
-    const raw = storageAdapter.getItem('libreuml-autosave-snapshot');
+    const raw = storageAdapter.getItem(LEGACY_SNAPSHOT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as {
       project?: { id?: string; semanticModel?: SemanticModel };
@@ -533,7 +553,8 @@ export const useVFSStore = create<VFSStoreState>()(
           return value ? JSON.parse(value) : null;
         },
         setItem: (name, value) => {
-          storageAdapter.setItem(name, JSON.stringify(value));
+          const saved = (value.state as Partial<VFSStoreState>).project;
+          writeProject(name, JSON.stringify(value), !!saved?.semanticModel);
         },
         removeItem: (name) => {
           storageAdapter.removeItem(name);

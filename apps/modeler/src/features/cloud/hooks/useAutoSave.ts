@@ -2,7 +2,8 @@
  * useAutoSave — three-level autosave lifecycle hook.
  *
  * Level 1 — Local (always active)
- *   Writes {project, model, savedAt} to localStorage every 3 s via setInterval.
+ *   The project store persists every change by itself. Every 3 s this makes
+ *   sure it holds the latest model, and retries a write that failed.
  *
  * Level 2 — Cloud (cloud mode only)
  *   Delegates to CloudSyncService, which runs 3 independent 30 s debounced channels:
@@ -19,13 +20,14 @@ import { useAuthStore }     from '../../auth/store/auth.store';
 import { useSyncStore }     from '../../../store/sync.store';
 import { useVFSStore }      from '../../../store/project-vfs.store';
 import { useModelStore }    from '../../../store/model.store';
+import { hasSaveFailed }    from '../../../adapters/storage/saveStatus';
 import { cloudSyncService } from '../services/cloudSync.service';
 import { autoSaveQueue }    from '../services/autoSaveQueue';
 import type { VFSFile } from '../../../core/domain/vfs/vfs.types';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const LOCAL_SAVE_KEY         = 'libreuml-autosave-snapshot';
+const PROJECT_KEY            = 'libreuml-vfs-storage';
 const LOCAL_SAVE_INTERVAL_MS = 3_000;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -96,17 +98,8 @@ export function useAutoSave(): void {
       useVFSStore.getState().syncSemanticModel(model);
     }
 
-    try {
-      localStorage.setItem(
-        LOCAL_SAVE_KEY,
-        JSON.stringify({
-          project: model && project ? { ...project, semanticModel: model } : project,
-          savedAt: Date.now(),
-        }),
-      );
-    } catch {
-      // localStorage quota exceeded — silent failure
-    }
+    // A write that failed is tried again: space may have been freed since.
+    if (hasSaveFailed(PROJECT_KEY)) useVFSStore.setState({});
   }, []);
 
   useEffect(() => {

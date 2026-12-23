@@ -2213,5 +2213,11 @@
       "noDiagram": "Open a diagram first",
       "tooLarge": "That diagram is too large to keep inside the record"
     }
+  },
+  "saveFailure": {
+    "full": "Your changes are NOT being saved: the browser storage is full. Download a copy now so you do not lose them.",
+    "other": "Your changes are NOT being saved by the browser. Download a copy now so you do not lose them.",
+    "download": "Download a copy",
+    "downloadFailed": "The copy could not be created."
   }
 }

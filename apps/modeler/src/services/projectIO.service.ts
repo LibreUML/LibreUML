@@ -455,8 +455,12 @@ export async function importProject(file: File): Promise<LibreUMLProject> {
 /**
  * Exports the entire active workspace as a .luml project archive.
  * Sets exportType: "project" in the manifest.
+ *
+ * Standalone files are left out of a saved project by design. A rescue copy
+ * (`includeStandalone`) keeps them, each with its own model.
  */
-export async function downloadProject(): Promise<void> {
+export async function downloadProject(options: { includeStandalone?: boolean } = {}): Promise<void> {
+  const skip = (node: VFSFile) => node.standalone === true && !options.includeStandalone;
   const project = useVFSStore.getState().project;
   const model = useModelStore.getState().model;
 
@@ -471,11 +475,25 @@ export async function downloadProject(): Promise<void> {
   // project.json — strip DiagramView content, localModel, and exclude standalone files
   const nodesStripped: Record<string, VFSFolder | VFSFile> = {};
   for (const [id, node] of Object.entries(project.nodes as Record<string, VFSFolder | VFSFile>)) {
-    if (node.type === 'FILE' && (node as VFSFile).standalone === true) continue;
+    if (node.type === 'FILE' && skip(node as VFSFile)) continue;
     nodesStripped[id] =
       node.type === 'FILE'
-        ? { ...(node as VFSFile), content: null, localModel: undefined }
+        ? {
+            ...(node as VFSFile),
+            content: null,
+            localModel: (node as VFSFile).standalone ? (node as VFSFile).localModel : undefined,
+          }
         : node;
+  }
+
+  // The importer requires the model's own entry; a project rebuilt from the
+  // cloud may have none, and its saved file could then never be opened again.
+  if (!nodesStripped[project.domainModelId]) {
+    nodesStripped[project.domainModelId] = {
+      id: project.domainModelId, name: 'domain.model', type: 'FILE', parentId: null,
+      diagramType: 'UNSPECIFIED', extension: '.model', isExternal: false, content: null,
+      createdAt: project.createdAt, updatedAt: project.updatedAt,
+    };
   }
 
   const { semanticModel: _omit, ...projectMeta } = project;
@@ -495,7 +513,7 @@ export async function downloadProject(): Promise<void> {
   for (const node of Object.values(project.nodes as Record<string, VFSFolder | VFSFile>)) {
     if (node.type === 'FILE' && (node as VFSFile).extension !== '.model') {
       const f = node as VFSFile;
-      if (f.standalone === true) continue;
+      if (skip(f)) continue;
       diagramsFolder.file(
         `${f.id}.json`,
         JSON.stringify(f.content ?? null, null, 2),
