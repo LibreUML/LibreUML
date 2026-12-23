@@ -1,0 +1,109 @@
+/**
+ * Context menus of an architecture diagram. Its nodes and lines draw elements
+ * of the repository, so none of the class-diagram entries apply to them.
+ */
+import type { TFunction } from 'i18next';
+import { listLinkTargets } from '../../decisions/linkTargets';
+import { useUiStore } from '../../../store/uiStore';
+import { useVFSStore } from '../../../store/project-vfs.store';
+import { useModelStore } from '../../../store/model.store';
+import { getNextVFSName } from '../../../canvas/hooks/useKonvaDnD';
+import { getDiagramRegistry } from '../../../core/registry/diagram-registry';
+import type { DiagramView, VFSFile } from '../../../core/domain/vfs/vfs.types';
+import {
+  ARCH_DEFAULT_NAMES,
+  archLevelOpenedBy,
+  archToolIdsFor,
+  createArchElement,
+  hiddenElementIds,
+  isOrphanArchView,
+  openArchitectureLevel,
+  showHiddenElements,
+} from './controllers/architectureDiagram';
+
+export interface ArchMenuOption {
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+}
+
+export interface ArchMenuContext {
+  t: TFunction;
+  fileId: string;
+  /** Where the menu was opened, in canvas coordinates. */
+  position: { x: number; y: number };
+  onRemoveNode: (viewNodeId: string) => void;
+  onDeleteNodeFromModel: (viewNodeId: string) => void;
+  onDeleteEdge: (viewEdgeId: string) => void;
+  onReverseEdge: (viewEdgeId: string) => void;
+}
+
+export function architectureMenuOptions(
+  menu: { type: string; id?: string },
+  ctx: ArchMenuContext,
+): ArchMenuOption[] {
+  const { t, fileId } = ctx;
+  const file = useVFSStore.getState().project?.nodes[fileId] as VFSFile | undefined;
+  const view = file?.content as DiagramView | undefined;
+  if (!file || !view?.nodes) return [];
+  const model = file.standalone ? file.localModel : useModelStore.getState().model;
+
+  if (menu.type === 'pane') {
+    // A diagram whose subject is gone can hold nothing.
+    if (isOrphanArchView(view, model)) return [];
+    const offered = archToolIdsFor(view);
+    const options: ArchMenuOption[] = getDiagramRegistry('ARCHITECTURE_DIAGRAM').tools.nodes
+      .filter((tool) => offered.has(tool.id))
+      .map((tool) => ({
+        label: t('architecture.menu.add', { type: t(tool.translationKey ?? tool.label) }),
+        onClick: () => {
+          const names = Object.values(model?.archElements ?? {}).map((e) => e.name);
+          createArchElement(fileId, tool.id, getNextVFSName(names, ARCH_DEFAULT_NAMES[tool.id]), ctx.position);
+        },
+      }));
+    const hidden = hiddenElementIds(view, model).length;
+    if (hidden > 0) {
+      options.push({ label: t('architecture.menu.showHidden', { count: hidden }), onClick: () => showHiddenElements(fileId) });
+    }
+    return options;
+  }
+
+  if (menu.type === 'node' && menu.id) {
+    const nodeId = menu.id;
+    const elementId = view.nodes.find((n) => n.id === nodeId)?.elementId;
+    const element = elementId ? model?.archElements?.[elementId] : undefined;
+    if (!elementId || !element) return [];
+    const options: ArchMenuOption[] = [
+      { label: t('architecture.menu.properties'), onClick: () => useUiStore.getState().openArchElementProps(elementId) },
+    ];
+    const opens = archLevelOpenedBy(element.type, element.viewpoint);
+    if (opens) options.push({ label: t(`architecture.open.${opens}`), onClick: () => openArchitectureLevel(elementId) });
+    if (!file.standalone && model && listLinkTargets(model, undefined).some((x) => x.id === elementId)) {
+      options.push({ label: t('selectionToolbar.decisions'), onClick: () => useUiStore.getState().openDecisionsAbout(elementId) });
+    }
+    options.push(
+      { label: t('contextMenu.node.removeFromDiagram'), onClick: () => ctx.onRemoveNode(nodeId) },
+      { label: t('contextMenu.node.deleteFromModel'), onClick: () => ctx.onDeleteNodeFromModel(nodeId), danger: true },
+    );
+    return options;
+  }
+
+  if (menu.type === 'edge' && menu.id) {
+    const edgeId = menu.id;
+    const key = view.edges.find((e) => e.id === edgeId)?.relationId;
+    if (!key) return [];
+    const options: ArchMenuOption[] = [
+      { label: t('architecture.menu.properties'), onClick: () => useUiStore.getState().openArchRelationProps(key) },
+    ];
+    // A line that summarises inner relationships is not one of them.
+    if (key.startsWith('rel:')) {
+      options.push(
+        { label: t('contextMenu.edge.reverse'), onClick: () => ctx.onReverseEdge(edgeId) },
+        { label: t('architecture.modal.delete'), onClick: () => ctx.onDeleteEdge(edgeId), danger: true },
+      );
+    }
+    return options;
+  }
+
+  return [];
+}

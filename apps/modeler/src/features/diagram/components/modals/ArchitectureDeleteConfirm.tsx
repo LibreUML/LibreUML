@@ -1,0 +1,38 @@
+import { useTranslation } from 'react-i18next';
+import ConfirmationModal from '../../../../components/shared/ConfirmationModal';
+import { useUiStore } from '../../../../store/uiStore';
+import { useWorkspaceStore } from '../../../../store/workspace.store';
+import { archDeletionImpact, deleteArchElement } from '../../hooks/controllers/architectureDiagram';
+
+/**
+ * Asked only when deleting an element takes more than itself: its parts, or a
+ * diagram that opens it. It says what goes before anything does.
+ */
+export default function ArchitectureDeleteConfirm() {
+  const { t } = useTranslation();
+  const open = useUiStore((s) => s.activeModal === 'arch-delete-confirm');
+  const elementId = useUiStore((s) => s.editingId);
+  const closeModals = useUiStore((s) => s.closeModals);
+  const fileId = useWorkspaceStore((s) => s.activeTabId);
+  const impact = open && fileId && elementId ? archDeletionImpact(fileId, elementId) : null;
+  if (!impact || !fileId || !elementId) return null;
+
+  const lines = [
+    t('architecture.delete.intro', { name: impact.name }),
+    impact.parts > 0 ? t('architecture.delete.parts', { count: impact.parts }) : '',
+    impact.relations > 0 ? t('architecture.delete.relations', { count: impact.relations }) : '',
+    impact.diagrams.length > 0 ? t('architecture.delete.diagrams', { names: impact.diagrams.join(', ') }) : '',
+    t('architecture.delete.undo'),
+  ];
+
+  return (
+    <ConfirmationModal
+      isOpen
+      title={t('architecture.delete.title')}
+      confirmLabel={t('architecture.delete.confirm')}
+      message={lines.filter(Boolean).join(' ')}
+      onConfirm={() => { deleteArchElement(fileId, elementId); closeModals(); }}
+      onCancel={closeModals}
+    />
+  );
+}

@@ -17,6 +17,7 @@ import {
   moveElement,
   removeElement,
   removeRelation,
+  retargetRelation,
   updateElement,
   updateRelation,
 } from '../core/architecture';
@@ -101,6 +102,12 @@ export const planAddArchRelation = (model: SemanticModel | null | undefined, id:
 
 export const planUpdateArchRelation = (model: SemanticModel | null | undefined, id: string, patch: RelationPatch) =>
   plan(model, (m) => updateRelation(m, id, patch));
+
+export const planRetargetArchRelation = (
+  model: SemanticModel | null | undefined,
+  id: string,
+  ends: { sourceId?: string; targetId?: string },
+) => plan(model, (m) => retargetRelation(m, id, ends));
 
 export const planRemoveArchRelation = (model: SemanticModel | null | undefined, id: string) =>
   plan(model, (m) => removeRelation(m, id));

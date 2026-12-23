@@ -8,6 +8,8 @@ import { addStandaloneToProject } from '../actions/addStandaloneToProject';
 import { decisionProblems } from '../../decisions/decisionProblems';
 import { danglingTraces } from '../../../store/archTraceOps';
 import { useUiStore } from '../../../store/uiStore';
+import { isOrphanArchView } from './controllers/architectureDiagram';
+import i18n from 'i18next';
 import { getDiagramRegistry, isDiagramTypeRegistered } from '../../../core/registry/diagram-registry';
 import { activityDiagramValidator } from '../../../core/validation/activity-diagram.validator';
 import { problemsInScope, validateModel as validateArchitecture } from '../../../core/architecture';
@@ -249,6 +251,18 @@ export function useProjectProblems(): ProjectProblems {
 
       // ── structure: orphan view nodes (elementId → missing IR element) ───────
       const model: SemanticModel | null = isStandalone ? file.localModel ?? null : globalModel;
+      // An architecture diagram whose subject was deleted: said once, not node by node.
+      if (file.diagramType === 'ARCHITECTURE_DIAGRAM' && isDiagramView(file.content) && isOrphanArchView(file.content, model)) {
+        problems.push({
+          id: `structure:${file.id}:orphan`,
+          severity: 'warning',
+          category: 'structure',
+          message: i18n.t('architecture.orphan.problem', { name: file.name }),
+          diagramId: file.id,
+          diagramName: file.name,
+        });
+        continue;
+      }
       if (model && isDiagramView(file.content)) {
         let orphanCount = 0;
         for (const vn of file.content.nodes) {

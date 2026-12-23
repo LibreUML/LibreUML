@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { project } from '../projection';
 import type { Projection } from '../projection';
-import { addRelation, removeElement } from '../repository';
+import { addRelation, removeElement, retargetRelation } from '../repository';
 import { must, tarroModel } from './fixtures';
 
 function at(level: string, scope: string | null, model = tarroModel()): Projection {
@@ -138,5 +138,44 @@ describe('determinism', () => {
     reversed.elements = Object.fromEntries(Object.entries(reversed.elements).reverse());
     reversed.relations = Object.fromEntries(Object.entries(reversed.relations).reverse());
     expect(at('CONTAINER', 'tarro', reversed)).toEqual(a);
+  });
+});
+
+describe('hidden elements', () => {
+  const hide = (level: string, scope: string | null, hidden: string[]) => {
+    const r = project(tarroModel(), 'C4', level, scope, undefined, { hidden });
+    if (!r.ok) throw new Error(r.reason);
+    return r.projection;
+  };
+
+  it('are not drawn, and neither are their lines, but stay in the model', () => {
+    const p = hide('CONTEXT', null, ['user']);
+    expect(names(p.members)).not.toContain('Usuario');
+    expect(p.relations.some((r) => r.sourceId === 'user' || r.targetId === 'user')).toBe(false);
+    expect(p.relations.length).toBeGreaterThan(0);
+  });
+
+  it('do not pass their lines up to what contains them', () => {
+    const full = at('CONTAINER', 'tarro');
+    const id = full.members[0].id;
+    const p = hide('CONTAINER', 'tarro', [id]);
+    expect(p.members.map((m) => m.id)).not.toContain(id);
+    expect(p.relations).toEqual(full.relations.filter((r) => r.sourceId !== id && r.targetId !== id));
+  });
+});
+
+describe('moving the ends of a relation', () => {
+  const model = tarroModel();
+  const rel = Object.values(model.relations)[0];
+
+  it('reverses it and keeps its words', () => {
+    const next = must(retargetRelation(model, rel.id, { sourceId: rel.targetId, targetId: rel.sourceId }));
+    expect(next.model.relations[rel.id]).toMatchObject({ sourceId: rel.targetId, targetId: rel.sourceId, label: rel.label });
+  });
+
+  it('refuses a pair a new relation would be refused for, and leaves the model alone', () => {
+    const out = retargetRelation(model, rel.id, { targetId: rel.sourceId });
+    expect(out).toMatchObject({ ok: false, error: { code: 'SELF_RELATION' } });
+    expect(model.relations[rel.id].targetId).toBe(rel.targetId);
   });
 });

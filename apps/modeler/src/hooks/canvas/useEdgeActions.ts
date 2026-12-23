@@ -12,6 +12,7 @@ import type {
 } from '../../core/domain/vfs/vfs.types';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
 import { useToastStore } from '../../store/toast.store';
+import { retargetArchLine } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import i18n from 'i18next';
 import { checkErIsaLink } from '../../store/erModelOps';
 
@@ -182,6 +183,11 @@ export function useEdgeActions({
 
       const { relationId } = viewEdge;
 
+      if ((fileNode as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM') {
+        retargetArchLine(activeTabId, viewEdgeId, 'reverse');
+        return;
+      }
+
       // An ER participation is always relationship → entity: reversing it would
       // break the invariant the notation relies on.
       const erKind = (isStandalone
@@ -284,6 +290,10 @@ export function useEdgeActions({
       const newVN = currentView.nodes.find((vn) => vn.id === newNodeViewId);
       if (!newVN) return false;
       const newElementId = newVN.elementId ?? newVN.id;
+
+      if ((fileNode as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM') {
+        return retargetArchLine(activeTabId, viewEdgeId, { end, viewNodeId: newNodeViewId });
+      }
 
       // ER participations keep their shape: source = relationship, target = entity.
       {

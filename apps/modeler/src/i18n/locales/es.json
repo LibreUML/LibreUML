@@ -1852,7 +1852,11 @@
         "already": "Ese elemento ya está en el diagrama.",
         "notShown": "Este nivel no muestra ese tipo de elemento.",
         "notHere": "Solo se puede colocar en un diagrama de arquitectura."
-      }
+      },
+      "hidden_one": "Quitado de este diagrama. Sigue en el modelo.",
+      "hidden_other": "{{count}} quitados de este diagrama. Siguen en el modelo.",
+      "deleted": "\"{{name}}\" eliminado del modelo, con {{count}} relaciones. Ctrl+Z lo deshace.",
+      "aggregatedEdit": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para cambiarlas."
     },
     "modal": {
       "element": "Elemento",
@@ -1916,6 +1920,27 @@
         "ACTIVE": "vigente",
         "RETIRED": "retirado"
       }
+    },
+    "menu": {
+      "add": "Añadir {{type}}",
+      "properties": "Propiedades…",
+      "showHidden_one": "Mostrar el elemento oculto",
+      "showHidden_other": "Mostrar {{count}} elementos ocultos"
+    },
+    "delete": {
+      "title": "Eliminar del modelo",
+      "intro": "Se eliminará \"{{name}}\".",
+      "parts_one": "También el elemento que tiene dentro.",
+      "parts_other": "También los {{count}} elementos que tiene dentro.",
+      "relations_one": "Se va 1 relación con ello.",
+      "relations_other": "Se van {{count}} relaciones con ello.",
+      "diagrams": "Estos diagramas quedarán sin su elemento: {{names}}.",
+      "undo": "Ctrl+Z lo deshace.",
+      "confirm": "Eliminar"
+    },
+    "orphan": {
+      "canvas": "El elemento que abre este diagrama se eliminó, así que no hay nada que mostrar. Deshaz para recuperarlo o elimina este diagrama.",
+      "problem": "\"{{name}}\" abre un elemento que ya no existe."
     }
   },
   "er": {

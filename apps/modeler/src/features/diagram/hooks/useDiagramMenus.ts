@@ -7,6 +7,7 @@ import { useModelStore } from "../../../store/model.store";
 import { standaloneModelOps, getLocalModel, ensureLocalModel } from "../../../store/standaloneModelOps";
 import { isDiagramView } from "./useVFSCanvasController";
 import { addErSpecialization, centerErRelationship, addErAttribute } from "./controllers/erCommands";
+import { architectureMenuOptions } from "./architectureMenus";
 import { getNextVFSName } from "../../../canvas/hooks/useKonvaDnD";
 import { undoTransaction } from "../../../core/undo/undoBridge";
 import { getOrCreateActivityId, applyCreateActivityNode } from "../../../store/activityModelOps";
@@ -594,6 +595,21 @@ export const useDiagramMenus = ({
     (menu: ContextMenuState | null): { label: string; onClick: () => void; danger?: boolean }[] => {
       if (!menu) return [];
 
+      if (diagramType === "ARCHITECTURE_DIAGRAM") {
+        const tabId = useWorkspaceStore.getState().activeTabId;
+        return tabId
+          ? architectureMenuOptions(menu, {
+              t,
+              fileId: tabId,
+              position: screenToCanvas({ x: menu.x, y: menu.y }),
+              onRemoveNode: onDeleteNode,
+              onDeleteNodeFromModel,
+              onDeleteEdge,
+              onReverseEdge,
+            })
+          : [];
+      }
+
       if (menu.type === "pane") {
         const pos = () => screenToCanvas({ x: menu.x, y: menu.y });
         if (isUseCaseDiagram) {
@@ -1142,6 +1158,7 @@ export const useDiagramMenus = ({
       isStandalone,
       isActivityDiagram,
       openActivityDiagramProps,
+      diagramType,
       t,
     ]
   );

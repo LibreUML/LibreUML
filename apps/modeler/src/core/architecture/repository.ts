@@ -242,6 +242,24 @@ export function addRelation(
   };
 }
 
+/**
+ * Moves the ends of a relation, keeping what it says. Reversing it is moving
+ * both. The new pair passes the same checks a new relation would.
+ */
+export function retargetRelation(
+  model: ArchitectureModel,
+  id: string,
+  ends: { sourceId?: string; targetId?: string },
+  lookup: ViewpointLookup = getViewpoint,
+): ArchResult {
+  const current = model.relations[id];
+  if (!current) return fail('NOT_FOUND', `Relation "${id}" does not exist.`);
+  const rest = Object.fromEntries(Object.entries(model.relations).filter(([k]) => k !== id));
+  const moved = addRelation({ ...model, relations: rest }, { ...current, ...ends }, lookup);
+  if (!moved.ok) return moved;
+  return { ok: true, model: moved.model };
+}
+
 export function updateRelation(
   model: ArchitectureModel,
   id: string,

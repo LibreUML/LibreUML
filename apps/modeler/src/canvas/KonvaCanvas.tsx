@@ -93,8 +93,9 @@ import SelfMessageWarningModal from '../features/diagram/components/modals/SelfM
 import DomainEntityPropsModal from '../features/diagram/components/modals/DomainEntityPropsModal';
 import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPropsModal';
 import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
-import { archLevelOpenedBy, archToolIdsFor, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
+import { archLevelOpenedBy, archToolIdsFor, hideFromDiagram, isOrphanArchView, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
 import ArchitecturePropsModal from '../features/diagram/components/modals/ArchitecturePropsModal';
+import ArchitectureDeleteConfirm from '../features/diagram/components/modals/ArchitectureDeleteConfirm';
 import { listLinkTargets } from '../features/decisions/linkTargets';
 import ErParticipationPropsModal from '../features/diagram/components/modals/ErParticipationPropsModal';
 import ErSpecializationPropsModal from '../features/diagram/components/modals/ErSpecializationPropsModal';
@@ -1184,6 +1185,9 @@ export default function KonvaCanvas() {
         saveErElementProps(tabId, 'Delete Attribute', (model) => {
           attributeIds.forEach((id) => applyDeleteErAttribute(model, id));
         });
+      } else if (rest.length > 0 && tabId && vfsController.vfsFile?.diagramType === 'ARCHITECTURE_DIAGRAM') {
+        // Off this diagram only, and one undo step however many were selected.
+        hideFromDiagram(tabId, rest);
       } else if (rest.length > 0) {
         onNodeChange(rest.map((id): KonvaNodeChange => ({ type: 'remove', id })));
       }
@@ -2519,7 +2523,11 @@ export default function KonvaCanvas() {
         });
       }
       const isOval = !!targetData && isErAttributeViewModel(targetData);
-      actions.push({ icon: 'delete', label: t('selectionToolbar.delete'), danger: true, onClick: () => isOval ? vfsController.deleteElementFromModel(toolbarTarget.id) : vfsController.removeNodeFromDiagram(toolbarTarget.id) });
+      // On an architecture diagram this only takes the element off it.
+      const deleteLabel = targetData && isArchElementViewModel(targetData)
+        ? t('contextMenu.node.removeFromDiagram')
+        : t('selectionToolbar.delete');
+      actions.push({ icon: 'delete', label: deleteLabel, danger: true, onClick: () => isOval ? vfsController.deleteElementFromModel(toolbarTarget.id) : vfsController.removeNodeFromDiagram(toolbarTarget.id) });
       return actions;
     }
     const selEdge = edges.find((e) => e.id === toolbarTarget.id);
@@ -2614,7 +2622,13 @@ export default function KonvaCanvas() {
           else openVfsEdgeAction(toolbarTarget.id, buildAnchorSnapshot(toolbarTarget.id));
         },
       },
-      { icon: 'delete', label: t('selectionToolbar.delete'), danger: true, onClick: () => vfsController.deleteEdgeById(toolbarTarget.id) },
+      {
+        icon: 'delete',
+        // On an architecture diagram the line is the relationship itself: say so.
+        label: vfsController.vfsFile?.diagramType === 'ARCHITECTURE_DIAGRAM' ? t('architecture.modal.delete') : t('selectionToolbar.delete'),
+        danger: true,
+        onClick: () => vfsController.deleteEdgeById(toolbarTarget.id),
+      },
     ];
   }, [toolbarTarget, shapes, edges, activeModel, vfsController, openSSoTClassEditor, openVfsEdgeAction, openInlineEdgePanel, openInlineClassPanel, openInlineUseCasePanel, openInlineDomainPanel, openInlineActorPanel, buildAnchorSnapshot, copiedStyle, t]);
 
@@ -3107,7 +3121,12 @@ export default function KonvaCanvas() {
 
                 const editor = editorHandlers[descriptor.editor];
                 const onDblClick = editor
-                  ? (e: KonvaEventObject<MouseEvent>) => editor(shape.id, vm, e)
+                  ? (e: KonvaEventObject<MouseEvent>) => {
+                      // Konva also counts two quick right-clicks as a double click,
+                      // which would open the editor instead of the context menu.
+                      if (e.evt.button === 2) return;
+                      editor(shape.id, vm, e);
+                    }
                   : undefined;
 
                 const onContextMenu = isUseCaseViewModel(vm)
@@ -3398,6 +3417,14 @@ export default function KonvaCanvas() {
         />
       )}
 
+      {vfsController.vfsFile?.diagramType === 'ARCHITECTURE_DIAGRAM' && isOrphanArchView(vfsController.diagramView, activeModel) && (
+        <div className="absolute inset-x-0 top-20 flex justify-center pointer-events-none px-4">
+          <p data-testid="arch-orphan" role="status" className="max-w-md rounded-lg border border-amber-500/50 bg-[#161d2f] px-4 py-3 text-sm text-amber-200 shadow-lg">
+            {t('architecture.orphan.canvas')}
+          </p>
+        </div>
+      )}
+
       {vfsController.vfsFile?.diagramType === 'ER_DIAGRAM' && (
         <ErTourCard
           key={activeTabId}
@@ -3528,6 +3555,7 @@ export default function KonvaCanvas() {
       <ErRelationshipPropsModal />
       <ErParticipationPropsModal />
       <ArchitecturePropsModal />
+      <ArchitectureDeleteConfirm />
       <ErSpecializationPropsModal />
       <DomainAssociationPropsModal />
       <FragmentPropertiesModal />

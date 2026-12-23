@@ -138,6 +138,11 @@ export interface DiagramView {
   archLevel?: string;
   /** The element being opened (a system for the container level). Absent at the context level. */
   archScopeId?: string;
+  /**
+   * ARCHITECTURE_DIAGRAM only: elements taken off this diagram, by element id,
+   * each with the node it had so it comes back where and how it was.
+   */
+  archHidden?: Record<string, ViewNode>;
 }
 
 export interface DiagramDescriptor {

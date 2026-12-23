@@ -17,6 +17,7 @@
 
 import { useEffect } from 'react';
 import { useSelectionStore } from '../../store/selection.store';
+import { useUiStore } from '../../store/uiStore';
 
 export interface UseCanvasKeyboardOptions {
   /** All node IDs currently in the diagram (for Ctrl+A). */
@@ -49,10 +50,14 @@ export function useCanvasKeyboard({
       // Skip if focus is inside a text input (e.g., inline editor, rename field).
       if (
         e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement
+        e.target instanceof HTMLTextAreaElement ||
+        e.target instanceof HTMLSelectElement
       ) {
         return;
       }
+      // With a dialog open, keys belong to it and not to the canvas behind.
+      if (useUiStore.getState().activeModal) return;
+      if (e.target instanceof Element && e.target.closest('[role="dialog"], [role="alertdialog"]')) return;
 
       // ── Delete / Backspace: remove selected nodes + edges ──────────────
       if (e.key === 'Delete' || e.key === 'Backspace') {

@@ -53,6 +53,12 @@ export interface ProjectOptions {
    * connected. Anything else about it (type, being outside the scope) still applies.
    */
   pinned?: readonly string[];
+  /**
+   * Elements the user has taken off this diagram. They stay in the model and are
+   * simply not drawn here, along with their lines: a line is never moved to a
+   * parent just because its end was hidden.
+   */
+  hidden?: readonly string[];
 }
 
 export function project(
@@ -80,7 +86,11 @@ export function project(
 
   const members = membersOf(model, viewpoint, level, scope);
   const neighbours = scope ? neighboursOf(model, level, scope, options.pinned ?? []) : [];
-  const shown = [...members, ...neighbours];
+  const hidden = new Set(options.hidden ?? []);
+  const visible = (e: ArchElement) => !hidden.has(e.id);
+  // Lines are worked out with everything present and then filtered.
+  const relations = liftRelations(model, [...members, ...neighbours], scope)
+    .filter((r) => !hidden.has(r.sourceId) && !hidden.has(r.targetId));
 
   return {
     ok: true,
@@ -89,9 +99,9 @@ export function project(
       level: levelId,
       scopeId: scope?.id ?? null,
       scope,
-      members,
-      neighbours,
-      relations: liftRelations(model, shown, scope),
+      members: members.filter(visible),
+      neighbours: neighbours.filter(visible),
+      relations,
     },
   };
 }

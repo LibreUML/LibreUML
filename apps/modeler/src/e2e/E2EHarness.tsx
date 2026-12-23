@@ -369,22 +369,26 @@ function buildActivityProject(spec: E2EActivitySpec): { project: LibreUMLProject
   return { project, model: model as unknown as SemanticModel };
 }
 
-function buildArchitectureProject(level: 'CONTEXT' | 'CONTAINER'): { project: LibreUMLProject; model: SemanticModel } {
+function buildArchitectureProject(level: 'CONTEXT' | 'CONTAINER' | 'ORPHAN'): { project: LibreUMLProject; model: SemanticModel } {
   const opened = level === 'CONTAINER';
+  // A container diagram whose system is no longer in the model.
+  const orphan = level === 'ORPHAN';
   const now = Date.now();
   const model = {
     ...emptyModel(),
     archElements: {
       user: { id: 'user', viewpoint: 'C4', type: 'PERSON', name: 'Customer' },
       shop: { id: 'shop', viewpoint: 'C4', type: 'SYSTEM', name: 'Shop' },
-      ...(opened ? { web: { id: 'web', viewpoint: 'C4', type: 'CONTAINER', name: 'Web app', parentId: 'shop' } } : {}),
+      // Inside the shop: not drawn at the context level, but deleting the shop takes it.
+      web: { id: 'web', viewpoint: 'C4', type: 'CONTAINER', name: 'Web app', parentId: 'shop' },
     },
     archRelations: {
       uses: { id: 'uses', viewpoint: 'C4', type: 'USES', sourceId: 'user', targetId: 'shop', label: 'Buys from' },
     },
   } as unknown as SemanticModel;
   const content = {
-    diagramId: FILE_ID, archViewpoint: 'C4', archLevel: level, ...(opened ? { archScopeId: 'shop' } : {}), edges: [],
+    diagramId: FILE_ID, archViewpoint: 'C4', archLevel: orphan ? 'CONTAINER' : level, edges: [],
+    ...(opened ? { archScopeId: 'shop' } : {}), ...(orphan ? { archScopeId: 'deleted' } : {}),
     nodes: [
       { id: 'vn-user', elementId: 'user', x: 120, y: 40 },
       opened ? { id: 'vn-web', elementId: 'web', x: 120, y: 260 } : { id: 'vn-shop', elementId: 'shop', x: 120, y: 260 },
@@ -488,7 +492,7 @@ export interface E2EApi {
    * Seed a C4 diagram, project-backed: at the context level a person (vn-user)
    * using a system (vn-shop); at the container level the person and the shop's web app (vn-web).
    */
-  seedArchitecture: (level?: 'CONTEXT' | 'CONTAINER') => void;
+  seedArchitecture: (level?: 'CONTEXT' | 'CONTAINER' | 'ORPHAN') => void;
   /** Read a collection of the shared project model (decisions, archElements…). */
   projectDump: (collection: string) => Record<string, unknown> | null;
   /** Chen cardinality style, as the palette control does (the harness renders no palette). */
@@ -574,7 +578,7 @@ export default function E2EHarness() {
       forceHitRedraw();
     };
 
-    const seedArchitecture = (level: 'CONTEXT' | 'CONTAINER' = 'CONTEXT') => {
+    const seedArchitecture = (level: 'CONTEXT' | 'CONTAINER' | 'ORPHAN' = 'CONTEXT') => {
       const { project, model } = buildArchitectureProject(level);
       useVFSStore.getState().loadProject(project);
       useModelStore.getState().loadModel(model);

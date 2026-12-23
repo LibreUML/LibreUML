@@ -1852,7 +1852,11 @@
         "already": "That element is already on the diagram.",
         "notShown": "This level does not show that kind of element.",
         "notHere": "It can only be placed on an architecture diagram."
-      }
+      },
+      "hidden_one": "Removed from this diagram. It is still in the model.",
+      "hidden_other": "{{count}} removed from this diagram. They are still in the model.",
+      "deleted": "\"{{name}}\" deleted from the model, with {{count}} relationships. Ctrl+Z undoes it.",
+      "aggregatedEdit": "This line summarises relationships between inner elements. Open the detailed diagram to change them."
     },
     "modal": {
       "element": "Element",
@@ -1916,6 +1920,27 @@
         "ACTIVE": "active",
         "RETIRED": "retired"
       }
+    },
+    "menu": {
+      "add": "Add {{type}}",
+      "properties": "Properties…",
+      "showHidden_one": "Show the hidden element",
+      "showHidden_other": "Show {{count}} hidden elements"
+    },
+    "delete": {
+      "title": "Delete from the model",
+      "intro": "\"{{name}}\" will be deleted.",
+      "parts_one": "So will the element inside it.",
+      "parts_other": "So will the {{count}} elements inside it.",
+      "relations_one": "1 relationship goes with it.",
+      "relations_other": "{{count}} relationships go with it.",
+      "diagrams": "These diagrams will be left without their subject: {{names}}.",
+      "undo": "Ctrl+Z undoes it.",
+      "confirm": "Delete"
+    },
+    "orphan": {
+      "canvas": "The element this diagram opens was deleted, so there is nothing to show here. Undo to bring it back, or delete this diagram.",
+      "problem": "\"{{name}}\" opens an element that no longer exists."
     }
   },
   "er": {

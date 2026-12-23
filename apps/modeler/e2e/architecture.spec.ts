@@ -80,3 +80,67 @@ test('a container diagram says its title and bounds the system it opens', async 
   expect(svg).toContain('>Container diagram: Shop<');
   expect(svg).toContain('>Shop<');
 });
+
+/** Right-clicks a node, retrying while a fresh diagram still misses the first click. */
+async function openMenu(page: Page, id: string, item: string) {
+  await expect.poll(async () => (await nodeRect(page, id))?.width ?? 0).toBeGreaterThan(0);
+  const at = nodeCenter((await nodeRect(page, id))!);
+  await expect(async () => {
+    await page.mouse.click(at.x, at.y, { button: 'right' });
+    await expect(page.getByRole('button', { name: item })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+}
+
+const gone = (page: Page, id: string) => expect.poll(() => nodeRect(page, id)).toBeFalsy();
+
+test('removing from the diagram hides the element, which can be shown again', async ({ page }) => {
+  await openMenu(page, 'vn-user', 'Remove from Diagram');
+  await expect(page.getByRole('button', { name: 'Edit Note' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Duplicate' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Remove from Diagram' }).click();
+
+  await gone(page, 'vn-user');
+  expect(await names(page)).toContain('Customer');
+  expect(Object.keys(await dump(page, 'archRelations'))).toEqual(['uses']);
+
+  await page.mouse.click(700, 120, { button: 'right' });
+  await expect(page.getByRole('button', { name: 'Add Class' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show the hidden element' }).click();
+  await expect.poll(async () => (await nodeRect(page, 'vn-user'))?.width ?? 0).toBeGreaterThan(0);
+});
+
+test('the Delete key only takes a selected element off the diagram', async ({ page }) => {
+  const user = nodeCenter((await nodeRect(page, 'vn-user'))!);
+  await expect(async () => {
+    await page.mouse.click(user.x, user.y);
+    await expect(page.getByRole('button', { name: 'Remove from Diagram' })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await page.keyboard.press('Delete');
+
+  await gone(page, 'vn-user');
+  expect(await names(page)).toContain('Customer');
+  expect(Object.keys(await dump(page, 'archRelations'))).toEqual(['uses']);
+});
+
+test('deleting a system that has parts says what goes and waits for a yes', async ({ page }) => {
+  await openMenu(page, 'vn-shop', 'Delete from Model');
+  await page.getByRole('button', { name: 'Delete from Model' }).click();
+  await expect(page.getByText('"Shop" will be deleted. So will the element inside it.')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  expect(await names(page)).toContain('Shop');
+
+  // At once: two quick right-clicks must still give a menu, not the name editor.
+  await openMenu(page, 'vn-shop', 'Delete from Model');
+  await page.getByRole('button', { name: 'Delete from Model' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect.poll(() => names(page)).toEqual(['Customer']);
+  await gone(page, 'vn-shop');
+});
+
+test('a diagram whose system was deleted says so instead of showing leftovers', async ({ page }) => {
+  await page.evaluate(() => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string) => void }).seedArchitecture('ORPHAN'));
+  await expect(page.getByTestId('arch-orphan')).toBeVisible();
+  await gone(page, 'vn-user');
+});
