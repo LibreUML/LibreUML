@@ -229,6 +229,7 @@ export class DiagramDeserializer {
         exportType: 'diagram',
         diagramId: manifest.diagramId as string,
         diagramName: manifest.diagramName as string,
+        diagramType: manifest.diagramType as DiagramPayload['diagramType'],
         model: model,
         view: view,
       };

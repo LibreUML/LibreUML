@@ -18,7 +18,7 @@ import type { SemanticModel, DiagramView } from '../core/domain/vfs/vfs.types';
 export const MODEL_ELEMENT_COLLECTIONS = [
   'packages', 'classes', 'interfaces', 'enums', 'dataTypes', 'attributes', 'operations',
   'actors', 'useCases', 'systemBoundaries', 'ucModules', 'domainEntities', 'domainAttributes',
-  'activityNodes', 'objectInstances', 'components', 'nodes', 'artifacts',
+  'activities', 'activityNodes', 'activityPartitions', 'objectInstances', 'components', 'nodes', 'artifacts',
   'lifelines', 'messages', 'activations', 'interactionFragments', 'stateInvariants',
   'interactionUses', 'gates', 'generalOrderings', 'timeConstraints', 'coregions', 'continuations', 'relations',
   'erEntities', 'erAttributes', 'erRelationships', 'erSpecializations',
@@ -73,25 +73,23 @@ export function mergeStandaloneModel(
   }
 
   // 4. Remap the DiagramView references with the same map.
-  const remappedView: DiagramView | null = view
-    ? {
-        ...view,
-        nodes: view.nodes.map((vn) => ({
-          ...vn,
-          elementId: vn.elementId ? (idMap.get(vn.elementId) ?? vn.elementId) : vn.elementId,
-        })),
-        edges: view.edges.map((ve) => ({
-          ...ve,
-          relationId: idMap.get(ve.relationId) ?? ve.relationId,
-        })),
-      }
-    : null;
-
   return {
     elements,
     packageNames: localModel.packageNames ?? [],
-    view: remappedView,
+    view: view ? remapView(view, idMap) : null,
     idMap,
     mergedCount: idMap.size,
   };
+}
+
+/**
+ * The same token replacement for a view, which also names elements in keys
+ * (what an architecture diagram hides) and inside line keys (`rel:<id>`).
+ */
+function remapView(view: DiagramView, idMap: Map<string, string>): DiagramView {
+  let json = JSON.stringify(view);
+  for (const [oldId, newId] of idMap) {
+    json = json.split(`"${oldId}"`).join(`"${newId}"`).split(`"rel:${oldId}"`).join(`"rel:${newId}"`);
+  }
+  return JSON.parse(json) as DiagramView;
 }

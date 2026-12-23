@@ -36,6 +36,7 @@ import type {
   ViewEdge,
   DiagramView,
   SemanticModel,
+  DiagramType,
   LibreUMLProject,
   VFSFile,
   VFSFolder,
@@ -45,11 +46,12 @@ import { useModelStore } from '../store/model.store';
 import { useVFSStore } from '../store/project-vfs.store';
 import { useWorkspaceStore } from '../store/workspace.store';
 import { useToastStore } from '../store/toast.store';
-import { standaloneModelOps } from '../store/standaloneModelOps';
+import { ensureLocalModel, standaloneModelOps } from '../store/standaloneModelOps';
 import { XmiImporterService } from './xmiImporter.service';
 import { UseCaseXmiImporter } from './useCaseXmiImporter';
 import { withUndo } from '../core/undo/undoBridge';
 import { parseLumlFile, loadParsedProject } from './projectIO.service';
+import { mergeStandaloneModel } from '../utils/mergeStandaloneModel';
 import { getDiagramIOService } from './diagram';
 import type { ParsedDiagram } from './diagram';
 
@@ -158,6 +160,42 @@ function findDiagramsFolderId(): string | null {
   );
 }
 
+// ─── Any other diagram type ───────────────────────────────────────────────────
+
+/**
+ * Imports a diagram as a copy: every element gets a new id (nothing already in
+ * the workspace is touched), and the diagram keeps its type and layout.
+ */
+function injectAnyDiagram(
+  view: DiagramView,
+  partialModel: SemanticModel,
+  name: string,
+  diagramType: DiagramType,
+  mode: OpenMode,
+): void {
+  const { elements, packageNames, view: remapped } = mergeStandaloneModel(partialModel, view);
+  const standalone = mode === 'standalone';
+  const parentId = standalone ? null : findDiagramsFolderId();
+  const fileId = useVFSStore.getState().createFile(parentId, name, diagramType, '.luml', false, standalone);
+
+  if (standalone) {
+    ensureLocalModel(fileId);
+    useVFSStore.getState().updateLocalModel(fileId, (model) => {
+      const target = model as unknown as Record<string, Record<string, unknown> | undefined>;
+      for (const [key, incoming] of Object.entries(elements)) {
+        target[key] = { ...target[key], ...(incoming as Record<string, unknown>) };
+      }
+      model.packageNames = [...new Set([...(model.packageNames ?? []), ...packageNames])];
+    });
+  } else {
+    useModelStore.getState().mergeModelElements(elements, packageNames);
+  }
+
+  useVFSStore.getState().updateFileContent(fileId, { ...remapped!, diagramId: fileId });
+  useWorkspaceStore.getState().openTab(fileId);
+  useToastStore.getState().show(`"${name}" imported`);
+}
+
 // ─── .luml routing ────────────────────────────────────────────────────────────
 
 /**
@@ -174,8 +212,15 @@ async function injectParsedDiagram(
   parsed: ParsedDiagram,
   mode: OpenMode,
 ): Promise<void> {
-  const { view, model: partialModel, name } = parsed;
+  const { view, model: partialModel, name, diagramType } = parsed;
   ensureContext(mode, name);
+
+  // Everything but a class diagram (and files older than the type field, which
+  // are class diagrams) goes through the schema-agnostic copy.
+  if (diagramType && diagramType !== 'CLASS_DIAGRAM') {
+    injectAnyDiagram(view, partialModel, name, diagramType, mode);
+    return;
+  }
 
   // Build a node ID map first so parentPackageId can be remapped correctly
   const nodeIdMap = new Map<string, string>();
@@ -357,13 +402,17 @@ async function injectParsedDiagram(
 export async function openLumlFile(file: File, mode: OpenMode): Promise<void> {
   // New format path: DiagramIOService handles JSON v2.0 and legacy single-diagram ZIPs.
   // Uses injectParsedDiagram to preserve layout and remap parentPackageId correctly.
+  // Only reading is allowed to fail over to the older parser: once something
+  // has been written, trying again would import it twice.
+  let parsed: ParsedDiagram | null = null;
   try {
-    const diagramService = getDiagramIOService();
-    const parsed = await diagramService.importDiagram(file);
-    await injectParsedDiagram(parsed, mode);
-    return;
+    parsed = await getDiagramIOService().importDiagram(file);
   } catch {
     // Falls through to the legacy parser for full project ZIPs and v1 JSON
+  }
+  if (parsed) {
+    await injectParsedDiagram(parsed, mode);
+    return;
   }
 
   // Legacy path: handles full project ZIPs and very old v1 JSON format

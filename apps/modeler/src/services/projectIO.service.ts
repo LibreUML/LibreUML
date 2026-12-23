@@ -49,6 +49,7 @@ import { useModelStore } from '../store/model.store';
 import { useWorkspaceStore } from '../store/workspace.store';
 import { undoManager } from '../core/undo/instance';
 import type {
+  DiagramType,
   LibreUMLProject,
   VFSFile,
   VFSFolder,
@@ -56,6 +57,7 @@ import type {
   DiagramView,
 } from '../core/domain/vfs/vfs.types';
 import { isLegacyDiagramState, mapLegacyDiagram } from './legacyLumlMapper.service';
+import { extractDiagramModel } from '../utils/extractDiagramModel';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -80,6 +82,8 @@ export interface LumlDiagramManifest {
   exportType: 'diagram';
   diagramId: string;
   diagramName: string;
+  /** Absent in older files, which are class diagrams. */
+  diagramType?: DiagramType;
 }
 
 /** Discriminated union returned by parseLumlFile(). */
@@ -571,39 +575,9 @@ export async function exportDiagram(fileId: string): Promise<void> {
 
   const diagramName = vfsFile.name.replace(/\.[^/.]+$/, '');
 
-  // ── Build partial SemanticModel (only elements used by this diagram) ────────
-  const elementIds = new Set(view.nodes.map((n) => n.elementId));
-  const relationIds = new Set(view.edges.map((e) => e.relationId));
-  const partialModel = emptySemanticModel(model?.id);
-
-  if (model) {
-    for (const elementId of elementIds) {
-      if (model.classes[elementId]) {
-        const cls = model.classes[elementId];
-        partialModel.classes[elementId] = cls;
-        cls.attributeIds.forEach((id) => {
-          if (model.attributes[id]) partialModel.attributes[id] = model.attributes[id];
-        });
-        cls.operationIds.forEach((id) => {
-          if (model.operations[id]) partialModel.operations[id] = model.operations[id];
-        });
-      } else if (model.interfaces[elementId]) {
-        const iface = model.interfaces[elementId];
-        partialModel.interfaces[elementId] = iface;
-        iface.operationIds.forEach((id) => {
-          if (model.operations[id]) partialModel.operations[id] = model.operations[id];
-        });
-      } else if (model.enums[elementId]) {
-        partialModel.enums[elementId] = model.enums[elementId];
-      }
-    }
-
-    for (const relationId of relationIds) {
-      if (model.relations[relationId]) {
-        partialModel.relations[relationId] = model.relations[relationId];
-      }
-    }
-  }
+  // ── Only what this diagram needs, from the model it actually draws from ────
+  const source = vfsFile.standalone ? vfsFile.localModel : model;
+  const partialModel = source ? extractDiagramModel(view, source) : emptySemanticModel(model?.id);
 
   // ── Build ZIP ────────────────────────────────────────────────────────────────
   const zip = new JSZip();
@@ -613,6 +587,7 @@ export async function exportDiagram(fileId: string): Promise<void> {
     exportType: 'diagram',
     diagramId: fileId,
     diagramName,
+    diagramType: vfsFile.diagramType,
   };
   zip.file(ZIP_PROJECT_JSON, JSON.stringify(manifest, null, 2));
   zip.file(ZIP_DOMAIN_MODEL, JSON.stringify(partialModel, null, 2));

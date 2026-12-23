@@ -29,7 +29,7 @@
 
 import type { VFSStore } from '../../store/project-vfs.store';
 import type { ModelStore } from '../../store/model.store';
-import type { VFSFile, DiagramView, SemanticModel } from '../../core/domain/vfs/vfs.types';
+import type { VFSFile, DiagramType, DiagramView, SemanticModel } from '../../core/domain/vfs/vfs.types';
 import { DiagramSerializer, type DiagramPayload } from './serialization/DiagramSerializer';
 import { DiagramDeserializer } from './serialization/DiagramDeserializer';
 import { DiagramValidator } from './validation/DiagramValidator';
@@ -42,6 +42,7 @@ export interface ParsedDiagram {
   name: string;
   view: DiagramView;
   model: SemanticModel;
+  diagramType?: DiagramType;
 }
 
 /**
@@ -128,6 +129,7 @@ export class DiagramIOService {
         diagramName: file.name.replace(/\.luml$/i, ''),
         model: partialModel,
         view: view,
+        diagramType: file.diagramType,
       });
       
       // 5. Serialize to JSON
@@ -181,6 +183,7 @@ export class DiagramIOService {
         name: payload.diagramName,
         view: payload.view,
         model: payload.model as SemanticModel,
+        diagramType: payload.diagramType,
       };
     } catch (error) {
       if (error instanceof DiagramImportError) {
@@ -228,7 +231,8 @@ export class DiagramIOService {
       throw new DiagramExportError('Invalid diagram view: missing nodes or edges');
     }
     
-    const model = modelStore.model;
+    // A standalone file draws from its own model, not the project's.
+    const model = file.standalone ? file.localModel : modelStore.model;
     if (!model) {
       throw new DiagramExportError('No semantic model loaded');
     }

@@ -21,7 +21,7 @@
  * }
  */
 
-import type { DiagramView } from '../../../core/domain/vfs/vfs.types';
+import type { DiagramType, DiagramView } from '../../../core/domain/vfs/vfs.types';
 import type { PartialSemanticModel } from '../extraction/ModelExtractor';
 
 /**
@@ -37,6 +37,8 @@ export interface DiagramPayload {
   exportType: 'diagram';
   diagramId: string;
   diagramName: string;
+  /** Absent in older files, which are class diagrams. */
+  diagramType?: DiagramType;
   model: PartialSemanticModel;
   view: DiagramView;
 }
@@ -164,6 +166,7 @@ export class DiagramSerializer {
     diagramName: string;
     model: PartialSemanticModel;
     view: DiagramView;
+    diagramType?: DiagramType;
   }): DiagramPayload {
     return {
       _lumlVersion: LUML_FORMAT_VERSION,
@@ -172,6 +175,7 @@ export class DiagramSerializer {
       diagramName: params.diagramName,
       model: params.model,
       view: params.view,
+      ...(params.diagramType ? { diagramType: params.diagramType } : {}),
     };
   }
 }

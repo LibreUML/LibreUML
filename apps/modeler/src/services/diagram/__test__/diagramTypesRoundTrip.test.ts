@@ -1,0 +1,202 @@
+/**
+ * A diagram exported on its own and imported again is the same diagram, for
+ * every type, from a project file and from a standalone one, by either export.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { exportDiagram } from '../../projectIO.service';
+import { getDiagramIOService } from '..';
+import { openLumlFile } from '../../openFileService';
+import { useVFSStore } from '../../../store/project-vfs.store';
+import { useModelStore } from '../../../store/model.store';
+import { extractDiagramModel } from '../../../utils/extractDiagramModel';
+import { mergeStandaloneModel } from '../../../utils/mergeStandaloneModel';
+import type { DiagramType, DiagramView, SemanticModel, VFSFile } from '../../../core/domain/vfs/vfs.types';
+
+type Collections = Record<string, Record<string, Record<string, unknown>>>;
+
+const empty = () => ({
+  id: 'm', name: 'M', version: '1.0.0', packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {},
+  attributes: {}, operations: {}, actors: {}, useCases: {}, activityNodes: {}, objectInstances: {},
+  components: {}, nodes: {}, artifacts: {}, relations: {}, createdAt: 1, updatedAt: 1,
+});
+
+const node = (elementId: string, x = 0) => ({ id: `vn-${elementId}`, elementId, x, y: -40 });
+const edge = (relationId: string) => ({ id: `ve-${relationId}`, relationId, waypoints: [] });
+
+interface Case {
+  type: DiagramType;
+  model: Record<string, Record<string, object>>;
+  view: Partial<DiagramView>;
+  /** Collections that must arrive, and how many of each. */
+  expected: Record<string, number>;
+}
+
+const CASES: Case[] = [
+  {
+    type: 'ARCHITECTURE_DIAGRAM',
+    model: {
+      archElements: {
+        user: { id: 'user', viewpoint: 'C4', type: 'PERSON', name: 'User' },
+        shop: { id: 'shop', viewpoint: 'C4', type: 'SYSTEM', name: 'Shop' },
+        web: { id: 'web', viewpoint: 'C4', type: 'CONTAINER', name: 'Web', parentId: 'shop' },
+        other: { id: 'other', viewpoint: 'C4', type: 'SYSTEM', name: 'Unrelated' },
+      },
+      // The line between the two boxes stands for this relation into the shop.
+      archRelations: { r1: { id: 'r1', viewpoint: 'C4', type: 'USES', sourceId: 'user', targetId: 'web', label: 'Buys' } },
+    },
+    view: { archViewpoint: 'C4', archLevel: 'CONTEXT', nodes: [node('user'), node('shop', 300)], edges: [edge('agg:user>shop')] },
+    expected: { archElements: 3, archRelations: 1 },
+  },
+  {
+    type: 'USE_CASE_DIAGRAM',
+    model: {
+      actors: { a: { id: 'a', kind: 'ACTOR', name: 'Buyer' } },
+      useCases: { u: { id: 'u', kind: 'USE_CASE', name: 'Pay' }, spare: { id: 'spare', kind: 'USE_CASE', name: 'Spare' } },
+      relations: { r: { id: 'r', kind: 'ASSOCIATION', sourceId: 'a', targetId: 'u' } },
+    },
+    view: { nodes: [node('a'), node('u', 200)], edges: [edge('r')] },
+    expected: { actors: 1, useCases: 1, relations: 1 },
+  },
+  {
+    type: 'ACTIVITY_DIAGRAM',
+    model: {
+      activities: { act: { id: 'act', name: 'Checkout' } },
+      activityNodes: {
+        n1: { id: 'n1', activityId: 'act', activityType: 'ACTION', name: 'Pay' },
+        n2: { id: 'n2', activityId: 'act', activityType: 'ACTION', name: 'Ship' },
+      },
+      activityPartitions: { lane: { id: 'lane', activityId: 'act', name: 'Shop' } },
+      relations: { f: { id: 'f', kind: 'CONTROL_FLOW', sourceId: 'n1', targetId: 'n2' } },
+    },
+    view: { nodes: [node('n1'), node('n2', 200)], edges: [edge('f')] },
+    expected: { activities: 1, activityNodes: 2, activityPartitions: 1, relations: 1 },
+  },
+  {
+    type: 'SEQUENCE_DIAGRAM',
+    model: {
+      lifelines: { l1: { id: 'l1', name: 'a' }, l2: { id: 'l2', name: 'b' } },
+      messages: { msg: { id: 'msg', name: 'hello', sourceLifelineId: 'l1', targetLifelineId: 'l2', order: 1 } },
+      activations: { bar: { id: 'bar', lifelineId: 'l2', startMessageId: 'msg' } },
+    },
+    view: { nodes: [node('l1'), node('l2', 200)], edges: [] },
+    expected: { lifelines: 2, messages: 1, activations: 1 },
+  },
+  {
+    type: 'ER_DIAGRAM',
+    model: {
+      erEntities: { e: { id: 'e', kind: 'ER_ENTITY', name: 'Order', attributeIds: ['k'] } },
+      erAttributes: { k: { id: 'k', kind: 'ER_ATTRIBUTE', name: 'id', isKey: true } },
+    },
+    view: { nodes: [node('e')], edges: [] },
+    expected: { erEntities: 1, erAttributes: 1 },
+  },
+];
+
+const modelOf = (c: Case) => {
+  const model = empty() as unknown as Collections;
+  for (const [key, entries] of Object.entries(c.model)) model[key] = structuredClone(entries) as never;
+  return model as unknown as SemanticModel;
+};
+
+const sizes = (model: SemanticModel, keys: string[]) =>
+  Object.fromEntries(keys.map((k) => [k, Object.keys((model as unknown as Collections)[k] ?? {}).length]));
+
+/** Every id the view names exists in the model it now belongs to. */
+function expectComplete(file: VFSFile, model: SemanticModel) {
+  const view = file.content as DiagramView;
+  const has = (id: string) => Object.values(model as unknown as Collections).some((c) => c && typeof c === 'object' && id in c);
+  for (const n of view.nodes) expect(has(n.elementId), `element ${n.elementId}`).toBe(true);
+  for (const e of view.edges) {
+    if (!e.relationId.startsWith('agg:')) expect(has(e.relationId.replace(/^rel:/, '')), `line ${e.relationId}`).toBe(true);
+  }
+}
+
+describe.each(CASES)('$type on its own', (c) => {
+  let blob: Blob | undefined;
+
+  const load = (standalone: boolean) => {
+    const file = {
+      id: 'f', type: 'FILE', name: 'D.luml', parentId: null, extension: '.luml', diagramType: c.type,
+      isExternal: false, standalone, createdAt: 1, updatedAt: 1,
+      content: { diagramId: 'f', ...structuredClone(c.view) },
+      ...(standalone ? { localModel: modelOf(c) } : {}),
+    } as unknown as VFSFile;
+    const global = standalone ? (empty() as unknown as SemanticModel) : modelOf(c);
+    useVFSStore.getState().loadProject({
+      id: 'p', projectName: 'P', version: '1.0.0', domainModelId: 'm', nodes: { f: file },
+      createdAt: 1, updatedAt: 1, semanticModel: global,
+    });
+    useModelStore.setState({ model: global });
+  };
+
+  beforeEach(() => {
+    blob = undefined;
+    vi.stubGlobal('URL', { createObjectURL: (b: Blob) => { blob = b; return 'blob:x'; }, revokeObjectURL: () => {} });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  });
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  const exporters = {
+    'the File menu': () => exportDiagram('f'),
+    'the export window': () => getDiagramIOService().exportDiagram('f'),
+  };
+
+  describe.each(Object.entries(exporters))('exported from %s', (_name, run) => {
+    it.each([
+      ['a project file', 'project', false],
+      ['a standalone file', 'standalone', true],
+    ] as const)('of %s arrives whole', async (_label, mode, standalone) => {
+      load(standalone);
+      await run();
+      await openLumlFile(new File([blob!], 'd.luml'), mode);
+
+      const nodes = Object.values(useVFSStore.getState().project!.nodes);
+      const imported = nodes.find((n) => n.type === 'FILE' && n.id !== 'f' && (n as VFSFile).extension === '.luml') as VFSFile;
+      expect(imported.diagramType).toBe(c.type);
+      expect((imported.content as DiagramView).nodes).toHaveLength(c.view.nodes!.length);
+
+      const target = mode === 'standalone' ? imported.localModel! : useModelStore.getState().model!;
+      expectComplete(imported, target);
+      // A copy of exactly what the diagram needs, next to what was there.
+      const before = standalone ? 0 : 1;
+      for (const [key, count] of Object.entries(c.expected)) {
+        const original = Object.keys(c.model[key] ?? {}).length;
+        expect(sizes(target, [key])[key], key).toBe(count + before * original);
+      }
+    });
+  });
+});
+
+describe('what travels with a diagram', () => {
+  it('leaves behind what the diagram does not use', () => {
+    const c = CASES[1];
+    const partial = extractDiagramModel(c.view as DiagramView, modelOf(c));
+    expect(Object.keys(partial.useCases)).toEqual(['u']);
+  });
+
+  it('a package brings itself, not everything it holds', () => {
+    const model = empty() as unknown as Collections;
+    model.packages = { pkg: { id: 'pkg', name: 'p', classIds: ['c'] } };
+    model.classes = { c: { id: 'c', name: 'C', packageId: 'pkg', attributeIds: [], operationIds: [] } };
+    const partial = extractDiagramModel({ nodes: [node('pkg')], edges: [] } as unknown as DiagramView, model as unknown as SemanticModel);
+    expect(Object.keys(partial.packages)).toEqual(['pkg']);
+    expect(Object.keys(partial.classes)).toEqual([]);
+  });
+
+  it('adding an opened standalone diagram to the project keeps what it opens, hides and draws', () => {
+    const local = modelOf(CASES[0]);
+    const view = {
+      diagramId: 'f', archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'shop',
+      archHidden: { user: node('user') }, nodes: [node('web')], edges: [edge('rel:r1')],
+    } as unknown as DiagramView;
+    const out = mergeStandaloneModel(local, view);
+    const id = (old: string) => out.idMap.get(old)!;
+    expect(out.view).toMatchObject({
+      archScopeId: id('shop'),
+      nodes: [{ elementId: id('web') }],
+      edges: [{ relationId: `rel:${id('r1')}` }],
+    });
+    expect(Object.keys(out.view!.archHidden!)).toEqual([id('user')]);
+    expect(out.view!.archHidden![id('user')].elementId).toBe(id('user'));
+  });
+});

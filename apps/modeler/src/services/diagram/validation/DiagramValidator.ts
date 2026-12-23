@@ -9,10 +9,12 @@
  * 3. No duplicate edge IDs
  * 4. parentPackageId must point to an existing node
  * 5. elementId must exist in the model (except notes with empty elementId)
- * 6. Positions and dimensions must not be negative
+ * 6. Dimensions must not be negative (positions may be: the canvas is infinite)
  * 7. No cycles in parentPackageId chain
  * 8. Warn when diagram has no nodes
  */
+
+import { MODEL_ELEMENT_COLLECTIONS } from '../../../utils/mergeStandaloneModel';
 
 import type {
   DiagramView,
@@ -89,14 +91,6 @@ export class DiagramValidator {
         errors.push(`Node ${node.id} missing y coordinate`);
       }
 
-      if (typeof node.x === 'number' && node.x < 0) {
-        errors.push(`Node ${node.id} has negative x position: ${node.x}`);
-      }
-
-      if (typeof node.y === 'number' && node.y < 0) {
-        errors.push(`Node ${node.id} has negative y position: ${node.y}`);
-      }
-
       if (node.width !== undefined && node.width < 0) {
         errors.push(`Node ${node.id} has negative width: ${node.width}`);
       }
@@ -147,7 +141,11 @@ export class DiagramValidator {
         continue;
       }
 
-      if (!model.relations[edge.relationId]) {
+      // An architecture line is keyed `rel:<id>` when it stands for one
+      // relationship; a summary line is derived and has nothing to point at.
+      const relationId = edge.relationId.replace(/^rel:/, '');
+      const arch = (model as { archRelations?: Record<string, unknown> }).archRelations;
+      if (!edge.relationId.startsWith('agg:') && !model.relations[relationId] && !arch?.[relationId]) {
         errors.push(
           `Edge ${edge.id} references non-existent relation ${edge.relationId}`
         );
@@ -195,17 +193,7 @@ export class DiagramValidator {
     elementId: string,
     model: SemanticModel | PartialSemanticModel,
   ): boolean {
-    return !!(
-      model.classes[elementId] ||
-      model.interfaces[elementId] ||
-      model.enums[elementId] ||
-      model.packages[elementId] ||
-      model.dataTypes?.[elementId] ||
-      model.actors?.[elementId] ||
-      model.useCases?.[elementId] ||
-      model.components?.[elementId] ||
-      model.nodes?.[elementId] ||
-      model.artifacts?.[elementId]
-    );
+    const collections = model as unknown as Record<string, Record<string, unknown> | undefined>;
+    return MODEL_ELEMENT_COLLECTIONS.some((key) => !!collections[key]?.[elementId]);
   }
 }
