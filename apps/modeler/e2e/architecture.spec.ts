@@ -1,0 +1,65 @@
+/**
+ * Architecture diagrams and the decision register in a real browser: the line
+ * dragged to empty canvas, the key in the SVG, and a decision written from the
+ * selected element until it is sealed.
+ */
+import type { Page } from '@playwright/test';
+import { test, expect, dragFromTo, nodeCenter, nodeRect } from './fixtures';
+
+type Dump = Record<string, Record<string, unknown>>;
+const dump = (page: Page, collection: string): Promise<Dump> =>
+  page.evaluate((c) => (window.__libreumlE2E as unknown as { projectDump: (n: string) => Dump }).projectDump(c) ?? {}, collection);
+const names = async (page: Page) => Object.values(await dump(page, 'archElements')).map((e) => e.name);
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/__e2e');
+  await page.waitForFunction(() => !!window.__libreumlE2E);
+  await page.evaluate(() => (window.__libreumlE2E as unknown as { seedArchitecture: () => void }).seedArchitecture());
+  await expect.poll(async () => (await nodeRect(page, 'vn-shop'))?.width ?? 0).toBeGreaterThan(0);
+});
+
+test('a line dropped on empty canvas creates the element and names the relationship', async ({ page }) => {
+  const shop = (await nodeRect(page, 'vn-shop'))!;
+  const anchor = { x: shop.x + shop.width, y: shop.y + shop.height / 2 };
+  await page.mouse.move(anchor.x, anchor.y);
+  await dragFromTo(page, anchor, { x: anchor.x + 220, y: anchor.y });
+
+  await page.getByRole('button', { name: 'External System' }).click();
+  await page.keyboard.type('Charges cards');
+  await page.keyboard.press('Enter');
+
+  await expect.poll(() => names(page)).toContain('External System 1');
+  const relations = Object.values(await dump(page, 'archRelations'));
+  expect(relations.map((r) => r.label).sort()).toEqual(['Buys from', 'Charges cards']);
+});
+
+test('the SVG export carries the key', async ({ page }) => {
+  const svg = () => page.evaluate(() => (window.__libreumlE2E as unknown as { exportSvg: () => string }).exportSvg());
+  await expect.poll(svg).toContain('>Key<');
+  expect(await svg()).toContain('>Software System<');
+  expect(await svg()).toContain('>Relationship<');
+  expect(await svg()).not.toContain('>Summarises inner relationships<');
+});
+
+test('a decision about the selected element is written, linked and sealed', async ({ page }) => {
+  const shop = nodeCenter((await nodeRect(page, 'vn-shop'))!);
+  const about = page.getByRole('button', { name: 'Decisions about this' });
+  // A freshly seeded diagram can miss the first click (see hitCanvasFreshness.spec).
+  await expect(async () => {
+    await page.mouse.click(shop.x, shop.y);
+    await expect(about).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await about.click();
+  await page.getByRole('button', { name: 'Write a decision about this' }).click();
+
+  await page.locator('#adr-title').fill('Sell only online');
+  await page.locator('#adr-context').fill('There is no physical shop.');
+  await page.locator('#adr-decision').fill('One web shop.');
+  await page.getByRole('button', { name: 'Accept…' }).click();
+  await page.getByRole('button', { name: 'Accept and seal' }).click();
+
+  await expect
+    .poll(async () => Object.values(await dump(page, 'decisions')))
+    .toMatchObject([{ number: 1, status: 'ACCEPTED', title: 'Sell only online', links: [{ id: 'shop' }] }]);
+  await expect(page.locator('#adr-title')).toHaveCount(0);
+});

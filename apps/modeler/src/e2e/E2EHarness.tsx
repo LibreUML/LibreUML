@@ -369,6 +369,39 @@ function buildActivityProject(spec: E2EActivitySpec): { project: LibreUMLProject
   return { project, model: model as unknown as SemanticModel };
 }
 
+function buildArchitectureProject(): { project: LibreUMLProject; model: SemanticModel } {
+  const now = Date.now();
+  const model = {
+    ...emptyModel(),
+    archElements: {
+      user: { id: 'user', viewpoint: 'C4', type: 'PERSON', name: 'Customer' },
+      shop: { id: 'shop', viewpoint: 'C4', type: 'SYSTEM', name: 'Shop' },
+    },
+    archRelations: {
+      uses: { id: 'uses', viewpoint: 'C4', type: 'USES', sourceId: 'user', targetId: 'shop', label: 'Buys from' },
+    },
+  } as unknown as SemanticModel;
+  const content = {
+    diagramId: FILE_ID, archViewpoint: 'C4', archLevel: 'CONTEXT', edges: [],
+    nodes: [
+      { id: 'vn-user', elementId: 'user', x: 120, y: 40 },
+      { id: 'vn-shop', elementId: 'shop', x: 120, y: 260 },
+    ],
+  } as unknown as DiagramView;
+  const project = {
+    id: 'e2e-project', projectName: 'E2E', version: '1.0.0', domainModelId: 'e2e-dm',
+    nodes: {
+      [FILE_ID]: {
+        id: FILE_ID, name: 'E2E.luml', type: 'FILE', parentId: null,
+        diagramType: 'ARCHITECTURE_DIAGRAM', extension: '.luml', isExternal: false,
+        standalone: false, content, createdAt: now, updatedAt: now,
+      },
+    },
+    createdAt: now, updatedAt: now,
+  } as unknown as LibreUMLProject;
+  return { project, model };
+}
+
 /** Builds an ER_DIAGRAM project from an ER seed spec. */
 function buildErProject(spec: E2EErSpec): { project: LibreUMLProject; model: SemanticModel } {
   const now = Date.now();
@@ -449,6 +482,10 @@ export interface E2EApi {
   setConnectionMode: (mode: string) => void;
   /** Seed an ER diagram (Chen / crow's foot). */
   seedEr: (spec: E2EErSpec) => void;
+  /** Seed a C4 context diagram: a person (vn-user) using a system (vn-shop). Project-backed. */
+  seedArchitecture: () => void;
+  /** Read a collection of the shared project model (decisions, archElements…). */
+  projectDump: (collection: string) => Record<string, unknown> | null;
   /** Chen cardinality style, as the palette control does (the harness renders no palette). */
   setErChenStyle: (style: 'MINMAX' | 'MINMAX_ACROSS' | 'RATIO') => void;
   /** Read a collection of the active file's localModel back (lifelines/messages/…). */
@@ -532,7 +569,18 @@ export default function E2EHarness() {
       forceHitRedraw();
     };
 
+    const seedArchitecture = () => {
+      const { project, model } = buildArchitectureProject();
+      useVFSStore.getState().loadProject(project);
+      useModelStore.getState().loadModel(model);
+      useWorkspaceStore.getState().openTab(FILE_ID);
+      forceHitRedraw();
+    };
+
     const api: E2EApi = {
+      seedArchitecture,
+      projectDump: (collection) =>
+        ((useModelStore.getState().model as unknown as Record<string, unknown> | null)?.[collection] as Record<string, unknown>) ?? null,
       seed,
       seedSequence,
       seedActivity,
