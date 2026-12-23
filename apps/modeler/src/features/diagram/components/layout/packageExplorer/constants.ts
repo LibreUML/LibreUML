@@ -18,6 +18,8 @@ export const CLASS_ICON_CONFIG: Record<stereotype, { bg: string; letter: string;
   arch_external_system: { bg: "#999999", letter: "X", color: "#FFFFFF" },
   arch_container: { bg: "#438DD5", letter: "C", color: "#FFFFFF" },
   arch_component: { bg: "#85BBF0", letter: "K", color: "#0b1f33" },
+  arch_deployment_node: { bg: "#8a93a6", letter: "N", color: "#0b1f33" },
+  arch_infra_node: { bg: "#4A5568", letter: "I", color: "#ffffff" },
   er_attribute: { bg: "#64748B", letter: "a", color: "#FFFFFF" },
   er_specialization: { bg: "#0D9488", letter: "S", color: "#FFFFFF" },
   uc_module: { bg: "#5C7CFA", letter: "M", color: "#FFFFFF" },

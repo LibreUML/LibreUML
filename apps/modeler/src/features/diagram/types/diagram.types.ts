@@ -22,7 +22,8 @@ export type stereotype = "class" | "interface" | "abstract" | "note" | "enum" | 
   // ER diagrams: palette ids (attributes are created from their owner, never dropped).
   | "er_entity" | "er_relationship" | "er_attribute" | "er_specialization"
   // Architecture diagrams: one palette tool per element kind.
-  | "arch_person" | "arch_system" | "arch_external_system" | "arch_container" | "arch_component";
+  | "arch_person" | "arch_system" | "arch_external_system" | "arch_container" | "arch_component"
+  | "arch_deployment_node" | "arch_infra_node";
 export type UmlRelationType =
   | "association"
   | "inheritance"

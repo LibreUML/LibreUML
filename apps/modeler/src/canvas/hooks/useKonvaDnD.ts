@@ -10,7 +10,7 @@ import { getLocalModel } from '../../store/standaloneModelOps';
 import { DRAG_TYPE_ARCH } from './dragTypes';
 import { commitArchPatch, planAddArchElement } from '../../store/architectureModelOps';
 import {
-  ARCH_TOOLS, DEFAULT_ARCH_VIEWPOINT, archDefaultName, archParentFor, placeArchElement,
+  ARCH_TOOLS, DEFAULT_ARCH_VIEWPOINT, archDefaultName, archParentFor, createArchElement, isNestedArchView, placeArchElement,
 } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import { applyCreateErSpecialization, applyCreateErEntity, applyCreateErRelationship } from '../../store/erModelOps';
 import {
@@ -296,6 +296,8 @@ export const VFS_DROP_CONFIG: Partial<Record<stereotype, DropConfig>> = {
   arch_external_system: archDropConfig('arch_external_system'),
   arch_container: archDropConfig('arch_container'),
   arch_component: archDropConfig('arch_component'),
+  arch_deployment_node: archDropConfig('arch_deployment_node'),
+  arch_infra_node: archDropConfig('arch_infra_node'),
   lifeline: {
     getNextName: (model) =>
       getNextVFSName(Object.values(model.lifelines ?? {}).map((l) => l.alias ?? l.name), 'Lifeline'),
@@ -1402,6 +1404,15 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       if (!freshFileNode || freshFileNode.type !== 'FILE') return;
       const freshContent = (freshFileNode as VFSFile).content;
       if (!isDiagramView(freshContent)) return;
+      // Where boxes nest, what is under the pointer decides what holds the new one.
+      if (isNestedArchView(freshContent) && ARCH_TOOLS[stereotype]) {
+        const model = (freshFileNode as VFSFile).standalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+        // The pointer is at the middle of the box, not at its corner.
+        const under = { x: position.x + NODE_WIDTH / 2, y: position.y + NODE_HEIGHT / 2 };
+        if (model) createArchElement(activeTabId, stereotype, dropConfig.getNextName(model), position, under);
+        return;
+      }
+
       // Snapshot before either mutation runs — read-only lookup, so the
       // pre-drop node list is exactly what getOrCreateActivityId needs.
       const existingViewNodes = freshContent.nodes;
@@ -1539,7 +1550,8 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       const archElementId = event.dataTransfer.getData(DRAG_TYPE_ARCH);
       if (archElementId) {
         if (!activeTabId) return;
-        const outcome = placeArchElement(activeTabId, archElementId, getCenteredPosition(event.clientX, event.clientY));
+        const at = getCenteredPosition(event.clientX, event.clientY);
+        const outcome = placeArchElement(activeTabId, archElementId, at, { x: at.x + NODE_WIDTH / 2, y: at.y + NODE_HEIGHT / 2 });
         if (outcome !== 'placed') showToast(t(`architecture.toast.place.${outcome}`));
         return;
       }

@@ -93,7 +93,7 @@ import SelfMessageWarningModal from '../features/diagram/components/modals/SelfM
 import DomainEntityPropsModal from '../features/diagram/components/modals/DomainEntityPropsModal';
 import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPropsModal';
 import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
-import { archFocusOf, archLevelsOpenedBy, archToolIdsFor, hideFromDiagram, isOrphanArchView, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
+import { isNestedArchView, archFocusOf, archLevelsOpenedBy, archToolIdsFor, hideFromDiagram, isOrphanArchView, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
 import ArchitecturePropsModal from '../features/diagram/components/modals/ArchitecturePropsModal';
 import ArchScenarioPanel from '../features/diagram/components/architecture/ArchScenarioPanel';
 import ArchStepPrompt from '../features/diagram/components/architecture/ArchStepPrompt';
@@ -130,10 +130,12 @@ import { useTranslation } from 'react-i18next';
 import { ArchLegendShape } from './shapes/ArchLegendShape';
 import { archLegendRows } from './shapes/archLegend';
 import { ArchFrameShape } from './shapes/ArchFrameShape';
+import ArchNodeFrameShape from './shapes/ArchNodeFrameShape';
+import { frameArchHolders, isArchFrame } from './shapes/archNesting';
 import { archFrame, archTitle } from './shapes/archFrame';
 import { archNotation } from './shapes/archNotation';
 import { notationLanguageOf } from '../core/architecture';
-import { isArchElementViewModel, isErAttributeViewModel,
+import { type ArchElementViewModel, isArchElementViewModel, isErAttributeViewModel,
   isNoteViewModel,
   isNodeViewModel,
   isPackageViewModel,
@@ -714,6 +716,7 @@ export default function KonvaCanvas() {
       map.set(shape.id, { x: pos.x, y: pos.y, width, height });
     }
 
+    frameArchHolders(map, shapes, (shape) => positionOverrides.get(shape.id) ?? { x: shape.x, y: shape.y }, dragPositions);
     return map;
   }, [shapes, positionOverrides, dragPositions]);
 
@@ -798,13 +801,17 @@ export default function KonvaCanvas() {
   const handleDragEnd = useCallback(
     (e: KonvaEventObject<MouseEvent>) => {
       dragHandlers.onDragEnd(e);
-      onDragEndWithPackageDetection(e);
-      onDragEndWithPartitionDetection(e);
-      onDragEndWithStructuredDetection(e);
+      // What holds an architecture element is said by the model (moveNestedNodes), not assigned here.
+      const moved = shapes.find((s) => s.id === e.target.id());
+      if (!moved || !isArchElementViewModel(moved.data)) {
+        onDragEndWithPackageDetection(e);
+        onDragEndWithPartitionDetection(e);
+        onDragEndWithStructuredDetection(e);
+      }
       setHoveredPackageId(null);
       setIsHoverValid(true);
     },
-    [dragHandlers, onDragEndWithPackageDetection, onDragEndWithPartitionDetection, onDragEndWithStructuredDetection],
+    [shapes, dragHandlers, onDragEndWithPackageDetection, onDragEndWithPartitionDetection, onDragEndWithStructuredDetection],
   );
 
   const handleDragMove = useCallback(
@@ -1418,7 +1425,9 @@ export default function KonvaCanvas() {
     const view = vfsController.diagramView;
     const all = activeModel?.archElements ?? {};
     const scope = view?.archScopeId ? all[view.archScopeId] : undefined;
-    const rect = scope ? archFrame(placed.filter((p) => all[p.vm.domainId]?.parentId === scope.id).map((p) => p.box)) : null;
+    const rect = scope && !isNestedArchView(view)
+      ? archFrame(placed.filter((p) => all[p.vm.domainId]?.parentId === scope.id).map((p) => p.box))
+      : null;
     const boxes = [...placed.map((p) => p.box), ...(rect ? [rect] : [])];
     const language = notationLanguageOf(activeModel, i18n.language);
     const words = archNotation(language);
@@ -2285,7 +2294,7 @@ export default function KonvaCanvas() {
     // so edges route freely through their interiors.
     const nonPackageIds = new Set(
       shapes
-        .filter((s) => s.type !== 'package' && !isSystemBoundaryViewModel(s.data))
+        .filter((s) => s.type !== 'package' && !isSystemBoundaryViewModel(s.data) && !isArchFrame(s))
         .map((s) => s.id),
     );
 
@@ -2525,12 +2534,13 @@ export default function KonvaCanvas() {
       // An architecture element that opens a deeper level (system → containers, container → components).
       if (targetData && isArchElementViewModel(targetData)) {
         const view = vfsController.diagramView;
+        const openedId = activeModel?.archElements?.[targetData.domainId]?.instanceOf ?? targetData.domainId;
         const levels = archLevelsOpenedBy({ type: targetData.elementType, external: targetData.external })
-          .filter((level) => !(view?.archScopeId === targetData.domainId && view.archLevel === level));
+          .filter((level) => !(view?.archScopeId === openedId && view.archLevel === level));
         actions.unshift(...levels.map((level) => ({
           icon: level === 'SYSTEM_CONTEXT' ? ('context' as const) : ('open' as const),
           label: t(`architecture.open.${level}`),
-          onClick: () => openArchitectureLevel(targetData.domainId, level),
+          onClick: () => openArchitectureLevel(openedId, level),
         })));
       }
       // Why it is the way it is: the decisions about this element (ADR-0023).
@@ -2912,8 +2922,10 @@ export default function KonvaCanvas() {
       coregionProps: (_shapeId, vm) => ui().openCoregionProps(domainIdOf(vm)),
       continuationProps: (_shapeId, vm) => ui().openContinuationProps(domainIdOf(vm)),
       classEditor: (shapeId, _vm, e) => handleClassDblClick(shapeId, e),
-      openProps: (_shapeId, vm) =>
-        (vm as AnyNodeViewModel & { onOpenProps?: () => void }).onOpenProps?.(),
+      openProps: (_shapeId, vm) => {
+        const { onOpenDefinition, onOpenProps } = vm as AnyNodeViewModel & { onOpenDefinition?: () => void; onOpenProps?: () => void };
+        (onOpenDefinition ?? onOpenProps)?.();
+      },
       // Nothing to open: the package draws in its own layer, and a control
       // node is a filled circle with nothing to edit.
       none: undefined,
@@ -3032,6 +3044,31 @@ export default function KonvaCanvas() {
 
           <Layer name="packages">
             {archDecor?.frame && <ArchFrameShape {...archDecor.frame} />}
+            {sortedShapes.filter(isArchFrame).map((shape) => {
+              const box = boundsMap.get(shape.id)!;
+              // While it is the one being carried, Konva places it: its props must hold still.
+              const at = dragPositions?.has(shape.id) ? positionOverrides.get(shape.id) ?? shape : box;
+              return (
+                <ArchNodeFrameShape
+                  key={shape.id}
+                  viewModel={shape.data as ArchElementViewModel}
+                  x={at.x}
+                  y={at.y}
+                  width={box.width}
+                  height={box.height}
+                  selected={selectedIds.has(shape.id)}
+                  opacity={connectionDraw.candidateValidity?.get(shape.id) === false ? 0.3 : undefined}
+                  visible={visibleNodeIds.has(shape.id)}
+                  draggable
+                  onDragStart={guardedDragStart}
+                  onDragMove={handleDragMove}
+                  onDragEnd={handleDragEnd}
+                  onNodeClick={onNodeClick}
+                  onDblClick={() => (shape.data as ArchElementViewModel).onOpenProps?.()}
+                  onContextMenu={handleNodeContextMenu}
+                />
+              );
+            })}
             {sortedShapes
               .filter((shape) => isPackageViewModel(shape.data))
               .map((shape) => {
@@ -3128,7 +3165,7 @@ export default function KonvaCanvas() {
 
           <Layer name="nodes">
             {sortedShapes
-              .filter((shape) => !isPackageViewModel(shape.data) && !isActivityPartitionViewModel(shape.data))
+              .filter((shape) => !isPackageViewModel(shape.data) && !isActivityPartitionViewModel(shape.data) && !isArchFrame(shape))
               .map((shape) => {
                 const pos = positionOverrides.get(shape.id) ?? { x: shape.x, y: shape.y };
                 const vm = shape.data;
@@ -3303,6 +3340,20 @@ export default function KonvaCanvas() {
                     viewModel={vm}
                     x={ghost.x}
                     y={ghost.y}
+                    opacity={0.3}
+                  />
+                );
+              }
+              if (isArchElementViewModel(vm) && vm.frame) {
+                const size = boundsMap.get(ghost.id);
+                return (
+                  <ArchNodeFrameShape
+                    key={'ghost-' + ghost.id}
+                    viewModel={vm}
+                    x={ghost.x}
+                    y={ghost.y}
+                    width={size?.width ?? 0}
+                    height={size?.height ?? 0}
                     opacity={0.3}
                   />
                 );

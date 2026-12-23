@@ -492,3 +492,183 @@ test('a dynamic diagram is created from a new file, and found again from the exp
   await expect(panel).toBeVisible();
   await expect(page.getByText('E2E.luml').first()).toBeVisible();
 });
+
+type Rect = { x: number; y: number; width: number; height: number };
+const contains = (outer: Rect, inner: Rect) =>
+  inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+const rectOf = async (page: Page, id: string) => (await nodeRect(page, id))!;
+
+// Production: Cloud > Server > Runtime > Web app, and Database on a Phone beside them.
+for (const standalone of [false, true]) {
+  test.describe(`a deployment diagram on ${standalone ? 'a standalone file' : 'a project file'}`, () => {
+    const elements = (page: Page): Promise<Dump> =>
+      standalone
+        ? page.evaluate(() => (window.__libreumlE2E as unknown as { modelDump: (n: string) => Dump }).modelDump('archElements') ?? {})
+        : dump(page, 'archElements');
+    const holderOf = async (page: Page, id: string) => (await elements(page))[id]?.parentId;
+
+    test.beforeEach(async ({ page }) => {
+      await page.evaluate((s) => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string, s: boolean) => void }).seedArchitecture('DEPLOYMENT', s), standalone);
+      await expect.poll(async () => (await nodeRect(page, 'vn-cloud'))?.width ?? 0).toBeGreaterThan(0);
+      // A freshly seeded diagram can miss the first click (see hitCanvasFreshness.spec).
+      await page.mouse.click(620, 650);
+      await page.waitForTimeout(300);
+    });
+
+    test('nodes are drawn around what they hold, three deep, and exported so', async ({ page }) => {
+      const [cloud, server, runtime, web, phone, db] = await Promise.all(['cloud', 'server', 'runtime', 'i-web', 'phone', 'i-db'].map((id) => rectOf(page, `vn-${id}`)));
+      expect(contains(cloud, server)).toBe(true);
+      expect(contains(server, runtime)).toBe(true);
+      expect(contains(runtime, web)).toBe(true);
+      expect(contains(phone, db)).toBe(true);
+      expect(contains(cloud, db)).toBe(false);
+
+      const svg = await page.evaluate(() => (window.__libreumlE2E as unknown as { exportSvg: () => string }).exportSvg());
+      for (const text of ['Deployment diagram: Production', 'Cloud', 'Server', 'Runtime', 'Web app', '×2', 'Reads from', 'Deployment node']) {
+        expect(svg).toContain(`>${text}<`);
+      }
+    });
+
+    test('a node carries what it holds, and one undo puts it all back', async ({ page }) => {
+      const before = await rectOf(page, 'vn-i-web');
+      const server = await rectOf(page, 'vn-server');
+      // Grabbed by its own margin, clear of the node inside it.
+      await dragFromTo(page, { x: server.x + 15, y: server.y + 15 }, { x: server.x + 15, y: server.y + 75 });
+      await expect.poll(async () => (await rectOf(page, 'vn-i-web')).y - before.y).toBeCloseTo(60, 0);
+      expect(await holderOf(page, 'server')).toBe('cloud');
+      expect(contains(await rectOf(page, 'vn-cloud'), await rectOf(page, 'vn-server'))).toBe(true);
+
+      await page.keyboard.press('Control+z');
+      await expect.poll(async () => (await rectOf(page, 'vn-i-web')).y - before.y).toBeCloseTo(0, 0);
+    });
+
+    test('an instance dragged onto another node runs there, and undo takes it back', async ({ page }) => {
+      const web = nodeCenter(await rectOf(page, 'vn-i-web'));
+      const phone = await rectOf(page, 'vn-phone');
+      const runtime = await rectOf(page, 'vn-runtime');
+      await dragFromTo(page, web, { x: phone.x + phone.width / 2, y: phone.y + phone.height - 10 });
+
+      await expect.poll(() => holderOf(page, 'i-web')).toBe('phone');
+      await expect.poll(async () => contains(await rectOf(page, 'vn-phone'), await rectOf(page, 'vn-i-web'))).toBe(true);
+      // The node left empty stays where it was.
+      const emptied = await rectOf(page, 'vn-runtime');
+      expect(Math.abs(emptied.x - runtime.x)).toBeLessThan(2);
+      expect(Math.abs(emptied.y - runtime.y)).toBeLessThan(2);
+
+      await page.keyboard.press('Control+z');
+      await expect.poll(() => holderOf(page, 'i-web')).toBe('runtime');
+      await expect.poll(async () => contains(await rectOf(page, 'vn-runtime'), await rectOf(page, 'vn-i-web'))).toBe(true);
+    });
+
+    test('a node dragged clear of its holder leaves it', async ({ page }) => {
+      const server = await rectOf(page, 'vn-server');
+      await dragFromTo(page, { x: server.x + 15, y: server.y + 15 }, { x: server.x + 15, y: server.y + 440 });
+      await expect.poll(() => holderOf(page, 'server')).toBe('prod');
+      await page.keyboard.press('Control+z');
+      await expect.poll(() => holderOf(page, 'server')).toBe('cloud');
+    });
+
+    test('an instance cannot be left outside every node', async ({ page }) => {
+      const before = await rectOf(page, 'vn-i-web');
+      const web = nodeCenter(before);
+      // Into the gap between the two top nodes.
+      await dragFromTo(page, web, { x: web.x + 310, y: web.y });
+      await expect(page.getByText('An instance lives on a deployment node.')).toBeVisible();
+      expect(await holderOf(page, 'i-web')).toBe('runtime');
+      // It goes back to where it was, not left floating with its node stretched around it.
+      await expect.poll(async () => Math.abs((await rectOf(page, 'vn-i-web')).x - before.x)).toBeLessThan(2);
+    });
+
+    test('an instance is added from the keyboard, through the properties of a node', async ({ page }) => {
+      await openMenu(page, 'vn-i-db', 'Properties');
+      await page.keyboard.press('Escape');
+      const phone = await rectOf(page, 'vn-phone');
+      await page.mouse.click(phone.x + 15, phone.y + 15, { button: 'right' });
+      await page.getByRole('button', { name: 'Add instance…' }).click();
+      await page.getByLabel('Run here').selectOption({ label: 'Web app' });
+      await page.getByRole('button', { name: 'Add', exact: true }).press('Enter');
+
+      await expect.poll(async () => Object.values(await elements(page)).filter((e) => e.parentId === 'phone').map((e) => e.instanceOf).sort()).toEqual(['db', 'web']);
+      await expect(page.getByTestId('arch-element-props')).toContainText('Running here: Database, Web app');
+    });
+
+    test('a copy is moved to another node without dragging it', async ({ page }) => {
+      await openMenu(page, 'vn-i-web', 'Move to Phone');
+      await page.getByRole('button', { name: 'Move to Phone' }).click();
+      await expect.poll(() => holderOf(page, 'i-web')).toBe('phone');
+      await expect.poll(async () => contains(await rectOf(page, 'vn-phone'), await rectOf(page, 'vn-i-web'))).toBe(true);
+    });
+
+    test('replicas are set on a node and shown on its frame', async ({ page }) => {
+      const phone = await rectOf(page, 'vn-phone');
+      await page.mouse.dblclick(phone.x + 15, phone.y + 15);
+      await page.getByLabel('Replicas').fill('3');
+      await page.getByTestId('arch-element-props').getByRole('button', { name: 'Save' }).click();
+      await expect.poll(async () => (await elements(page)).phone.replicas).toBe(3);
+      await expect.poll(() => stageTexts(page)).toContain('×3');
+    });
+
+    test('a node dropped from the palette inside another is born there', async ({ page }) => {
+      await page.locator('[title="Modeling Tools"]').click();
+      await expect(page.locator('[title="Infrastructure Node"]')).toBeVisible();
+      const cloud = await rectOf(page, 'vn-cloud');
+      await page.evaluate(({ x, y }) => {
+        const source = document.querySelector('[title="Infrastructure Node"]')!;
+        const target = document.querySelector('canvas')!;
+        const dataTransfer = new DataTransfer();
+        source.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer }));
+        for (const type of ['dragover', 'drop']) {
+          target.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer, clientX: x, clientY: y }));
+        }
+        source.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer }));
+      }, { x: cloud.x + 30, y: cloud.y + 15 });
+
+      await expect.poll(async () => Object.values(await elements(page)).find((e) => e.type === 'INFRA_NODE')?.parentId).toBe('cloud');
+    });
+  });
+}
+
+test('a deployment is created from a new file and reached again through its environment', async ({ page }) => {
+  await page.getByTitle('New File').first().click();
+  await page.locator('#fileName').fill('Production');
+  await page.locator('#fileName').press('Tab');
+  await page.getByRole('button', { name: 'Architecture', exact: false }).last().click();
+  await page.getByRole('radio', { name: 'Deployment' }).click();
+  await page.getByRole('button', { name: 'Create Diagram' }).click();
+
+  await expect
+    .poll(async () => Object.values(await dump(page, 'archElements')).filter((e) => e.type === 'ENVIRONMENT').map((e) => e.name))
+    .toEqual(['Production']);
+  await page.mouse.click(600, 300, { button: 'right' });
+  await page.getByRole('button', { name: 'Add Deployment Node' }).click();
+  await expect.poll(() => stageTexts(page)).toContain('Deployment diagram: Production');
+
+  // Another tab, then back through the environment in the explorer: the same diagram.
+  const tabs = () => page.getByText('Production', { exact: true }).count();
+  await page.getByText('E2E.luml').first().dblclick();
+  const before = await tabs();
+  await page.getByRole('button', { name: 'Go to the diagram of Production' }).click();
+  await expect.poll(() => stageTexts(page)).toContain('Deployment diagram: Production');
+  expect(await tabs()).toBeGreaterThanOrEqual(before);
+});
+
+test('a container dragged from the explorer onto a node runs there', async ({ page }) => {
+  await page.evaluate(() => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string) => void }).seedArchitecture('DEPLOYMENT'));
+  await expect.poll(async () => (await nodeRect(page, 'vn-phone'))?.width ?? 0).toBeGreaterThan(0);
+  const phone = (await nodeRect(page, 'vn-phone'))!;
+  const drop = (id: string, x: number, y: number) =>
+    page.evaluate(({ id, x, y }) => {
+      const target = document.querySelector('canvas')!;
+      const dataTransfer = new DataTransfer();
+      dataTransfer.setData('application/libreuml-arch-element', id);
+      for (const type of ['dragover', 'drop']) {
+        target.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer, clientX: x, clientY: y }));
+      }
+    }, { id, x, y });
+  const running = async () => Object.values(await dump(page, 'archElements')).filter((e) => e.parentId === 'phone').map((e) => e.instanceOf).sort();
+
+  await drop('web', phone.x + 30, phone.y + phone.height - 8);
+  await expect.poll(running).toEqual(['db', 'web']);
+  await drop('web', 340, 560);
+  await expect(page.getByText('Drop it on a deployment node to run it there.')).toBeVisible();
+});

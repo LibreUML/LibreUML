@@ -16,7 +16,7 @@
 
 import { useMemo } from 'react';
 import { useVFSCanvasController } from '../../features/diagram/hooks/useVFSCanvasController';
-import { isNoteViewModel, isPackageViewModel, isSystemBoundaryViewModel, isUCModuleViewModel, isActivityPartitionViewModel } from '../../adapters/view-models/node.view-model';
+import { isArchElementViewModel, isNoteViewModel, isPackageViewModel, isSystemBoundaryViewModel, isUCModuleViewModel, isActivityPartitionViewModel } from '../../adapters/view-models/node.view-model';
 import type {
   ShapeDescriptor,
   EdgeDescriptor,
@@ -60,7 +60,8 @@ export function useKonvaCanvasController(): KonvaCanvasControllerResult {
     
     return nodes.map((n) => {
       const viewNode = viewNodeMap.get(n.id);
-      const parentPackageId = viewNode?.parentPackageId ?? null;
+      // An architecture frame holds by the model, not by anything stored on the diagram.
+      const parentPackageId = viewNode?.parentPackageId ?? (isArchElementViewModel(n.data) ? n.data.holderViewId : null) ?? null;
       
       if (isPackageViewModel(n.data)) {
         return {

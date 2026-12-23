@@ -155,7 +155,9 @@
       "interruptibleRegion": "Región Interrumpible",
       "expansionRegion": "Región de Expansión",
       "activityParameterNode": "Parámetro",
-      "activityPartition": "Partición"
+      "activityPartition": "Partición",
+      "archDeploymentNode": "Nodo de despliegue",
+      "archInfraNode": "Nodo de infraestructura"
     },
     "connections": {
       "title": "Conexiones",
@@ -1696,7 +1698,10 @@
     "archLandscape": "Panorama",
     "archDynamic": "Dinámica",
     "archScenario": "Escenario",
-    "archNewScenario": "Escenario nuevo"
+    "archNewScenario": "Escenario nuevo",
+    "archDeployment": "Despliegue",
+    "archEnvironment": "Entorno",
+    "archNewEnvironment": "Entorno nuevo, con el nombre del archivo"
   },
   "createFolderModal": {
     "title": "Crear Nueva Carpeta",
@@ -1844,7 +1849,8 @@
       "relations": "{{count}} relaciones",
       "collapse": "Contraer",
       "expand": "Expandir",
-      "report": "Descargar informe (.md)"
+      "report": "Descargar informe (.md)",
+      "openDiagram": "Ir al diagrama de {{name}}"
     },
     "level": {
       "CONTAINER": "Contenedores",
@@ -1864,7 +1870,8 @@
       "place": {
         "already": "Ese elemento ya está en el diagrama.",
         "notShown": "Este nivel no muestra ese tipo de elemento.",
-        "notHere": "Solo se puede colocar en un diagrama de arquitectura."
+        "notHere": "Solo se puede colocar en un diagrama de arquitectura.",
+        "needsNode": "Suéltalo sobre un nodo de despliegue para que corra ahí."
       },
       "hidden_one": "Quitado de este diagrama. Sigue en el modelo.",
       "hidden_other": "{{count}} quitados de este diagrama. Siguen en el modelo.",
@@ -1872,7 +1879,11 @@
       "aggregatedEdit": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para cambiarlas.",
       "focusStays": "Este diagrama trata de este sistema: se queda en él.",
       "stepsDeleted_one": "1 paso borrado. Ctrl+Z lo recupera.",
-      "stepsDeleted_other": "{{count}} pasos borrados. Ctrl+Z los recupera."
+      "stepsDeleted_other": "{{count}} pasos borrados. Ctrl+Z los recupera.",
+      "needsNode": "Una instancia vive en un nodo de despliegue.",
+      "notRelatable": "Esos dos no se relacionan a mano: el software no se cablea a los servidores, y las instancias se unen por aquello de lo que son instancia.",
+      "instanceAdded": "«{{name}}» ahora corre en «{{node}}».",
+      "moved": "«{{name}}» ahora está en «{{node}}»."
     },
     "modal": {
       "element": "Elemento",
@@ -1889,7 +1900,16 @@
       "aggregated": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para editarlas.",
       "cancel": "Cancelar",
       "save": "Guardar",
-      "lifecycle": "Estado"
+      "lifecycle": "Estado",
+      "replicas": "Réplicas",
+      "addInstance": "Ejecutar aquí",
+      "nothingToRun": "Todavía no hay contenedores ni sistemas que ejecutar.",
+      "chooseElement": "Elige un contenedor o sistema…",
+      "add": "Añadir",
+      "running": "Corriendo aquí: {{names}}",
+      "moveTo": "Mover a",
+      "chooseHolder": "Elige un nodo…",
+      "move": "Mover"
     },
     "lifecycle": {
       "unset": "Sin indicar",
@@ -1948,7 +1968,10 @@
       "properties": "Propiedades…",
       "showHidden_one": "Mostrar el elemento oculto",
       "showHidden_other": "Mostrar {{count}} elementos ocultos",
-      "language": "Escribir los diagramas en {{language}}"
+      "language": "Escribir los diagramas en {{language}}",
+      "definition": "Ir a su definición",
+      "addInstance": "Añadir instancia…",
+      "moveTo": "Mover a {{name}}"
     },
     "delete": {
       "title": "Eliminar del modelo",
@@ -1980,7 +2003,9 @@
         "arch_system": "Sistema",
         "arch_external_system": "Sistema externo",
         "arch_container": "Contenedor",
-        "arch_component": "Componente"
+        "arch_component": "Componente",
+        "arch_deployment_node": "Nodo",
+        "arch_infra_node": "Infraestructura"
       },
       "title": {
         "CONTEXT": "Diagrama de panorama de sistemas",
@@ -2016,7 +2041,9 @@
         "COMPONENT": "Componente (parte de un contenedor)",
         "relation": "Relación",
         "summary": "Resume relaciones internas",
-        "step": "Paso, numerado en orden"
+        "step": "Paso, numerado en orden",
+        "DEPLOYMENT_NODE": "Nodo de despliegue",
+        "INFRA_NODE": "Nodo de infraestructura"
       }
     },
     "problems": {

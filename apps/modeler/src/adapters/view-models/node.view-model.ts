@@ -195,6 +195,14 @@ export interface ArchElementViewModel extends ErStyleOverrides {
   domainId: string;
   /** PERSON | SYSTEM | CONTAINER | COMPONENT (C4 viewpoint). */
   elementType: string;
+  /** Drawn as a frame around what it holds (a deployment node). */
+  frame?: boolean;
+  /** The view node it is drawn inside, on a level that nests. */
+  holderViewId?: string;
+  /** How many of it run; said when more than one. */
+  replicas?: number;
+  /** Only on a copy: goes to where the original is defined. */
+  onOpenDefinition?: () => void;
   name: string;
   description?: string;
   technology?: string;

@@ -6,6 +6,7 @@ import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useUiStore } from "../../../../store/uiStore";
 import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { DRAG_TYPE_ARCH } from "../../../../canvas/hooks/dragTypes";
+import { archLevelsOpenedBy, elementsShownBy, isNestedArchView, openArchitectureLevel } from "../../hooks/controllers/architectureDiagram";
 import { repositoryTree } from "../../../../core/architecture";
 import type { DiagramRef, RepositoryNode } from "../../../../core/architecture";
 import { downloadArchitectureReport } from "../../actions/downloadArchitectureReport";
@@ -28,6 +29,13 @@ function Row({ node, depth }: { node: RepositoryNode; depth: number }) {
     ? t("architecture.explorer.unused")
     : t("architecture.explorer.usedIn", { diagrams: usedIn.map((d) => d.name).join(", ") });
 
+  // An environment is never drawn as a box: its diagram is made on demand.
+  const own = archLevelsOpenedBy(element).find((level) => isNestedArchView({ archViewpoint: element.viewpoint, archLevel: level }));
+  const goTo = usedIn[0]
+    ? () => useWorkspaceStore.getState().openTab(usedIn[0].id)
+    : own ? () => openArchitectureLevel(element.id, own) : null;
+  const mark = `text-[10px] tabular-nums shrink-0 ${usedIn.length === 0 ? "text-amber-400/70" : "text-text-muted/60"}`;
+
   return (
     <>
       <div
@@ -41,7 +49,6 @@ function Row({ node, depth }: { node: RepositoryNode; depth: number }) {
         }}
         title={`${element.name} — ${usage}`}
         onClick={() => useUiStore.getState().openArchElementProps(element.id)}
-        onDoubleClick={() => usedIn[0] && useWorkspaceStore.getState().openTab(usedIn[0].id)}
       >
         <button
           type="button"
@@ -65,12 +72,22 @@ function Row({ node, depth }: { node: RepositoryNode; depth: number }) {
         <span className="text-[10px] text-text-muted/60 tabular-nums shrink-0" title={t("architecture.explorer.relations", { count: relationCount })}>
           {relationCount > 0 ? `↔${relationCount}` : ""}
         </span>
-        <span
-          className={`text-[10px] tabular-nums shrink-0 ${usedIn.length === 0 ? "text-amber-400/70" : "text-text-muted/60"}`}
-          title={usage}
-        >
-          {usedIn.length === 0 ? "∅" : `▣${usedIn.length}`}
-        </span>
+        {goTo ? (
+          <button
+            type="button"
+            className={`${mark} hover:text-text-primary`}
+            title={usage}
+            aria-label={t("architecture.explorer.openDiagram", { name: element.name })}
+            onClick={(e) => {
+              e.stopPropagation();
+              goTo();
+            }}
+          >
+            {usedIn.length === 0 ? "∅" : `▣${usedIn.length}`}
+          </button>
+        ) : (
+          <span className={mark} title={usage}>∅</span>
+        )}
       </div>
       {open && children.map((c) => <Row key={c.element.id} node={c} depth={depth + 1} />)}
     </>
@@ -80,7 +97,7 @@ function Row({ node, depth }: { node: RepositoryNode; depth: number }) {
 /**
  * The architecture repository as a tree, independent of any diagram: every
  * element once, with what it is related to and where it is drawn. Clicking
- * edits it; double-clicking goes to a diagram that draws it.
+ * edits it; the mark at the end of the row goes to a diagram that draws it.
  */
 export default function ArchitectureRepositoryPanel() {
   const { t } = useTranslation();
@@ -103,7 +120,7 @@ export default function ArchitectureRepositoryPanel() {
       .map((f) => ({
         id: f.id,
         name: f.name,
-        elementIds: ((f.content as DiagramView | undefined)?.nodes ?? []).map((n) => n.elementId).filter(Boolean),
+        elementIds: elementsShownBy(f.content as DiagramView | undefined),
       }));
     return repositoryTree({ elements: elements ?? {}, relations: relations ?? {} }, diagrams);
   }, [elements, relations, nodes, alone]);

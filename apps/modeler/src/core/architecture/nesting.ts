@@ -53,7 +53,9 @@ export function nestedBoxes(
     const inside = (held.get(id) ?? []).filter((child) => !open.has(child)).map(boxOf);
     open.delete(id);
     const own = byId.get(id)!;
-    const box = inside.length > 0 ? frameOf(inside) : { x: own.x, y: own.y, ...sizeOf(id) };
+    // Only the size is asked for: what a caller measures may carry a position of its own.
+    const { width, height } = sizeOf(id);
+    const box = inside.length > 0 ? frameOf(inside) : { x: own.x, y: own.y, width, height };
     boxes.set(id, box);
     return box;
   };

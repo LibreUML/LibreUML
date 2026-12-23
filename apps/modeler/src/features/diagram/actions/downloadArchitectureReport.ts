@@ -12,6 +12,7 @@ import { useModelStore } from '../../../store/model.store';
 import { useVFSStore } from '../../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../../store/workspace.store';
 import { downloadText } from '../../decisions/downloadRegister';
+import { elementsShownBy } from '../hooks/controllers/architectureDiagram';
 
 /**
  * The report of the repository the active file works on: its own when standalone,
@@ -34,7 +35,7 @@ export function buildArchitectureReport(strings?: ReportStrings): { fileName: st
       return {
         id: f.id,
         name: f.name,
-        elementIds: (view?.nodes ?? []).map((n) => n.elementId).filter(Boolean),
+        elementIds: elementsShownBy(view),
         viewpoint: view?.archViewpoint ?? 'C4',
         level: view?.archLevel ?? 'CONTEXT',
         scopeId: view?.archScopeId ?? null,

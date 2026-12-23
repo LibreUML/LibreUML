@@ -4,6 +4,7 @@ import type { ArchElementViewModel } from '../../adapters/view-models/node.view-
 import { measureTextWidth } from './measureText';
 import { borderDash } from './borderStyle';
 import { archNotation } from './archNotation';
+import { NODE_SIZE } from '../../core/architecture';
 
 const FONT_SANS = 'Inter, ui-sans-serif, system-ui, sans-serif';
 const PAD = 12;
@@ -27,6 +28,7 @@ export function archFill(vm: Pick<ArchElementViewModel, 'elementType' | 'externa
     case 'PERSON': return { fill: '#08427B', text: '#ffffff' };
     case 'CONTAINER': return { fill: '#438DD5', text: '#ffffff' };
     case 'COMPONENT': return { fill: '#85BBF0', text: '#0b1f33' };
+    case 'INFRA_NODE': return { fill: '#4A5568', text: '#ffffff' };
     default: return { fill: '#1168BD', text: '#ffffff' };
   }
 }
@@ -89,6 +91,8 @@ function layout(vm: ArchElementViewModel): Layout {
 }
 
 export function getArchElementShapeSize(vm: ArchElementViewModel): { width: number; height: number } {
+  // An empty frame; one with contents is measured around them (see archNesting).
+  if (vm.frame) return NODE_SIZE;
   const { width, height } = layout(vm);
   return { width, height };
 }

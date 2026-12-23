@@ -33,6 +33,7 @@ import {
   autoAssignFragmentForNewMessage,
 } from './sequenceMessageHelpers';
 import { deleteArchLine, drawStep } from '../../features/diagram/hooks/controllers/architectureScenarios';
+import { canRelateArch, moveNestedNodes } from '../../features/diagram/hooks/controllers/architectureDiagram';
 
 
 export interface UseCanvasEventHandlersParams {
@@ -59,6 +60,12 @@ export function useCanvasEventHandlers({
       const fileNode = currentProject.nodes[activeTabId];
       if (!fileNode || fileNode.type !== 'FILE') return;
       if (!isDiagramView((fileNode as VFSFile).content)) return;
+
+      // Where boxes sit inside one another, a drag may also change what holds what.
+      if ((fileNode as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM') {
+        const positions = new Map(changes.flatMap((c) => (c.type === 'position' ? [[c.id, c.position] as const] : [])));
+        if (positions.size > 0 && moveNestedNodes(activeTabId, positions)) return;
+      }
 
       const currentView = (fileNode as VFSFile).content as DiagramView;
       let updatedViewNodes = currentView.nodes;
@@ -337,6 +344,10 @@ export function useCanvasEventHandlers({
         if (!sourceVN.elementId || !targetVN.elementId) return;
         if (currentView.archScenarioId) {
           drawStep(activeTabId, sourceVN.elementId, targetVN.elementId);
+          return;
+        }
+        if (!canRelateArch(activeTabId, sourceVN.elementId, targetVN.elementId)) {
+          useToastStore.getState().show(i18n.t('architecture.toast.notRelatable'));
           return;
         }
         const ops = isStandalone ? standaloneModelOps(activeTabId) : useModelStore.getState();

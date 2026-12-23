@@ -18,6 +18,10 @@ import {
   archFocusOf,
   archLevelsOpenedBy,
   archToolIdsFor,
+  canHoldCopies,
+  holdersFor,
+  moveArchElementTo,
+  openArchDefinition,
   createArchElement,
   hiddenElementIds,
   isOrphanArchView,
@@ -85,13 +89,25 @@ export function architectureMenuOptions(
     const elementId = view.nodes.find((n) => n.id === nodeId)?.elementId;
     const element = elementId ? model?.archElements?.[elementId] : undefined;
     if (!elementId || !element) return [];
+    // A copy is described, and opened, through its original.
+    const original = element.instanceOf ? model?.archElements?.[element.instanceOf] : undefined;
+    const described = original ?? element;
     const options: ArchMenuOption[] = [
-      { label: t('architecture.menu.properties'), onClick: () => useUiStore.getState().openArchElementProps(elementId) },
+      { label: t('architecture.menu.properties'), onClick: () => useUiStore.getState().openArchElementProps(described.id) },
     ];
-    for (const level of archLevelsOpenedBy(element)) {
+    if (original) {
+      options.push({ label: t('architecture.menu.definition'), onClick: () => openArchDefinition(original.id) });
+    }
+    if (canHoldCopies(element)) {
+      options.push({ label: t('architecture.menu.addInstance'), onClick: () => useUiStore.getState().openArchElementProps(elementId) });
+    }
+    for (const holder of original ? holdersFor(fileId, elementId) : []) {
+      options.push({ label: t('architecture.menu.moveTo', { name: holder.name }), onClick: () => moveArchElementTo(fileId, elementId, holder.id) });
+    }
+    for (const level of archLevelsOpenedBy(described)) {
       // The diagram already in front of the user is not offered.
-      if (view.archScopeId === elementId && view.archLevel === level) continue;
-      options.push({ label: t(`architecture.open.${level}`), onClick: () => openArchitectureLevel(elementId, level) });
+      if (view.archScopeId === described.id && view.archLevel === level) continue;
+      options.push({ label: t(`architecture.open.${level}`), onClick: () => openArchitectureLevel(described.id, level) });
     }
     if (!file.standalone && model && listLinkTargets(model, undefined).some((x) => x.id === elementId)) {
       options.push({ label: t('selectionToolbar.decisions'), onClick: () => useUiStore.getState().openDecisionsAbout(elementId) });

@@ -3,7 +3,7 @@
  * stores: nesting, "drawn in" counts, edit on click, go-to-diagram on dblclick.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import ArchitectureRepositoryPanel from '../ArchitectureRepositoryPanel';
 import { useVFSStore } from '../../../../../store/project-vfs.store';
 import { useModelStore } from '../../../../../store/model.store';
@@ -86,7 +86,7 @@ describe('ArchitectureRepositoryPanel', () => {
     expect(useUiStore.getState().activeModal).toBeNull();
   });
 
-  it('opens the element editor on click and its diagram on double click', () => {
+  it('opens the element editor on click and its diagram from the mark at the end of the row', () => {
     render(<ArchitectureRepositoryPanel />);
     act(() => {
       fireEvent.click(screen.getByTestId('arch-repo-row-tarro'));
@@ -94,10 +94,13 @@ describe('ArchitectureRepositoryPanel', () => {
     expect(useUiStore.getState().activeModal).toBe('arch-element-props');
     expect(useUiStore.getState().editingId).toBe('tarro');
 
+    useUiStore.setState({ activeModal: null, editingId: null });
     act(() => {
-      fireEvent.doubleClick(screen.getByTestId('arch-repo-row-tarro'));
+      fireEvent.click(within(screen.getByTestId('arch-repo-row-tarro')).getByRole('button', { name: /openDiagram|diagram of/i }));
     });
     expect(useWorkspaceStore.getState().activeTabId).toBe('ctx');
+    // Going there is not also editing.
+    expect(useUiStore.getState().activeModal).toBeNull();
   });
 
   it('can be dragged, carrying the element it stands for', () => {

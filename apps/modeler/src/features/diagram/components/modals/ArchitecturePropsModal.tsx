@@ -5,6 +5,8 @@ import { X } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
 import { useActiveSemanticModelOps } from '../../../../store/useActiveSemanticModelOps';
 import ArchitectureImpact from './ArchitectureImpact';
+import ArchitectureDeploymentFields from './ArchitectureDeploymentFields';
+import { getViewpoint } from '../../../../core/architecture';
 import ArchitectureTraces from './ArchitectureTraces';
 import { traceTargets } from '../../../../store/archTraceOps';
 import { DecisionsAbout } from '../../../decisions/components/DecisionsAbout';
@@ -84,6 +86,7 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
   const [name, setName] = useState(element?.name ?? '');
   const [description, setDescription] = useState(element?.description ?? '');
   const [technology, setTechnology] = useState(element?.technology ?? '');
+  const [replicas, setReplicas] = useState(String(element?.replicas ?? 1));
   const [lifecycle, setLifecycle] = useState<ArchLifecycle | ''>(element?.lifecycle ?? '');
   const [traces, setTraces] = useState<string[]>(element?.traces ?? []);
   const first = useRef<HTMLInputElement>(null);
@@ -92,9 +95,13 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
   const standalone = useVFSStore((s) => !!(activeTabId && (s.project?.nodes[activeTabId] as VFSFile | undefined)?.standalone));
   if (!element) return null;
+  const traits = getViewpoint(element.viewpoint)?.elementTypes[element.type];
+  const count = Number(replicas);
+  const countIsValid = !traits?.canReplicate || (Number.isInteger(count) && count >= 1);
 
   const save = () => {
     const result = getOps().updateArchElement(id, {
+      ...(traits?.canReplicate ? { replicas: count > 1 ? count : undefined } : {}),
       name: name.trim() || element.name,
       description: description.trim() || undefined,
       technology: technology.trim() || undefined,
@@ -105,7 +112,7 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
   };
 
   return (
-    <Shell testId="arch-element-props" title={t('architecture.modal.element')} onClose={onClose} onSave={save} saveDisabled={!name.trim()}>
+    <Shell testId="arch-element-props" title={t('architecture.modal.element')} onClose={onClose} onSave={save} saveDisabled={!name.trim() || !countIsValid}>
       <div>
         <label className={LABEL} htmlFor="arch-name">{t('architecture.modal.name')}</label>
         <input id="arch-name" ref={first} className={FIELD} value={name} onChange={(e) => setName(e.target.value)} />
@@ -114,12 +121,19 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
         <label className={LABEL} htmlFor="arch-desc">{t('architecture.modal.description')}</label>
         <textarea id="arch-desc" rows={2} className={FIELD} placeholder={t('architecture.modal.descriptionHint')} value={description} onChange={(e) => setDescription(e.target.value)} />
       </div>
-      {element.type !== 'PERSON' && (
+      {element.type !== 'PERSON' && element.type !== 'ENVIRONMENT' && (
         <div>
           <label className={LABEL} htmlFor="arch-tech">{t('architecture.modal.technology')}</label>
           <input id="arch-tech" className={FIELD} placeholder={t('architecture.modal.technologyHint')} value={technology} onChange={(e) => setTechnology(e.target.value)} />
         </div>
       )}
+      {traits?.canReplicate && (
+        <div>
+          <label className={LABEL} htmlFor="arch-replicas">{t('architecture.modal.replicas')}</label>
+          <input id="arch-replicas" type="number" min={1} step={1} className={FIELD} value={replicas} onChange={(e) => setReplicas(e.target.value)} />
+        </div>
+      )}
+      {traits?.plane === 'deployment' && <ArchitectureDeploymentFields elementId={id} />}
       <div>
         <label className={LABEL} htmlFor="arch-life">{t('architecture.modal.lifecycle')}</label>
         <select id="arch-life" className={FIELD} value={lifecycle} onChange={(e) => setLifecycle(e.target.value as ArchLifecycle | '')}>

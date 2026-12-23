@@ -109,7 +109,7 @@ export function useQuickLinker({ activeTabId }: UseQuickLinkerParams): UseQuickL
 
       // Architecture relations live in the repository, which has its own rules.
       if (file.diagramType === 'ARCHITECTURE_DIAGRAM') {
-        if (model) quickLinkArch(activeTabId, sourceVNId, stereo, dropConfig.getNextName(model), pos);
+        if (model) quickLinkArch(activeTabId, sourceVNId, stereo, dropConfig.getNextName(model), pos, worldPos);
         return;
       }
 

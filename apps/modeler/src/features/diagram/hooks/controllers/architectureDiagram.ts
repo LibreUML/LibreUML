@@ -6,7 +6,7 @@
  * go) are in core/architecture and pure. This file only adapts them to the
  * DiagramView, ViewNode and ViewEdge types the canvas already uses.
  */
-import { instancesLostBy, creatableTypes, getViewpoint, levelsOpenedBy, notationLanguageOf, parentForNew, planViewSync, project } from '../../../../core/architecture';
+import { canRelate, NODE_SIZE, nestedBoxes, instancesLostBy, creatableTypes, getViewpoint, levelsOpenedBy, notationLanguageOf, parentForNew, planViewSync, project } from '../../../../core/architecture';
 import type { ArchElement, ArchLanguage, Projection } from '../../../../core/architecture';
 import { getArchElementShapeSize } from '../../../../canvas/shapes/ArchElementShape';
 import { archFrame, clearOfFrame } from '../../../../canvas/shapes/archFrame';
@@ -22,6 +22,7 @@ import {
   planAddArchElement,
   planAddArchRelation,
   planAddArchStep,
+  planMoveArchElement,
   planRemoveArchElement,
   planRetargetArchRelation,
 } from '../../../../store/architectureModelOps';
@@ -36,6 +37,14 @@ import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
 export const DEFAULT_ARCH_VIEWPOINT = 'C4';
 export const DEFAULT_ARCH_LEVEL = 'CONTEXT';
 const FIRST_PLACEMENT_MARGIN = 80;
+
+const levelOf = (view: Pick<DiagramView, 'archViewpoint' | 'archLevel'> | null | undefined) =>
+  getViewpoint(view?.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT)?.levels[view?.archLevel ?? DEFAULT_ARCH_LEVEL];
+
+/** Whether this diagram draws elements inside one another. */
+export function isNestedArchView(view: Pick<DiagramView, 'archViewpoint' | 'archLevel'> | null | undefined): boolean {
+  return !!levelOf(view)?.nested;
+}
 
 /** What this diagram shows, from the model and the viewpoint/level/scope it was created with. */
 export function projectArchitectureView(view: DiagramView, model: SemanticModel): Projection | null {
@@ -81,7 +90,7 @@ export function reconcileArchitectureView(
     ...view.nodes.filter((n) => !plan.removeElementIds.includes(n.elementId)),
     ...plan.add.map((a): ViewNode => ({ id: newId(), elementId: a.elementId, x: a.x + margin, y: a.y + margin })),
   ];
-  const nodes = clearOfBoundary(view, model, placed);
+  const nodes = isNestedArchView(view) ? settleHolders(model, placed) : clearOfBoundary(view, model, placed);
   if (unchanged && nodes === placed) return null;
 
   const goneEdges = new Set(plan.removeEdgeKeys);
@@ -93,15 +102,19 @@ export function reconcileArchitectureView(
 }
 
 /** How an element looks on a node: what both the canvas and its size are built from. */
-function archVisual(vn: ViewNode, element: ArchElement, language: ArchLanguage) {
+function archVisual(vn: ViewNode, element: ArchElement, language: ArchLanguage, model: SemanticModel) {
+  // A copy looks like what it is a copy of, as C4 draws it.
+  const shown = (element.instanceOf ? model.archElements?.[element.instanceOf] : undefined) ?? element;
   return {
     language,
-    elementType: element.type,
-    name: element.name,
-    description: element.description,
-    technology: element.technology,
-    external: !!element.external,
-    lifecycle: element.lifecycle,
+    elementType: shown.type,
+    name: shown.name,
+    description: shown.description,
+    technology: shown.technology,
+    external: !!shown.external,
+    lifecycle: shown.lifecycle,
+    frame: !!getViewpoint(element.viewpoint)?.elementTypes[element.type]?.expectsContent,
+    replicas: element.replicas,
     colorOverride: vn.color,
     borderWidthOverride: vn.borderWidth,
     borderStyleOverride: vn.borderStyle,
@@ -121,7 +134,7 @@ function clearOfBoundary(view: DiagramView, model: SemanticModel, nodes: ViewNod
   const boxes = nodes.flatMap((vn) => {
     const element = model.archElements?.[vn.elementId];
     if (!element) return [];
-    const size = getArchElementShapeSize(archVisual(vn, element, language) as ArchElementViewModel);
+    const size = getArchElementShapeSize(archVisual(vn, element, language, model) as ArchElementViewModel);
     return [{ vn, inside: element.parentId === scope, box: { x: vn.x, y: vn.y, ...size } }];
   });
   const frame = archFrame(boxes.filter((b) => b.inside).map((b) => b.box));
@@ -143,21 +156,74 @@ export function buildArchitectureDiagramNodes(ctx: NodeBuilderContext) {
   const ops = () => (isStandalone && activeTabId ? standaloneModelOps(activeTabId) : useModelStore.getState());
 
   const language = notationLanguageOf(model, i18n.language);
-  return diagramView.nodes.flatMap((vn) => {
+  const nesting = isNestedArchView(diagramView) ? nestingOf(model, diagramView.nodes) : null;
+  const built = diagramView.nodes.flatMap((vn) => {
     const element = model.archElements?.[vn.elementId];
     if (!element) return []; // reconciled away; nothing to draw
+    // Renaming or describing a copy means its original: the copy says nothing of its own.
+    const describedId = element.instanceOf && model.archElements?.[element.instanceOf] ? element.instanceOf : element.id;
     const vm: ArchElementViewModel = {
       __brand: 'archElement',
       id: vn.id,
       domainId: vn.elementId,
-      ...archVisual(vn, element, language),
+      ...archVisual(vn, element, language, model),
+      holderViewId: nesting?.holderOf.get(vn.id),
       onRename: (name) => {
-        ops().updateArchElement(vn.elementId, { name });
+        ops().updateArchElement(describedId, { name });
       },
-      onOpenProps: () => useUiStore.getState().openArchElementProps(vn.elementId),
+      onOpenProps: () => useUiStore.getState().openArchElementProps(describedId),
+      // A double click on a copy goes to what it is a copy of.
+      ...(describedId === element.id ? {} : { onOpenDefinition: () => openArchDefinition(describedId) }),
     };
-    return [{ id: vn.id, type: 'umlArchElement', position: { x: vn.x, y: vn.y }, data: vm, domainId: vn.elementId }];
+    const box = vm.frame ? nesting?.boxes.get(vn.id) : undefined;
+    const position = box ? { x: box.x, y: box.y } : { x: vn.x, y: vn.y };
+    return [{ id: vn.id, type: 'umlArchElement', position, data: vm, domainId: vn.elementId }];
   });
+  // What holds is drawn before what it holds.
+  return nesting ? built.sort((a, b) => nesting.depthOf(a.id) - nesting.depthOf(b.id)) : built;
+}
+
+/** Which view node holds which, and the box of each, on a level that nests. */
+export function nestingOf(model: SemanticModel, nodes: readonly ViewNode[]) {
+  const viewIdOf = new Map(nodes.map((n) => [n.elementId, n.id]));
+  const holderOf = new Map<string, string>();
+  for (const n of nodes) {
+    const holder = viewIdOf.get(model.archElements?.[n.elementId]?.parentId ?? '');
+    if (holder) holderOf.set(n.id, holder);
+  }
+  const language = notationLanguageOf(model, i18n.language);
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const boxes = nestedBoxes(
+    nodes.map((n) => ({ id: n.id, parentId: holderOf.get(n.id), x: n.x, y: n.y })),
+    (id) => {
+      const node = byId.get(id)!;
+      const element = model.archElements?.[node.elementId];
+      return element ? getArchElementShapeSize(archVisual(node, element, language, model) as ArchElementViewModel) : NODE_SIZE;
+    },
+  );
+  const depthOf = (id: string) => {
+    const seen = new Set<string>();
+    for (let at = holderOf.get(id); at && !seen.has(at); at = holderOf.get(at)) seen.add(at);
+    return seen.size;
+  };
+  return { holderOf, boxes, depthOf };
+}
+
+/**
+ * A frame's own position is wherever its box is, so it stays put when it is
+ * emptied. Returns the same array when every one already is.
+ */
+function settleHolders(model: SemanticModel, nodes: ViewNode[]): ViewNode[] {
+  const { holderOf, boxes } = nestingOf(model, nodes);
+  const holders = new Set(holderOf.values());
+  let moved = false;
+  const next = nodes.map((n) => {
+    const box = holders.has(n.id) ? boxes.get(n.id)! : null;
+    if (!box || (box.x === n.x && box.y === n.y)) return n;
+    moved = true;
+    return { ...n, x: box.x, y: box.y };
+  });
+  return moved ? next : nodes;
 }
 
 /**
@@ -210,6 +276,8 @@ export const ARCH_TOOLS: Record<string, { type: string; external?: boolean }> = 
   arch_external_system: { type: 'SYSTEM', external: true },
   arch_container: { type: 'CONTAINER' },
   arch_component: { type: 'COMPONENT' },
+  arch_deployment_node: { type: 'DEPLOYMENT_NODE' },
+  arch_infra_node: { type: 'INFRA_NODE' },
 };
 
 /** The tool ids a diagram offers: only the types its level can create. */
@@ -262,11 +330,14 @@ export function createArchElement(
   toolId: string,
   name: string,
   position: { x: number; y: number },
+  under: { x: number; y: number } = position,
 ): string | null {
   const file = archFile(fileId);
   const tool = ARCH_TOOLS[toolId];
-  const parentId = archParentFor(file?.view, toolId);
+  let parentId = archParentFor(file?.view, toolId);
   if (!file || !tool || parentId === undefined) return null;
+  // Where levels nest, a box dropped inside another is born inside it.
+  if (isNestedArchView(file.view)) parentId = holderAt(file, under, tool.type) ?? parentId;
 
   const elementId = crypto.randomUUID();
   const planned = planAddArchElement(file.model, elementId, {
@@ -308,11 +379,41 @@ export function archLevelsOpenedBy(element: { type: string; external?: boolean; 
   return levelsOpenedBy(element.viewpoint ?? DEFAULT_ARCH_VIEWPOINT, element);
 }
 
+/**
+ * The elements a diagram draws. A deployment also counts its environment, which
+ * it is of without drawing a box for it.
+ */
+export function elementsShownBy(view: DiagramView | null | undefined): string[] {
+  const drawn = (view?.nodes ?? []).map((n) => n.elementId).filter(Boolean);
+  return view?.archScopeId && isNestedArchView(view) ? [...drawn, view.archScopeId] : drawn;
+}
+
 /** The element a diagram is about, when it is drawn on it rather than around it. */
 export function archFocusOf(view: Pick<DiagramView, 'archViewpoint' | 'archLevel' | 'archScopeId'> | null | undefined): string | undefined {
   if (!view) return undefined;
   const level = getViewpoint(view.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT)?.levels[view.archLevel ?? DEFAULT_ARCH_LEVEL];
   return level?.focus ? view.archScopeId : undefined;
+}
+
+/**
+ * Turns a new file of the project into the deployment of an environment, making
+ * the environment when none is chosen.
+ */
+export function makeDeploymentView(fileId: string, name: string, environmentId?: string): void {
+  let scope = environmentId;
+  if (!scope) {
+    const made = useModelStore.getState().addArchElement({ viewpoint: DEFAULT_ARCH_VIEWPOINT, type: 'ENVIRONMENT', name });
+    if (!made.ok) {
+      useToastStore.getState().show(`⚠️ ${made.error.message}`);
+      return;
+    }
+    scope = made.id;
+  }
+  const file = useVFSStore.getState().project?.nodes[fileId] as VFSFile | undefined;
+  const base = (file?.content ?? { diagramId: fileId, nodes: [], edges: [] }) as DiagramView;
+  useVFSStore.getState().updateFileContent(fileId, {
+    ...base, archViewpoint: DEFAULT_ARCH_VIEWPOINT, archLevel: 'DEPLOYMENT', archScopeId: scope,
+  });
 }
 
 /**
@@ -356,7 +457,171 @@ export function openArchitectureLevel(elementId: string, levelId: string): void 
   useWorkspaceStore.getState().openTab(id);
 }
 
-export type PlaceOutcome = 'placed' | 'already' | 'notShown' | 'notHere';
+/**
+ * The element of the deepest frame under a point that may hold an element of
+ * `type`, leaving out the view nodes in `ignore`.
+ */
+function holderAt(
+  file: { view: DiagramView; model: SemanticModel },
+  point: { x: number; y: number },
+  type: string,
+  ignore: ReadonlySet<string> = new Set(),
+): string | null {
+  const viewpoint = getViewpoint(file.view.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT);
+  const holders = new Set(viewpoint?.elementTypes[type]?.parents ?? []);
+  const nodes = file.view.nodes.filter((n) => !ignore.has(n.id));
+  const { boxes, depthOf } = nestingOf(file.model, nodes);
+  let best: { id: string; depth: number } | null = null;
+  for (const n of nodes) {
+    const element = file.model.archElements?.[n.elementId];
+    const box = boxes.get(n.id);
+    if (!element || !box || !holders.has(element.type)) continue;
+    const inside = point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
+    if (inside && (!best || depthOf(n.id) > best.depth)) best = { id: element.id, depth: depthOf(n.id) };
+  }
+  return best?.id ?? null;
+}
+
+type ArchPatch = Parameters<typeof commitArchPatch>[1];
+
+/** A change of places, and of who holds what when there is one, as one undo step. */
+function commitMove(fileId: string, file: { standalone: boolean }, patch: ArchPatch | null, view: DiagramView): void {
+  if (!patch) return writeView(fileId, 'Move', view);
+  const draw = (draft: any) => {
+    const node = draft.project?.nodes[fileId];
+    if (node) node.content = view;
+  };
+  if (file.standalone) {
+    withUndo('vfs', 'Move', fileId, (draft: any) => {
+      const own = draft.project?.nodes[fileId]?.localModel;
+      if (!own) return;
+      commitArchPatch(own, patch);
+      draw(draft);
+    });
+    return;
+  }
+  undoTransaction({
+    label: 'Move',
+    scope: 'global',
+    mutations: [
+      { store: 'model', mutate: (draft: any) => { if (draft.model) commitArchPatch(draft.model, patch); } },
+      { store: 'vfs', mutate: draw },
+    ],
+  });
+}
+
+/**
+ * Where an element drawn on this diagram could be held instead: what the drag
+ * does, for choosing from a list. Empty where the diagram does not nest it.
+ */
+export function holdersFor(fileId: string, elementId: string): ArchElement[] {
+  const file = archFile(fileId);
+  const element = file?.model.archElements?.[elementId];
+  if (!file || !element || !isNestedArchView(file.view) || !file.view.nodes.some((n) => n.elementId === elementId)) return [];
+  const types = getViewpoint(element.viewpoint)?.elementTypes[element.type]?.parents ?? [];
+  return Object.values(file.model.archElements ?? {})
+    .filter((e) => types.includes(e.type) && e.id !== element.parentId && planMoveArchElement(file.model, elementId, e.id).ok)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Puts an element, with all it holds, inside another; it keeps its own arrangement. */
+export function moveArchElementTo(fileId: string, elementId: string, holderId: string): boolean {
+  const file = archFile(fileId);
+  if (!file) return false;
+  const planned = planMoveArchElement(file.model, elementId, holderId);
+  if (!planned.ok) return false;
+  const model = { ...file.model, ...planned.patch };
+  const elements = model.archElements ?? {};
+  const travels = (id: string) => {
+    for (let at: string | undefined = id, hops = 0; at && hops < 100; at = elements[at]?.parentId, hops++) if (at === elementId) return true;
+    return false;
+  };
+  // Where it would go if it were new to the diagram, then carried there as one piece.
+  const without = { ...file.view, nodes: file.view.nodes.filter((n) => !travels(n.elementId)) };
+  const fresh = (reconcileArchitectureView(without, model) ?? without).nodes;
+  const rootId = (nodes: readonly ViewNode[]) => nodes.find((n) => n.elementId === elementId)!.id;
+  const from = nestingOf(file.model, file.view.nodes).boxes.get(rootId(file.view.nodes))!;
+  const to = nestingOf(model, fresh).boxes.get(rootId(fresh))!;
+  const moved = {
+    ...file.view,
+    nodes: file.view.nodes.map((n) => (travels(n.elementId) ? { ...n, x: n.x + to.x - from.x, y: n.y + to.y - from.y } : n)),
+  };
+  commitMove(fileId, file, planned.patch, reconcileArchitectureView(moved, model) ?? moved);
+  return true;
+}
+
+/**
+ * Where dragged boxes end up on a level that nests: their places on the diagram
+ * and, when one was dropped into another frame or clear out of its own, its new
+ * holder in the model — one undo step. False when this diagram does not nest.
+ */
+export function moveNestedNodes(fileId: string, positions: ReadonlyMap<string, { x: number; y: number }>): boolean {
+  const file = archFile(fileId);
+  if (!file || !isNestedArchView(file.view)) return false;
+
+  const before = nestingOf(file.model, file.view.nodes);
+  let nodes = file.view.nodes.map((n) => (positions.has(n.id) ? { ...n, ...positions.get(n.id)! } : n));
+  const after = nestingOf(file.model, nodes);
+  const elements = file.model.archElements ?? {};
+  const movedElements = new Set(file.view.nodes.filter((n) => positions.has(n.id)).map((n) => n.elementId));
+  const viewNodeOf = new Map(file.view.nodes.map((n) => [n.elementId, n.id]));
+  const within = (id: string | undefined, holder: string) => {
+    for (let at = id, hops = 0; at && hops < 100; at = elements[at]?.parentId, hops++) if (at === holder) return true;
+    return false;
+  };
+
+  // The frames as they stand without what is being carried: what it can be dropped into.
+  const carried = new Set(positions.keys());
+  let model = file.model;
+  const patches: ReturnType<typeof planMoveArchElement>[] = [];
+  const refused: string[] = [];
+  for (const n of nodes) {
+    const element = elements[n.elementId];
+    // Only what was grabbed changes holder; what it holds travels inside it.
+    if (!element || !positions.has(n.id) || [...movedElements].some((id) => id !== element.id && within(element.id, id))) continue;
+    const box = after.boxes.get(n.id)!;
+    const target = holderAt({ view: { ...file.view, nodes }, model }, { x: box.x + box.width / 2, y: box.y + box.height / 2 }, element.type, carried);
+    const holder = element.parentId;
+    const holderBox = holder ? before.boxes.get(viewNodeOf.get(holder) ?? '') : undefined;
+    const left = !!holderBox && (
+      box.x >= holderBox.x + holderBox.width || box.x + box.width <= holderBox.x ||
+      box.y >= holderBox.y + holderBox.height || box.y + box.height <= holderBox.y
+    );
+    let next = holder;
+    if (target && target !== holder && !(holder && within(holder, target))) next = target;
+    else if (left) next = target ?? file.view.archScopeId;
+    if (!next || next === holder) continue;
+
+    const planned = planMoveArchElement(model, element.id, next);
+    if (!planned.ok) { refused.push(element.id); continue; }
+    patches.push(planned);
+    model = { ...model, ...planned.patch };
+  }
+  if (refused.length > 0) {
+    useToastStore.getState().show(i18n.t('architecture.toast.needsNode'));
+    // What was refused goes back where it was, with all it holds.
+    nodes = nodes.map((n, i) => (refused.some((id) => within(n.elementId, id)) ? file.view.nodes[i] : n));
+    if (nodes.every((n, i) => n === file.view.nodes[i])) {
+      // Nothing to undo, but the canvas has to be told to put the boxes back.
+      useVFSStore.getState().updateFileContent(fileId, { ...file.view, nodes: [...nodes] });
+      return true;
+    }
+  }
+
+  // A frame left empty stays where it was rather than jumping to an old place.
+  const stillHolds = new Set(Object.values(model.archElements ?? {}).map((e) => e.parentId));
+  const settled = nodes.map((n) => {
+    const wasHolder = [...before.holderOf.values()].includes(n.id);
+    const box = before.boxes.get(n.id);
+    return wasHolder && box && !stillHolds.has(n.elementId) && !positions.has(n.id) ? { ...n, x: box.x, y: box.y } : n;
+  });
+
+  const patch = patches.length > 0 && patches[patches.length - 1].ok ? (patches[patches.length - 1] as { patch: ArchPatch }).patch : null;
+  commitMove(fileId, file, patch, { ...file.view, nodes: settled });
+  return true;
+}
+
+export type PlaceOutcome = 'placed' | 'already' | 'notShown' | 'notHere' | 'needsNode';
 
 /**
  * Draws an element that already exists on an architecture diagram. A diagram's
@@ -365,13 +630,21 @@ export type PlaceOutcome = 'placed' | 'already' | 'notShown' | 'notHere';
  * to the scope. Whether it is admitted is the projection's answer, not a second
  * set of rules.
  */
-export function placeArchElement(fileId: string, elementId: string, position: { x: number; y: number }): PlaceOutcome {
+export function placeArchElement(
+  fileId: string,
+  elementId: string,
+  position: { x: number; y: number },
+  under: { x: number; y: number } = position,
+): PlaceOutcome {
   const file = useVFSStore.getState().project?.nodes[fileId];
   if (!file || file.type !== 'FILE' || (file as VFSFile).diagramType !== 'ARCHITECTURE_DIAGRAM') return 'notHere';
   const { standalone, localModel, content } = file as VFSFile;
   const model = standalone ? localModel : useModelStore.getState().model;
   const view = content as DiagramView | null;
   if (!view?.nodes || !model?.archElements?.[elementId]) return 'notShown';
+  if (isNestedArchView(view) && canBeCopied(model.archElements[elementId])) {
+    return placeArchInstance(fileId, elementId, position, under);
+  }
   if (view.nodes.some((n) => n.elementId === elementId)) return 'already';
 
   // One taken off earlier comes back with its style, at the place it is dropped.
@@ -388,6 +661,75 @@ export function placeArchElement(fileId: string, elementId: string, position: { 
   if (!admitted) return 'notShown';
 
   writeView(fileId, 'Add to Diagram', next);
+  return 'placed';
+}
+
+/** Whether copies of anything may run on this element. */
+export function canHoldCopies(element: { viewpoint: string; type: string }): boolean {
+  return Object.values(getViewpoint(element.viewpoint)?.elementTypes ?? {}).some((t) => t.instanceOf && t.parents.includes(element.type));
+}
+
+/**
+ * Whether a line may be drawn between two elements: software is not related to
+ * where it runs, and copies are joined by their originals.
+ */
+export function canRelateArch(fileId: string, sourceId: string, targetId: string): boolean {
+  const model = archFile(fileId)?.model;
+  const source = model?.archElements?.[sourceId];
+  const target = model?.archElements?.[targetId];
+  const viewpoint = source && getViewpoint(source.viewpoint);
+  return !!viewpoint && !!target && canRelate(viewpoint, 'USES', source, target);
+}
+
+/** Goes to where a container or system is defined: the diagram that draws its containers. */
+export function openArchDefinition(elementId: string): void {
+  const file = useWorkspaceStore.getState().activeTabId;
+  const model = (file && archFile(file)?.model) || null;
+  const element = model?.archElements?.[elementId];
+  if (!element) return;
+  openArchitectureLevel(element.type === 'CONTAINER' && element.parentId ? element.parentId : element.id, 'CONTAINER');
+}
+
+/** Whether copies of this element can run on a deployment node. */
+export function canBeCopied(element: { viewpoint: string; type: string }): boolean {
+  return Object.values(getViewpoint(element.viewpoint)?.elementTypes ?? {}).some((t) => t.instanceOf?.includes(element.type));
+}
+
+/** Runs a copy of a container or system on the node under a point. */
+function placeArchInstance(fileId: string, originalId: string, position: { x: number; y: number }, under: { x: number; y: number }): PlaceOutcome {
+  const file = archFile(fileId);
+  if (!file) return 'notHere';
+  const holder = holderAt(file, under, 'INSTANCE');
+  if (!holder) return 'needsNode';
+  const elementId = crypto.randomUUID();
+  const planned = planAddArchElement(file.model, elementId, {
+    viewpoint: file.view.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT,
+    type: 'INSTANCE',
+    name: '',
+    parentId: holder,
+    instanceOf: originalId,
+  });
+  if (!planned.ok) return 'notShown';
+
+  const node: ViewNode = { id: crypto.randomUUID(), elementId, x: position.x, y: position.y };
+  const draw = (draft: any) => { draft.project?.nodes[fileId]?.content?.nodes?.push(node); };
+  if (file.standalone) {
+    withUndo('vfs', 'Add Instance', fileId, (draft: any) => {
+      const own = draft.project?.nodes[fileId]?.localModel;
+      if (!own) return;
+      commitArchPatch(own, planned.patch);
+      draw(draft);
+    });
+  } else {
+    undoTransaction({
+      label: 'Add Instance',
+      scope: 'global',
+      mutations: [
+        { store: 'model', mutate: (draft: any) => { if (draft.model) commitArchPatch(draft.model, planned.patch); } },
+        { store: 'vfs', mutate: draw },
+      ],
+    });
+  }
   return 'placed';
 }
 
@@ -417,9 +759,11 @@ export function hideFromDiagram(fileId: string, viewNodeIds: readonly string[]):
   if (!file) return 0;
   const focus = archFocusOf(file.view);
   const asked = file.view.nodes.filter((n) => viewNodeIds.includes(n.id));
-  const removed = asked.filter((n) => !focus || n.elementId !== focus);
-  if (removed.length < asked.length) useToastStore.getState().show(i18n.t('architecture.toast.focusStays'));
-  if (removed.length === 0) return 0;
+  const chosen = asked.filter((n) => !focus || n.elementId !== focus);
+  if (chosen.length < asked.length) useToastStore.getState().show(i18n.t('architecture.toast.focusStays'));
+  if (chosen.length === 0) return 0;
+  // What a frame holds leaves with it, and keeps its place for when it returns.
+  const removed = isNestedArchView(file.view) ? withContents(file, chosen) : chosen;
   const gone = new Set(removed.map((n) => n.id));
 
   const hidden = { ...file.view.archHidden };
@@ -427,9 +771,19 @@ export function hideFromDiagram(fileId: string, viewNodeIds: readonly string[]):
   const next: DiagramView = { ...file.view, nodes: file.view.nodes.filter((n) => !gone.has(n.id)), archHidden: hidden };
   writeView(fileId, 'Remove from Diagram', reconcileArchitectureView(next, file.model) ?? next);
 
-  const count = removed.filter((n) => n.elementId).length;
+  const count = chosen.filter((n) => n.elementId).length;
   if (count > 0) useToastStore.getState().show(i18n.t('architecture.toast.hidden', { count }));
   return count;
+}
+
+function withContents(file: { view: DiagramView; model: SemanticModel }, chosen: ViewNode[]): ViewNode[] {
+  const { holderOf } = nestingOf(file.model, file.view.nodes);
+  const ids = new Set(chosen.map((n) => n.id));
+  const under = (id: string) => {
+    for (let at: string | undefined = id, hops = 0; at && hops < 100; at = holderOf.get(at), hops++) if (ids.has(at)) return true;
+    return false;
+  };
+  return file.view.nodes.filter((n) => under(n.id));
 }
 
 /** The elements this diagram leaves out that the model still has. */
@@ -605,6 +959,7 @@ export function quickLinkArch(
   toolId: string,
   name: string,
   position: { x: number; y: number },
+  under: { x: number; y: number } = position,
 ): string | null {
   const file = useVFSStore.getState().project?.nodes[fileId];
   if (!file || file.type !== 'FILE') return null;
@@ -613,8 +968,10 @@ export function quickLinkArch(
   const view = content as DiagramView | null;
   const source = view?.nodes.find((n) => n.id === sourceViewNodeId);
   const tool = ARCH_TOOLS[toolId];
-  const parentId = archParentFor(view ?? undefined, toolId);
+  let parentId = archParentFor(view ?? undefined, toolId);
   if (!model || !source?.elementId || !tool || parentId === undefined) return null;
+  // Where levels nest, a box dropped inside another is born inside it.
+  if (view && isNestedArchView(view)) parentId = holderAt({ view, model }, under, tool.type) ?? parentId;
 
   const viewpoint = view?.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT;
   const elementId = crypto.randomUUID();

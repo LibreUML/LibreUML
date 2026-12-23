@@ -44,6 +44,8 @@ import {
   Clock,
   Brackets,
   Flag,
+  Server,
+  Network,
 } from "lucide-react";
 
 /**
@@ -96,6 +98,8 @@ export const iconMap: Record<string, React.ComponentType<{ className?: string }>
   Clock,
   Brackets,
   Flag,
+  Server,
+  Network,
 };
 
 /**

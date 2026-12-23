@@ -376,7 +376,7 @@ function buildActivityProject(spec: E2EActivitySpec): { project: LibreUMLProject
 }
 
 /** `CONTEXT` is the landscape; `ORPHAN` a container diagram whose system is gone. */
-type ArchSeed = 'CONTEXT' | 'SYSTEM_CONTEXT' | 'CONTAINER' | 'DYNAMIC' | 'ORPHAN';
+type ArchSeed = 'CONTEXT' | 'SYSTEM_CONTEXT' | 'CONTAINER' | 'DYNAMIC' | 'ORPHAN' | 'DEPLOYMENT';
 
 function buildArchitectureProject(
   level: ArchSeed,
@@ -388,6 +388,8 @@ function buildArchitectureProject(
   const told = level === 'DYNAMIC';
   // A container diagram whose system is no longer in the model.
   const orphan = level === 'ORPHAN';
+  // Production: three nodes deep, a copy of the web app at the bottom and one of its database on a phone.
+  const deployed = level === 'DEPLOYMENT';
   const now = Date.now();
   const model = {
     ...emptyModel(),
@@ -403,7 +405,26 @@ function buildArchitectureProject(
     ...(told ? { archScenarios: { buy: { id: 'buy', viewpoint: 'C4', name: 'Buy a book', steps: [] } } } : {}),
   } as unknown as SemanticModel;
   if (told) model.archElements!.bank = { id: 'bank', viewpoint: 'C4', type: 'SYSTEM', name: 'Bank', external: true };
-  const content = {
+  if (deployed) {
+    const el = (id: string, type: string, name: string, extra: object = {}) => {
+      model.archElements![id] = { id, viewpoint: 'C4', type, name, ...extra };
+    };
+    el('db', 'CONTAINER', 'Database', { parentId: 'shop' });
+    el('prod', 'ENVIRONMENT', 'Production');
+    el('cloud', 'DEPLOYMENT_NODE', 'Cloud', { parentId: 'prod', technology: 'AWS' });
+    el('server', 'DEPLOYMENT_NODE', 'Server', { parentId: 'cloud', technology: 'Linux', replicas: 2 });
+    el('runtime', 'DEPLOYMENT_NODE', 'Runtime', { parentId: 'server', technology: 'JVM' });
+    el('phone', 'DEPLOYMENT_NODE', 'Phone', { parentId: 'prod', technology: 'Android' });
+    el('i-web', 'INSTANCE', 'Web app', { parentId: 'runtime', instanceOf: 'web' });
+    el('i-db', 'INSTANCE', 'Database', { parentId: 'phone', instanceOf: 'db' });
+    model.archRelations!.reads = { id: 'reads', viewpoint: 'C4', type: 'USES', sourceId: 'web', targetId: 'db', label: 'Reads from' };
+  }
+  const deployment = {
+    diagramId: FILE_ID, archViewpoint: 'C4', archLevel: 'DEPLOYMENT', archScopeId: 'prod', edges: [],
+    nodes: ['cloud', 'server', 'runtime', 'i-web'].map((id) => ({ id: `vn-${id}`, elementId: id, x: 160, y: 160 }))
+      .concat(['phone', 'i-db'].map((id) => ({ id: `vn-${id}`, elementId: id, x: 700, y: 180 }))),
+  };
+  const content = deployed ? (deployment as unknown as DiagramView) : {
     diagramId: FILE_ID, archViewpoint: 'C4', archLevel: orphan ? 'CONTAINER' : level, edges: [],
     ...(opened || about ? { archScopeId: 'shop' } : {}), ...(orphan ? { archScopeId: 'deleted' } : {}),
     ...(told ? { archScenarioId: 'buy' } : {}),

@@ -22,7 +22,7 @@ import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useToastStore } from "../../../../store/toast.store";
 import { useModelStore } from "../../../../store/model.store";
 import { makeDynamicView } from "../../hooks/controllers/architectureScenarios";
-import { DEFAULT_ARCH_LEVEL, DEFAULT_ARCH_VIEWPOINT } from "../../hooks/controllers/architectureDiagram";
+import { DEFAULT_ARCH_LEVEL, DEFAULT_ARCH_VIEWPOINT, makeDeploymentView } from "../../hooks/controllers/architectureDiagram";
 import type { DiagramType, VFSFolder, VFSFile, ErNotation, DiagramView } from "../../../../core/domain/vfs/vfs.types";
 
 interface DiagramTypeConfig {
@@ -69,8 +69,11 @@ export default function CreateFileModal({
   const [diagramType, setDiagramType] = useState<DiagramType>("CLASS_DIAGRAM");
   const [description, setDescription] = useState("");
   const [erNotation, setErNotation] = useState<ErNotation>("CHEN");
-  const [archView, setArchView] = useState<"LANDSCAPE" | "DYNAMIC">("LANDSCAPE");
+  const [archView, setArchView] = useState<"LANDSCAPE" | "DYNAMIC" | "DEPLOYMENT">("LANDSCAPE");
   const [archScenario, setArchScenario] = useState("");
+  const [archEnvironment, setArchEnvironment] = useState("");
+  const archElements = useModelStore((s) => s.model?.archElements);
+  const environments = Object.values(archElements ?? {}).filter((e) => e.type === "ENVIRONMENT");
   const archScenarios = useModelStore((s) => s.model?.archScenarios);
   const scenarios = Object.values(archScenarios ?? {});
   const [selectedParentId, setSelectedParentId] = useState<string | null>(
@@ -172,6 +175,7 @@ export default function CreateFileModal({
           archLevel: DEFAULT_ARCH_LEVEL,
         });
         if (archView === "DYNAMIC") makeDynamicView(newFileId, fileName.trim(), archScenario || undefined);
+        if (archView === "DEPLOYMENT") makeDeploymentView(newFileId, fileName.trim(), archEnvironment || undefined);
       }
       openTab(newFileId);
       useToastStore.getState().show(`"${fileName.trim()}" created`);
@@ -182,6 +186,7 @@ export default function CreateFileModal({
     setErNotation("CHEN");
     setArchView("LANDSCAPE");
     setArchScenario("");
+    setArchEnvironment("");
     setDescription("");
     setValidationError("");
     onClose();
@@ -371,8 +376,8 @@ export default function CreateFileModal({
           {diagramType === "ARCHITECTURE_DIAGRAM" && !editNodeId && (
             <div>
               <span className="block text-sm font-medium text-[#cbd5e1] mb-2">{t("createFileModal.archView")}</span>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("createFileModal.archView")}>
-                {(["LANDSCAPE", "DYNAMIC"] as const).map((v) => (
+              <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("createFileModal.archView")}>
+                {(["LANDSCAPE", "DYNAMIC", "DEPLOYMENT"] as const).map((v) => (
                   <button
                     key={v}
                     type="button"
@@ -386,7 +391,7 @@ export default function CreateFileModal({
                         : "border-[#2a3358] bg-[#0f1419] text-[#94a3b8] hover:border-[#3d4a6e]",
                     ].join(" ")}
                   >
-                    {v === "LANDSCAPE" ? t("createFileModal.archLandscape") : t("createFileModal.archDynamic")}
+                    {t({ LANDSCAPE: "createFileModal.archLandscape", DYNAMIC: "createFileModal.archDynamic", DEPLOYMENT: "createFileModal.archDeployment" }[v])}
                   </button>
                 ))}
               </div>
@@ -399,6 +404,17 @@ export default function CreateFileModal({
                 >
                   <option value="">{t("createFileModal.archNewScenario")}</option>
                   {scenarios.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              )}
+              {archView === "DEPLOYMENT" && environments.length > 0 && (
+                <select
+                  aria-label={t("createFileModal.archEnvironment")}
+                  value={archEnvironment}
+                  onChange={(e) => setArchEnvironment(e.target.value)}
+                  className="mt-2 w-full px-3 py-2 bg-[#0f1419] border border-[#2a3358] rounded-lg text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7C83FF]"
+                >
+                  <option value="">{t("createFileModal.archNewEnvironment")}</option>
+                  {environments.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
                 </select>
               )}
             </div>

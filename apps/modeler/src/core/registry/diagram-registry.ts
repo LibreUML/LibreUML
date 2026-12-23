@@ -1355,6 +1355,8 @@ const architectureDiagramRegistry: DiagramTypeRegistry = {
       { id: 'arch_external_system', type: 'NODE', category: 'common', label: 'External System', icon: 'SquareDashed', color: '#999999', translationKey: 'sidebar.nodes.archExternalSystem' },
       { id: 'arch_container', type: 'NODE', category: 'common', label: 'Container', icon: 'Box', color: '#438DD5', translationKey: 'sidebar.nodes.archContainer' },
       { id: 'arch_component', type: 'NODE', category: 'common', label: 'Component', icon: 'Puzzle', color: '#85BBF0', translationKey: 'sidebar.nodes.archComponent' },
+      { id: 'arch_deployment_node', type: 'NODE', category: 'common', label: 'Deployment Node', icon: 'Server', color: '#8a93a6', translationKey: 'sidebar.nodes.archDeploymentNode' },
+      { id: 'arch_infra_node', type: 'NODE', category: 'common', label: 'Infrastructure Node', icon: 'Network', color: '#4A5568', translationKey: 'sidebar.nodes.archInfraNode' },
     ],
     edges: [
       { id: 'arch_relate', type: 'EDGE', category: 'common', label: 'Relationship', icon: 'ArrowRight', translationKey: 'sidebar.connections.archRelate' },
