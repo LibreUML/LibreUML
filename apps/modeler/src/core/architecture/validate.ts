@@ -25,35 +25,35 @@ export function validateModel(
   for (const e of Object.values(model.elements)) {
     const viewpoint = lookup(e.viewpoint);
     if (!viewpoint) {
-      add({ code: 'UNKNOWN_VIEWPOINT', severity: 'error', subjectId: e.id, message: `"${e.name}" uses an unknown viewpoint (${e.viewpoint}).` });
+      add({ code: 'UNKNOWN_VIEWPOINT', severity: 'error', subjectId: e.id, params: { name: e.name, viewpoint: e.viewpoint }, message: `"${e.name}" uses an unknown viewpoint (${e.viewpoint}).` });
       continue;
     }
     const def = viewpoint.elementTypes[e.type];
     if (!def) {
-      add({ code: 'UNKNOWN_ELEMENT_TYPE', severity: 'error', subjectId: e.id, message: `"${e.name}" has an unknown type (${e.type}).` });
+      add({ code: 'UNKNOWN_ELEMENT_TYPE', severity: 'error', subjectId: e.id, params: { name: e.name, type: e.type }, message: `"${e.name}" has an unknown type (${e.type}).` });
       continue;
     }
 
     if (e.parentId !== undefined) {
       const parent = model.elements[e.parentId];
       if (!parent) {
-        add({ code: 'PARENT_MISSING', severity: 'error', subjectId: e.id, message: `"${e.name}" lives in an element that no longer exists.` });
+        add({ code: 'PARENT_MISSING', severity: 'error', subjectId: e.id, params: { name: e.name }, message: `"${e.name}" lives in an element that no longer exists.` });
       } else if (!def.parents.includes(parent.type)) {
-        add({ code: 'PARENT_TYPE_NOT_ALLOWED', severity: 'error', subjectId: e.id, message: `A ${e.type} cannot live inside a ${parent.type} ("${e.name}").` });
+        add({ code: 'PARENT_TYPE_NOT_ALLOWED', severity: 'error', subjectId: e.id, params: { name: e.name, type: e.type, parentType: parent.type }, message: `A ${e.type} cannot live inside a ${parent.type} ("${e.name}").` });
       }
     } else if (!def.parents.includes(null)) {
-      add({ code: 'PARENT_TYPE_NOT_ALLOWED', severity: 'error', subjectId: e.id, message: `"${e.name}" is a ${e.type} and must live inside another element.` });
+      add({ code: 'PARENT_TYPE_NOT_ALLOWED', severity: 'error', subjectId: e.id, params: { name: e.name, type: e.type, context: 'root' }, message: `"${e.name}" is a ${e.type} and must live inside another element.` });
     }
 
     if (e.parentId !== undefined && isCyclic(model, e.id)) {
-      add({ code: 'PARENT_CYCLE', severity: 'error', subjectId: e.id, message: `"${e.name}" is part of a loop of parents.` });
+      add({ code: 'PARENT_CYCLE', severity: 'error', subjectId: e.id, params: { name: e.name }, message: `"${e.name}" is part of a loop of parents.` });
     }
 
     if (e.external && !def.canBeExternal) {
-      add({ code: 'EXTERNAL_NOT_ALLOWED', severity: 'error', subjectId: e.id, message: `A ${e.type} cannot be external ("${e.name}").` });
+      add({ code: 'EXTERNAL_NOT_ALLOWED', severity: 'error', subjectId: e.id, params: { name: e.name, type: e.type }, message: `A ${e.type} cannot be external ("${e.name}").` });
     }
     if (e.external && viewpoint.rules.externalIsAtomic && (childCount.get(e.id) ?? 0) > 0) {
-      add({ code: 'EXTERNAL_HAS_CHILDREN', severity: 'warning', subjectId: e.id, message: `"${e.name}" is external but has parts inside it.` });
+      add({ code: 'EXTERNAL_HAS_CHILDREN', severity: 'warning', subjectId: e.id, params: { name: e.name }, message: `"${e.name}" is external but has parts inside it.` });
     }
   }
 
@@ -61,36 +61,36 @@ export function validateModel(
   for (const r of Object.values(model.relations)) {
     const viewpoint = lookup(r.viewpoint);
     if (!viewpoint) {
-      add({ code: 'UNKNOWN_VIEWPOINT', severity: 'error', subjectId: r.id, message: `A relation uses an unknown viewpoint (${r.viewpoint}).` });
+      add({ code: 'UNKNOWN_VIEWPOINT', severity: 'error', subjectId: r.id, params: { viewpoint: r.viewpoint, context: 'relation' }, message: `A relation uses an unknown viewpoint (${r.viewpoint}).` });
       continue;
     }
     if (!viewpoint.relationTypes[r.type]) {
-      add({ code: 'UNKNOWN_RELATION_TYPE', severity: 'error', subjectId: r.id, message: `A relation has an unknown type (${r.type}).` });
+      add({ code: 'UNKNOWN_RELATION_TYPE', severity: 'error', subjectId: r.id, params: { type: r.type }, message: `A relation has an unknown type (${r.type}).` });
     }
     const source = model.elements[r.sourceId];
     const target = model.elements[r.targetId];
     if (!source || !target) {
-      add({ code: 'RELATION_ENDPOINT_MISSING', severity: 'error', subjectId: r.id, message: `"${r.label || r.id}" points at an element that no longer exists.` });
+      add({ code: 'RELATION_ENDPOINT_MISSING', severity: 'error', subjectId: r.id, params: { label: r.label || r.id }, message: `"${r.label || r.id}" points at an element that no longer exists.` });
       continue;
     }
     if (source.id === target.id) {
-      add({ code: 'RELATION_SELF', severity: 'error', subjectId: r.id, message: `"${source.name}" is related to itself.` });
+      add({ code: 'RELATION_SELF', severity: 'error', subjectId: r.id, params: { name: source.name }, message: `"${source.name}" is related to itself.` });
       continue;
     }
     if (viewpoint.relationTypes[r.type] && !canRelate(viewpoint, r.type, source, target)) {
-      add({ code: 'RELATION_PAIR_NOT_ALLOWED', severity: 'warning', subjectId: r.id, message: `${r.type} between a ${source.type} and a ${target.type} is not used in ${viewpoint.id}.` });
+      add({ code: 'RELATION_PAIR_NOT_ALLOWED', severity: 'warning', subjectId: r.id, params: { sourceType: source.type, targetType: target.type, viewpoint: viewpoint.id }, message: `${r.type} between a ${source.type} and a ${target.type} is not used in ${viewpoint.id}.` });
     }
     if (viewpoint.rules.forbidHierarchicalRelations && isInSameLineage(model, source.id, target.id)) {
-      add({ code: 'RELATION_HIERARCHICAL', severity: 'warning', subjectId: r.id, message: `"${source.name}" and "${target.name}" are one inside the other; show it by nesting, not with an arrow.` });
+      add({ code: 'RELATION_HIERARCHICAL', severity: 'warning', subjectId: r.id, params: { from: source.name, to: target.name }, message: `"${source.name}" and "${target.name}" are one inside the other; show it by nesting, not with an arrow.` });
     }
     if (viewpoint.rules.labelRequired && r.label.trim() === '') {
-      add({ code: 'RELATION_LABEL_MISSING', severity: 'warning', subjectId: r.id, message: `The relation from "${source.name}" to "${target.name}" has no verb.` });
+      add({ code: 'RELATION_LABEL_MISSING', severity: 'warning', subjectId: r.id, params: { from: source.name, to: target.name }, message: `The relation from "${source.name}" to "${target.name}" has no verb.` });
     }
 
     const key = `${r.sourceId}>${r.targetId}>${r.label.trim().toLowerCase()}`;
     const first = seen.get(key);
     if (first && r.label.trim() !== '') {
-      add({ code: 'RELATION_DUPLICATE', severity: 'warning', subjectId: r.id, message: `"${r.label}" from "${source.name}" to "${target.name}" is already drawn.` });
+      add({ code: 'RELATION_DUPLICATE', severity: 'warning', subjectId: r.id, params: { from: source.name, to: target.name, label: r.label }, message: `"${r.label}" from "${source.name}" to "${target.name}" is already drawn.` });
     } else {
       seen.set(key, r.id);
     }
@@ -99,7 +99,7 @@ export function validateModel(
   for (const { relation, inside } of unrefinedRelations(model)) {
     const from = model.elements[relation.sourceId].name;
     const to = model.elements[relation.targetId].name;
-    add({ code: 'RELATION_NOT_REFINED', severity: 'warning', subjectId: relation.id, message: `"${from}" → "${to}" does not show inside "${inside.name}": say which of its parts is involved.` });
+    add({ code: 'RELATION_NOT_REFINED', severity: 'warning', subjectId: relation.id, params: { from, to, inside: inside.name }, message: `"${from}" → "${to}" does not show inside "${inside.name}": say which of its parts is involved.` });
   }
 
   return problems.sort((a, b) => severityRank(a) - severityRank(b) || a.subjectId.localeCompare(b.subjectId) || a.code.localeCompare(b.code));

@@ -6,10 +6,11 @@
  * go) are in core/architecture and pure. This file only adapts them to the
  * DiagramView, ViewNode and ViewEdge types the canvas already uses.
  */
-import { creatableTypes, getViewpoint, levelsOpenedBy, parentForNew, planViewSync, project } from '../../../../core/architecture';
-import type { ArchElement, Projection } from '../../../../core/architecture';
+import { creatableTypes, getViewpoint, levelsOpenedBy, notationLanguageOf, parentForNew, planViewSync, project } from '../../../../core/architecture';
+import type { ArchElement, ArchLanguage, Projection } from '../../../../core/architecture';
 import { getArchElementShapeSize } from '../../../../canvas/shapes/ArchElementShape';
 import { archFrame, clearOfFrame } from '../../../../canvas/shapes/archFrame';
+import { archNotation } from '../../../../canvas/shapes/archNotation';
 import type { DiagramView, SemanticModel, ViewEdge, ViewNode } from '../../../../core/domain/vfs/vfs.types';
 import type { ArchElementViewModel } from '../../../../adapters/view-models/node.view-model';
 import type { NodeBuilderContext } from './sharedNodeBuilders';
@@ -86,8 +87,9 @@ export function reconcileArchitectureView(
 }
 
 /** How an element looks on a node: what both the canvas and its size are built from. */
-function archVisual(vn: ViewNode, element: ArchElement) {
+function archVisual(vn: ViewNode, element: ArchElement, language: ArchLanguage) {
   return {
+    language,
     elementType: element.type,
     name: element.name,
     description: element.description,
@@ -109,10 +111,11 @@ function archVisual(vn: ViewNode, element: ArchElement) {
 function clearOfBoundary(view: DiagramView, model: SemanticModel, nodes: ViewNode[]): ViewNode[] {
   const scope = view.archScopeId;
   if (!scope || !model.archElements?.[scope]) return nodes;
+  const language = notationLanguageOf(model, i18n.language);
   const boxes = nodes.flatMap((vn) => {
     const element = model.archElements?.[vn.elementId];
     if (!element) return [];
-    const size = getArchElementShapeSize(archVisual(vn, element) as ArchElementViewModel);
+    const size = getArchElementShapeSize(archVisual(vn, element, language) as ArchElementViewModel);
     return [{ vn, inside: element.parentId === scope, box: { x: vn.x, y: vn.y, ...size } }];
   });
   const frame = archFrame(boxes.filter((b) => b.inside).map((b) => b.box));
@@ -133,6 +136,7 @@ export function buildArchitectureDiagramNodes(ctx: NodeBuilderContext) {
   if (isOrphanArchView(diagramView, model)) return [];
   const ops = () => (isStandalone && activeTabId ? standaloneModelOps(activeTabId) : useModelStore.getState());
 
+  const language = notationLanguageOf(model, i18n.language);
   return diagramView.nodes.flatMap((vn) => {
     const element = model.archElements?.[vn.elementId];
     if (!element) return []; // reconciled away; nothing to draw
@@ -140,7 +144,7 @@ export function buildArchitectureDiagramNodes(ctx: NodeBuilderContext) {
       __brand: 'archElement',
       id: vn.id,
       domainId: vn.elementId,
-      ...archVisual(vn, element),
+      ...archVisual(vn, element, language),
       onRename: (name) => {
         ops().updateArchElement(vn.elementId, { name });
       },
@@ -218,13 +222,11 @@ export function isOrphanArchView(
   return !!view?.archScopeId && !model?.archElements?.[view.archScopeId];
 }
 
-export const ARCH_DEFAULT_NAMES: Record<string, string> = {
-  arch_person: 'Person',
-  arch_system: 'System',
-  arch_external_system: 'External System',
-  arch_container: 'Container',
-  arch_component: 'Component',
-};
+/** What a new element is called before it is named, in the language of the diagrams. */
+export function archDefaultName(toolId: string, model: SemanticModel | null | undefined): string {
+  const names = archNotation(notationLanguageOf(model, i18n.language)).defaultName;
+  return (names as Record<string, string>)[toolId] ?? toolId;
+}
 
 /**
  * Creates the element of a palette tool and draws it at a point, as one step.

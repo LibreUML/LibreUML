@@ -275,3 +275,26 @@ test('the floating toolbar offers both levels of a system, and never takes a sub
   await expect(page.getByRole('button', { name: 'Open system context' })).toHaveCount(0);
   await expect(remove).toHaveCount(0);
 });
+
+test('a repository written in Spanish shows no English on the diagram, the export or the report', async ({ page }) => {
+  await page.evaluate(() => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string) => void }).seedArchitecture('CONTAINER'));
+  await expect.poll(() => stageTexts(page)).toContain('Container diagram: Shop');
+
+  await page.mouse.click(700, 500, { button: 'right' });
+  await page.getByRole('button', { name: 'Write diagrams in español' }).click();
+
+  await expect.poll(() => stageTexts(page)).toContain('Diagrama de contenedores: Shop');
+  const english = /\b(Person|Software System|Container|Component|Key|Relationship|diagram)\b/;
+  expect((await stageTexts(page)).filter((t) => english.test(t))).toEqual([]);
+  const svg = await page.evaluate(() => (window.__libreumlE2E as unknown as { exportSvg: () => string }).exportSvg());
+  expect(svg).toContain('>Leyenda<');
+  expect(svg).not.toContain('>Key<');
+  expect(svg).not.toContain('Software System');
+  // The findings are the interface's, not the diagram's: one row per notation rule.
+  await expect(page.locator('button[title*="2 elements have no description: "]')).toBeVisible();
+  await expect(page.locator('button[title*="No technology: Web app."]')).toBeVisible();
+
+  // Taken back in one step.
+  await page.keyboard.press('Control+z');
+  await expect.poll(() => stageTexts(page)).toContain('Container diagram: Shop');
+});

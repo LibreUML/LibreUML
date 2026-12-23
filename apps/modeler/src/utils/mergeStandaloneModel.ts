@@ -72,6 +72,8 @@ export function mergeStandaloneModel(
     }
   }
 
+  if (localModel.archLanguage) elements.archLanguage = localModel.archLanguage;
+
   // 4. Remap the DiagramView references with the same map.
   return {
     elements,

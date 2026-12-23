@@ -3,6 +3,7 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { ArchElementViewModel } from '../../adapters/view-models/node.view-model';
 import { measureTextWidth } from './measureText';
 import { borderDash } from './borderStyle';
+import { archNotation } from './archNotation';
 
 const FONT_SANS = 'Inter, ui-sans-serif, system-ui, sans-serif';
 const PAD = 12;
@@ -31,17 +32,12 @@ export function archFill(vm: Pick<ArchElementViewModel, 'elementType' | 'externa
 }
 
 /** The bracketed line under the name: what kind of thing this is, and with what. */
-export function archTag(vm: Pick<ArchElementViewModel, 'elementType' | 'external' | 'technology' | 'lifecycle'>): string {
-  const base: Record<string, string> = {
-    PERSON: 'Person',
-    SYSTEM: 'Software System',
-    CONTAINER: 'Container',
-    COMPONENT: 'Component',
-  };
-  const label = base[vm.elementType] ?? vm.elementType;
+export function archTag(vm: Pick<ArchElementViewModel, 'elementType' | 'external' | 'technology' | 'lifecycle' | 'language'>): string {
+  const words = archNotation(vm.language);
+  const label = (words.type as Record<string, string>)[vm.elementType] ?? vm.elementType;
   // What is in use is the normal case and says nothing.
-  const stage = vm.lifecycle && vm.lifecycle !== 'ACTIVE' ? ` (${vm.lifecycle.toLowerCase()})` : '';
-  const ext = `${vm.external ? ' (external)' : ''}${stage}`;
+  const stage = vm.lifecycle && vm.lifecycle !== 'ACTIVE' ? ` (${words.lifecycle[vm.lifecycle]})` : '';
+  const ext = `${vm.external ? ` (${words.external})` : ''}${stage}`;
   return vm.technology ? `[${label}: ${vm.technology}]${ext}` : `[${label}]${ext}`;
 }
 

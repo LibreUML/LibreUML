@@ -264,9 +264,25 @@ describe.each([
   });
 
   it('offers on the background only what the level can create, plus what is hidden', () => {
-    expect(menu({ type: 'pane' }).labels).toEqual(['architecture.menu.add', 'architecture.menu.add', 'architecture.menu.add']);
+    expect(menu({ type: 'pane' }).labels).toEqual([
+      'architecture.menu.add', 'architecture.menu.add', 'architecture.menu.add', 'architecture.menu.language',
+    ]);
     hideFromDiagram('f', ['vn-user']);
-    expect(menu({ type: 'pane' }).labels.at(-1)).toBe('architecture.menu.showHidden');
+    expect(menu({ type: 'pane' }).labels.at(-2)).toBe('architecture.menu.showHidden');
+  });
+
+  it('switches the language of the diagrams from the background menu, and back', () => {
+    const language = () => current().archLanguage;
+    menu({ type: 'pane' }).options.at(-1)!.onClick();
+    expect(language()).toBe('es');
+    menu({ type: 'pane' }).options.at(-1)!.onClick();
+    expect(language()).toBe('en');
+  });
+
+  it('names what it creates in the language of the diagrams', () => {
+    menu({ type: 'pane' }).options.at(-1)!.onClick();
+    menu({ type: 'pane' }).options[0].onClick();
+    expect(Object.values(current().archElements!).map((e) => e.name)).toContain('Persona 1');
   });
 
   it('offers reversing and deleting only on a line that is one relationship', () => {

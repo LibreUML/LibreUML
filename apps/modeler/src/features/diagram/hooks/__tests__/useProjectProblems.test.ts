@@ -261,7 +261,13 @@ describe('useProjectProblems', () => {
 
     const { result } = renderHook(() => useProjectProblems());
     const arch = result.current.problems.filter((p) => p.id.includes(':arch:'));
-    expect(arch).toHaveLength(1);
-    expect(arch[0]).toMatchObject({ diagramId: 'a', severity: 'warning', category: 'validation' });
+    // The missing verb, and one row for all that lack a description — nothing on `b` but its own.
+    const onA = arch.filter((p) => p.diagramId === 'a');
+    expect(onA.map((p) => p.id)).toEqual([
+      'validation:a:arch:RELATION_LABEL_MISSING:r1',
+      'validation:a:arch:ELEMENT_DESCRIPTION_MISSING',
+    ]);
+    expect(onA[0]).toMatchObject({ severity: 'warning', category: 'validation' });
+    expect(arch.filter((p) => p.diagramId === 'b').map((p) => p.id)).toEqual(['validation:b:arch:ELEMENT_DESCRIPTION_MISSING']);
   });
 });

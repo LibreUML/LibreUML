@@ -1927,7 +1927,8 @@
       "add": "Añadir {{type}}",
       "properties": "Propiedades…",
       "showHidden_one": "Mostrar el elemento oculto",
-      "showHidden_other": "Mostrar {{count}} elementos ocultos"
+      "showHidden_other": "Mostrar {{count}} elementos ocultos",
+      "language": "Escribir los diagramas en {{language}}"
     },
     "delete": {
       "title": "Eliminar del modelo",
@@ -1948,6 +1949,66 @@
       "title": "Añadir primero al proyecto",
       "message": "Para abrir un nivel, este diagrama tiene que formar parte del proyecto, porque los niveles comparten un mismo modelo. Sus elementos se añadirán al proyecto. Ctrl+Z lo deshace.",
       "confirm": "Añadir y abrir"
+    },
+    "notation": {
+      "defaultName": {"arch_person": "Persona", "arch_system": "Sistema", "arch_external_system": "Sistema externo", "arch_container": "Contenedor", "arch_component": "Componente"},
+      "title": {
+        "CONTEXT": "Diagrama de panorama de sistemas",
+        "SYSTEM_CONTEXT": "Diagrama de contexto del sistema",
+        "CONTAINER": "Diagrama de contenedores",
+        "COMPONENT": "Diagrama de componentes"
+      },
+      "type": {
+        "PERSON": "Persona",
+        "SYSTEM": "Sistema de software",
+        "CONTAINER": "Contenedor",
+        "COMPONENT": "Componente"
+      },
+      "external": "externo",
+      "lifecycle": {
+        "PROPOSED": "propuesto",
+        "ACTIVE": "vigente",
+        "RETIRED": "retirado"
+      },
+      "key": "Leyenda",
+      "legend": {
+        "PERSON": "Persona",
+        "PERSON_EXTERNAL": "Persona externa",
+        "SYSTEM": "Sistema de software",
+        "SYSTEM_EXTERNAL": "Sistema externo",
+        "CONTAINER": "Contenedor (ejecuta o almacena algo)",
+        "COMPONENT": "Componente (parte de un contenedor)",
+        "relation": "Relación",
+        "summary": "Resume relaciones internas"
+      }
+    },
+    "problems": {
+      "UNKNOWN_VIEWPOINT": "«{{name}}» usa un punto de vista desconocido ({{viewpoint}}).",
+      "UNKNOWN_VIEWPOINT_relation": "Una relación usa un punto de vista desconocido ({{viewpoint}}).",
+      "UNKNOWN_ELEMENT_TYPE": "«{{name}}» tiene un tipo desconocido ({{type}}).",
+      "UNKNOWN_RELATION_TYPE": "Una relación tiene un tipo desconocido ({{type}}).",
+      "PARENT_MISSING": "«{{name}}» está dentro de un elemento que ya no existe.",
+      "PARENT_TYPE_NOT_ALLOWED": "«{{name}}» ({{type}}) no puede estar dentro de este tipo de elemento: {{parentType}}.",
+      "PARENT_TYPE_NOT_ALLOWED_root": "«{{name}}» ({{type}}) debe estar dentro de otro elemento.",
+      "PARENT_CYCLE": "«{{name}}» forma parte de un ciclo de contenedores.",
+      "EXTERNAL_NOT_ALLOWED": "«{{name}}» ({{type}}) no puede ser externo.",
+      "EXTERNAL_HAS_CHILDREN": "«{{name}}» es externo pero tiene partes dentro.",
+      "RELATION_ENDPOINT_MISSING": "«{{label}}» apunta a un elemento que ya no existe.",
+      "RELATION_SELF": "«{{name}}» está relacionado consigo mismo.",
+      "RELATION_PAIR_NOT_ALLOWED": "En {{viewpoint}} no se usan relaciones entre estos tipos: {{sourceType}} y {{targetType}}.",
+      "RELATION_HIERARCHICAL": "«{{from}}» y «{{to}}» están uno dentro del otro; se muestra anidando, no con una flecha.",
+      "RELATION_LABEL_MISSING": "La relación de «{{from}}» a «{{to}}» no tiene verbo.",
+      "RELATION_DUPLICATE": "«{{label}}» de «{{from}}» a «{{to}}» ya está dibujada.",
+      "RELATION_NOT_REFINED": "«{{from}}» → «{{to}}» no se ve dentro de «{{inside}}»: indica cuál de sus partes participa.",
+      "ELEMENT_DESCRIPTION_MISSING_one": "Sin descripción: {{names}}. Di en una frase para qué sirve.",
+      "ELEMENT_DESCRIPTION_MISSING_other": "{{count}} elementos no tienen descripción: {{names}}.",
+      "ELEMENT_TECHNOLOGY_MISSING_one": "Sin tecnología: {{names}}. Di con qué está construido.",
+      "ELEMENT_TECHNOLOGY_MISSING_other": "{{count}} contenedores o componentes no dicen su tecnología: {{names}}.",
+      "RELATION_TECHNOLOGY_MISSING_one": "Sin protocolo: {{names}}. Di cómo se comunican.",
+      "RELATION_TECHNOLOGY_MISSING_other": "{{count}} relaciones entre contenedores no tienen protocolo: {{names}}.",
+      "RELATION_LABEL_VAGUE_one": "Verbo vago: {{names}}. Di qué se pide o se envía.",
+      "RELATION_LABEL_VAGUE_other": "{{count}} relaciones tienen un verbo vago: {{names}}.",
+      "more": "{{names}} y {{count}} más"
     }
   },
   "er": {

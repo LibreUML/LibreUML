@@ -10,7 +10,7 @@ import { getLocalModel } from '../../store/standaloneModelOps';
 import { DRAG_TYPE_ARCH } from './dragTypes';
 import { commitArchPatch, planAddArchElement } from '../../store/architectureModelOps';
 import {
-  ARCH_TOOLS, DEFAULT_ARCH_VIEWPOINT, archParentFor, placeArchElement,
+  ARCH_TOOLS, DEFAULT_ARCH_VIEWPOINT, archDefaultName, archParentFor, placeArchElement,
 } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import { applyCreateErSpecialization, applyCreateErEntity, applyCreateErRelationship } from '../../store/erModelOps';
 import {
@@ -83,7 +83,7 @@ function controlNodeDropConfig(activityType: ActivityNodeKind): DropConfig {
  * always may); if it refuses, nothing is written and the orphan view node the
  * drop also adds is swept away by the diagram's own reconcile.
  */
-function archDropConfig(toolId: string, prefix: string): DropConfig {
+function archDropConfig(toolId: string): DropConfig {
   const tool = ARCH_TOOLS[toolId];
   const apply = (m: any, id: string, name: string, view?: DiagramView) => {
     // The level decides where it goes; a type the level cannot create is refused here.
@@ -99,7 +99,7 @@ function archDropConfig(toolId: string, prefix: string): DropConfig {
     if (planned.ok) commitArchPatch(m, planned.patch);
   };
   return {
-    getNextName: (model) => getNextVFSName(Object.values(model.archElements ?? {}).map((e) => e.name), prefix),
+    getNextName: (model) => getNextVFSName(Object.values(model.archElements ?? {}).map((e) => e.name), archDefaultName(toolId, model)),
     applyToModelDraft: (m, id, name, _ext, _nodes, view) => apply(m, id, name, view),
     applyToLocalModelDraft: (lm, id, name, _nodes, view) => apply(lm, id, name, view),
   };
@@ -291,11 +291,11 @@ export const VFS_DROP_CONFIG: Partial<Record<stereotype, DropConfig>> = {
     },
   },
   // ── Architecture diagrams (C4 viewpoint) ────────────────────────────────
-  arch_person: archDropConfig('arch_person', 'Person'),
-  arch_system: archDropConfig('arch_system', 'System'),
-  arch_external_system: archDropConfig('arch_external_system', 'External System'),
-  arch_container: archDropConfig('arch_container', 'Container'),
-  arch_component: archDropConfig('arch_component', 'Component'),
+  arch_person: archDropConfig('arch_person'),
+  arch_system: archDropConfig('arch_system'),
+  arch_external_system: archDropConfig('arch_external_system'),
+  arch_container: archDropConfig('arch_container'),
+  arch_component: archDropConfig('arch_component'),
   lifeline: {
     getNextName: (model) =>
       getNextVFSName(Object.values(model.lifelines ?? {}).map((l) => l.alias ?? l.name), 'Lifeline'),

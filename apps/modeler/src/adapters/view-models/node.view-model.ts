@@ -200,6 +200,8 @@ export interface ArchElementViewModel extends ErStyleOverrides {
   technology?: string;
   external: boolean;
   lifecycle?: 'PROPOSED' | 'ACTIVE' | 'RETIRED';
+  /** Language of the words on the shape; English when absent. */
+  language?: 'en' | 'es';
   onRename?: (name: string) => void;
   onOpenProps?: () => void;
 }

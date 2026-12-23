@@ -13,8 +13,8 @@ export const C4_VIEWPOINT: Viewpoint = {
   elementTypes: {
     PERSON: { parents: [null], canBeExternal: true },
     SYSTEM: { parents: [null], canBeExternal: true },
-    CONTAINER: { parents: ['SYSTEM'], canBeExternal: false },
-    COMPONENT: { parents: ['CONTAINER'], canBeExternal: false },
+    CONTAINER: { parents: ['SYSTEM'], canBeExternal: false, technologyExpected: true, runsOnItsOwn: true },
+    COMPONENT: { parents: ['CONTAINER'], canBeExternal: false, technologyExpected: true },
   },
   relationTypes: {
     // One kind of relation in C4: "uses", always with a verb.
@@ -50,5 +50,10 @@ export const C4_VIEWPOINT: Viewpoint = {
     forbidHierarchicalRelations: true,
     labelRequired: true,
     externalIsAtomic: true,
+    descriptionExpected: true,
+    vagueLabels: [
+      'uses', 'use', 'connects', 'connects to', 'depends on', 'interacts with',
+      'usa', 'utiliza', 'conecta', 'conecta con', 'se conecta a', 'se conecta con', 'depende de', 'interactúa con',
+    ],
   },
 };

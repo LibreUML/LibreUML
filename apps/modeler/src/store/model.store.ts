@@ -83,6 +83,7 @@ import {
   type ArchRelationPatch,
   type Planned,
 } from './architectureModelOps';
+import type { ArchLanguage } from '../core/architecture';
 
 /**
  * Backfills absent collections. This is the cheap guard, not the migration
@@ -491,6 +492,7 @@ interface ModelStoreState {
   // Architecture repository. Same names and signatures as standaloneModelOps
   // (parity-tested). A refused operation writes nothing and returns the reason;
   // a removal is one undo step however many parts and relations go with it.
+  setArchLanguage: (language: ArchLanguage) => void;
   addArchElement: (data: ArchElementInput) => ArchOpResult<{ id: string }>;
   updateArchElement: (id: string, patch: ArchElementPatch) => ArchOpResult;
   moveArchElement: (id: string, parentId: string | null) => ArchOpResult;
@@ -583,6 +585,14 @@ export function mergeElementsInto(
   packageNames?: string[],
 ): void {
   const model = target as unknown as Record<string, Record<string, unknown>>;
+  // An architecture arriving where there was none keeps the language it was drawn in.
+  if (
+    !target.archLanguage &&
+    Object.keys(target.archElements ?? {}).length === 0 &&
+    Object.keys(elements.archElements ?? {}).length > 0
+  ) {
+    target.archLanguage = elements.archLanguage ?? 'en';
+  }
   for (const [key, incoming] of Object.entries(elements)) {
     if (!incoming || typeof incoming !== 'object') continue;
     model[key] = { ...(model[key] ?? {}), ...(incoming as Record<string, unknown>) };
@@ -1112,6 +1122,14 @@ export const useModelStore = create<ModelStoreState>()(
       withUndo('model', 'Edit Participation', 'global', (draft) => {
         if (!draft.model) return;
         applyUpdateErParticipation(draft.model, id, patch);
+      });
+    },
+
+    setArchLanguage: (language) => {
+      withUndo('model', 'Change Diagram Language', 'global', (draft) => {
+        if (!draft.model) return;
+        draft.model.archLanguage = language;
+        draft.model.updatedAt = Date.now();
       });
     },
 

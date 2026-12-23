@@ -26,6 +26,8 @@ const edge = (relationId: string) => ({ id: `ve-${relationId}`, relationId, wayp
 interface Case {
   type: DiagramType;
   model: Record<string, Record<string, object>>;
+  /** Language of the architecture diagrams, when the repository says one. */
+  language?: 'es';
   view: Partial<DiagramView>;
   /** Collections that must arrive, and how many of each. */
   expected: Record<string, number>;
@@ -50,6 +52,7 @@ const CASES: Case[] = [
   {
     // The context of one system: the subject travels even with nothing else named.
     type: 'ARCHITECTURE_DIAGRAM',
+    language: 'es',
     model: {
       archElements: {
         user: { id: 'user', viewpoint: 'C4', type: 'PERSON', name: 'User' },
@@ -108,6 +111,7 @@ const CASES: Case[] = [
 const modelOf = (c: Case) => {
   const model = empty() as unknown as Collections;
   for (const [key, entries] of Object.entries(c.model)) model[key] = structuredClone(entries) as never;
+  if (c.language) (model as unknown as SemanticModel).archLanguage = c.language;
   return model as unknown as SemanticModel;
 };
 
@@ -173,6 +177,9 @@ describe.each(CASES)('$type on its own', (c) => {
       expectComplete(imported, target);
       // A copy of exactly what the diagram needs, next to what was there.
       const before = standalone ? 0 : 1;
+      // An architecture arriving in a project that had none keeps the language it was drawn in.
+      const arrivesAnew = standalone && c.type === 'ARCHITECTURE_DIAGRAM';
+      expect(target.archLanguage).toBe(c.language ?? (arrivesAnew ? 'en' : undefined));
       for (const [key, count] of Object.entries(c.expected)) {
         const original = Object.keys(c.model[key] ?? {}).length;
         expect(sizes(target, [key])[key], key).toBe(count + before * original);

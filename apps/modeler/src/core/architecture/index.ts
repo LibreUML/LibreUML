@@ -13,3 +13,4 @@ export * from './placement';
 export * from './usage';
 export * from './impact';
 export * from './report';
+export * from './notation';

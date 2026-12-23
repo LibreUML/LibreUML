@@ -96,6 +96,7 @@ import {
   type ArchRelationPatch,
   type Planned,
 } from './architectureModelOps';
+import type { ArchLanguage } from '../core/architecture';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -745,6 +746,13 @@ export function standaloneModelOps(fileId: string) {
     },
 
     // ── Architecture repository ───────────────────────────────────────────────
+
+    setArchLanguage: (language: ArchLanguage): void => {
+      update((m) => {
+        m.archLanguage = language;
+        m.updatedAt = Date.now();
+      });
+    },
 
     addArchElement: (data: ArchElementInput): ArchOpResult<{ id: string }> =>
       runArch(planAddArchElement(current(), crypto.randomUUID(), data)),

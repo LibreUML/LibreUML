@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { archFrame, archTitle } from '../archFrame';
+import { archTag } from '../ArchElementShape';
+import { archLegendRows } from '../archLegend';
 
 describe('archFrame', () => {
   it('surrounds every part, with room for its label underneath', () => {
@@ -22,5 +24,16 @@ describe('archTitle', () => {
     expect(archTitle('SYSTEM_CONTEXT', 'Tarro')).toBe('System Context diagram: Tarro');
     expect(archTitle('CONTAINER', 'Tarro')).toBe('Container diagram: Tarro');
     expect(archTitle('COMPONENT', 'App')).toBe('Component diagram: App');
+  });
+});
+
+describe('the drawing in Spanish', () => {
+  it('titles, tags and keys the diagram without English words', () => {
+    expect(archTitle('SYSTEM_CONTEXT', 'Tarro', 'es')).toBe('Diagrama de contexto del sistema: Tarro');
+    expect(archTag({ elementType: 'CONTAINER', external: false, technology: 'Kotlin', lifecycle: 'PROPOSED', language: 'es' }))
+      .toBe('[Contenedor: Kotlin] (propuesto)');
+    expect(archTag({ elementType: 'SYSTEM', external: true, language: 'es' })).toBe('[Sistema de software] (externo)');
+    expect(archLegendRows([{ elementType: 'PERSON', external: true }], [{ dashed: false }, { dashed: true }], 'es').map((r) => r.label))
+      .toEqual(['Persona externa', 'Relación', 'Resume relaciones internas']);
   });
 });

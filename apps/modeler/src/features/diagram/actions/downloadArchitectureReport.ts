@@ -1,6 +1,7 @@
 /** Gathers what the report needs from the stores and hands the file to the browser. */
 import i18n from 'i18next';
-import { architectureReport } from '../../../core/architecture';
+import { architectureReport, notationLanguageOf } from '../../../core/architecture';
+import { reportStringsOf } from '../../../canvas/shapes/archNotation';
 import type { ReportDiagram, ReportStrings } from '../../../core/architecture';
 import { decisionRef, decisionsAbout } from '../../../core/decisions';
 import { slug } from '../../../core/decisions/markdown';
@@ -12,8 +13,11 @@ import { useVFSStore } from '../../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../../store/workspace.store';
 import { downloadText } from '../../decisions/downloadRegister';
 
-/** The report of the repository the active file works on: its own when standalone, else the project's. */
-export function buildArchitectureReport(strings: ReportStrings): { fileName: string; content: string } | null {
+/**
+ * The report of the repository the active file works on: its own when standalone,
+ * else the project's. Written in the language of its diagrams unless told otherwise.
+ */
+export function buildArchitectureReport(strings?: ReportStrings): { fileName: string; content: string } | null {
   const project = useVFSStore.getState().project;
   if (!project) return null;
   const activeId = useWorkspaceStore.getState().activeTabId;
@@ -53,12 +57,12 @@ export function buildArchitectureReport(strings: ReportStrings): { fileName: str
       diagrams,
       traceNames: Object.fromEntries(traceTargets(model).map((x) => [x.id, x.name])),
       decisions,
-      strings,
+      strings: strings ?? reportStringsOf(notationLanguageOf(model, i18n.language)),
     }),
   };
 }
 
 export function downloadArchitectureReport(): void {
-  const report = buildArchitectureReport(i18n.t('architecture.report', { returnObjects: true }) as unknown as ReportStrings);
+  const report = buildArchitectureReport();
   if (report) downloadText(report.content, report.fileName);
 }

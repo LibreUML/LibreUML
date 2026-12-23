@@ -20,7 +20,7 @@ import type {
 } from '../../../../../core/domain/vfs/vfs.types';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (k: string) => k }),
+  useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),
 }));
 
 function emptyModel(id = 'global'): SemanticModel {

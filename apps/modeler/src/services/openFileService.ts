@@ -42,7 +42,7 @@ import type {
   VFSFolder,
 } from '../core/domain/vfs/vfs.types';
 import type { IRActor, IRUseCase, IRSystemBoundary, IRRelation } from '../core/domain/vfs/vfs.types';
-import { useModelStore } from '../store/model.store';
+import { mergeElementsInto, useModelStore } from '../store/model.store';
 import { useVFSStore } from '../store/project-vfs.store';
 import { useWorkspaceStore } from '../store/workspace.store';
 import { useToastStore } from '../store/toast.store';
@@ -180,13 +180,7 @@ function injectAnyDiagram(
 
   if (standalone) {
     ensureLocalModel(fileId);
-    useVFSStore.getState().updateLocalModel(fileId, (model) => {
-      const target = model as unknown as Record<string, Record<string, unknown> | undefined>;
-      for (const [key, incoming] of Object.entries(elements)) {
-        target[key] = { ...target[key], ...(incoming as Record<string, unknown>) };
-      }
-      model.packageNames = [...new Set([...(model.packageNames ?? []), ...packageNames])];
-    });
+    useVFSStore.getState().updateLocalModel(fileId, (model) => mergeElementsInto(model, elements, packageNames));
   } else {
     useModelStore.getState().mergeModelElements(elements, packageNames);
   }

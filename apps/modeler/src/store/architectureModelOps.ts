@@ -20,6 +20,7 @@ import {
   retargetRelation,
   updateElement,
   updateRelation,
+  toArchLanguage,
 } from '../core/architecture';
 import type {
   ArchElement,
@@ -32,6 +33,7 @@ import type {
   NewRelation,
   RelationPatch,
 } from '../core/architecture';
+import i18n from 'i18next';
 import type { SemanticModel } from '../core/domain/vfs/vfs.types';
 
 export type ArchElementInput = Omit<NewElement, 'id'>;
@@ -75,6 +77,9 @@ function plan<X extends object>(
 
 /** Writes a planned patch. Call it inside the surface's transaction. */
 export function commitArchPatch(model: SemanticModel, patch: ArchPatch): void {
+  // Whoever starts a repository writes it in their language.
+  const starts = Object.keys(model.archElements ?? {}).length === 0 && Object.keys(patch.archElements).length > 0;
+  if (starts && !model.archLanguage) model.archLanguage = toArchLanguage(i18n.language);
   model.archElements = patch.archElements;
   model.archRelations = patch.archRelations;
   model.updatedAt = Date.now();

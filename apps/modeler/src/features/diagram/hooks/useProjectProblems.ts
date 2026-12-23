@@ -12,7 +12,9 @@ import { isOrphanArchView } from './controllers/architectureDiagram';
 import i18n from 'i18next';
 import { getDiagramRegistry, isDiagramTypeRegistered } from '../../../core/registry/diagram-registry';
 import { activityDiagramValidator } from '../../../core/validation/activity-diagram.validator';
-import { problemsInScope, validateModel as validateArchitecture } from '../../../core/architecture';
+import { notationProblems, problemsInScope, validateModel as validateArchitecture } from '../../../core/architecture';
+import { archProblemRows } from './archProblemRows';
+import { useTranslation } from 'react-i18next';
 import { validateErModel } from '../../../core/validation/er-diagram.validator';
 import { DEFAULT_ER_NOTATION } from '../../../core/domain/vfs/vfs.types';
 import { erDeleteCascadeIds } from '../../../store/erModelOps';
@@ -111,12 +113,13 @@ function pushRegistryValidation(
     // The repository validates itself (core/architecture); a diagram shows what concerns what it draws.
     const arch = { elements: model.archElements ?? {}, relations: model.archRelations ?? {} };
     const drawn = new Set(file.content.nodes.map((n) => n.elementId).filter((id): id is string => !!id));
-    for (const p of problemsInScope(arch, validateArchitecture(arch), drawn)) {
+    const found = problemsInScope(arch, [...validateArchitecture(arch), ...notationProblems(arch)], drawn);
+    for (const row of archProblemRows(found, i18n.t, i18n.language)) {
       problems.push({
-        id: `validation:${file.id}:arch:${p.code}:${p.subjectId}`,
-        severity: p.severity,
+        id: `validation:${file.id}:arch:${row.key}`,
+        severity: row.severity,
         category: 'validation',
-        message: p.message,
+        message: row.message,
         diagramId: file.id,
         diagramName: file.name,
       });
@@ -190,6 +193,8 @@ function pushRegistryValidation(
 export function useProjectProblems(): ProjectProblems {
   const project = useVFSStore((s) => s.project);
   const globalModel = useModelStore((s) => s.model);
+  // The findings are worded here, so a change of language words them again.
+  const language = useTranslation().i18n.language;
 
   return useMemo(() => {
     if (!project?.nodes) return EMPTY;
@@ -295,5 +300,5 @@ export function useProjectProblems(): ProjectProblems {
     }
 
     return { problems, errorCount, warningCount, infoCount };
-  }, [project, globalModel]);
+  }, [project, globalModel, language]);
 }

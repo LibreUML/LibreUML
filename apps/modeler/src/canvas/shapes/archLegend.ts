@@ -3,7 +3,9 @@
  * Only what is actually drawn is listed, so it never explains something absent.
  * The wording matches the tags on the shapes.
  */
+import type { ArchLanguage } from '../../core/architecture';
 import { archFill } from './ArchElementShape';
+import { archNotation } from './archNotation';
 
 export interface ArchLegendRow {
   label: string;
@@ -12,23 +14,25 @@ export interface ArchLegendRow {
   dashed?: boolean;
 }
 
-const KINDS: { type: string; external: boolean; label: string }[] = [
-  { type: 'PERSON', external: false, label: 'Person' },
-  { type: 'PERSON', external: true, label: 'External person' },
-  { type: 'SYSTEM', external: false, label: 'Software System' },
-  { type: 'SYSTEM', external: true, label: 'External system' },
-  { type: 'CONTAINER', external: false, label: 'Container (runs or stores something)' },
-  { type: 'COMPONENT', external: false, label: 'Component (part of a container)' },
-];
+const KINDS = [
+  { type: 'PERSON', external: false, word: 'PERSON' },
+  { type: 'PERSON', external: true, word: 'PERSON_EXTERNAL' },
+  { type: 'SYSTEM', external: false, word: 'SYSTEM' },
+  { type: 'SYSTEM', external: true, word: 'SYSTEM_EXTERNAL' },
+  { type: 'CONTAINER', external: false, word: 'CONTAINER' },
+  { type: 'COMPONENT', external: false, word: 'COMPONENT' },
+] as const;
 
 export function archLegendRows(
   elements: readonly { elementType: string; external: boolean }[],
   lines: readonly { dashed: boolean }[],
+  language: ArchLanguage = 'en',
 ): ArchLegendRow[] {
+  const words = archNotation(language).legend;
   const rows: ArchLegendRow[] = KINDS.filter((k) =>
     elements.some((e) => e.elementType === k.type && e.external === k.external),
-  ).map((k) => ({ label: k.label, fill: archFill({ elementType: k.type, external: k.external }).fill }));
-  if (lines.some((l) => !l.dashed)) rows.push({ label: 'Relationship', dashed: false });
-  if (lines.some((l) => l.dashed)) rows.push({ label: 'Summarises inner relationships', dashed: true });
+  ).map((k) => ({ label: words[k.word], fill: archFill({ elementType: k.type, external: k.external }).fill }));
+  if (lines.some((l) => !l.dashed)) rows.push({ label: words.relation, dashed: false });
+  if (lines.some((l) => l.dashed)) rows.push({ label: words.summary, dashed: true });
   return rows;
 }

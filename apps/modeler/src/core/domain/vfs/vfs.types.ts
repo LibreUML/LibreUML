@@ -1,4 +1,4 @@
-import type { ArchElement, ArchRelation } from '../../architecture/types';
+import type { ArchElement, ArchLanguage, ArchRelation } from '../../architecture/types';
 import type { Decision } from '../../decisions/types';
 
 export type VFSNodeType = 'FOLDER' | 'FILE';
@@ -956,6 +956,8 @@ export interface SemanticModel {
   /** Architecture repository (core/architecture). Absent until the first element is added. */
   archElements?: Record<string, ArchElement>;
   archRelations?: Record<string, ArchRelation>;
+  /** Language the architecture diagrams are written in; see `notationLanguageOf`. */
+  archLanguage?: ArchLanguage;
   /**
    * Decision register (core/decisions, ADR-0023). Project level only: a
    * standalone file has none. The counter is kept so a number is never reused.

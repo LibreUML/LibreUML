@@ -2,6 +2,7 @@
  * Context menus of an architecture diagram. Its nodes and lines draw elements
  * of the repository, so none of the class-diagram entries apply to them.
  */
+import i18n from 'i18next';
 import type { TFunction } from 'i18next';
 import { listLinkTargets } from '../../decisions/linkTargets';
 import { useUiStore } from '../../../store/uiStore';
@@ -9,9 +10,11 @@ import { useVFSStore } from '../../../store/project-vfs.store';
 import { useModelStore } from '../../../store/model.store';
 import { getNextVFSName } from '../../../canvas/hooks/useKonvaDnD';
 import { getDiagramRegistry } from '../../../core/registry/diagram-registry';
+import { notationLanguageOf } from '../../../core/architecture';
+import { standaloneModelOps } from '../../../store/standaloneModelOps';
 import type { DiagramView, VFSFile } from '../../../core/domain/vfs/vfs.types';
 import {
-  ARCH_DEFAULT_NAMES,
+  archDefaultName,
   archFocusOf,
   archLevelsOpenedBy,
   archToolIdsFor,
@@ -21,6 +24,9 @@ import {
   openArchitectureLevel,
   showHiddenElements,
 } from './controllers/architectureDiagram';
+
+/** Each language named as its speakers name it. */
+const LANGUAGE_NAMES = { en: 'English', es: 'español' } as const;
 
 export interface ArchMenuOption {
   label: string;
@@ -59,13 +65,18 @@ export function architectureMenuOptions(
         label: t('architecture.menu.add', { type: t(tool.translationKey ?? tool.label) }),
         onClick: () => {
           const names = Object.values(model?.archElements ?? {}).map((e) => e.name);
-          createArchElement(fileId, tool.id, getNextVFSName(names, ARCH_DEFAULT_NAMES[tool.id]), ctx.position);
+          createArchElement(fileId, tool.id, getNextVFSName(names, archDefaultName(tool.id, model)), ctx.position);
         },
       }));
     const hidden = hiddenElementIds(view, model).length;
     if (hidden > 0) {
       options.push({ label: t('architecture.menu.showHidden', { count: hidden }), onClick: () => showHiddenElements(fileId) });
     }
+    const other = notationLanguageOf(model, i18n.language) === 'es' ? 'en' : 'es';
+    options.push({
+      label: t('architecture.menu.language', { language: LANGUAGE_NAMES[other] }),
+      onClick: () => (file.standalone ? standaloneModelOps(fileId) : useModelStore.getState()).setArchLanguage(other),
+    });
     return options;
   }
 

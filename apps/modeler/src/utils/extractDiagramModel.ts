@@ -82,6 +82,7 @@ export function extractDiagramModel(view: DiagramView, model: SemanticModel): Se
     createdAt: Date.now(), updatedAt: Date.now(),
   };
   if (model.schemaVersion !== undefined) partial.schemaVersion = model.schemaVersion;
+  if (model.archLanguage) partial.archLanguage = model.archLanguage;
   for (const collection of ['packages', 'classes', 'interfaces', 'enums', 'dataTypes', 'attributes', 'operations', 'relations']) {
     partial[collection] = {};
   }

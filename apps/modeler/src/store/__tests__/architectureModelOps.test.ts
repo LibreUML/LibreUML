@@ -153,9 +153,17 @@ describe.each(SURFACES)('architecture ops — $name', (surface) => {
     expect(surface.model().archRelations ?? {}).toEqual({});
   });
 
-  it('touches nothing outside its two collections', () => {
+  it('takes the language of whoever draws the first element, and keeps it', () => {
+    system('Tarro');
+    expect(surface.model().archLanguage).toBe('en');
+    surface.ops().setArchLanguage('es');
+    system('Backup');
+    expect(surface.model().archLanguage).toBe('es');
+  });
+
+  it('touches nothing outside its two collections and their language', () => {
     const before = surface.model();
-    const keys = (m: SemanticModel) => Object.keys(m).filter((k) => !['archElements', 'archRelations', 'updatedAt'].includes(k));
+    const keys = (m: SemanticModel) => Object.keys(m).filter((k) => !['archElements', 'archRelations', 'archLanguage', 'updatedAt'].includes(k));
     const classesBefore = JSON.stringify(before.classes);
     system('Tarro');
     const after = surface.model();

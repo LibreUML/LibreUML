@@ -10,6 +10,9 @@
  * a `Viewpoint`, plain data (see `viewpoints/`).
  */
 
+/** Language a repository's diagrams are written in. */
+export type ArchLanguage = 'en' | 'es';
+
 export interface ArchTaggedValue {
   key: string;
   value: string;
@@ -69,6 +72,10 @@ export interface ElementTypeDef {
   parents: ReadonlyArray<string | null>;
   /** May be marked as outside the boundary. */
   canBeExternal: boolean;
+  /** A diagram should say what this is built with. */
+  technologyExpected?: boolean;
+  /** It runs or stores on its own: talking across two of these takes a protocol. */
+  runsOnItsOwn?: boolean;
 }
 
 export interface RelationTypeDef {
@@ -104,6 +111,10 @@ export interface ViewpointRules {
   labelRequired: boolean;
   /** An external element may not have children. */
   externalIsAtomic: boolean;
+  /** Every element should say in a line what it is for. */
+  descriptionExpected?: boolean;
+  /** Verbs that say nothing, in lower case. */
+  vagueLabels?: readonly string[];
 }
 
 export interface Viewpoint {
@@ -157,12 +168,18 @@ export type ProblemCode =
   | 'RELATION_PAIR_NOT_ALLOWED'
   | 'RELATION_HIERARCHICAL'
   | 'RELATION_LABEL_MISSING'
-  | 'RELATION_DUPLICATE';
+  | 'RELATION_DUPLICATE'
+  | 'ELEMENT_DESCRIPTION_MISSING'
+  | 'ELEMENT_TECHNOLOGY_MISSING'
+  | 'RELATION_TECHNOLOGY_MISSING'
+  | 'RELATION_LABEL_VAGUE';
 
 export interface ArchProblem {
   code: ProblemCode;
   severity: ProblemSeverity;
   /** The element or relation the problem is about. */
   subjectId: string;
+  /** In English; an interface words its own from the code and the params. */
   message: string;
+  params?: Record<string, string>;
 }

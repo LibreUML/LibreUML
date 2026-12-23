@@ -3,22 +3,19 @@
  * container and component levels, the boundary of what was opened.
  */
 
+import type { ArchLanguage } from '../../core/architecture';
+import { archNotation } from './archNotation';
+
 export interface Box { x: number; y: number; width: number; height: number }
 
 const PAD = 28;
 /** Room under the parts for the name and kind of the boundary. */
 const LABEL_H = 44;
 
-const TITLES: Record<string, string> = {
-  CONTEXT: 'System Landscape',
-  SYSTEM_CONTEXT: 'System Context',
-  CONTAINER: 'Container',
-  COMPONENT: 'Component',
-};
-
-export function archTitle(level: string | undefined, scopeName: string | undefined): string {
-  const kind = TITLES[level ?? 'CONTEXT'] ?? TITLES.CONTEXT;
-  return scopeName ? `${kind} diagram: ${scopeName}` : `${kind} diagram`;
+export function archTitle(level: string | undefined, scopeName: string | undefined, language: ArchLanguage = 'en'): string {
+  const titles = archNotation(language).title;
+  const title = (titles as Record<string, string>)[level ?? 'CONTEXT'] ?? titles.CONTEXT;
+  return scopeName ? `${title}: ${scopeName}` : title;
 }
 
 /** The rectangle around the parts of the opened element; none while it has no part drawn. */

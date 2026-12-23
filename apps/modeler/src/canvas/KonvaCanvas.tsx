@@ -129,6 +129,8 @@ import { ArchLegendShape } from './shapes/ArchLegendShape';
 import { archLegendRows } from './shapes/archLegend';
 import { ArchFrameShape } from './shapes/ArchFrameShape';
 import { archFrame, archTitle } from './shapes/archFrame';
+import { archNotation } from './shapes/archNotation';
+import { notationLanguageOf } from '../core/architecture';
 import { isArchElementViewModel, isErAttributeViewModel,
   isNoteViewModel,
   isNodeViewModel,
@@ -234,7 +236,7 @@ export default function KonvaCanvas() {
     onSave: (title: string, content: string) => void;
   } | null>(null);
 
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme       = useSettingsStore((s) => s.theme);
   const gridType    = useSettingsStore((s) => s.gridType);
   const showMiniMap = useSettingsStore((s) => s.showMiniMap);
@@ -1403,21 +1405,25 @@ export default function KonvaCanvas() {
     const scope = view?.archScopeId ? all[view.archScopeId] : undefined;
     const rect = scope ? archFrame(placed.filter((p) => all[p.vm.domainId]?.parentId === scope.id).map((p) => p.box)) : null;
     const boxes = [...placed.map((p) => p.box), ...(rect ? [rect] : [])];
+    const language = notationLanguageOf(activeModel, i18n.language);
+    const words = archNotation(language);
     return {
       frame: rect && scope
-        ? { ...rect, name: scope.name, kind: scope.type === 'CONTAINER' ? 'Container' : 'Software System' }
+        ? { ...rect, name: scope.name, kind: words.type[scope.type === 'CONTAINER' ? 'CONTAINER' : 'SYSTEM'] }
         : null,
       legend: {
         x: Math.min(...boxes.map((b) => b.x)),
         y: Math.max(...boxes.map((b) => b.y + b.height)) + 48,
-        title: archTitle(view?.archLevel, scope?.name),
+        title: archTitle(view?.archLevel, scope?.name, language),
+        keyLabel: words.key,
         rows: archLegendRows(
           placed.map((p) => p.vm),
           vfsController.edges.map((e) => ({ dashed: e.lineStyle === 'dashed' })),
+          language,
         ),
       },
     };
-  }, [vfsController.vfsFile?.diagramType, vfsController.diagramView, vfsController.edges, activeModel, shapes, boundsMap]);
+  }, [vfsController.vfsFile?.diagramType, vfsController.diagramView, vfsController.edges, activeModel, shapes, boundsMap, i18n.language]);
 
 
   // ADR-0010: activity→use-case trace. An Activity has no node of its own, so

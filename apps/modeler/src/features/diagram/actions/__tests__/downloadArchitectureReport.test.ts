@@ -62,6 +62,16 @@ describe('buildArchitectureReport', () => {
     expect(chart()).not.toContain('Shared');
   });
 
+  it('writes in the language of the diagrams, not of the interface', () => {
+    const report = () => buildArchitectureReport()!.content;
+    useModelStore.getState().setArchLanguage('es');
+    expect(report()).toContain('Informe de arquitectura');
+    expect(report()).toContain('Sistema de software');
+    useModelStore.getState().setArchLanguage('en');
+    expect(report()).toContain('[Software System]');
+    expect(report()).not.toContain('Informe');
+  });
+
   it('writes only its own repository for a standalone file', () => {
     useWorkspaceStore.setState({ openTabs: ['alone'], activeTabId: 'alone' });
     const report = buildArchitectureReport(strings)!;
