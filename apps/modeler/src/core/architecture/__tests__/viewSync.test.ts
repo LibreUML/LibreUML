@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { project } from '../projection';
 import { planViewSync } from '../viewSync';
-import { tarroModel } from './fixtures';
+import { expensesModel } from './fixtures';
 
 const context = () => {
-  const r = project(tarroModel(), 'C4', 'CONTEXT', null);
+  const r = project(expensesModel(), 'C4', 'CONTEXT', null);
   if (!r.ok) throw new Error(r.reason);
   return r.projection;
 };
@@ -15,7 +15,7 @@ describe('planViewSync', () => {
     const at = (id: string) => plan.add.find((a) => a.elementId === id)!;
     expect(plan.add).toHaveLength(4);
     expect(at('user').y).toBe(0);
-    expect(at('tarro').y).toBe(210);
+    expect(at('expenses').y).toBe(210);
     expect(at('notif').y).toBe(420);
     expect(at('backup').y).toBe(420);
     expect(at('notif').x).not.toBe(at('backup').x);
@@ -24,7 +24,7 @@ describe('planViewSync', () => {
 
   it('adds only what is missing, after what is already in the row', () => {
     const plan = planViewSync(context(), [
-      { elementId: 'tarro', x: 500, y: 210 },
+      { elementId: 'expenses', x: 500, y: 210 },
       { elementId: 'user', x: 500, y: 0 },
     ]);
     expect(plan.add.map((a) => a.elementId).sort()).toEqual(['backup', 'notif']);
@@ -35,7 +35,7 @@ describe('planViewSync', () => {
   it('does not land a new element on one the user arranged', () => {
     const plan = planViewSync(context(), [
       { elementId: 'user', x: 100, y: 0 },
-      { elementId: 'tarro', x: 700, y: 210 },
+      { elementId: 'expenses', x: 700, y: 210 },
       { elementId: 'notif', x: 50, y: 420 },
     ]);
     const backup = plan.add.find((a) => a.elementId === 'backup')!;

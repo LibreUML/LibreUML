@@ -547,6 +547,7 @@ export interface E2EApi {
    * using a system (vn-shop); at the container level the person and the shop's web app (vn-web).
    */
   seedArchitecture: (level?: ArchSeed, standalone?: boolean) => void;
+  loadArchitecture: (project: LibreUMLProject, model: SemanticModel, fileId: string) => void;
   /** Read a collection of the shared project model (decisions, archElements…). */
   projectDump: (collection: string) => Record<string, unknown> | null;
   /** Chen cardinality style, as the palette control does (the harness renders no palette). */
@@ -644,7 +645,16 @@ export default function E2EHarness() {
       forceHitRedraw();
     };
 
+    /** A whole project with its model, showing one of its diagrams. */
+    const loadArchitecture = (project: LibreUMLProject, model: SemanticModel, fileId: string) => {
+      useVFSStore.getState().loadProject(project);
+      useModelStore.getState().loadModel(model);
+      useWorkspaceStore.getState().openTab(fileId);
+      forceHitRedraw();
+    };
+
     const api: E2EApi = {
+      loadArchitecture,
       seedArchitecture,
       projectDump: (collection) =>
         ((useModelStore.getState().model as unknown as Record<string, unknown> | null)?.[collection] as Record<string, unknown>) ?? null,

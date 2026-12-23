@@ -7,8 +7,8 @@ import { undoManager } from '../../../../core/undo/instance';
 import type { DiagramView, SemanticModel, VFSFile } from '../../../../core/domain/vfs/vfs.types';
 
 const archElements = {
-  app: { id: 'app', viewpoint: 'C4', type: 'CONTAINER', name: 'App', parentId: 'tarro' },
-  tarro: { id: 'tarro', viewpoint: 'C4', type: 'SYSTEM', name: 'Tarro' },
+  app: { id: 'app', viewpoint: 'C4', type: 'CONTAINER', name: 'App', parentId: 'expenses' },
+  expenses: { id: 'expenses', viewpoint: 'C4', type: 'SYSTEM', name: 'Gastos' },
   bank: { id: 'bank', viewpoint: 'C4', type: 'SYSTEM', name: 'Bank', external: true },
   screens: { id: 'screens', viewpoint: 'C4', type: 'COMPONENT', name: 'Screens', parentId: 'app' },
 };
@@ -16,7 +16,7 @@ const archElements = {
 const file = (id: string, diagramType: string, extra: object = {}) =>
   ({
     id, type: 'FILE', name: id, parentId: null, extension: '.luml', diagramType, isExternal: false, standalone: false,
-    content: { diagramId: id, nodes: [], edges: [], archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'tarro' },
+    content: { diagramId: id, nodes: [], edges: [], archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'expenses' },
     createdAt: 1, updatedAt: 1, ...extra,
   }) as unknown as VFSFile;
 
@@ -52,7 +52,7 @@ describe('placeArchElement', () => {
 
   it('refuses what the level does not show, what is already there and other diagrams', () => {
     expect(placeArchElement('cont', 'screens', { x: 0, y: 0 })).toBe('notShown');
-    expect(placeArchElement('cont', 'tarro', { x: 0, y: 0 })).toBe('notShown');
+    expect(placeArchElement('cont', 'expenses', { x: 0, y: 0 })).toBe('notShown');
     expect(placeArchElement('cont', 'nobody', { x: 0, y: 0 })).toBe('notShown');
     expect(placeArchElement('cls', 'bank', { x: 0, y: 0 })).toBe('notHere');
     expect(drawn('cont')).toEqual([]);

@@ -10,12 +10,12 @@ import {
   separateOpposingLabels,
 } from '../controllers/architectureDiagram';
 import { archTag } from '../../../../canvas/shapes/ArchElementShape';
-import { tarroModel } from '../../../../core/architecture/__tests__/fixtures';
+import { expensesModel } from '../../../../core/architecture/__tests__/fixtures';
 import type { DiagramView, SemanticModel } from '../../../../core/domain/vfs/vfs.types';
 import type { ArchElementViewModel } from '../../../../adapters/view-models/node.view-model';
 
 function semantic(): SemanticModel {
-  const a = tarroModel();
+  const a = expensesModel();
   return { archElements: a.elements, archRelations: a.relations } as unknown as SemanticModel;
 }
 const emptyView = (): DiagramView => ({
@@ -27,16 +27,16 @@ const ids = () => `id-${++n}`;
 describe('architecture diagram adapter', () => {
   it('projects the context level: the system and its surroundings, not its insides', () => {
     const p = projectArchitectureView(emptyView(), semantic())!;
-    expect([...p.members, ...p.neighbours].map((e) => e.id).sort()).toEqual(['backup', 'notif', 'tarro', 'user']);
+    expect([...p.members, ...p.neighbours].map((e) => e.id).sort()).toEqual(['backup', 'expenses', 'notif', 'user']);
   });
 
   it('draws everything the repository implies on an empty diagram, then settles', () => {
     const model = semantic();
     const first = reconcileArchitectureView(emptyView(), model, ids)!;
-    expect(first.nodes.map((v) => v.elementId).sort()).toEqual(['backup', 'notif', 'tarro', 'user']);
+    expect(first.nodes.map((v) => v.elementId).sort()).toEqual(['backup', 'expenses', 'notif', 'user']);
     // The user's relation to the app is lifted to the system; so are the app's to the externals.
     expect(first.edges.map((e) => e.relationId).sort()).toEqual(
-      ['agg:tarro>backup', 'agg:tarro>notif', 'agg:user>tarro'].sort(),
+      ['agg:expenses>backup', 'agg:expenses>notif', 'agg:user>expenses'].sort(),
     );
     expect(reconcileArchitectureView(first, model, ids)).toBeNull();
   });
@@ -44,19 +44,19 @@ describe('architecture diagram adapter', () => {
   it('keeps what the user arranged when something else changes', () => {
     const model = semantic();
     const view = reconcileArchitectureView(emptyView(), model, ids)!;
-    const moved = { ...view, nodes: view.nodes.map((v) => (v.elementId === 'tarro' ? { ...v, x: 999, y: 888 } : v)) };
+    const moved = { ...view, nodes: view.nodes.map((v) => (v.elementId === 'expenses' ? { ...v, x: 999, y: 888 } : v)) };
     delete (model.archElements as Record<string, unknown>).backup;
     delete (model.archRelations as Record<string, unknown>).r4;
     const next = reconcileArchitectureView(moved, model, ids)!;
-    expect(next.nodes.find((v) => v.elementId === 'tarro')).toMatchObject({ x: 999, y: 888 });
+    expect(next.nodes.find((v) => v.elementId === 'expenses')).toMatchObject({ x: 999, y: 888 });
     expect(next.nodes.some((v) => v.elementId === 'backup')).toBe(false);
-    expect(next.edges.some((e) => e.relationId === 'agg:tarro>backup')).toBe(false);
+    expect(next.edges.some((e) => e.relationId === 'agg:expenses>backup')).toBe(false);
   });
 
   it('treats a diagram saved without viewpoint or level as C4 context', () => {
     const bare: DiagramView = { diagramId: 'd', nodes: [], edges: [] };
     const p = projectArchitectureView(bare, semantic())!;
-    expect([...p.members, ...p.neighbours].map((e) => e.id).sort()).toEqual(['backup', 'notif', 'tarro', 'user']);
+    expect([...p.members, ...p.neighbours].map((e) => e.id).sort()).toEqual(['backup', 'expenses', 'notif', 'user']);
   });
 
   it('draws nothing for a viewpoint it does not know, instead of failing', () => {
@@ -73,8 +73,8 @@ describe('architecture diagram adapter', () => {
       diagramView: ghost, model, isStandalone: false, activeTabId: 'f', handleNoteUpdate: () => {},
     });
     expect(nodes).toHaveLength(4);
-    const tarro = nodes.find((x) => x.domainId === 'tarro')!.data as ArchElementViewModel;
-    expect(tarro).toMatchObject({ __brand: 'archElement', elementType: 'SYSTEM', name: 'Tarro', external: false });
+    const expenses = nodes.find((x) => x.domainId === 'expenses')!.data as ArchElementViewModel;
+    expect(expenses).toMatchObject({ __brand: 'archElement', elementType: 'SYSTEM', name: 'Gastos', external: false });
     const notif = nodes.find((x) => x.domainId === 'notif')!.data as ArchElementViewModel;
     expect(notif.external).toBe(true);
   });
@@ -100,8 +100,8 @@ describe('levels in the editor', () => {
   });
 
   it('puts a container under the system being opened and a person at the top', () => {
-    const view = { archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'tarro' };
-    expect(archParentFor(view, 'arch_container')).toBe('tarro');
+    const view = { archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'expenses' };
+    expect(archParentFor(view, 'arch_container')).toBe('expenses');
     expect(archParentFor(view, 'arch_person')).toBeNull();
     expect(archParentFor({ archLevel: 'CONTEXT' }, 'arch_container')).toBeUndefined();
   });
@@ -117,7 +117,7 @@ describe('levels in the editor', () => {
     (model.archElements as Record<string, unknown>).zed = { id: 'zed', viewpoint: 'C4', type: 'PERSON', name: 'Zed' };
     const view: DiagramView = {
       diagramId: 'd', nodes: [{ id: 'n', elementId: 'zed', x: 0, y: 0 }], edges: [],
-      archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'tarro',
+      archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'expenses',
     };
     const p = projectArchitectureView(view, model)!;
     expect(p.neighbours.map((e) => e.id)).toContain('zed');
@@ -135,12 +135,12 @@ describe('lifecycle on the drawing', () => {
 
   it('reaches the canvas from the repository', () => {
     const model = semantic();
-    model.archElements!.tarro = { ...model.archElements!.tarro, lifecycle: 'PROPOSED' };
+    model.archElements!.expenses = { ...model.archElements!.expenses, lifecycle: 'PROPOSED' };
     const view = reconcileArchitectureView(emptyView(), model, ids)!;
     const nodes = buildArchitectureDiagramNodes({
       diagramView: view, model, isStandalone: false, activeTabId: 'f', handleNoteUpdate: () => {},
     });
-    expect(nodes.find((x) => x.domainId === 'tarro')!.data).toMatchObject({ lifecycle: 'PROPOSED' });
+    expect(nodes.find((x) => x.domainId === 'expenses')!.data).toMatchObject({ lifecycle: 'PROPOSED' });
   });
 });
 

@@ -184,7 +184,13 @@ export function architectureReport(input: ReportInput): string {
 
   blocks.push(`## ${s.elements}`, elementLines(repositoryTree(model, diagrams), input, 0).join('\n'));
 
-  const name = (id: string) => model.elements[id]?.name ?? id;
+  // A copy shares its name with what it is a copy of, so it says where it runs.
+  const name = (id: string) => {
+    const e = model.elements[id];
+    if (!e) return id;
+    const holder = e.instanceOf && e.parentId ? model.elements[e.parentId] : undefined;
+    return holder ? `${e.name} (${holder.name})` : e.name;
+  };
   const relations = Object.values(model.relations)
     .filter((r) => model.elements[r.sourceId] && model.elements[r.targetId])
     .sort((a, b) => name(a.sourceId).localeCompare(name(b.sourceId)) || name(a.targetId).localeCompare(name(b.targetId)));

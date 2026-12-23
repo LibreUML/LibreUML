@@ -1,11 +1,11 @@
 /**
  * ArchitectureImpact — the number and the list, with certain and possible kept
- * apart, over the Tarro lab repository.
+ * apart, over the sample repository.
  */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import ArchitectureImpact from '../ArchitectureImpact';
-import { tarroModel } from '../../../../../core/architecture/__tests__/fixtures';
+import { expensesModel } from '../../../../../core/architecture/__tests__/fixtures';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -15,7 +15,7 @@ vi.mock('react-i18next', () => ({
 
 describe('ArchitectureImpact', () => {
   it('counts and lists who is reached, with the relation that carries it', () => {
-    render(<ArchitectureImpact model={tarroModel()} elementId="db" />);
+    render(<ArchitectureImpact model={expensesModel()} elementId="db" />);
 
     expect(screen.getByText('architecture.impact.affected:4')).toBeTruthy();
     const items = [...screen.getByTestId('arch-impact-affected').children].map((li) => li.textContent);
@@ -26,7 +26,7 @@ describe('ArchitectureImpact', () => {
   });
 
   it('says nothing uses it, and still shows who might', () => {
-    render(<ArchitectureImpact model={tarroModel()} elementId="ui" />);
+    render(<ArchitectureImpact model={expensesModel()} elementId="ui" />);
 
     expect(screen.getByText('architecture.impact.none')).toBeTruthy();
     expect(screen.queryByTestId('arch-impact-affected')).toBeNull();

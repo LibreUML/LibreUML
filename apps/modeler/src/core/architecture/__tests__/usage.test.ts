@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { repositoryTree, usageByElement } from '../usage';
 import type { RepositoryNode } from '../usage';
-import { tarroModel } from './fixtures';
+import { expensesModel } from './fixtures';
 import type { ArchitectureModel } from '../types';
 
 function flatten(nodes: RepositoryNode[]): RepositoryNode[] {
@@ -9,13 +9,13 @@ function flatten(nodes: RepositoryNode[]): RepositoryNode[] {
 }
 
 const diagrams = [
-  { id: 'ctx', name: 'Contexto', elementIds: ['user', 'tarro', 'notif'] },
-  { id: 'cont', name: 'Tarro · Contenedores', elementIds: ['user', 'app', 'db', 'app'] },
+  { id: 'ctx', name: 'Contexto', elementIds: ['user', 'expenses', 'notif'] },
+  { id: 'cont', name: 'Gastos · Contenedores', elementIds: ['user', 'app', 'db', 'app'] },
 ];
 
 describe('usageByElement', () => {
   it('lists the diagrams that draw each element, once each, and [] for the unused', () => {
-    const usage = usageByElement(tarroModel(), diagrams);
+    const usage = usageByElement(expensesModel(), diagrams);
     expect(usage.user.map((d) => d.id)).toEqual(['ctx', 'cont']);
     // `app` is placed twice in one diagram: still one entry.
     expect(usage.app.map((d) => d.id)).toEqual(['cont']);
@@ -23,34 +23,34 @@ describe('usageByElement', () => {
   });
 
   it('ignores a placed element the repository no longer has', () => {
-    const usage = usageByElement(tarroModel(), [{ id: 'x', name: 'X', elementIds: ['gone'] }]);
+    const usage = usageByElement(expensesModel(), [{ id: 'x', name: 'X', elementIds: ['gone'] }]);
     expect(usage.gone).toBeUndefined();
   });
 });
 
 describe('repositoryTree', () => {
   it('nests parts under their parent, roots and siblings by name', () => {
-    const tree = repositoryTree(tarroModel(), diagrams);
-    expect(tree.map((n) => n.element.id)).toEqual(['backup', 'notif', 'tarro', 'user']);
-    const tarro = tree.find((n) => n.element.id === 'tarro')!;
-    expect(tarro.children.map((n) => n.element.id)).toEqual(['app', 'db']);
-    const app = tarro.children.find((n) => n.element.id === 'app')!;
+    const tree = repositoryTree(expensesModel(), diagrams);
+    expect(tree.map((n) => n.element.id)).toEqual(['backup', 'expenses', 'notif', 'user']);
+    const expenses = tree.find((n) => n.element.id === 'expenses')!;
+    expect(expenses.children.map((n) => n.element.id)).toEqual(['app', 'db']);
+    const app = expenses.children.find((n) => n.element.id === 'app')!;
     expect(app.children.map((n) => n.element.id)).toEqual(['ledger', 'ui']);
   });
 
   it('counts the relations at each element and where it is drawn', () => {
-    const tree = repositoryTree(tarroModel(), diagrams);
-    const tarro = tree.find((n) => n.element.id === 'tarro')!;
-    const app = tarro.children.find((n) => n.element.id === 'app')!;
+    const tree = repositoryTree(expensesModel(), diagrams);
+    const expenses = tree.find((n) => n.element.id === 'expenses')!;
+    const app = expenses.children.find((n) => n.element.id === 'app')!;
     // r1 in, r2 out, r3 out, r4 out.
     expect(app.relationCount).toBe(4);
-    expect(app.usedIn.map((d) => d.name)).toEqual(['Tarro · Contenedores']);
-    expect(tarro.relationCount).toBe(0);
-    expect(tarro.usedIn.map((d) => d.id)).toEqual(['ctx']);
+    expect(app.usedIn.map((d) => d.name)).toEqual(['Gastos · Contenedores']);
+    expect(expenses.relationCount).toBe(0);
+    expect(expenses.usedIn.map((d) => d.id)).toEqual(['ctx']);
   });
 
   it('does not double count a relation from an element to itself', () => {
-    const m = tarroModel();
+    const m = expensesModel();
     m.relations.self = { id: 'self', viewpoint: 'C4', type: 'USES', sourceId: 'db', targetId: 'db', label: 'x' };
     const db = flatten(repositoryTree(m)).find((n) => n.element.id === 'db')!;
     // r2 in, r6 in, self once.
@@ -58,7 +58,7 @@ describe('repositoryTree', () => {
   });
 
   it('shows an orphan as a root and survives a parent cycle', () => {
-    const m: ArchitectureModel = tarroModel();
+    const m: ArchitectureModel = expensesModel();
     m.elements.orphan = { id: 'orphan', viewpoint: 'C4', type: 'CONTAINER', name: 'Orphan', parentId: 'missing' };
     m.elements.a = { id: 'a', viewpoint: 'C4', type: 'SYSTEM', name: 'A', parentId: 'b' };
     m.elements.b = { id: 'b', viewpoint: 'C4', type: 'SYSTEM', name: 'B', parentId: 'a' };

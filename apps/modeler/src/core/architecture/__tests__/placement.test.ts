@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { creatableTypes, levelsOpenedBy, parentForNew } from '../placement';
 import { project } from '../projection';
-import { must, tarroModel } from './fixtures';
+import { must, expensesModel } from './fixtures';
 import { addElement } from '../repository';
 
 describe('placement', () => {
@@ -15,8 +15,8 @@ describe('placement', () => {
 
   it('puts a level\'s own members under the scope and neighbours at the top', () => {
     expect(parentForNew('C4', 'CONTEXT', null, 'SYSTEM')).toBeNull();
-    expect(parentForNew('C4', 'CONTAINER', 'tarro', 'CONTAINER')).toBe('tarro');
-    expect(parentForNew('C4', 'CONTAINER', 'tarro', 'PERSON')).toBeNull();
+    expect(parentForNew('C4', 'CONTAINER', 'expenses', 'CONTAINER')).toBe('expenses');
+    expect(parentForNew('C4', 'CONTAINER', 'expenses', 'PERSON')).toBeNull();
     expect(parentForNew('C4', 'COMPONENT', 'app', 'COMPONENT')).toBe('app');
     // A component cannot be drawn on a context diagram.
     expect(parentForNew('C4', 'CONTEXT', null, 'COMPONENT')).toBeUndefined();
@@ -43,19 +43,19 @@ describe('placement', () => {
 
 describe('projection with pinned neighbours', () => {
   it('keeps a neighbour the user placed even before anything relates it to the scope', () => {
-    const m = must(addElement(tarroModel(), { id: 'lonely', viewpoint: 'C4', type: 'PERSON', name: 'Zed' })).model;
-    const without = project(m, 'C4', 'CONTAINER', 'tarro');
-    const withPin = project(m, 'C4', 'CONTAINER', 'tarro', undefined, { pinned: ['lonely'] });
+    const m = must(addElement(expensesModel(), { id: 'lonely', viewpoint: 'C4', type: 'PERSON', name: 'Zed' })).model;
+    const without = project(m, 'C4', 'CONTAINER', 'expenses');
+    const withPin = project(m, 'C4', 'CONTAINER', 'expenses', undefined, { pinned: ['lonely'] });
     if (!without.ok || !withPin.ok) throw new Error('projection failed');
     expect(without.projection.neighbours.map((e) => e.id)).not.toContain('lonely');
     expect(withPin.projection.neighbours.map((e) => e.id)).toContain('lonely');
   });
 
   it('ignores a pin that does not belong on the level', () => {
-    const m = tarroModel();
-    const r = project(m, 'C4', 'CONTAINER', 'tarro', undefined, { pinned: ['ui', 'db', 'tarro', 'ghost'] });
+    const m = expensesModel();
+    const r = project(m, 'C4', 'CONTAINER', 'expenses', undefined, { pinned: ['ui', 'db', 'expenses', 'ghost'] });
     if (!r.ok) throw new Error('projection failed');
-    // ui is a component (not a neighbour type), db is a member, tarro is the scope, ghost does not exist.
+    // ui is a component (not a neighbour type), db is a member, expenses is the scope, ghost does not exist.
     expect(r.projection.neighbours.map((e) => e.id).sort()).toEqual(['backup', 'notif', 'user']);
   });
 });

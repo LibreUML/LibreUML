@@ -1460,16 +1460,18 @@
       },
       "architecture_diagrams": {
         "title": "Diagramas de arquitectura (C4)",
-        "description": "Describe un sistema por niveles (panorama, contexto, contenedores y componentes) sobre un único repositorio: cada elemento existe una vez y los diagramas son vistas de él.",
+        "description": "Describe un sistema por niveles (panorama, contexto, contenedores, componentes y código), cuenta sus escenarios paso a paso y dónde corre, todo sobre un único repositorio: cada elemento existe una vez y los diagramas son vistas de él.",
         "how_to": [
-          "Crea un archivo y elige **Architecture**: empiezas en el panorama de sistemas",
-          "Arrastra personas y sistemas desde la paleta y une dos para crear una relación; te pedirá el verbo",
-          "Arrastra una línea hasta un hueco vacío para crear el elemento ya conectado",
+          "Crea un archivo y elige **Architecture**: **Panorama**, **Dinámica** (un escenario contado en pasos) o **Despliegue** (un entorno)",
+          "Arrastra personas y sistemas desde la paleta y une dos para crear una relación; te pedirá el verbo. Arrastrar una línea hasta un hueco vacío crea el elemento ya conectado",
           "Selecciona un sistema y pulsa **Abrir contexto del sistema** o **Abrir contenedores** (o un contenedor para abrir sus componentes)",
-          "Haz doble clic en un elemento: tecnología, estado, a qué casos de uso o clases traza y qué se afecta si cambia",
-          "En el Explorador de Modelo ves el repositorio entero; arrastra un elemento a un diagrama o descarga el informe en Markdown"
+          "En un componente, **Ver código** crea un diagrama de clases con lo que traza en sus propiedades",
+          "**Dinámica**: cada línea que dibujas es el siguiente paso; en el panel los reordenas, editas o borras con el ratón o el teclado",
+          "**Despliegue**: pon nodos unos dentro de otros y arrastra un contenedor desde el explorador a un nodo para ejecutarlo ahí. Sin arrastrar: **Añadir instancia** y **Mover a** en el menú y en las propiedades; las réplicas se ven como ×N",
+          "Haz doble clic en un elemento: tecnología, estado, trazas y qué se afecta si cambia; el doble clic en una instancia va a su definición",
+          "El explorador muestra el repositorio entero: la marca al final de cada fila va a su diagrama; desde ahí se descarga el informe en Markdown. El idioma de los diagramas se cambia con clic derecho en el fondo"
         ],
-        "tip": "Los niveles nunca se contradicen: una relación entre partes internas aparece sola en el nivel de arriba, como línea discontinua."
+        "tip": "Los niveles nunca se contradicen: una relación entre partes internas aparece sola en el nivel de arriba, y entre instancias, como línea discontinua."
       },
       "decision_register": {
         "title": "Registro de decisiones (ADR)",
@@ -2114,6 +2116,23 @@
     },
     "code": {
       "fileName": "{{name}} · Código"
+    },
+    "error": {
+      "UNKNOWN_VIEWPOINT": "Este diagrama usa una notación que esta versión no conoce.",
+      "UNKNOWN_ELEMENT_TYPE": "Ese tipo de elemento no existe en esta notación.",
+      "UNKNOWN_RELATION_TYPE": "Ese tipo de relación no existe en esta notación.",
+      "DUPLICATE_ID": "Ya hay otro con esa misma identidad.",
+      "NOT_FOUND": "Aquello sobre lo que trabajabas ya no existe.",
+      "PARENT_NOT_FOUND": "El elemento que lo contendría ya no existe.",
+      "PARENT_TYPE_NOT_ALLOWED": "No puede ir ahí: ese tipo de elemento no puede contenerlo.",
+      "PARENT_CYCLE": "Un elemento no puede moverse dentro de sí mismo.",
+      "EXTERNAL_NOT_ALLOWED": "Ese tipo de elemento no puede ser externo.",
+      "EXTERNAL_HAS_CHILDREN": "Un elemento externo no tiene partes: no describimos su interior.",
+      "ENDPOINT_NOT_FOUND": "Los dos extremos deben existir.",
+      "SELF_RELATION": "Un elemento no puede relacionarse consigo mismo.",
+      "VIEWPOINT_MISMATCH": "No se pueden unir elementos de notaciones distintas.",
+      "INSTANCE_TARGET_INVALID": "Solo un contenedor o un sistema pueden tener instancias.",
+      "REPLICAS_INVALID": "El número de réplicas debe ser un entero de 1 en adelante, en algo que se pueda replicar."
     }
   },
   "er": {

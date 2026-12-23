@@ -10,6 +10,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useUiStore } from '../../../../store/uiStore';
 import { useToastStore } from '../../../../store/toast.store';
+import { archErrorText } from './archErrorText';
 import type { ArchScenario, ArchStep } from '../../../../core/architecture';
 import type { DiagramView, SemanticModel, VFSFile } from '../../../../core/domain/vfs/vfs.types';
 import type { ArchOpResult } from '../../../../store/architectureModelOps';
@@ -44,7 +45,7 @@ export function scenarioOps(fileId: string) {
 }
 
 function report(result: ArchOpResult): boolean {
-  if (!result.ok) useToastStore.getState().show(`⚠️ ${result.error.message}`);
+  if (!result.ok) useToastStore.getState().show(`⚠️ ${archErrorText(result.error)}`);
   return result.ok;
 }
 

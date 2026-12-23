@@ -9,10 +9,10 @@ function must<T extends { ok: boolean }>(result: T): Extract<T, { ok: true }> {
 }
 
 /**
- * Tarro, the lab project: a person, the system, two external systems, two
+ * A small expense tracker: a person, the system, two external systems, two
  * containers and two components, with the relations the lab talks about.
  */
-export function tarroModel(): ArchitectureModel {
+export function expensesModel(): ArchitectureModel {
   let m = emptyArchitectureModel();
   const el = (id: string, type: string, name: string, extra: object = {}) => {
     m = must(addElement(m, { id, viewpoint: 'C4', type, name, ...extra })).model;
@@ -22,11 +22,11 @@ export function tarroModel(): ArchitectureModel {
   };
 
   el('user', 'PERSON', 'Usuario');
-  el('tarro', 'SYSTEM', 'Tarro');
+  el('expenses', 'SYSTEM', 'Gastos');
   el('notif', 'SYSTEM', 'Notificaciones del teléfono', { external: true });
   el('backup', 'SYSTEM', 'Copia de seguridad', { external: true });
-  el('app', 'CONTAINER', 'App móvil', { parentId: 'tarro', technology: 'Kotlin' });
-  el('db', 'CONTAINER', 'Base local', { parentId: 'tarro', technology: 'SQLite' });
+  el('app', 'CONTAINER', 'App móvil', { parentId: 'expenses', technology: 'Kotlin' });
+  el('db', 'CONTAINER', 'Base local', { parentId: 'expenses', technology: 'SQLite' });
   el('ui', 'COMPONENT', 'Pantallas', { parentId: 'app' });
   el('ledger', 'COMPONENT', 'Libro de movimientos', { parentId: 'app' });
 
@@ -42,11 +42,11 @@ export function tarroModel(): ArchitectureModel {
 export { must };
 
 /**
- * Tarro deployed: the phone of its user, holding the app and its database, and a
+ * The expense tracker deployed: the phone of its user, holding the app and its database, and a
  * server room with a balancer and two nodes running the sync service.
  */
 export function deployedModel(): ArchitectureModel {
-  let m = tarroModel();
+  let m = expensesModel();
   const el = (id: string, type: string, name: string, extra: object = {}) => {
     m = must(addElement(m, { id, viewpoint: 'C4', type, name, ...extra })).model;
   };
@@ -54,7 +54,7 @@ export function deployedModel(): ArchitectureModel {
     m = must(addRelation(m, { id, viewpoint: 'C4', type: 'USES', sourceId, targetId, label })).model;
   };
 
-  el('sync', 'CONTAINER', 'Sincronizador', { parentId: 'tarro', technology: 'Java' });
+  el('sync', 'CONTAINER', 'Sincronizador', { parentId: 'expenses', technology: 'Java' });
   rel('r7', 'app', 'sync', 'Envía cambios');
 
   el('prod', 'ENVIRONMENT', 'Producción');

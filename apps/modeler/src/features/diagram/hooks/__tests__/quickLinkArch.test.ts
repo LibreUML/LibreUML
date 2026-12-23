@@ -12,7 +12,7 @@ import type { DiagramView, SemanticModel, VFSFile } from '../../../../core/domai
 const model = () =>
   ({
     archElements: {
-      tarro: { id: 'tarro', viewpoint: 'C4', type: 'SYSTEM', name: 'Tarro' },
+      expenses: { id: 'expenses', viewpoint: 'C4', type: 'SYSTEM', name: 'Gastos' },
       user: { id: 'user', viewpoint: 'C4', type: 'PERSON', name: 'User' },
     },
     archRelations: {}, updatedAt: 1,

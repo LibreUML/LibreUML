@@ -21,15 +21,15 @@ describe('archTitle', () => {
   it('names the level and what was opened', () => {
     expect(archTitle('CONTEXT', undefined)).toBe('System Landscape diagram');
     expect(archTitle(undefined, undefined)).toBe('System Landscape diagram');
-    expect(archTitle('SYSTEM_CONTEXT', 'Tarro')).toBe('System Context diagram: Tarro');
-    expect(archTitle('CONTAINER', 'Tarro')).toBe('Container diagram: Tarro');
+    expect(archTitle('SYSTEM_CONTEXT', 'Gastos')).toBe('System Context diagram: Gastos');
+    expect(archTitle('CONTAINER', 'Gastos')).toBe('Container diagram: Gastos');
     expect(archTitle('COMPONENT', 'App')).toBe('Component diagram: App');
   });
 });
 
 describe('the drawing in Spanish', () => {
   it('titles, tags and keys the diagram without English words', () => {
-    expect(archTitle('SYSTEM_CONTEXT', 'Tarro', 'es')).toBe('Diagrama de contexto del sistema: Tarro');
+    expect(archTitle('SYSTEM_CONTEXT', 'Gastos', 'es')).toBe('Diagrama de contexto del sistema: Gastos');
     expect(archTag({ elementType: 'CONTAINER', external: false, technology: 'Kotlin', lifecycle: 'PROPOSED', language: 'es' }))
       .toBe('[Contenedor: Kotlin] (propuesto)');
     expect(archTag({ elementType: 'SYSTEM', external: true, language: 'es' })).toBe('[Sistema de software] (externo)');

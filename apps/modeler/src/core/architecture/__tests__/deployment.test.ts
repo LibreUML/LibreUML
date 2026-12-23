@@ -17,7 +17,7 @@ import type { Box } from '../nesting';
 import { mermaidOf } from '../report';
 import type { ReportStrings } from '../report';
 import type { ArchitectureModel } from '../types';
-import { deployedModel, must, tarroModel } from './fixtures';
+import { deployedModel, must, expensesModel } from './fixtures';
 
 const view = (model: ArchitectureModel, options = {}) => {
   const result = project(model, 'C4', 'DEPLOYMENT', 'prod', undefined, options);
@@ -81,14 +81,14 @@ describe('deployment repository', () => {
   });
 
   it('removes the copies of every part of a system, and leaves no reference behind', () => {
-    const out = must(removeElement(deployedModel(), 'tarro'));
+    const out = must(removeElement(deployedModel(), 'expenses'));
     expect(out.removedElementIds).toEqual(expect.arrayContaining(['i-app', 'i-db', 'i-sync', 'ui']));
     const left = out.model.elements;
     for (const e of Object.values(left)) {
       expect(e.parentId === undefined || !!left[e.parentId]).toBe(true);
       expect(e.instanceOf === undefined || !!left[e.instanceOf]).toBe(true);
     }
-    expect(instancesLostBy(deployedModel(), 'tarro').count).toBe(3);
+    expect(instancesLostBy(deployedModel(), 'expenses').count).toBe(3);
   });
 
   it('counts no copy twice when the environment itself goes', () => {
@@ -160,10 +160,10 @@ describe('deployment rules', () => {
   });
 
   it('warns of a system running beside its own part, in that environment only', () => {
-    expect(codes(instance(deployedModel(), 'whole', 'phone', 'tarro'), 'i-app')).toContain('INSTANCE_LINEAGE');
+    expect(codes(instance(deployedModel(), 'whole', 'phone', 'expenses'), 'i-app')).toContain('INSTANCE_LINEAGE');
     let other = must(addElement(deployedModel(), { id: 'qa', viewpoint: 'C4', type: 'ENVIRONMENT', name: 'QA' })).model;
     other = must(addElement(other, { id: 'qa-node', viewpoint: 'C4', type: 'DEPLOYMENT_NODE', name: 'n', parentId: 'qa' })).model;
-    expect(codes(instance(other, 'whole', 'qa-node', 'tarro'), 'i-app')).not.toContain('INSTANCE_LINEAGE');
+    expect(codes(instance(other, 'whole', 'qa-node', 'expenses'), 'i-app')).not.toContain('INSTANCE_LINEAGE');
   });
 
   it('warns of an empty node and a damaged replica count', () => {
@@ -207,7 +207,7 @@ describe('deployment projection', () => {
   });
 
   it('draws nothing between a running whole and its own running part', () => {
-    const m = instance(deployedModel(), 'whole', 'cloud', 'tarro');
+    const m = instance(deployedModel(), 'whole', 'cloud', 'expenses');
     expect(lines(m).some((l) => l.includes('whole'))).toBe(false);
   });
 
@@ -219,8 +219,8 @@ describe('deployment projection', () => {
 
   it('leaves the logical levels as they were', () => {
     const deployed = must(removeElement(deployedModel(), 'sync')).model;
-    for (const [level, scope] of [['CONTEXT', null], ['CONTAINER', 'tarro'], ['COMPONENT', 'app']] as const) {
-      expect(project(deployed, 'C4', level, scope)).toEqual(project(tarroModel(), 'C4', level, scope));
+    for (const [level, scope] of [['CONTEXT', null], ['CONTAINER', 'expenses'], ['COMPONENT', 'app']] as const) {
+      expect(project(deployed, 'C4', level, scope)).toEqual(project(expensesModel(), 'C4', level, scope));
     }
   });
 
@@ -229,7 +229,7 @@ describe('deployment projection', () => {
     const put = (id: string, type: string, parentId: string, extra: object = {}) => {
       m.elements[id] = { id, viewpoint: 'C4', type, name: id, parentId, ...extra };
     };
-    for (let i = 0; i < 60; i++) put(`k${i}`, 'CONTAINER', 'tarro');
+    for (let i = 0; i < 60; i++) put(`k${i}`, 'CONTAINER', 'expenses');
     for (let i = 0; i < 200; i++) put(`p${i}`, 'COMPONENT', `k${i % 60}`);
     for (let i = 0; i < 30; i++) put(`d${i}`, 'DEPLOYMENT_NODE', i < 5 ? 'prod' : `d${i % 5}`);
     for (let i = 0; i < 200; i++) put(`n${i}`, 'INSTANCE', `d${i % 30}`, { instanceOf: `k${i % 60}` });

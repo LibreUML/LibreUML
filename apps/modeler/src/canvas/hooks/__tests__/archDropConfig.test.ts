@@ -24,10 +24,10 @@ describe.each(Object.entries(surfaces))('architecture drop config (%s)', (_label
   it('drops a person, a system and an external system as C4 elements', () => {
     const m = emptyModel();
     apply('arch_person', m, 'p', 'Usuario');
-    apply('arch_system', m, 's', 'Tarro');
+    apply('arch_system', m, 's', 'Gastos');
     apply('arch_external_system', m, 'x', 'Banco');
     expect(m.archElements!.p).toMatchObject({ viewpoint: 'C4', type: 'PERSON', name: 'Usuario' });
-    expect(m.archElements!.s).toMatchObject({ type: 'SYSTEM', name: 'Tarro' });
+    expect(m.archElements!.s).toMatchObject({ type: 'SYSTEM', name: 'Gastos' });
     expect(m.archElements!.s.external).toBeFalsy();
     expect(m.archElements!.x).toMatchObject({ type: 'SYSTEM', external: true });
   });

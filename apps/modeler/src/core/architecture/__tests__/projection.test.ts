@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { project } from '../projection';
 import type { Projection } from '../projection';
 import { addElement, addRelation, removeElement, retargetRelation } from '../repository';
-import { must, tarroModel } from './fixtures';
+import { must, expensesModel } from './fixtures';
 
-function at(level: string, scope: string | null, model = tarroModel()): Projection {
+function at(level: string, scope: string | null, model = expensesModel()): Projection {
   const r = project(model, 'C4', level, scope);
   if (!r.ok) throw new Error(`projection failed: ${r.reason}`);
   return r.projection;
@@ -16,19 +16,19 @@ describe('context level', () => {
   const p = at('CONTEXT', null);
 
   it('shows people and systems, never the insides', () => {
-    expect(names(p.members)).toEqual(['Copia de seguridad', 'Notificaciones del teléfono', 'Tarro', 'Usuario']);
+    expect(names(p.members)).toEqual(['Copia de seguridad', 'Gastos', 'Notificaciones del teléfono', 'Usuario']);
   });
 
   it('lifts relations from the parts to the system that holds them', () => {
     const pairs = p.relations.map((r) => `${r.sourceId}>${r.targetId}`);
-    expect(pairs).toEqual(['tarro>backup', 'tarro>notif', 'user>tarro']);
+    expect(pairs).toEqual(['expenses>backup', 'expenses>notif', 'user>expenses']);
   });
 
   it('marks lifted relations as aggregated and keeps what is behind them', () => {
-    const toTarro = p.relations.find((r) => r.targetId === 'tarro')!;
-    expect(toTarro.aggregated).toBe(true);
-    expect(toTarro.relationIds).toEqual(['r1']);
-    expect(toTarro.labels).toEqual(['Registra movimientos']);
+    const toExpenses = p.relations.find((r) => r.targetId === 'expenses')!;
+    expect(toExpenses.aggregated).toBe(true);
+    expect(toExpenses.relationIds).toEqual(['r1']);
+    expect(toExpenses.labels).toEqual(['Registra movimientos']);
   });
 
   it('drops what happens entirely inside one system', () => {
@@ -39,7 +39,7 @@ describe('context level', () => {
 describe('context of one system', () => {
   // A second system the first does not talk to, and a person who only talks to it.
   const model = () => {
-    let m = tarroModel();
+    let m = expensesModel();
     const add = (id: string, type: string, name: string) => {
       m = must(addElement(m, { id, viewpoint: 'C4', type, name })).model;
     };
@@ -48,20 +48,20 @@ describe('context of one system', () => {
     m = must(addRelation(m, { id: 'r7', viewpoint: 'C4', type: 'USES', sourceId: 'clerk', targetId: 'erp', label: 'Usa' })).model;
     return m;
   };
-  const p = at('SYSTEM_CONTEXT', 'tarro', model());
+  const p = at('SYSTEM_CONTEXT', 'expenses', model());
 
   it('draws the system as itself and only who talks to it or to its parts', () => {
     expect(p.focus).toBe(true);
-    expect(names(p.members)).toEqual(['Tarro']);
+    expect(names(p.members)).toEqual(['Gastos']);
     expect(names(p.neighbours)).toEqual(['Copia de seguridad', 'Notificaciones del teléfono', 'Usuario']);
   });
 
   it('draws the lines of the system, lifted from its parts', () => {
-    expect(p.relations.map((r) => `${r.sourceId}>${r.targetId}`)).toEqual(['tarro>backup', 'tarro>notif', 'user>tarro']);
+    expect(p.relations.map((r) => `${r.sourceId}>${r.targetId}`)).toEqual(['expenses>backup', 'expenses>notif', 'user>expenses']);
   });
 
   it('keeps someone the user placed on it, related or not', () => {
-    const r = project(model(), 'C4', 'SYSTEM_CONTEXT', 'tarro', undefined, { pinned: ['clerk', 'app'] });
+    const r = project(model(), 'C4', 'SYSTEM_CONTEXT', 'expenses', undefined, { pinned: ['clerk', 'app'] });
     if (!r.ok) throw new Error(r.reason);
     // A container is not something a context diagram shows.
     expect(names(r.projection.neighbours)).toContain('Contable');
@@ -69,9 +69,9 @@ describe('context of one system', () => {
   });
 
   it('never takes its own subject off', () => {
-    const r = project(model(), 'C4', 'SYSTEM_CONTEXT', 'tarro', undefined, { hidden: ['tarro', 'user'] });
+    const r = project(model(), 'C4', 'SYSTEM_CONTEXT', 'expenses', undefined, { hidden: ['expenses', 'user'] });
     if (!r.ok) throw new Error(r.reason);
-    expect(names(r.projection.members)).toEqual(['Tarro']);
+    expect(names(r.projection.members)).toEqual(['Gastos']);
     expect(names(r.projection.neighbours)).not.toContain('Usuario');
     expect(r.projection.relations.map((x) => x.targetId)).toEqual(['backup', 'notif']);
   });
@@ -83,12 +83,12 @@ describe('context of one system', () => {
 });
 
 describe('container level', () => {
-  const p = at('CONTAINER', 'tarro');
+  const p = at('CONTAINER', 'expenses');
 
   it('shows the system\'s containers as content and the people and systems around as neighbours', () => {
     expect(names(p.members)).toEqual(['App móvil', 'Base local']);
     expect(names(p.neighbours)).toEqual(['Copia de seguridad', 'Notificaciones del teléfono', 'Usuario']);
-    expect(p.scope?.name).toBe('Tarro');
+    expect(p.scope?.name).toBe('Gastos');
   });
 
   it('keeps a lone direct relation as itself', () => {
@@ -136,26 +136,26 @@ describe('component level', () => {
 describe('consistency between levels', () => {
   it('every neighbour of the container level is connected to the system at the context level', () => {
     const context = at('CONTEXT', null);
-    const container = at('CONTAINER', 'tarro');
+    const container = at('CONTAINER', 'expenses');
     for (const n of container.neighbours) {
       const connected = context.relations.some(
-        (r) => (r.sourceId === 'tarro' && r.targetId === n.id) || (r.targetId === 'tarro' && r.sourceId === n.id),
+        (r) => (r.sourceId === 'expenses' && r.targetId === n.id) || (r.targetId === 'expenses' && r.sourceId === n.id),
       );
-      expect(connected, `${n.name} is a neighbour but not linked to Tarro in the context`).toBe(true);
+      expect(connected, `${n.name} is a neighbour but not linked to the system in the context`).toBe(true);
     }
   });
 
   it('a relation added deep inside appears, lifted, at every level above', () => {
-    let m = tarroModel();
+    let m = expensesModel();
     m = must(addRelation(m, { id: 'rz', viewpoint: 'C4', type: 'USES', sourceId: 'ui', targetId: 'user', label: 'Muestra' })).model;
     const ctx = at('CONTEXT', null, m);
-    expect(ctx.relations.some((r) => r.relationIds.includes('rz') && r.sourceId === 'tarro' && r.targetId === 'user')).toBe(true);
-    const cont = at('CONTAINER', 'tarro', m);
+    expect(ctx.relations.some((r) => r.relationIds.includes('rz') && r.sourceId === 'expenses' && r.targetId === 'user')).toBe(true);
+    const cont = at('CONTAINER', 'expenses', m);
     expect(cont.relations.some((r) => r.relationIds.includes('rz') && r.sourceId === 'app' && r.targetId === 'user')).toBe(true);
   });
 
   it('removing a system leaves no trace of it in any projection', () => {
-    const m = must(removeElement(tarroModel(), 'notif')).model;
+    const m = must(removeElement(expensesModel(), 'notif')).model;
     const ctx = at('CONTEXT', null, m);
     expect(names(ctx.members)).not.toContain('Notificaciones del teléfono');
     expect(ctx.relations.every((r) => r.sourceId !== 'notif' && r.targetId !== 'notif')).toBe(true);
@@ -163,7 +163,7 @@ describe('consistency between levels', () => {
 });
 
 describe('asking for something that cannot be shown', () => {
-  const m = tarroModel();
+  const m = expensesModel();
   it.each([
     ['an unknown viewpoint', ['NOPE', 'CONTEXT', null], 'UNKNOWN_VIEWPOINT'],
     ['an unknown level', ['C4', 'GALAXY', null], 'UNKNOWN_LEVEL'],
@@ -179,17 +179,17 @@ describe('asking for something that cannot be shown', () => {
 
 describe('determinism', () => {
   it('gives the same order however the model was built', () => {
-    const a = at('CONTAINER', 'tarro');
-    const reversed = tarroModel();
+    const a = at('CONTAINER', 'expenses');
+    const reversed = expensesModel();
     reversed.elements = Object.fromEntries(Object.entries(reversed.elements).reverse());
     reversed.relations = Object.fromEntries(Object.entries(reversed.relations).reverse());
-    expect(at('CONTAINER', 'tarro', reversed)).toEqual(a);
+    expect(at('CONTAINER', 'expenses', reversed)).toEqual(a);
   });
 });
 
 describe('hidden elements', () => {
   const hide = (level: string, scope: string | null, hidden: string[]) => {
-    const r = project(tarroModel(), 'C4', level, scope, undefined, { hidden });
+    const r = project(expensesModel(), 'C4', level, scope, undefined, { hidden });
     if (!r.ok) throw new Error(r.reason);
     return r.projection;
   };
@@ -202,16 +202,16 @@ describe('hidden elements', () => {
   });
 
   it('do not pass their lines up to what contains them', () => {
-    const full = at('CONTAINER', 'tarro');
+    const full = at('CONTAINER', 'expenses');
     const id = full.members[0].id;
-    const p = hide('CONTAINER', 'tarro', [id]);
+    const p = hide('CONTAINER', 'expenses', [id]);
     expect(p.members.map((m) => m.id)).not.toContain(id);
     expect(p.relations).toEqual(full.relations.filter((r) => r.sourceId !== id && r.targetId !== id));
   });
 });
 
 describe('moving the ends of a relation', () => {
-  const model = tarroModel();
+  const model = expensesModel();
   const rel = Object.values(model.relations)[0];
 
   it('reverses it and keeps its words', () => {

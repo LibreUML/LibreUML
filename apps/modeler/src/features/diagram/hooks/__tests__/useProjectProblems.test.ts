@@ -240,11 +240,11 @@ describe('useProjectProblems', () => {
     const model = emptyModel('global');
     model.archElements = {
       user: { id: 'user', viewpoint: 'C4', type: 'PERSON', name: 'Usuario' },
-      tarro: { id: 'tarro', viewpoint: 'C4', type: 'SYSTEM', name: 'Tarro' },
+      expenses: { id: 'expenses', viewpoint: 'C4', type: 'SYSTEM', name: 'Gastos' },
       other: { id: 'other', viewpoint: 'C4', type: 'SYSTEM', name: 'Otro' },
     };
     model.archRelations = {
-      r1: { id: 'r1', viewpoint: 'C4', type: 'USES', sourceId: 'user', targetId: 'tarro', label: '' },
+      r1: { id: 'r1', viewpoint: 'C4', type: 'USES', sourceId: 'user', targetId: 'expenses', label: '' },
     };
     const view = (id: string, elements: string[]): VFSFile => ({
       id, type: 'FILE', name: id, parentId: null, extension: '.luml',
@@ -252,7 +252,7 @@ describe('useProjectProblems', () => {
       content: { diagramId: id, archViewpoint: 'C4', archLevel: 'CONTEXT', nodes: elements.map((e, i) => ({ id: `${id}${i}`, elementId: e, x: i, y: 0 })), edges: [] },
       createdAt: 1, updatedAt: 1,
     } as VFSFile);
-    const a = view('a', ['user', 'tarro']);
+    const a = view('a', ['user', 'expenses']);
     const b = view('b', ['other']);
     act(() => useVFSStore.getState().loadProject({
       id: 'p1', projectName: 'P', version: '1.0.0', domainModelId: 'global',

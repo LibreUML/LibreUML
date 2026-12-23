@@ -9,7 +9,7 @@ import { useVFSStore } from '../../../../../store/project-vfs.store';
 import { useModelStore } from '../../../../../store/model.store';
 import { useWorkspaceStore } from '../../../../../store/workspace.store';
 import { useUiStore } from '../../../../../store/uiStore';
-import { tarroModel } from '../../../../../core/architecture/__tests__/fixtures';
+import { expensesModel } from '../../../../../core/architecture/__tests__/fixtures';
 import type { LibreUMLProject, SemanticModel, VFSFile } from '../../../../../core/domain/vfs/vfs.types';
 
 vi.mock('react-i18next', () => ({
@@ -17,7 +17,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 function semantic(): SemanticModel {
-  const arch = tarroModel();
+  const arch = expensesModel();
   return {
     id: 'global', name: 'M', version: '1.0.0',
     packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {},
@@ -37,7 +37,7 @@ function project(): LibreUMLProject {
       diagramId: 'ctx',
       nodes: [
         { id: 'v1', elementId: 'user', x: 0, y: 0 },
-        { id: 'v2', elementId: 'tarro', x: 0, y: 0 },
+        { id: 'v2', elementId: 'expenses', x: 0, y: 0 },
       ],
       edges: [],
     },
@@ -65,7 +65,7 @@ describe('ArchitectureRepositoryPanel', () => {
 
   it('lists every element nested under its parent, with where it is drawn', () => {
     render(<ArchitectureRepositoryPanel />);
-    for (const name of ['Usuario', 'Tarro', 'App móvil', 'Base local', 'Pantallas']) {
+    for (const name of ['Usuario', 'Gastos', 'App móvil', 'Base local', 'Pantallas']) {
       expect(screen.getByText(name)).toBeTruthy();
     }
     // Drawn in one diagram: the count. Never drawn: the marker.
@@ -77,7 +77,7 @@ describe('ArchitectureRepositoryPanel', () => {
 
   it('hides the parts of a collapsed element', () => {
     render(<ArchitectureRepositoryPanel />);
-    const row = screen.getByTestId('arch-repo-row-tarro');
+    const row = screen.getByTestId('arch-repo-row-expenses');
     act(() => {
       fireEvent.click(row.querySelector('button')!);
     });
@@ -89,14 +89,14 @@ describe('ArchitectureRepositoryPanel', () => {
   it('opens the element editor on click and its diagram from the mark at the end of the row', () => {
     render(<ArchitectureRepositoryPanel />);
     act(() => {
-      fireEvent.click(screen.getByTestId('arch-repo-row-tarro'));
+      fireEvent.click(screen.getByTestId('arch-repo-row-expenses'));
     });
     expect(useUiStore.getState().activeModal).toBe('arch-element-props');
-    expect(useUiStore.getState().editingId).toBe('tarro');
+    expect(useUiStore.getState().editingId).toBe('expenses');
 
     useUiStore.setState({ activeModal: null, editingId: null });
     act(() => {
-      fireEvent.click(within(screen.getByTestId('arch-repo-row-tarro')).getByRole('button', { name: /openDiagram|diagram of/i }));
+      fireEvent.click(within(screen.getByTestId('arch-repo-row-expenses')).getByRole('button', { name: /openDiagram|diagram of/i }));
     });
     expect(useWorkspaceStore.getState().activeTabId).toBe('ctx');
     // Going there is not also editing.
@@ -125,6 +125,6 @@ describe('ArchitectureRepositoryPanel', () => {
     });
     render(<ArchitectureRepositoryPanel />);
     expect(screen.getByText('Aparte')).toBeTruthy();
-    expect(screen.queryByText('Tarro')).toBeNull();
+    expect(screen.queryByText('Gastos')).toBeNull();
   });
 });

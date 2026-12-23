@@ -49,7 +49,7 @@ describe('decision register interface', () => {
         nodes: {}, createdAt: 1, updatedAt: 1,
       });
       useModelStore.getState().initModel('global');
-      useModelStore.getState().addArchElement({ viewpoint: 'C4', type: 'SYSTEM', name: 'Tarro' });
+      useModelStore.getState().addArchElement({ viewpoint: 'C4', type: 'SYSTEM', name: 'Gastos' });
     });
     undoManager.clear();
   });
@@ -81,14 +81,14 @@ describe('decision register interface', () => {
   it('links by name, seals on acceptance and then shows a record that cannot be edited', () => {
     render(<App />);
     writeDraft();
-    type('decisions.addLink', 'tar');
-    click(/Tarro/);
+    type('decisions.addLink', 'gas');
+    click(/Gastos/);
     click('decisions.accept');
     expect(screen.getByText('decisions.confirmAccept')).toBeTruthy();
     click('decisions.acceptNow');
 
     expect(all()[0]).toMatchObject({ status: 'ACCEPTED', number: 1, decision: 'Store on device.' });
-    expect(all()[0].links.map((l) => l.label)).toEqual(['Tarro']);
+    expect(all()[0].links.map((l) => l.label)).toEqual(['Gastos']);
     const modal = within(screen.getByTestId('decision-modal'));
     expect(modal.queryByRole('textbox')).toBeNull();
     expect(modal.queryByRole('button', { name: /removeLink/ })).toBeNull();
@@ -101,7 +101,7 @@ describe('decision register interface', () => {
     act(() => useUiStore.getState().openDecisionsAbout(elementId));
     expect(screen.getByText('decisions.noneAbout')).toBeTruthy();
     click('decisions.newAboutThis');
-    expect(all()[0].links).toEqual([{ kind: 'element', id: elementId, label: 'Tarro' }]);
+    expect(all()[0].links).toEqual([{ kind: 'element', id: elementId, label: 'Gastos' }]);
     expect(useUiStore.getState().activeModal).toBe('decision');
 
     act(() => useUiStore.getState().openDecisionsAbout(elementId));

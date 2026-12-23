@@ -600,6 +600,8 @@ export default function KonvaEdge({
   const labelSize      = 11 * labelScale;
   const labelFamily    = fontFamilyOverride;
   const kindLabel      = formatKindLabel(kind);
+  // Architecture has a single kind of line, so naming it says nothing and covers the verb.
+  const hasKindBadge   = kind !== 'ARCH_RELATION';
   const flowLabel      = formatActivityFlowLabel(guard, weight, isInterrupting);
   const labelTextColor = getLabelTextColor();
   const labelBgFill    = getLabelBg();
@@ -683,7 +685,7 @@ export default function KonvaEdge({
       {showLabels && (
         <>
           {/* Kind badge — hover state (tooltip) */}
-          {isHovered && (
+          {isHovered && hasKindBadge && (
             <Label
               x={labelPositions.centerX}
               y={labelPositions.centerY - 16}
@@ -714,7 +716,7 @@ export default function KonvaEdge({
           )}
 
           {/* Kind badge — highlighted/selected state */}
-          {isHighlighted && !isHovered && (
+          {isHighlighted && !isHovered && hasKindBadge && (
             <Label
               x={labelPositions.centerX}
               y={labelPositions.centerY - 16}

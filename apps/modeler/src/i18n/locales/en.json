@@ -1460,16 +1460,18 @@
       },
       "architecture_diagrams": {
         "title": "Architecture diagrams (C4)",
-        "description": "Describe a system level by level (landscape, context, containers and components) over a single repository: each element exists once and diagrams are views of it.",
+        "description": "Describe a system level by level (landscape, context, containers, components and code), tell its scenarios step by step and where it runs, all over a single repository: each element exists once and diagrams are views of it.",
         "how_to": [
-          "Create a file and pick **Architecture**: you start at the system landscape",
-          "Drag people and systems from the palette and join two to relate them; you will be asked for the verb",
-          "Drag a line onto empty canvas to create the element already connected",
+          "Create a file and pick **Architecture**: **Landscape**, **Dynamic** (one scenario told in steps) or **Deployment** (one environment)",
+          "Drag people and systems from the palette and join two to relate them; you will be asked for the verb. Dragging a line onto empty canvas creates the element already connected",
           "Select a system and press **Open system context** or **Open containers** (or a container to open its components)",
-          "Double-click an element: technology, lifecycle, the use cases or classes it traces to and what is affected if it changes",
-          "The Model Explorer shows the whole repository; drag an element onto a diagram or download the Markdown report"
+          "On a component, **View code** makes a class diagram of what it traces in its properties",
+          "**Dynamic**: each line you draw is the next step; the panel reorders, edits and removes them with mouse or keyboard",
+          "**Deployment**: put nodes inside one another and drag a container from the explorer onto a node to run it there. Without dragging: **Add instance** and **Move to** in the menu and properties; replicas show as ×N",
+          "Double-click an element: technology, lifecycle, traces and what is affected if it changes; double-clicking an instance goes to its definition",
+          "The explorer shows the whole repository: the mark at the end of each row goes to its diagram, and the Markdown report is downloaded there. Right-click the background to change the language of the diagrams"
         ],
-        "tip": "Levels never contradict each other: a relationship between inner parts shows up by itself one level higher, as a dashed line."
+        "tip": "Levels never contradict each other: a relationship between inner parts shows up by itself one level higher, and between instances, as a dashed line."
       },
       "decision_register": {
         "title": "Decision register (ADR)",
@@ -2114,6 +2116,23 @@
     },
     "code": {
       "fileName": "{{name}} · Code"
+    },
+    "error": {
+      "UNKNOWN_VIEWPOINT": "This diagram uses a notation this version does not know.",
+      "UNKNOWN_ELEMENT_TYPE": "That kind of element does not exist in this notation.",
+      "UNKNOWN_RELATION_TYPE": "That kind of relationship does not exist in this notation.",
+      "DUPLICATE_ID": "Another item already has that identity.",
+      "NOT_FOUND": "What you were working on no longer exists.",
+      "PARENT_NOT_FOUND": "The element that would hold it no longer exists.",
+      "PARENT_TYPE_NOT_ALLOWED": "It cannot live there: that kind of element cannot hold it.",
+      "PARENT_CYCLE": "An element cannot be moved inside itself.",
+      "EXTERNAL_NOT_ALLOWED": "That kind of element cannot be external.",
+      "EXTERNAL_HAS_CHILDREN": "An external element has no parts: we do not describe what is inside it.",
+      "ENDPOINT_NOT_FOUND": "Both ends must exist.",
+      "SELF_RELATION": "An element cannot relate to itself.",
+      "VIEWPOINT_MISMATCH": "Elements of different notations cannot be joined.",
+      "INSTANCE_TARGET_INVALID": "Only a container or a system can have instances.",
+      "REPLICAS_INVALID": "The number of replicas must be a whole number of 1 or more, on something that can be replicated."
     }
   },
   "er": {

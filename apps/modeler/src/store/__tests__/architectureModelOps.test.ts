@@ -90,12 +90,12 @@ describe.each(SURFACES)('architecture ops — $name', (surface) => {
   });
 
   it('adds an element to the model with the id it returns', () => {
-    const id = system('Tarro');
-    expect(surface.model().archElements![id]).toMatchObject({ id, type: 'SYSTEM', name: 'Tarro', viewpoint: 'C4' });
+    const id = system('Gastos');
+    expect(surface.model().archElements![id]).toMatchObject({ id, type: 'SYSTEM', name: 'Gastos', viewpoint: 'C4' });
   });
 
   it('adds a nested element and keeps the parent link', () => {
-    const s = system('Tarro');
+    const s = system('Gastos');
     const c = container('App', s);
     expect(surface.model().archElements![c].parentId).toBe(s);
   });
@@ -118,7 +118,7 @@ describe.each(SURFACES)('architecture ops — $name', (surface) => {
   });
 
   it('removing an element takes its parts and relations, and returns their ids', () => {
-    const s = system('Tarro');
+    const s = system('Gastos');
     const other = system('Notificaciones');
     const c = container('App', s);
     const rel = idOf(surface.ops().addArchRelation({ ...vp, type: 'USES', sourceId: c, targetId: other, label: 'Avisa' }));
@@ -182,7 +182,7 @@ describe.each(SURFACES)('architecture ops — $name', (surface) => {
   });
 
   it('takes the language of whoever draws the first element, and keeps it', () => {
-    system('Tarro');
+    system('Gastos');
     expect(surface.model().archLanguage).toBe('en');
     surface.ops().setArchLanguage('es');
     system('Backup');
@@ -193,14 +193,14 @@ describe.each(SURFACES)('architecture ops — $name', (surface) => {
     const before = surface.model();
     const keys = (m: SemanticModel) => Object.keys(m).filter((k) => !['archElements', 'archRelations', 'archLanguage', 'updatedAt'].includes(k));
     const classesBefore = JSON.stringify(before.classes);
-    system('Tarro');
+    system('Gastos');
     const after = surface.model();
     expect(keys(after).sort()).toEqual(keys(before).sort());
     expect(JSON.stringify(after.classes)).toBe(classesBefore);
   });
 
   it('what is built here can be projected and validated by the core', () => {
-    const s = system('Tarro');
+    const s = system('Gastos');
     const ext = idOf(surface.ops().addArchElement({ ...vp, type: 'SYSTEM', name: 'Backup', external: true }));
     const c = container('App', s);
     surface.ops().addArchRelation({ ...vp, type: 'USES', sourceId: c, targetId: ext, label: 'Copia' });
@@ -223,16 +223,16 @@ describe('undo (global store)', () => {
   });
 
   it('undoes and redoes an addition', () => {
-    const r = ops().addArchElement({ ...vp, type: 'SYSTEM', name: 'Tarro' });
+    const r = ops().addArchElement({ ...vp, type: 'SYSTEM', name: 'Gastos' });
     const id = idOf(r);
     undoManager.undo();
     expect(useModelStore.getState().model!.archElements?.[id]).toBeUndefined();
     undoManager.redo();
-    expect(useModelStore.getState().model!.archElements?.[id]?.name).toBe('Tarro');
+    expect(useModelStore.getState().model!.archElements?.[id]?.name).toBe('Gastos');
   });
 
   it('removing a system with parts and relations is ONE undo step', () => {
-    const s = idOf(ops().addArchElement({ ...vp, type: 'SYSTEM', name: 'Tarro' }));
+    const s = idOf(ops().addArchElement({ ...vp, type: 'SYSTEM', name: 'Gastos' }));
     const ext = idOf(ops().addArchElement({ ...vp, type: 'SYSTEM', name: 'Backup', external: true }));
     const c = idOf(ops().addArchElement({ ...vp, type: 'CONTAINER', name: 'App', parentId: s }));
     idOf(ops().addArchRelation({ ...vp, type: 'USES', sourceId: c, targetId: ext, label: 'Copia' }));
@@ -263,7 +263,7 @@ describe('add to project (merge of a standalone model)', () => {
   it('gives every element and relation a fresh id and keeps the links', () => {
     freshStandaloneFile();
     const ops = standaloneModelOps(FILE_ID);
-    const s = idOf(ops.addArchElement({ ...vp, type: 'SYSTEM', name: 'Tarro' }));
+    const s = idOf(ops.addArchElement({ ...vp, type: 'SYSTEM', name: 'Gastos' }));
     const ext = idOf(ops.addArchElement({ ...vp, type: 'SYSTEM', name: 'Backup', external: true }));
     const c = idOf(ops.addArchElement({ ...vp, type: 'CONTAINER', name: 'App', parentId: s }));
     const rel = idOf(ops.addArchRelation({ ...vp, type: 'USES', sourceId: c, targetId: ext, label: 'Copia' }));
@@ -276,9 +276,9 @@ describe('add to project (merge of a standalone model)', () => {
     expect(Object.keys(elements).every((k) => k.startsWith('new-'))).toBe(true);
     expect(Object.keys(elements)).not.toContain(s);
     const newApp = Object.values(elements).find((e) => e.name === 'App')!;
-    const newTarro = Object.values(elements).find((e) => e.name === 'Tarro')!;
+    const newExpenses = Object.values(elements).find((e) => e.name === 'Gastos')!;
     const newBackup = Object.values(elements).find((e) => e.name === 'Backup')!;
-    expect(newApp.parentId).toBe(newTarro.id);
+    expect(newApp.parentId).toBe(newExpenses.id);
     const newRel = Object.values(relations)[0];
     expect(newRel.id).toBe(merged.idMap.get(rel));
     expect([newRel.sourceId, newRel.targetId]).toEqual([newApp.id, newBackup.id]);
@@ -289,9 +289,9 @@ describe('add to project (merge of a standalone model)', () => {
 describe('persistence', () => {
   it('survives a save and load, and migrations leave it alone', () => {
     SURFACES[0].reset();
-    const s = idOf(useModelStore.getState().addArchElement({ ...vp, type: 'SYSTEM', name: 'Tarro' }));
+    const s = idOf(useModelStore.getState().addArchElement({ ...vp, type: 'SYSTEM', name: 'Gastos' }));
     const json = JSON.stringify(useModelStore.getState().model);
     const loaded = migrateModel(JSON.parse(json) as SemanticModel);
-    expect(loaded.archElements?.[s]?.name).toBe('Tarro');
+    expect(loaded.archElements?.[s]?.name).toBe('Gastos');
   });
 });

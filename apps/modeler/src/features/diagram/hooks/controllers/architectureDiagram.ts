@@ -31,6 +31,7 @@ import { useUiStore } from '../../../../store/uiStore';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useToastStore } from '../../../../store/toast.store';
+import { archErrorText } from './archErrorText';
 import i18n from 'i18next';
 import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
 
@@ -96,7 +97,7 @@ export function reconcileArchitectureView(
   const goneEdges = new Set(plan.removeEdgeKeys);
   const edges: ViewEdge[] = [
     ...view.edges.filter((e) => !goneEdges.has(e.relationId)),
-    ...plan.addEdgeKeys.map((key): ViewEdge => ({ id: newId(), relationId: key, waypoints: [] })),
+    ...plan.addEdgeKeys.map((key): ViewEdge => ({ id: newId(), relationId: key, waypoints: [], routingMode: 'straight' })),
   ];
   return { ...view, nodes, edges };
 }
@@ -348,7 +349,7 @@ export function createArchElement(
     ...(parentId ? { parentId } : {}),
   });
   if (!planned.ok) {
-    useToastStore.getState().show(`⚠️ ${planned.error.message}`);
+    useToastStore.getState().show(`⚠️ ${archErrorText(planned.error)}`);
     return null;
   }
 
@@ -404,7 +405,7 @@ export function makeDeploymentView(fileId: string, name: string, environmentId?:
   if (!scope) {
     const made = useModelStore.getState().addArchElement({ viewpoint: DEFAULT_ARCH_VIEWPOINT, type: 'ENVIRONMENT', name });
     if (!made.ok) {
-      useToastStore.getState().show(`⚠️ ${made.error.message}`);
+      useToastStore.getState().show(`⚠️ ${archErrorText(made.error)}`);
       return;
     }
     scope = made.id;
@@ -847,7 +848,7 @@ export function deleteArchElement(fileId: string, elementId: string): boolean {
   if (!file || !impact) return false;
   const planned = planRemoveArchElement(file.model, elementId);
   if (!planned.ok) {
-    useToastStore.getState().show(`⚠️ ${planned.error.message}`);
+    useToastStore.getState().show(`⚠️ ${archErrorText(planned.error)}`);
     return false;
   }
 
@@ -917,7 +918,7 @@ export function retargetArchLine(
     ? { sourceId: relation.targetId, targetId: relation.sourceId }
     : change.end === 'source' ? { sourceId: moved! } : { targetId: moved! };
   const planned = planRetargetArchRelation(file.model, id, ends);
-  if (!planned.ok) return refuse(planned.error.message);
+  if (!planned.ok) return refuse(archErrorText(planned.error));
 
   // The old bends and anchors belonged to the old direction.
   const straighten = (draft: any) => {
@@ -987,14 +988,14 @@ export function quickLinkArch(
     ...(tool.external ? { external: true } : {}),
     ...(parentId ? { parentId } : {}),
   });
-  if (!element.ok) return refuse(element.error.message);
+  if (!element.ok) return refuse(archErrorText(element.error));
   const withElement = { ...model, ...element.patch };
   const scenarioId = view?.archScenarioId;
   const link = { sourceId: source.elementId, targetId: elementId, label: '' };
   const relation = scenarioId
     ? planAddArchStep(withElement, scenarioId, relationId, link)
     : planAddArchRelation(withElement, relationId, { viewpoint, type: 'USES', ...link });
-  if (!relation.ok) return refuse(relation.error.message);
+  if (!relation.ok) return refuse(archErrorText(relation.error));
 
   const node: ViewNode = { id: crypto.randomUUID(), elementId, x: position.x, y: position.y };
   // A block body: an Immer recipe that returns push's count would be rejected.
