@@ -125,6 +125,8 @@ import type { ViewNode } from '../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
 import { ArchLegendShape } from './shapes/ArchLegendShape';
 import { archLegendRows } from './shapes/archLegend';
+import { ArchFrameShape } from './shapes/ArchFrameShape';
+import { archFrame, archTitle } from './shapes/archFrame';
 import { isArchElementViewModel, isErAttributeViewModel,
   isNoteViewModel,
   isNodeViewModel,
@@ -745,19 +747,6 @@ export default function KonvaCanvas() {
     activeTabId: activeTabId ?? '',
     isStandalone: vfsController.isStandalone,
   });
-
-  // The key of an architecture diagram sits under what it explains and follows it.
-  const archLegend = useMemo(() => {
-    if (vfsController.vfsFile?.diagramType !== 'ARCHITECTURE_DIAGRAM') return null;
-    const elements = shapes.map((s) => s.data).filter(isArchElementViewModel);
-    const boxes = [...boundsMap.values()];
-    if (elements.length === 0 || boxes.length === 0) return null;
-    return {
-      x: Math.min(...boxes.map((b) => b.x)),
-      y: Math.max(...boxes.map((b) => b.y + b.height)) + 48,
-      rows: archLegendRows(elements, vfsController.edges.map((e) => ({ dashed: e.lineStyle === 'dashed' }))),
-    };
-  }, [vfsController.vfsFile?.diagramType, vfsController.edges, shapes, boundsMap]);
 
   const visibleNodeIds = useViewportCuller(viewport, size.width, size.height, boundsMap, viewportCulling);
 
@@ -1394,6 +1383,37 @@ export default function KonvaCanvas() {
   // (inline panel) from interfaces/enums (full modal) and to resolve the panel.
   const globalModel = useModelStore((s) => s.model);
   const activeModel = vfsController.isStandalone ? vfsController.localModel : globalModel;
+
+  // What a C4 diagram says about itself: the boundary of the element it opens,
+  // and under everything its title and key. All of it follows the nodes.
+  const archDecor = useMemo(() => {
+    if (vfsController.vfsFile?.diagramType !== 'ARCHITECTURE_DIAGRAM') return null;
+    const placed = shapes.flatMap((s) => {
+      const box = boundsMap.get(s.id);
+      return box && isArchElementViewModel(s.data) ? [{ vm: s.data, box }] : [];
+    });
+    if (placed.length === 0) return null;
+    const view = vfsController.diagramView;
+    const all = activeModel?.archElements ?? {};
+    const scope = view?.archScopeId ? all[view.archScopeId] : undefined;
+    const rect = scope ? archFrame(placed.filter((p) => all[p.vm.domainId]?.parentId === scope.id).map((p) => p.box)) : null;
+    const boxes = [...placed.map((p) => p.box), ...(rect ? [rect] : [])];
+    return {
+      frame: rect && scope
+        ? { ...rect, name: scope.name, kind: scope.type === 'CONTAINER' ? 'Container' : 'Software System' }
+        : null,
+      legend: {
+        x: Math.min(...boxes.map((b) => b.x)),
+        y: Math.max(...boxes.map((b) => b.y + b.height)) + 48,
+        title: archTitle(view?.archLevel, scope?.name),
+        rows: archLegendRows(
+          placed.map((p) => p.vm),
+          vfsController.edges.map((e) => ({ dashed: e.lineStyle === 'dashed' })),
+        ),
+      },
+    };
+  }, [vfsController.vfsFile?.diagramType, vfsController.diagramView, vfsController.edges, activeModel, shapes, boundsMap]);
+
 
   // ADR-0010: activity→use-case trace. An Activity has no node of its own, so
   // this reads it off whatever node/lane the diagram already has, purely for
@@ -2965,6 +2985,7 @@ export default function KonvaCanvas() {
           </Layer>
 
           <Layer name="packages">
+            {archDecor?.frame && <ArchFrameShape {...archDecor.frame} />}
             {sortedShapes
               .filter((shape) => isPackageViewModel(shape.data))
               .map((shape) => {
@@ -3144,7 +3165,7 @@ export default function KonvaCanvas() {
                   isDropTarget: hoveredPackageId === shape.id || hoveredStructuredId === shape.id,
                 });
               })}
-            {archLegend && <ArchLegendShape {...archLegend} />}
+            {archDecor && <ArchLegendShape {...archDecor.legend} />}
           </Layer>
 
           {/* Edge labels rendered above nodes so they're never occluded by node shapes */}

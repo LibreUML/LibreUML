@@ -63,3 +63,20 @@ test('a decision about the selected element is written, linked and sealed', asyn
     .toMatchObject([{ number: 1, status: 'ACCEPTED', title: 'Sell only online', links: [{ id: 'shop' }] }]);
   await expect(page.locator('#adr-title')).toHaveCount(0);
 });
+
+test('a container diagram says its title and bounds the system it opens', async ({ page }) => {
+  await page.evaluate(() => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string) => void }).seedArchitecture('CONTAINER'));
+  await expect.poll(async () => (await nodeRect(page, 'arch-frame'))?.width ?? 0).toBeGreaterThan(0);
+
+  const frame = (await nodeRect(page, 'arch-frame'))!;
+  const inside = nodeCenter((await nodeRect(page, 'vn-web'))!);
+  const outside = nodeCenter((await nodeRect(page, 'vn-user'))!);
+  const holds = (p: { x: number; y: number }) =>
+    p.x > frame.x && p.x < frame.x + frame.width && p.y > frame.y && p.y < frame.y + frame.height;
+  expect(holds(inside)).toBe(true);
+  expect(holds(outside)).toBe(false);
+
+  const svg = await page.evaluate(() => (window.__libreumlE2E as unknown as { exportSvg: () => string }).exportSvg());
+  expect(svg).toContain('>Container diagram: Shop<');
+  expect(svg).toContain('>Shop<');
+});
