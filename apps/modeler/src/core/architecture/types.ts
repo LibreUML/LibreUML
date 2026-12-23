@@ -116,6 +116,8 @@ export interface ElementTypeDef {
   canReplicate?: boolean;
   /** One with nothing inside says nothing yet. */
   expectsContent?: boolean;
+  /** It is made of code: the classes it traces can be shown as a class diagram. */
+  showsCode?: boolean;
 }
 
 export interface RelationTypeDef {

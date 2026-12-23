@@ -376,7 +376,7 @@ function buildActivityProject(spec: E2EActivitySpec): { project: LibreUMLProject
 }
 
 /** `CONTEXT` is the landscape; `ORPHAN` a container diagram whose system is gone. */
-type ArchSeed = 'CONTEXT' | 'SYSTEM_CONTEXT' | 'CONTAINER' | 'DYNAMIC' | 'ORPHAN' | 'DEPLOYMENT';
+type ArchSeed = 'CONTEXT' | 'SYSTEM_CONTEXT' | 'CONTAINER' | 'DYNAMIC' | 'ORPHAN' | 'DEPLOYMENT' | 'CODE';
 
 function buildArchitectureProject(
   level: ArchSeed,
@@ -390,6 +390,8 @@ function buildArchitectureProject(
   const orphan = level === 'ORPHAN';
   // Production: three nodes deep, a copy of the web app at the bottom and one of its database on a phone.
   const deployed = level === 'DEPLOYMENT';
+  // The components of the web app, one of them made of two classes that are related.
+  const coded = level === 'CODE';
   const now = Date.now();
   const model = {
     ...emptyModel(),
@@ -419,12 +421,23 @@ function buildArchitectureProject(
     el('i-db', 'INSTANCE', 'Database', { parentId: 'phone', instanceOf: 'db' });
     model.archRelations!.reads = { id: 'reads', viewpoint: 'C4', type: 'USES', sourceId: 'web', targetId: 'db', label: 'Reads from' };
   }
+  if (coded) {
+    model.archElements!.orders = { id: 'orders', viewpoint: 'C4', type: 'COMPONENT', name: 'Orders', parentId: 'web', traces: ['c-order', 'c-cart'] };
+    for (const [id, name] of [['c-order', 'Order'], ['c-cart', 'Cart']]) {
+      model.classes[id] = { id, kind: 'CLASS', name, attributeIds: [], operationIds: [] } as unknown as SemanticModel['classes'][string];
+    }
+    model.relations.has = { id: 'has', kind: 'ASSOCIATION', sourceId: 'c-cart', targetId: 'c-order' } as unknown as SemanticModel['relations'][string];
+  }
+  const components = {
+    diagramId: FILE_ID, archViewpoint: 'C4', archLevel: 'COMPONENT', archScopeId: 'web', edges: [],
+    nodes: [{ id: 'vn-orders', elementId: 'orders', x: 160, y: 160 }],
+  } as unknown as DiagramView;
   const deployment = {
     diagramId: FILE_ID, archViewpoint: 'C4', archLevel: 'DEPLOYMENT', archScopeId: 'prod', edges: [],
     nodes: ['cloud', 'server', 'runtime', 'i-web'].map((id) => ({ id: `vn-${id}`, elementId: id, x: 160, y: 160 }))
       .concat(['phone', 'i-db'].map((id) => ({ id: `vn-${id}`, elementId: id, x: 700, y: 180 }))),
   };
-  const content = deployed ? (deployment as unknown as DiagramView) : {
+  const content = coded ? components : deployed ? (deployment as unknown as DiagramView) : {
     diagramId: FILE_ID, archViewpoint: 'C4', archLevel: orphan ? 'CONTAINER' : level, edges: [],
     ...(opened || about ? { archScopeId: 'shop' } : {}), ...(orphan ? { archScopeId: 'deleted' } : {}),
     ...(told ? { archScenarioId: 'buy' } : {}),

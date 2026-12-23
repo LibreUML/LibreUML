@@ -14,7 +14,7 @@ export const C4_VIEWPOINT: Viewpoint = {
     PERSON: { parents: [null], canBeExternal: true },
     SYSTEM: { parents: [null], canBeExternal: true },
     CONTAINER: { parents: ['SYSTEM'], canBeExternal: false, technologyExpected: true, runsOnItsOwn: true },
-    COMPONENT: { parents: ['CONTAINER'], canBeExternal: false, technologyExpected: true },
+    COMPONENT: { parents: ['CONTAINER'], canBeExternal: false, technologyExpected: true, showsCode: true },
     // Deployment: where copies of the software run.
     ENVIRONMENT: { parents: [null], canBeExternal: false, plane: 'deployment' },
     DEPLOYMENT_NODE: {

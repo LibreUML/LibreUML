@@ -1883,7 +1883,8 @@
       "needsNode": "An instance lives on a deployment node.",
       "notRelatable": "Those two are not related by hand: software is not wired to servers, and instances are joined by what they are instances of.",
       "instanceAdded": "\"{{name}}\" now runs on \"{{node}}\".",
-      "moved": "\"{{name}}\" is now in \"{{node}}\"."
+      "moved": "\"{{name}}\" is now in \"{{node}}\".",
+      "noCode": "This component traces no classes or interfaces yet. Add them under Traces and view the code again."
     },
     "modal": {
       "element": "Element",
@@ -1971,7 +1972,8 @@
       "language": "Write diagrams in {{language}}",
       "definition": "Go to its definition",
       "addInstance": "Add instance…",
-      "moveTo": "Move to {{name}}"
+      "moveTo": "Move to {{name}}",
+      "viewCode": "View code"
     },
     "delete": {
       "title": "Delete from the model",
@@ -2109,6 +2111,9 @@
       "collapse": "Collapse steps",
       "expand": "Show steps",
       "prompt": "Text of step {{number}}"
+    },
+    "code": {
+      "fileName": "{{name}} · Code"
     }
   },
   "er": {

@@ -145,6 +145,8 @@ export interface DiagramView {
   archHidden?: Record<string, ViewNode>;
   /** The scenario a dynamic view tells. */
   archScenarioId?: string;
+  /** CLASS_DIAGRAM only: the architecture component whose code this shows. */
+  archCodeOf?: string;
 }
 
 export interface DiagramDescriptor {

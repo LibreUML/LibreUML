@@ -99,6 +99,7 @@ import ArchScenarioPanel from '../features/diagram/components/architecture/ArchS
 import ArchStepPrompt from '../features/diagram/components/architecture/ArchStepPrompt';
 import ArchitectureDeleteConfirm from '../features/diagram/components/modals/ArchitectureDeleteConfirm';
 import ArchitectureJoinConfirm from '../features/diagram/components/modals/ArchitectureJoinConfirm';
+import { canShowCode, openComponentCode } from '../features/diagram/hooks/controllers/architectureCode';
 import { listLinkTargets } from '../features/decisions/linkTargets';
 import ErParticipationPropsModal from '../features/diagram/components/modals/ErParticipationPropsModal';
 import ErSpecializationPropsModal from '../features/diagram/components/modals/ErSpecializationPropsModal';
@@ -2542,6 +2543,10 @@ export default function KonvaCanvas() {
           label: t(`architecture.open.${level}`),
           onClick: () => openArchitectureLevel(openedId, level),
         })));
+        const opened = activeModel?.archElements?.[openedId];
+        if (opened && canShowCode(opened)) {
+          actions.unshift({ icon: 'open', label: t('architecture.menu.viewCode'), onClick: () => openComponentCode(openedId) });
+        }
       }
       // Why it is the way it is: the decisions about this element (ADR-0023).
       const aboutId =

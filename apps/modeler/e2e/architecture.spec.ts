@@ -672,3 +672,26 @@ test('a container dragged from the explorer onto a node runs there', async ({ pa
   await drop('web', 340, 560);
   await expect(page.getByText('Drop it on a deployment node to run it there.')).toBeVisible();
 });
+
+test('the code of a component is drawn as a class diagram, once', async ({ page }) => {
+  await page.evaluate(() => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string) => void }).seedArchitecture('CODE'));
+  const view = async () => {
+    await expect.poll(async () => (await nodeRect(page, 'vn-orders'))?.width ?? 0).toBeGreaterThan(0);
+    // A freshly drawn diagram can miss the first click (see hitCanvasFreshness.spec).
+    await page.mouse.click(620, 650);
+    await page.waitForTimeout(300);
+    const at = nodeCenter((await nodeRect(page, 'vn-orders'))!);
+    await page.mouse.click(at.x, at.y, { button: 'right' });
+    // The menu entry; the floating toolbar offers the same under an icon.
+    await page.getByText('View code', { exact: true }).click();
+    await expect.poll(async () => (await stageTexts(page)).join('|')).toMatch(/Order.*Cart|Cart.*Order/);
+    expect(await stageTexts(page)).not.toContain('[Component]');
+  };
+  await view();
+  const tab = page.getByText('Orders · Code', { exact: true });
+  const opened = await tab.count();
+  await page.getByText('E2E.luml').first().dblclick();
+  await view();
+  // The same diagram: no second file.
+  await expect.poll(() => tab.count()).toBe(opened);
+});

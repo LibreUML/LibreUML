@@ -28,6 +28,7 @@ import {
   openArchitectureLevel,
   showHiddenElements,
 } from './controllers/architectureDiagram';
+import { canShowCode, openComponentCode } from './controllers/architectureCode';
 
 /** Each language named as its speakers name it. */
 const LANGUAGE_NAMES = { en: 'English', es: 'español' } as const;
@@ -103,6 +104,9 @@ export function architectureMenuOptions(
     }
     for (const holder of original ? holdersFor(fileId, elementId) : []) {
       options.push({ label: t('architecture.menu.moveTo', { name: holder.name }), onClick: () => moveArchElementTo(fileId, elementId, holder.id) });
+    }
+    if (canShowCode(described)) {
+      options.push({ label: t('architecture.menu.viewCode'), onClick: () => openComponentCode(described.id) });
     }
     for (const level of archLevelsOpenedBy(described)) {
       // The diagram already in front of the user is not offered.

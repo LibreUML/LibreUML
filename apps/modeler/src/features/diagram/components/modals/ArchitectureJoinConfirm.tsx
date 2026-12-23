@@ -4,6 +4,7 @@ import { useUiStore } from '../../../../store/uiStore';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { addStandaloneToProject } from '../../actions/addStandaloneToProject';
 import { openArchitectureLevel } from '../../hooks/controllers/architectureDiagram';
+import { CODE_LEVEL, openComponentCode } from '../../hooks/controllers/architectureCode';
 
 /**
  * Opening a level from a standalone file: the levels share one repository, so
@@ -22,7 +23,10 @@ export default function ArchitectureJoinConfirm() {
     closeModals();
     const added = addStandaloneToProject(fileId);
     // Joining gives every element a new id.
-    if (added.ok) openArchitectureLevel(added.idMap?.get(elementId) ?? elementId, level);
+    if (!added.ok) return;
+    const joined = added.idMap?.get(elementId) ?? elementId;
+    if (level === CODE_LEVEL) openComponentCode(joined);
+    else openArchitectureLevel(joined, level);
   };
 
   return (

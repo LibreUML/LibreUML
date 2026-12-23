@@ -1883,7 +1883,8 @@
       "needsNode": "Una instancia vive en un nodo de despliegue.",
       "notRelatable": "Esos dos no se relacionan a mano: el software no se cablea a los servidores, y las instancias se unen por aquello de lo que son instancia.",
       "instanceAdded": "«{{name}}» ahora corre en «{{node}}».",
-      "moved": "«{{name}}» ahora está en «{{node}}»."
+      "moved": "«{{name}}» ahora está en «{{node}}».",
+      "noCode": "Este componente aún no traza clases ni interfaces. Añádelas en Trazas y vuelve a ver el código."
     },
     "modal": {
       "element": "Elemento",
@@ -1971,7 +1972,8 @@
       "language": "Escribir los diagramas en {{language}}",
       "definition": "Ir a su definición",
       "addInstance": "Añadir instancia…",
-      "moveTo": "Mover a {{name}}"
+      "moveTo": "Mover a {{name}}",
+      "viewCode": "Ver código"
     },
     "delete": {
       "title": "Eliminar del modelo",
@@ -2109,6 +2111,9 @@
       "collapse": "Contraer pasos",
       "expand": "Mostrar pasos",
       "prompt": "Texto del paso {{number}}"
+    },
+    "code": {
+      "fileName": "{{name}} · Código"
     }
   },
   "er": {
