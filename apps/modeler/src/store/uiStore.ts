@@ -37,6 +37,7 @@ export type ActiveModal =
   | "arch-element-props"
   | "arch-relation-props"
   | "arch-delete-confirm"
+  | "arch-join-confirm"
   | "domain-association-props"
   | "fragment-props"
   | "message-props"
@@ -142,6 +143,7 @@ interface UiStoreState {
   /** `relationId` is the repository relation id, not the view edge id. */
   openArchRelationProps: (relationId: string) => void;
   openArchDeleteConfirm: (elementId: string) => void;
+  openArchJoinConfirm: (elementId: string) => void;
   openDomainAssociationProps: (edgeId: string) => void;
   openFragmentProps: (fragmentId: string) => void;
   openMessageProps: (messageId: string) => void;
@@ -285,6 +287,7 @@ export const useUiStore = create<UiStoreState>((set) => ({
   openArchElementProps: (elementId) => set({ activeModal: "arch-element-props", editingId: elementId }),
   openArchRelationProps: (relationId) => set({ activeModal: "arch-relation-props", editingId: relationId }),
   openArchDeleteConfirm: (elementId) => set({ activeModal: "arch-delete-confirm", editingId: elementId }),
+  openArchJoinConfirm: (elementId) => set({ activeModal: "arch-join-confirm", editingId: elementId }),
   openDomainAssociationProps: (edgeId) => set({ activeModal: "domain-association-props", editingId: edgeId }),
   openFragmentProps: (fragmentId) => set({ activeModal: "fragment-props", editingId: fragmentId }),
   openMessageProps: (messageId) => set({ activeModal: "message-props", editingId: messageId }),

@@ -53,6 +53,8 @@ export interface E2EEdgeSpec {
 /** Minimal sequence-diagram seed (verification harness). Lifelines become
  *  ViewNodes; messages/activations/fragments are derived (no ViewNode). */
 export interface E2ESequenceSpec {
+  /** Project-backed instead of standalone (default: standalone). */
+  standalone?: boolean;
   diagramType: 'SEQUENCE_DIAGRAM';
   lifelines: { id: string; vnId: string; name: string; x: number; y: number }[];
   messages?: {
@@ -148,6 +150,8 @@ export interface E2EActivitySpec {
 }
 
 export interface E2EDiagramSpec {
+  /** Project-backed instead of standalone (default: standalone). */
+  standalone?: boolean;
   nodes: E2ENodeSpec[];
   edges?: E2EEdgeSpec[];
 }
@@ -170,7 +174,7 @@ function emptyModel(): SemanticModel {
   } as SemanticModel;
 }
 
-function buildProject(spec: E2EDiagramSpec): LibreUMLProject {
+function buildProject(spec: E2EDiagramSpec): { project: LibreUMLProject; model: SemanticModel } {
   const now = Date.now();
   const model = emptyModel();
   for (const n of spec.nodes) {
@@ -190,22 +194,23 @@ function buildProject(spec: E2EDiagramSpec): LibreUMLProject {
   }));
   const content: DiagramView = { diagramId: FILE_ID, nodes: viewNodes, edges: viewEdges as DiagramView['edges'] };
 
-  return {
+  const project = {
     id: 'e2e-project', projectName: 'E2E', version: '1.0.0', domainModelId: 'e2e-dm',
     nodes: {
       [FILE_ID]: {
         id: FILE_ID, name: 'E2E.luml', type: 'FILE', parentId: null,
         diagramType: 'CLASS_DIAGRAM', extension: '.luml', isExternal: false,
-        standalone: true, content, localModel: model,
+        standalone: spec.standalone !== false, content, ...(spec.standalone !== false ? { localModel: model } : {}),
         createdAt: now, updatedAt: now,
       },
     },
     createdAt: now, updatedAt: now,
   } as unknown as LibreUMLProject;
+  return { project, model: model as unknown as SemanticModel };
 }
 
 /** Builds a SEQUENCE_DIAGRAM project from a sequence seed spec. */
-function buildSequenceProject(spec: E2ESequenceSpec): LibreUMLProject {
+function buildSequenceProject(spec: E2ESequenceSpec): { project: LibreUMLProject; model: SemanticModel } {
   const now = Date.now();
   const model = emptyModel() as unknown as Record<string, unknown>;
   model.lifelines = {};
@@ -241,18 +246,19 @@ function buildSequenceProject(spec: E2ESequenceSpec): LibreUMLProject {
   const viewNodes: ViewNode[] = spec.lifelines.map((ll) => ({ id: ll.vnId, elementId: ll.id, x: ll.x, y: ll.y }));
   const content: DiagramView = { diagramId: FILE_ID, nodes: viewNodes, edges: [] };
 
-  return {
+  const project = {
     id: 'e2e-project', projectName: 'E2E', version: '1.0.0', domainModelId: 'e2e-dm',
     nodes: {
       [FILE_ID]: {
         id: FILE_ID, name: 'E2E.luml', type: 'FILE', parentId: null,
         diagramType: 'SEQUENCE_DIAGRAM', extension: '.luml', isExternal: false,
-        standalone: true, content, localModel: model,
+        standalone: spec.standalone !== false, content, ...(spec.standalone !== false ? { localModel: model } : {}),
         createdAt: now, updatedAt: now,
       },
     },
     createdAt: now, updatedAt: now,
   } as unknown as LibreUMLProject;
+  return { project, model: model as unknown as SemanticModel };
 }
 
 /** Builds an ACTIVITY_DIAGRAM project from an activity seed spec. */
@@ -369,7 +375,10 @@ function buildActivityProject(spec: E2EActivitySpec): { project: LibreUMLProject
   return { project, model: model as unknown as SemanticModel };
 }
 
-function buildArchitectureProject(level: 'CONTEXT' | 'CONTAINER' | 'ORPHAN'): { project: LibreUMLProject; model: SemanticModel } {
+function buildArchitectureProject(
+  level: 'CONTEXT' | 'CONTAINER' | 'ORPHAN',
+  standalone = false,
+): { project: LibreUMLProject; model: SemanticModel } {
   const opened = level === 'CONTAINER';
   // A container diagram whose system is no longer in the model.
   const orphan = level === 'ORPHAN';
@@ -400,12 +409,13 @@ function buildArchitectureProject(level: 'CONTEXT' | 'CONTAINER' | 'ORPHAN'): { 
       [FILE_ID]: {
         id: FILE_ID, name: 'E2E.luml', type: 'FILE', parentId: null,
         diagramType: 'ARCHITECTURE_DIAGRAM', extension: '.luml', isExternal: false,
-        standalone: false, content, createdAt: now, updatedAt: now,
+        standalone, content, ...(standalone ? { localModel: model } : {}), createdAt: now, updatedAt: now,
       },
     },
     createdAt: now, updatedAt: now,
   } as unknown as LibreUMLProject;
-  return { project, model };
+  // A standalone file keeps its elements to itself: the project starts empty.
+  return { project, model: standalone ? (emptyModel() as unknown as SemanticModel) : model };
 }
 
 /** Builds an ER_DIAGRAM project from an ER seed spec. */
@@ -492,7 +502,7 @@ export interface E2EApi {
    * Seed a C4 diagram, project-backed: at the context level a person (vn-user)
    * using a system (vn-shop); at the container level the person and the shop's web app (vn-web).
    */
-  seedArchitecture: (level?: 'CONTEXT' | 'CONTAINER' | 'ORPHAN') => void;
+  seedArchitecture: (level?: 'CONTEXT' | 'CONTAINER' | 'ORPHAN', standalone?: boolean) => void;
   /** Read a collection of the shared project model (decisions, archElements…). */
   projectDump: (collection: string) => Record<string, unknown> | null;
   /** Chen cardinality style, as the palette control does (the harness renders no palette). */
@@ -549,13 +559,17 @@ export default function E2EHarness() {
     };
 
     const seed = (spec: E2EDiagramSpec = DEFAULT_SPEC) => {
-      useVFSStore.getState().loadProject(buildProject(spec));
+      const { project, model } = buildProject(spec);
+      useVFSStore.getState().loadProject(project);
+      if (spec.standalone === false) useModelStore.getState().loadModel(model);
       useWorkspaceStore.getState().openTab(FILE_ID);
       forceHitRedraw();
     };
 
     const seedSequence = (spec: E2ESequenceSpec) => {
-      useVFSStore.getState().loadProject(buildSequenceProject(spec));
+      const { project, model } = buildSequenceProject(spec);
+      useVFSStore.getState().loadProject(project);
+      if (spec.standalone === false) useModelStore.getState().loadModel(model);
       useWorkspaceStore.getState().openTab(FILE_ID);
       forceHitRedraw();
     };
@@ -578,8 +592,8 @@ export default function E2EHarness() {
       forceHitRedraw();
     };
 
-    const seedArchitecture = (level: 'CONTEXT' | 'CONTAINER' | 'ORPHAN' = 'CONTEXT') => {
-      const { project, model } = buildArchitectureProject(level);
+    const seedArchitecture = (level: 'CONTEXT' | 'CONTAINER' | 'ORPHAN' = 'CONTEXT', standalone = false) => {
+      const { project, model } = buildArchitectureProject(level, standalone);
       useVFSStore.getState().loadProject(project);
       useModelStore.getState().loadModel(model);
       useWorkspaceStore.getState().openTab(FILE_ID);

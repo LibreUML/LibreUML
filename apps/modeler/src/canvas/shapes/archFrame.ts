@@ -23,3 +23,22 @@ export function archFrame(inside: readonly Box[]): Box | null {
   const bottom = Math.max(...inside.map((b) => b.y + b.height));
   return { x: left - PAD, y: top - PAD, width: right - left + PAD * 2, height: bottom - top + PAD + LABEL_H };
 }
+
+/** Space left between the boundary and what is moved off it. */
+const GAP = 16;
+
+/** Where a box that touches the boundary goes — the shortest way out — or null if it is clear. */
+export function clearOfFrame(frame: Box, box: Box): { x: number; y: number } | null {
+  const apart =
+    box.x >= frame.x + frame.width || box.x + box.width <= frame.x ||
+    box.y >= frame.y + frame.height || box.y + box.height <= frame.y;
+  if (apart) return null;
+  const ways = [
+    { x: frame.x - GAP - box.width, y: box.y },
+    { x: frame.x + frame.width + GAP, y: box.y },
+    { x: box.x, y: frame.y - GAP - box.height },
+    { x: box.x, y: frame.y + frame.height + GAP },
+  ];
+  const distance = (p: { x: number; y: number }) => Math.abs(p.x - box.x) + Math.abs(p.y - box.y);
+  return ways.reduce((best, way) => (distance(way) < distance(best) ? way : best));
+}

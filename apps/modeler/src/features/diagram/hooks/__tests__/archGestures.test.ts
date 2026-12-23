@@ -13,6 +13,7 @@ import {
   deleteArchElement,
   hiddenElementIds,
   hideFromDiagram,
+  openArchitectureLevel,
   placeArchElement,
   reconcileArchitectureView,
   requestDeleteArchElement,
@@ -20,6 +21,8 @@ import {
   showHiddenElements,
 } from '../controllers/architectureDiagram';
 import { architectureMenuOptions } from '../architectureMenus';
+import { addStandaloneToProject } from '../../actions/addStandaloneToProject';
+import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useNodeActions } from '../../../../hooks/canvas/useNodeActions';
 import { useEdgeActions } from '../../../../hooks/canvas/useEdgeActions';
 import { useModelStore } from '../../../../store/model.store';
@@ -89,6 +92,7 @@ describe.each([
     useModelStore.setState({ model: model() });
     useUiStore.setState({ activeModal: null, editingId: null });
     useToastStore.setState({ toasts: [] });
+    useWorkspaceStore.setState({ activeTabId: 'f' });
     undoManager.clear();
   });
 
@@ -169,6 +173,33 @@ describe.each([
     expect(edgeActions().relinkEdgeEndpoint(direct.id, 'target', 'vn-user')).toBe(true);
     expect(current().archRelations!.r2).toMatchObject({ sourceId: 'shop', targetId: 'user' });
     expect(edgeActions().relinkEdgeEndpoint(direct.id, 'target', 'vn-shop')).toBe(false);
+  });
+
+  it('keeps what is not part of the opened system off its boundary', () => {
+    const inside = { ...view(), archLevel: 'CONTAINER', archScopeId: 'shop', nodes: [at('web', 0), { ...at('user', 10), y: 5 }], edges: [] };
+    const next = reconcileArchitectureView(inside, current())!;
+    const user = next.nodes.find((n) => n.elementId === 'user')!;
+    expect(user.x !== 10 || user.y !== 5).toBe(true);
+    expect(next.nodes.find((n) => n.elementId === 'web')).toMatchObject({ x: 0, y: 0 });
+    // Once moved it stays put.
+    expect(reconcileArchitectureView(next, current())).toBeNull();
+  });
+
+  it('asks to join the project before opening a level from a standalone file, and undoes whole', () => {
+    openArchitectureLevel('shop');
+    if (!standalone) {
+      expect(useUiStore.getState().activeModal).toBeNull();
+      return;
+    }
+    expect(useUiStore.getState()).toMatchObject({ activeModal: 'arch-join-confirm', editingId: 'shop' });
+    const added = addStandaloneToProject('f');
+    const file = () => useVFSStore.getState().project!.nodes.f as VFSFile;
+    expect(file().standalone).toBe(false);
+    expect(useModelStore.getState().model!.archElements![added.idMap!.get('shop')!]).toMatchObject({ name: 'Shop' });
+    undoManager.undo('f');
+    expect(file().standalone).toBe(true);
+    expect(file().localModel?.archElements?.shop?.name).toBe('Shop');
+    expect(useModelStore.getState().model!.archElements?.[added.idMap!.get('shop')!]).toBeUndefined();
   });
 
   it('does not duplicate an element', () => {

@@ -96,6 +96,7 @@ import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRe
 import { archLevelOpenedBy, archToolIdsFor, hideFromDiagram, isOrphanArchView, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
 import ArchitecturePropsModal from '../features/diagram/components/modals/ArchitecturePropsModal';
 import ArchitectureDeleteConfirm from '../features/diagram/components/modals/ArchitectureDeleteConfirm';
+import ArchitectureJoinConfirm from '../features/diagram/components/modals/ArchitectureJoinConfirm';
 import { listLinkTargets } from '../features/decisions/linkTargets';
 import ErParticipationPropsModal from '../features/diagram/components/modals/ErParticipationPropsModal';
 import ErSpecializationPropsModal from '../features/diagram/components/modals/ErSpecializationPropsModal';
@@ -3556,6 +3557,7 @@ export default function KonvaCanvas() {
       <ErParticipationPropsModal />
       <ArchitecturePropsModal />
       <ArchitectureDeleteConfirm />
+      <ArchitectureJoinConfirm />
       <ErSpecializationPropsModal />
       <DomainAssociationPropsModal />
       <FragmentPropertiesModal />

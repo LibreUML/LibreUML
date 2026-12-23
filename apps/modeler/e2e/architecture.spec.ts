@@ -93,34 +93,49 @@ async function openMenu(page: Page, id: string, item: string) {
 
 const gone = (page: Page, id: string) => expect.poll(() => nodeRect(page, id)).toBeFalsy();
 
-test('removing from the diagram hides the element, which can be shown again', async ({ page }) => {
-  await openMenu(page, 'vn-user', 'Remove from Diagram');
-  await expect(page.getByRole('button', { name: 'Edit Note' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Duplicate' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Remove from Diagram' }).click();
+// The same gestures on both surfaces: a file of the project and a standalone one.
+for (const standalone of [false, true]) {
+  test.describe(standalone ? 'on a standalone file' : 'on a project file', () => {
+    const read = (page: Page, collection: string): Promise<Dump> =>
+      standalone
+        ? page.evaluate((c) => (window.__libreumlE2E as unknown as { modelDump: (n: string) => Dump }).modelDump(c) ?? {}, collection)
+        : dump(page, collection);
+    const present = async (page: Page) => Object.values(await read(page, 'archElements')).map((e) => e.name);
 
-  await gone(page, 'vn-user');
-  expect(await names(page)).toContain('Customer');
-  expect(Object.keys(await dump(page, 'archRelations'))).toEqual(['uses']);
+    test.beforeEach(async ({ page }) => {
+      await page.evaluate((s) => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string, s: boolean) => void }).seedArchitecture('CONTEXT', s), standalone);
+    });
 
-  await page.mouse.click(700, 120, { button: 'right' });
-  await expect(page.getByRole('button', { name: 'Add Class' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Show the hidden element' }).click();
-  await expect.poll(async () => (await nodeRect(page, 'vn-user'))?.width ?? 0).toBeGreaterThan(0);
-});
+  test('removing from the diagram hides the element, which can be shown again', async ({ page }) => {
+    await openMenu(page, 'vn-user', 'Remove from Diagram');
+    await expect(page.getByRole('button', { name: 'Edit Note' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Duplicate' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Remove from Diagram' }).click();
 
-test('the Delete key only takes a selected element off the diagram', async ({ page }) => {
-  const user = nodeCenter((await nodeRect(page, 'vn-user'))!);
-  await expect(async () => {
-    await page.mouse.click(user.x, user.y);
-    await expect(page.getByRole('button', { name: 'Remove from Diagram' })).toBeVisible({ timeout: 1000 });
-  }).toPass();
-  await page.keyboard.press('Delete');
+    await gone(page, 'vn-user');
+    expect(await present(page)).toContain('Customer');
+    expect(Object.keys(await read(page, 'archRelations'))).toEqual(['uses']);
 
-  await gone(page, 'vn-user');
-  expect(await names(page)).toContain('Customer');
-  expect(Object.keys(await dump(page, 'archRelations'))).toEqual(['uses']);
-});
+    await page.mouse.click(700, 120, { button: 'right' });
+    await expect(page.getByRole('button', { name: 'Add Class' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Show the hidden element' }).click();
+    await expect.poll(async () => (await nodeRect(page, 'vn-user'))?.width ?? 0).toBeGreaterThan(0);
+  });
+
+  test('the Delete key only takes a selected element off the diagram', async ({ page }) => {
+    const user = nodeCenter((await nodeRect(page, 'vn-user'))!);
+    await expect(async () => {
+      await page.mouse.click(user.x, user.y);
+      await expect(page.getByRole('button', { name: 'Remove from Diagram' })).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await page.keyboard.press('Delete');
+
+    await gone(page, 'vn-user');
+    expect(await present(page)).toContain('Customer');
+    expect(Object.keys(await read(page, 'archRelations'))).toEqual(['uses']);
+  });
+  });
+}
 
 test('deleting a system that has parts says what goes and waits for a yes', async ({ page }) => {
   await openMenu(page, 'vn-shop', 'Delete from Model');
@@ -175,4 +190,49 @@ test('a full browser storage is said out loud, and a copy can be taken', async (
   await expect(banner).toHaveCount(0, { timeout: 10_000 });
   expect(await closingAsks()).toBe(false);
   expect(await page.evaluate(() => localStorage.getItem('libreuml-vfs-storage'))).toContain('A long enough description');
+});
+
+/** The id of the node a pointer at this page position would hit. */
+const shapeAt = (page: Page, at: { x: number; y: number }) =>
+  page.evaluate(({ x, y }) => {
+    type Hit = { id: () => string; getParent: () => Hit | null };
+    const stage = (window as unknown as { Konva: { stages: { container: () => HTMLElement; getIntersection: (p: object) => Hit | null }[] } }).Konva.stages[0];
+    const box = stage.container().getBoundingClientRect();
+    let shape = stage.getIntersection({ x: x - box.left, y: y - box.top });
+    while (shape && !shape.id()) shape = shape.getParent();
+    return shape?.id() ?? null;
+  }, at);
+
+test('opening a level from a standalone file joins it to the project first', async ({ page }) => {
+  await page.evaluate(() => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string, s: boolean) => void }).seedArchitecture('CONTEXT', true));
+  await openMenu(page, 'vn-shop', 'Open containers');
+  await page.getByRole('button', { name: 'Open containers' }).last().click();
+  const ask = page.getByRole('alertdialog');
+  await expect(ask).toContainText('part of the project');
+  expect(await names(page)).toEqual([]);
+
+  await ask.getByRole('button', { name: 'Add and open' }).click();
+  await expect.poll(() => names(page)).toContain('Shop');
+  await expect.poll(async () => (await nodeRect(page, 'arch-frame'))?.width ?? 0).toBeGreaterThan(0);
+});
+
+test('a neighbour dropped on the boundary is moved off it', async ({ page }) => {
+  await page.evaluate(() => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string) => void }).seedArchitecture('CONTAINER'));
+  await expect.poll(async () => (await nodeRect(page, 'arch-frame'))?.width ?? 0).toBeGreaterThan(0);
+  const user = (await nodeRect(page, 'vn-user'))!;
+  const web = (await nodeRect(page, 'vn-web'))!;
+  const before = nodeCenter(user);
+  // Konva draws its hit canvas a frame late: dragging before that pans the stage.
+  await expect.poll(() => shapeAt(page, before)).toBe('vn-user');
+  await dragFromTo(page, before, { x: web.x + web.width - 10, y: web.y + 10 });
+
+  await expect
+    .poll(async () => {
+      const f = (await nodeRect(page, 'arch-frame'))!;
+      const u = (await nodeRect(page, 'vn-user'))!;
+      const apart = u.x >= f.x + f.width || u.x + u.width <= f.x || u.y >= f.y + f.height || u.y + u.height <= f.y;
+      const w = (await nodeRect(page, 'vn-web'))!;
+      return { apart, moved: Math.abs(u.x - user.x) + Math.abs(u.y - user.y) > 20, stagePanned: Math.abs(w.x - web.x) > 1 };
+    })
+    .toEqual({ apart: true, moved: true, stagePanned: false });
 });

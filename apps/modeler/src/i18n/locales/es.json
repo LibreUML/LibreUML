@@ -1846,7 +1846,6 @@
       "COMPONENT": "Abrir componentes"
     },
     "toast": {
-      "openNeedsProject": "Abrir niveles requiere que el diagrama pertenezca al proyecto, no que sea independiente.",
       "aggregatedDelete": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para eliminarlas.",
       "place": {
         "already": "Ese elemento ya está en el diagrama.",
@@ -1941,6 +1940,11 @@
     "orphan": {
       "canvas": "El elemento que abre este diagrama se eliminó, así que no hay nada que mostrar. Deshaz para recuperarlo o elimina este diagrama.",
       "problem": "\"{{name}}\" abre un elemento que ya no existe."
+    },
+    "join": {
+      "title": "Añadir primero al proyecto",
+      "message": "Para abrir un nivel, este diagrama tiene que formar parte del proyecto, porque los niveles comparten un mismo modelo. Sus elementos se añadirán al proyecto. Ctrl+Z lo deshace.",
+      "confirm": "Añadir y abrir"
     }
   },
   "er": {

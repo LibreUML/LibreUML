@@ -1846,7 +1846,6 @@
       "COMPONENT": "Open components"
     },
     "toast": {
-      "openNeedsProject": "Open levels needs the diagram to belong to the project, not be standalone.",
       "aggregatedDelete": "This line summarises relationships between inner elements. Open the detailed diagram to delete them.",
       "place": {
         "already": "That element is already on the diagram.",
@@ -1941,6 +1940,11 @@
     "orphan": {
       "canvas": "The element this diagram opens was deleted, so there is nothing to show here. Undo to bring it back, or delete this diagram.",
       "problem": "\"{{name}}\" opens an element that no longer exists."
+    },
+    "join": {
+      "title": "Add to the project first",
+      "message": "Opening a level needs this diagram to be part of the project, because the levels share one model. Its elements will be added to the project. Ctrl+Z undoes it.",
+      "confirm": "Add and open"
     }
   },
   "er": {

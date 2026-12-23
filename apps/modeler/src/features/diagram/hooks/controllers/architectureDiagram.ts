@@ -7,7 +7,9 @@
  * DiagramView, ViewNode and ViewEdge types the canvas already uses.
  */
 import { creatableTypes, levelOpenedBy, parentForNew, planViewSync, project } from '../../../../core/architecture';
-import type { Projection } from '../../../../core/architecture';
+import type { ArchElement, Projection } from '../../../../core/architecture';
+import { getArchElementShapeSize } from '../../../../canvas/shapes/ArchElementShape';
+import { archFrame, clearOfFrame } from '../../../../canvas/shapes/archFrame';
 import type { DiagramView, SemanticModel, ViewEdge, ViewNode } from '../../../../core/domain/vfs/vfs.types';
 import type { ArchElementViewModel } from '../../../../adapters/view-models/node.view-model';
 import type { NodeBuilderContext } from './sharedNodeBuilders';
@@ -64,21 +66,61 @@ export function reconcileArchitectureView(
     view.nodes.map((n) => ({ elementId: n.elementId, x: n.x, y: n.y })),
     view.edges.map((e) => e.relationId),
   );
-  if (!plan.add.length && !plan.removeElementIds.length && !plan.addEdgeKeys.length && !plan.removeEdgeKeys.length) {
-    return null;
-  }
-
-  const gone = new Set(plan.removeElementIds);
-  const goneEdges = new Set(plan.removeEdgeKeys);
-  const nodes: ViewNode[] = [
-    ...view.nodes.filter((n) => !gone.has(n.elementId)),
+  const unchanged = !plan.add.length && !plan.removeElementIds.length && !plan.addEdgeKeys.length && !plan.removeEdgeKeys.length;
+  const placed: ViewNode[] = [
+    ...view.nodes.filter((n) => !plan.removeElementIds.includes(n.elementId)),
     ...plan.add.map((a): ViewNode => ({ id: newId(), elementId: a.elementId, x: a.x, y: a.y })),
   ];
+  const nodes = clearOfBoundary(view, model, placed);
+  if (unchanged && nodes === placed) return null;
+
+  const goneEdges = new Set(plan.removeEdgeKeys);
   const edges: ViewEdge[] = [
     ...view.edges.filter((e) => !goneEdges.has(e.relationId)),
     ...plan.addEdgeKeys.map((key): ViewEdge => ({ id: newId(), relationId: key, waypoints: [] })),
   ];
   return { ...view, nodes, edges };
+}
+
+/** How an element looks on a node: what both the canvas and its size are built from. */
+function archVisual(vn: ViewNode, element: ArchElement) {
+  return {
+    elementType: element.type,
+    name: element.name,
+    description: element.description,
+    technology: element.technology,
+    external: !!element.external,
+    lifecycle: element.lifecycle,
+    colorOverride: vn.color,
+    borderWidthOverride: vn.borderWidth,
+    borderStyleOverride: vn.borderStyle,
+    fontFamilyOverride: vn.fontFamily,
+    fontSizeOverride: vn.fontSize,
+  };
+}
+
+/**
+ * Whatever is not part of the opened element is moved off its boundary: inside
+ * it, a neighbour would read as a part. Returns the same array when none is.
+ */
+function clearOfBoundary(view: DiagramView, model: SemanticModel, nodes: ViewNode[]): ViewNode[] {
+  const scope = view.archScopeId;
+  if (!scope || !model.archElements?.[scope]) return nodes;
+  const boxes = nodes.flatMap((vn) => {
+    const element = model.archElements?.[vn.elementId];
+    if (!element) return [];
+    const size = getArchElementShapeSize(archVisual(vn, element) as ArchElementViewModel);
+    return [{ vn, inside: element.parentId === scope, box: { x: vn.x, y: vn.y, ...size } }];
+  });
+  const frame = archFrame(boxes.filter((b) => b.inside).map((b) => b.box));
+  if (!frame) return nodes;
+
+  const moved = new Map<string, { x: number; y: number }>();
+  for (const { vn, inside, box } of boxes) {
+    const to = inside ? null : clearOfFrame(frame, box);
+    if (to) moved.set(vn.id, to);
+  }
+  return moved.size === 0 ? nodes : nodes.map((vn) => ({ ...vn, ...moved.get(vn.id) }));
 }
 
 /** Canvas nodes of an architecture diagram: one per placed element the repository still has. */
@@ -95,17 +137,7 @@ export function buildArchitectureDiagramNodes(ctx: NodeBuilderContext) {
       __brand: 'archElement',
       id: vn.id,
       domainId: vn.elementId,
-      elementType: element.type,
-      name: element.name,
-      description: element.description,
-      technology: element.technology,
-      external: !!element.external,
-      lifecycle: element.lifecycle,
-      colorOverride: vn.color,
-      borderWidthOverride: vn.borderWidth,
-      borderStyleOverride: vn.borderStyle,
-      fontFamilyOverride: vn.fontFamily,
-      fontSizeOverride: vn.fontSize,
+      ...archVisual(vn, element),
       onRename: (name) => {
         ops().updateArchElement(vn.elementId, { name });
       },
@@ -256,8 +288,10 @@ export function openArchitectureLevel(elementId: string): void {
   const currentId = useWorkspaceStore.getState().activeTabId;
   const current = currentId ? project?.nodes[currentId] : undefined;
   if (!project || !current || current.type !== 'FILE') return;
+  // The levels share one repository, which a standalone file does not: offer
+  // to add it to the project first.
   if ((current as VFSFile).standalone) {
-    useToastStore.getState().show(`⚠️ ${i18n.t('architecture.toast.openNeedsProject')}`);
+    useUiStore.getState().openArchJoinConfirm(elementId);
     return;
   }
   const model = useModelStore.getState().model;

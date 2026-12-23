@@ -576,6 +576,26 @@ interface ModelStoreState {
 
 export type ModelStore = ModelStoreState;
 
+/** Adds element collections to a model, in place (an Immer draft). */
+export function mergeElementsInto(
+  target: SemanticModel,
+  elements: Partial<SemanticModel>,
+  packageNames?: string[],
+): void {
+  const model = target as unknown as Record<string, Record<string, unknown>>;
+  for (const [key, incoming] of Object.entries(elements)) {
+    if (!incoming || typeof incoming !== 'object') continue;
+    model[key] = { ...(model[key] ?? {}), ...(incoming as Record<string, unknown>) };
+  }
+  if (packageNames?.length) {
+    if (!target.packageNames) target.packageNames = [];
+    for (const p of packageNames) {
+      if (p && !target.packageNames.includes(p)) target.packageNames.push(p);
+    }
+  }
+  target.updatedAt = Date.now();
+}
+
 export const useModelStore = create<ModelStoreState>()(
   immer((set) => ({
     model: null,
@@ -1544,19 +1564,7 @@ export const useModelStore = create<ModelStoreState>()(
 
     mergeModelElements: (elements, packageNames) =>
       withUndo('model', 'Add to Project', 'global', (draft) => {
-        if (!draft.model) return;
-        const model = draft.model as unknown as Record<string, Record<string, unknown>>;
-        for (const [key, incoming] of Object.entries(elements)) {
-          if (!incoming || typeof incoming !== 'object') continue;
-          model[key] = { ...(model[key] ?? {}), ...(incoming as Record<string, unknown>) };
-        }
-        if (packageNames?.length) {
-          if (!draft.model.packageNames) draft.model.packageNames = [];
-          for (const p of packageNames) {
-            if (p && !draft.model.packageNames.includes(p)) draft.model.packageNames.push(p);
-          }
-        }
-        draft.model.updatedAt = Date.now();
+        if (draft.model) mergeElementsInto(draft.model, elements, packageNames);
       }),
 
     resetModel: () =>

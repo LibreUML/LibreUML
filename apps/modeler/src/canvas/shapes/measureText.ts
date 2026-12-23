@@ -14,11 +14,13 @@
 
 let _canvas: HTMLCanvasElement | null = null;
 
-function getCtx(): CanvasRenderingContext2D {
+function getCtx(): CanvasRenderingContext2D | null {
   _canvas ??= document.createElement('canvas');
-  // Non-null assertion: 2d context is always available in a browser environment.
-  return _canvas.getContext('2d')!;
+  return _canvas.getContext('2d');
 }
+
+/** Average advance of a character, for when nothing can measure (no 2D context). */
+const ROUGH_CHAR_W = 7;
 
 /**
  * Returns the pixel width of `text` rendered at the given CSS `font` spec.
@@ -28,6 +30,7 @@ function getCtx(): CanvasRenderingContext2D {
 export function measureTextWidth(text: string, font: string): number {
   if (!text) return 0;
   const ctx = getCtx();
+  if (!ctx) return text.length * ROUGH_CHAR_W;
   ctx.font = font;
   return ctx.measureText(text).width;
 }
