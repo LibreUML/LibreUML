@@ -1691,7 +1691,12 @@
     "erChen": "Chen",
     "erCrowsFoot": "Crow's foot",
     "activityHint": "Also flowcharts",
-    "soon": "Soon"
+    "soon": "Soon",
+    "archView": "View",
+    "archLandscape": "Landscape",
+    "archDynamic": "Dynamic",
+    "archScenario": "Scenario",
+    "archNewScenario": "New scenario"
   },
   "createFolderModal": {
     "title": "Create New Folder",
@@ -1840,7 +1845,8 @@
     "level": {
       "CONTAINER": "Containers",
       "COMPONENT": "Components",
-      "SYSTEM_CONTEXT": "Context"
+      "SYSTEM_CONTEXT": "Context",
+      "DYNAMIC": "Dynamic"
     },
     "open": {
       "CONTAINER": "Open containers",
@@ -1858,7 +1864,9 @@
       "hidden_other": "{{count}} removed from this diagram. They are still in the model.",
       "deleted": "\"{{name}}\" deleted from the model, with {{count}} relationships. Ctrl+Z undoes it.",
       "aggregatedEdit": "This line summarises relationships between inner elements. Open the detailed diagram to change them.",
-      "focusStays": "This diagram is about this system: it stays on it."
+      "focusStays": "This diagram is about this system: it stays on it.",
+      "stepsDeleted_one": "1 step deleted. Ctrl+Z brings it back.",
+      "stepsDeleted_other": "{{count}} steps deleted. Ctrl+Z brings them back."
     },
     "modal": {
       "element": "Element",
@@ -1921,9 +1929,11 @@
         "PROPOSED": "proposed",
         "ACTIVE": "active",
         "RETIRED": "retired"
-      }
+      },
+      "scenarios": "Scenarios"
     },
     "menu": {
+      "deleteSteps": "Delete these steps",
       "add": "Add {{type}}",
       "properties": "Properties…",
       "showHidden_one": "Show the hidden element",
@@ -1939,11 +1949,13 @@
       "relations_other": "{{count}} relationships go with it.",
       "diagrams": "These diagrams will be left without their subject: {{names}}.",
       "undo": "Ctrl+Z undoes it.",
-      "confirm": "Delete"
+      "confirm": "Delete",
+      "steps_one": "1 step of a scenario goes with it.",
+      "steps_other": "{{count}} steps of scenarios go with it."
     },
     "orphan": {
-      "canvas": "The element this diagram opens was deleted, so there is nothing to show here. Undo to bring it back, or delete this diagram.",
-      "problem": "\"{{name}}\" opens an element that no longer exists."
+      "canvas": "What this diagram is about was deleted, so there is nothing to show. Undo to bring it back, or delete this diagram.",
+      "problem": "\"{{name}}\" is about something that no longer exists."
     },
     "join": {
       "title": "Add to the project first",
@@ -1951,12 +1963,19 @@
       "confirm": "Add and open"
     },
     "notation": {
-      "defaultName": {"arch_person": "Person", "arch_system": "System", "arch_external_system": "External System", "arch_container": "Container", "arch_component": "Component"},
+      "defaultName": {
+        "arch_person": "Person",
+        "arch_system": "System",
+        "arch_external_system": "External System",
+        "arch_container": "Container",
+        "arch_component": "Component"
+      },
       "title": {
         "CONTEXT": "System Landscape diagram",
         "SYSTEM_CONTEXT": "System Context diagram",
         "CONTAINER": "Container diagram",
-        "COMPONENT": "Component diagram"
+        "COMPONENT": "Component diagram",
+        "DYNAMIC": "Dynamic diagram"
       },
       "type": {
         "PERSON": "Person",
@@ -1979,7 +1998,8 @@
         "CONTAINER": "Container (runs or stores something)",
         "COMPONENT": "Component (part of a container)",
         "relation": "Relationship",
-        "summary": "Summarises inner relationships"
+        "summary": "Summarises inner relationships",
+        "step": "Step, numbered in order"
       }
     },
     "problems": {
@@ -2014,6 +2034,32 @@
       "RELATION_LABEL_VAGUE_one": "Vague verb: {{names}}. Say what is asked or sent.",
       "RELATION_LABEL_VAGUE_other": "{{count}} relations have a vague verb: {{names}}.",
       "more": "{{names}} and {{count}} more"
+    },
+    "scenario": {
+      "steps": "Steps",
+      "empty": "Draw a line between two elements, or add a step below.",
+      "from": "From",
+      "to": "To",
+      "text": "What happens?",
+      "technology": "Technology",
+      "technologyOf": "Technology of step {{number}}",
+      "add": "Add step",
+      "delete": "Delete step {{number}}",
+      "up": "Move step {{number}} up",
+      "down": "Move step {{number}} down",
+      "drag": "Drag to reorder; Alt+↑ and Alt+↓ do the same",
+      "noRelation": "No relationship joins them.",
+      "createRelation": "Create relationship",
+      "edit": "Scenario properties",
+      "title": "Scenario",
+      "name": "Name",
+      "deleteScenario": "Delete scenario",
+      "explorer": "Scenarios",
+      "stepsCount_one": "1 step",
+      "stepsCount_other": "{{count}} steps",
+      "collapse": "Collapse steps",
+      "expand": "Show steps",
+      "prompt": "Text of step {{number}}"
     }
   },
   "er": {
@@ -2262,6 +2308,7 @@
     "remove": "Remove",
     "targetType": {
       "archElements": "architecture",
+      "archScenarios": "scenario",
       "classes": "class",
       "interfaces": "interface",
       "enums": "enum",

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ChevronDown, ChevronRight, Boxes, FileDown } from "lucide-react";
+import { ChevronDown, ChevronRight, Boxes, FileDown, ListOrdered, Settings2 } from "lucide-react";
 import { useModelStore } from "../../../../store/model.store";
 import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useUiStore } from "../../../../store/uiStore";
@@ -9,6 +9,7 @@ import { DRAG_TYPE_ARCH } from "../../../../canvas/hooks/dragTypes";
 import { repositoryTree } from "../../../../core/architecture";
 import type { DiagramRef, RepositoryNode } from "../../../../core/architecture";
 import { downloadArchitectureReport } from "../../actions/downloadArchitectureReport";
+import { openScenarioDiagram } from "../../hooks/controllers/architectureScenarios";
 import type { DiagramView, VFSFile } from "../../../../core/domain/vfs/vfs.types";
 
 const BADGE_CLASS: Record<string, string> = {
@@ -90,6 +91,8 @@ export default function ArchitectureRepositoryPanel() {
   const alone = active?.standalone ? active : undefined;
   const projectElements = useModelStore((s) => s.model?.archElements);
   const projectRelations = useModelStore((s) => s.model?.archRelations);
+  const projectScenarios = useModelStore((s) => s.model?.archScenarios);
+  const scenarios = Object.values((alone ? alone.localModel?.archScenarios : projectScenarios) ?? {});
   const elements = alone ? alone.localModel?.archElements : projectElements;
   const relations = alone ? alone.localModel?.archRelations : projectRelations;
 
@@ -105,7 +108,7 @@ export default function ArchitectureRepositoryPanel() {
     return repositoryTree({ elements: elements ?? {}, relations: relations ?? {} }, diagrams);
   }, [elements, relations, nodes, alone]);
 
-  if (tree.length === 0) return null;
+  if (tree.length === 0 && scenarios.length === 0) return null;
 
   return (
     <section data-testid="arch-repository" className="border-t border-surface-border mt-1 pt-1">
@@ -119,6 +122,25 @@ export default function ArchitectureRepositoryPanel() {
       {tree.map((n) => (
         <Row key={n.element.id} node={n} depth={0} />
       ))}
+      {scenarios.length > 0 && (
+        <>
+          <p className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+            {t("architecture.scenario.explorer")}
+          </p>
+          {scenarios.map((s) => (
+            <div key={s.id} data-testid={`arch-repo-scenario-${s.id}`} className="flex items-center gap-1.5 pr-2 pl-3 hover:bg-surface-hover">
+              <button type="button" onClick={() => openScenarioDiagram(s.id)} className="flex-1 min-w-0 flex items-center gap-1.5 py-1 text-left">
+                <ListOrdered className="w-3 h-3 shrink-0 text-text-muted" />
+                <span className="flex-1 truncate text-xs text-text-primary">{s.name}</span>
+                <span className="text-[10px] text-text-muted/60 tabular-nums">{t("architecture.scenario.stepsCount", { count: s.steps.length })}</span>
+              </button>
+              <button type="button" onClick={() => useUiStore.getState().openArchScenarioProps(s.id)} title={t("architecture.scenario.edit")} aria-label={t("architecture.scenario.edit")} className="p-0.5 text-text-muted hover:text-text-primary">
+                <Settings2 className="w-3 h-3" />
+              </button>
+            </div>
+          ))}
+        </>
+      )}
     </section>
   );
 }

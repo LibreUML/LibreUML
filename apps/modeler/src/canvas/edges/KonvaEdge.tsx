@@ -892,6 +892,8 @@ export default function KonvaEdge({
               y={labelPositions.centerY + labelShift}
               offsetX={Math.round(Math.max(...label.split('\n').map((l) => l.length)) * 3.3 * labelScale + labelPad)}
               offsetY={Math.round((labelSize * label.split('\n').length + labelPad * 2) / 2)}
+              // The label covers the middle of its line, so it answers for it.
+              {...(onContextMenu ? { onContextMenu: (e: KonvaEventObject<PointerEvent>) => onContextMenu(e, id) } : {})}
               onDblClick={() => onDblClick?.(id)}
               onClick={(e) => { e.cancelBubble = true; onSelect?.(id); }}
               onTap={(e) => { e.cancelBubble = true; onSelect?.(id); }}

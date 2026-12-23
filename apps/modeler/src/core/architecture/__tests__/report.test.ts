@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { architectureReport, mermaidOf } from '../report';
+import { architectureReport, mermaidOf, mermaidSequenceOf } from '../report';
 import type { ReportDiagram, ReportStrings } from '../report';
 import { tarroModel } from './fixtures';
 import en from '../../../i18n/locales/en.json';
@@ -70,5 +70,44 @@ describe('architectureReport', () => {
 
   it('has the same report strings in both languages', () => {
     expect(Object.keys(es.architecture.report).sort()).toEqual(Object.keys(en.architecture.report).sort());
+  });
+});
+
+describe('scenarios in the report', () => {
+  const model = tarroModel();
+  const scenario = {
+    id: 's', viewpoint: 'C4', name: 'Save a coin', description: 'The\nmain case', traces: ['u'],
+    steps: [
+      { id: '1', sourceId: 'user', targetId: 'app', label: 'Adds a coin; now', technology: 'UI' },
+      { id: '2', sourceId: 'app', targetId: 'user', label: '' },
+      { id: '3', sourceId: 'app', targetId: 'gone', label: 'Lost' },
+    ],
+  };
+  model.scenarios = { s: scenario };
+  const report = architectureReport({
+    projectName: 'Tarro', model, diagrams: [], traceNames: { u: 'Save money' }, decisions: { s: ['ADR-0002 Local first'] }, strings,
+  });
+
+  it('draws each as a sequence, people as actors, in the order of the steps', () => {
+    expect(mermaidSequenceOf(model, scenario)).toBe([
+      'sequenceDiagram',
+      '  autonumber',
+      `  actor p0 as ${model.elements.user.name}`,
+      `  participant p1 as ${model.elements.app.name}`,
+      '  p0->>p1: Adds a coin#59; now [UI]',
+      '  p1->>p0: …',
+    ].join('\n'));
+  });
+
+  it('lists the steps with what the scenario is about', () => {
+    expect(report).toContain('## Scenarios\n\n### Save a coin\n\nThe main case\n\n```mermaid\nsequenceDiagram');
+    expect(report).toContain(`1. **${model.elements.user.name} → ${model.elements.app.name}**: Adds a coin; now [UI]`);
+    expect(report).toContain('Traces: Save money');
+    expect(report).toContain('Decisions: ADR-0002 Local first');
+  });
+
+  it('draws nothing for a scenario without steps, and no section without scenarios', () => {
+    expect(mermaidSequenceOf(model, { ...scenario, steps: [] })).toBeNull();
+    expect(architectureReport({ projectName: 'T', model: tarroModel(), diagrams: [], strings })).not.toContain('## Scenarios');
   });
 });

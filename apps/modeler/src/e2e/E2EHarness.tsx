@@ -376,7 +376,7 @@ function buildActivityProject(spec: E2EActivitySpec): { project: LibreUMLProject
 }
 
 /** `CONTEXT` is the landscape; `ORPHAN` a container diagram whose system is gone. */
-type ArchSeed = 'CONTEXT' | 'SYSTEM_CONTEXT' | 'CONTAINER' | 'ORPHAN';
+type ArchSeed = 'CONTEXT' | 'SYSTEM_CONTEXT' | 'CONTAINER' | 'DYNAMIC' | 'ORPHAN';
 
 function buildArchitectureProject(
   level: ArchSeed,
@@ -384,6 +384,8 @@ function buildArchitectureProject(
 ): { project: LibreUMLProject; model: SemanticModel } {
   const opened = level === 'CONTAINER';
   const about = level === 'SYSTEM_CONTEXT';
+  // A scenario with no steps yet, between elements one of which nothing relates.
+  const told = level === 'DYNAMIC';
   // A container diagram whose system is no longer in the model.
   const orphan = level === 'ORPHAN';
   const now = Date.now();
@@ -398,13 +400,17 @@ function buildArchitectureProject(
     archRelations: {
       uses: { id: 'uses', viewpoint: 'C4', type: 'USES', sourceId: 'user', targetId: 'shop', label: 'Buys from' },
     },
+    ...(told ? { archScenarios: { buy: { id: 'buy', viewpoint: 'C4', name: 'Buy a book', steps: [] } } } : {}),
   } as unknown as SemanticModel;
+  if (told) model.archElements!.bank = { id: 'bank', viewpoint: 'C4', type: 'SYSTEM', name: 'Bank', external: true };
   const content = {
     diagramId: FILE_ID, archViewpoint: 'C4', archLevel: orphan ? 'CONTAINER' : level, edges: [],
     ...(opened || about ? { archScopeId: 'shop' } : {}), ...(orphan ? { archScopeId: 'deleted' } : {}),
+    ...(told ? { archScenarioId: 'buy' } : {}),
     nodes: [
       { id: 'vn-user', elementId: 'user', x: 120, y: 40 },
       opened ? { id: 'vn-web', elementId: 'web', x: 120, y: 260 } : { id: 'vn-shop', elementId: 'shop', x: 120, y: 260 },
+      ...(told ? [{ id: 'vn-bank', elementId: 'bank', x: 460, y: 260 }] : []),
     ],
   } as unknown as DiagramView;
   const project = {

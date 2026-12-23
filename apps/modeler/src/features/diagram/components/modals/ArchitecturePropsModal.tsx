@@ -18,7 +18,7 @@ const FIELD =
 const LABEL = 'block text-xs font-semibold uppercase tracking-wide text-[#94a3b8] mb-1.5';
 
 /**
- * One properties dialog for architecture elements and relationships.
+ * One properties dialog for architecture elements, relationships and scenarios.
  *
  * Kept deliberately small (ease rule: nothing to fill in that is not needed):
  * the first field is focused, Enter saves, Escape leaves it as it was. A
@@ -30,7 +30,9 @@ export default function ArchitecturePropsModal() {
   const closeModals = useUiStore((s) => s.closeModals);
   const forElement = activeModal === 'arch-element-props';
   const forRelation = activeModal === 'arch-relation-props';
-  if (!editingId || (!forElement && !forRelation)) return null;
+  const forScenario = activeModal === 'arch-scenario-props';
+  if (!editingId || (!forElement && !forRelation && !forScenario)) return null;
+  if (forScenario) return <ScenarioForm id={editingId} onClose={closeModals} />;
   return forElement
     ? <ElementForm id={editingId} onClose={closeModals} />
     : <RelationForm id={editingId} onClose={closeModals} />;
@@ -136,6 +138,56 @@ function ElementForm({ id, onClose }: { id: string; onClose: () => void }) {
       {!standalone && (
         <div className="border-t border-[#2a3358] pt-3">
           <DecisionsAbout target={{ kind: 'element', id, label: element.name }} />
+        </div>
+      )}
+    </Shell>
+  );
+}
+
+function ScenarioForm({ id, onClose }: { id: string; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { getModel, getOps } = useActiveSemanticModelOps();
+  const scenario = getModel()?.archScenarios?.[id];
+  const [name, setName] = useState(scenario?.name ?? '');
+  const [description, setDescription] = useState(scenario?.description ?? '');
+  const [traces, setTraces] = useState<string[]>(scenario?.traces ?? []);
+  const first = useRef<HTMLInputElement>(null);
+  useEffect(() => { first.current?.select(); }, []);
+  const activeTabId = useWorkspaceStore((s) => s.activeTabId);
+  const standalone = useVFSStore((s) => !!(activeTabId && (s.project?.nodes[activeTabId] as VFSFile | undefined)?.standalone));
+  if (!scenario) return null;
+
+  const save = () => {
+    const result = getOps().updateArchScenario(id, {
+      name: name.trim() || scenario.name,
+      description: description.trim() || undefined,
+      traces: traces.length > 0 ? traces : undefined,
+    });
+    if (result.ok) onClose();
+  };
+  // Its diagrams stay, saying what happened, until undone or deleted.
+  const remove = () => {
+    getOps().removeArchScenario(id);
+    onClose();
+  };
+
+  return (
+    <Shell
+      testId="arch-scenario-props" title={t('architecture.scenario.title')} onClose={onClose} onSave={save} saveDisabled={!name.trim()}
+      footerLeft={<button type="button" onClick={remove} className="text-sm text-red-400 hover:text-red-300">{t('architecture.scenario.deleteScenario')}</button>}
+    >
+      <div>
+        <label className={LABEL} htmlFor="arch-sname">{t('architecture.scenario.name')}</label>
+        <input id="arch-sname" ref={first} className={FIELD} value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div>
+        <label className={LABEL} htmlFor="arch-sdesc">{t('architecture.modal.description')}</label>
+        <textarea id="arch-sdesc" rows={3} className={FIELD} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </div>
+      <ArchitectureTraces targets={traceTargets(getModel())} value={traces} onChange={setTraces} />
+      {!standalone && (
+        <div className="border-t border-[#2a3358] pt-3">
+          <DecisionsAbout target={{ kind: 'element', id, label: scenario.name }} />
         </div>
       )}
     </Shell>

@@ -1691,7 +1691,12 @@
     "erChen": "Chen",
     "erCrowsFoot": "Pata de gallo",
     "activityHint": "También diagramas de flujo",
-    "soon": "Pronto"
+    "soon": "Pronto",
+    "archView": "Vista",
+    "archLandscape": "Panorama",
+    "archDynamic": "Dinámica",
+    "archScenario": "Escenario",
+    "archNewScenario": "Escenario nuevo"
   },
   "createFolderModal": {
     "title": "Crear Nueva Carpeta",
@@ -1840,7 +1845,8 @@
     "level": {
       "CONTAINER": "Contenedores",
       "COMPONENT": "Componentes",
-      "SYSTEM_CONTEXT": "Contexto"
+      "SYSTEM_CONTEXT": "Contexto",
+      "DYNAMIC": "Dinámica"
     },
     "open": {
       "CONTAINER": "Abrir contenedores",
@@ -1858,7 +1864,9 @@
       "hidden_other": "{{count}} quitados de este diagrama. Siguen en el modelo.",
       "deleted": "\"{{name}}\" eliminado del modelo, con {{count}} relaciones. Ctrl+Z lo deshace.",
       "aggregatedEdit": "Esta línea resume relaciones entre elementos internos. Abre el diagrama detallado para cambiarlas.",
-      "focusStays": "Este diagrama trata de este sistema: se queda en él."
+      "focusStays": "Este diagrama trata de este sistema: se queda en él.",
+      "stepsDeleted_one": "1 paso borrado. Ctrl+Z lo recupera.",
+      "stepsDeleted_other": "{{count}} pasos borrados. Ctrl+Z los recupera."
     },
     "modal": {
       "element": "Elemento",
@@ -1921,9 +1929,11 @@
         "PROPOSED": "propuesto",
         "ACTIVE": "vigente",
         "RETIRED": "retirado"
-      }
+      },
+      "scenarios": "Escenarios"
     },
     "menu": {
+      "deleteSteps": "Borrar estos pasos",
       "add": "Añadir {{type}}",
       "properties": "Propiedades…",
       "showHidden_one": "Mostrar el elemento oculto",
@@ -1939,11 +1949,13 @@
       "relations_other": "Se van {{count}} relaciones con ello.",
       "diagrams": "Estos diagramas quedarán sin su elemento: {{names}}.",
       "undo": "Ctrl+Z lo deshace.",
-      "confirm": "Eliminar"
+      "confirm": "Eliminar",
+      "steps_one": "Se va 1 paso de un escenario.",
+      "steps_other": "Se van {{count}} pasos de escenarios."
     },
     "orphan": {
-      "canvas": "El elemento que abre este diagrama se eliminó, así que no hay nada que mostrar. Deshaz para recuperarlo o elimina este diagrama.",
-      "problem": "\"{{name}}\" abre un elemento que ya no existe."
+      "canvas": "Lo que este diagrama muestra se eliminó, así que no hay nada que ver. Deshaz para recuperarlo o elimina este diagrama.",
+      "problem": "\"{{name}}\" trata de algo que ya no existe."
     },
     "join": {
       "title": "Añadir primero al proyecto",
@@ -1951,12 +1963,19 @@
       "confirm": "Añadir y abrir"
     },
     "notation": {
-      "defaultName": {"arch_person": "Persona", "arch_system": "Sistema", "arch_external_system": "Sistema externo", "arch_container": "Contenedor", "arch_component": "Componente"},
+      "defaultName": {
+        "arch_person": "Persona",
+        "arch_system": "Sistema",
+        "arch_external_system": "Sistema externo",
+        "arch_container": "Contenedor",
+        "arch_component": "Componente"
+      },
       "title": {
         "CONTEXT": "Diagrama de panorama de sistemas",
         "SYSTEM_CONTEXT": "Diagrama de contexto del sistema",
         "CONTAINER": "Diagrama de contenedores",
-        "COMPONENT": "Diagrama de componentes"
+        "COMPONENT": "Diagrama de componentes",
+        "DYNAMIC": "Diagrama dinámico"
       },
       "type": {
         "PERSON": "Persona",
@@ -1979,7 +1998,8 @@
         "CONTAINER": "Contenedor (ejecuta o almacena algo)",
         "COMPONENT": "Componente (parte de un contenedor)",
         "relation": "Relación",
-        "summary": "Resume relaciones internas"
+        "summary": "Resume relaciones internas",
+        "step": "Paso, numerado en orden"
       }
     },
     "problems": {
@@ -2014,6 +2034,32 @@
       "RELATION_LABEL_VAGUE_one": "Verbo vago: {{names}}. Di qué se pide o se envía.",
       "RELATION_LABEL_VAGUE_other": "{{count}} relaciones tienen un verbo vago: {{names}}.",
       "more": "{{names}} y {{count}} más"
+    },
+    "scenario": {
+      "steps": "Pasos",
+      "empty": "Traza una línea entre dos elementos o añade un paso abajo.",
+      "from": "Desde",
+      "to": "Hacia",
+      "text": "¿Qué ocurre?",
+      "technology": "Tecnología",
+      "technologyOf": "Tecnología del paso {{number}}",
+      "add": "Añadir paso",
+      "delete": "Borrar el paso {{number}}",
+      "up": "Subir el paso {{number}}",
+      "down": "Bajar el paso {{number}}",
+      "drag": "Arrastra para reordenar; Alt+↑ y Alt+↓ hacen lo mismo",
+      "noRelation": "Ninguna relación los une.",
+      "createRelation": "Crear relación",
+      "edit": "Propiedades del escenario",
+      "title": "Escenario",
+      "name": "Nombre",
+      "deleteScenario": "Eliminar escenario",
+      "explorer": "Escenarios",
+      "stepsCount_one": "1 paso",
+      "stepsCount_other": "{{count}} pasos",
+      "collapse": "Contraer pasos",
+      "expand": "Mostrar pasos",
+      "prompt": "Texto del paso {{number}}"
     }
   },
   "er": {
@@ -2262,6 +2308,7 @@
     "remove": "Quitar",
     "targetType": {
       "archElements": "arquitectura",
+      "archScenarios": "escenario",
       "classes": "clase",
       "interfaces": "interfaz",
       "enums": "enumeración",

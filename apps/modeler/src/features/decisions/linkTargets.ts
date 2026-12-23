@@ -15,7 +15,7 @@ export interface LinkTarget {
 
 /** Model collections whose entries have a name a person would recognise. */
 const ELEMENT_COLLECTIONS = [
-  'archElements', 'classes', 'interfaces', 'enums', 'dataTypes', 'actors', 'useCases',
+  'archElements', 'archScenarios', 'classes', 'interfaces', 'enums', 'dataTypes', 'actors', 'useCases',
   'domainEntities', 'erEntities', 'erRelationships', 'components', 'nodes', 'artifacts',
   'activities', 'lifelines', 'packages',
 ] as const;

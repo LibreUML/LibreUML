@@ -136,6 +136,25 @@ for (const standalone of [false, true]) {
     expect(await present(page)).toContain('Customer');
     expect(Object.keys(await read(page, 'archRelations'))).toEqual(['uses']);
   });
+
+  test('the Delete key on a selected line removes the relationship, and undo brings it back', async ({ page }) => {
+    const midpoint = () => page.evaluate(() => {
+      const api = window.__libreumlE2E as unknown as {
+        getView: () => { edges: { id: string }[] };
+        edgeMidpoint: (id: string) => { x: number; y: number } | null;
+      };
+      const line = api.getView().edges[0];
+      return line ? api.edgeMidpoint(line.id) : null;
+    });
+    await expect(async () => {
+      const mid = (await midpoint())!;
+      await page.mouse.click(mid.x, mid.y + 20); // the middle itself holds the handle that bends the line
+      await page.keyboard.press('Delete');
+      expect(Object.keys(await read(page, 'archRelations'))).toEqual([]);
+    }).toPass();
+    await page.keyboard.press('Control+z');
+    await expect.poll(async () => Object.keys(await read(page, 'archRelations'))).toEqual(['uses']);
+  });
   });
 }
 
@@ -297,4 +316,179 @@ test('a repository written in Spanish shows no English on the diagram, the expor
   // Taken back in one step.
   await page.keyboard.press('Control+z');
   await expect.poll(() => stageTexts(page)).toContain('Container diagram: Shop');
+});
+
+test.describe('a dynamic diagram', () => {
+  type Scenarios = Record<string, { name: string; steps: { sourceId: string; targetId: string; label: string }[] }>;
+  const steps = async (page: Page) =>
+    ((await dump(page, 'archScenarios')) as unknown as Scenarios).buy.steps.map((s) => `${s.sourceId}>${s.targetId}:${s.label}`);
+  const svgOf = (page: Page) => page.evaluate(() => (window.__libreumlE2E as unknown as { exportSvg: () => string }).exportSvg());
+
+  test.beforeEach(async ({ page }) => {
+    await page.evaluate(() => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string) => void }).seedArchitecture('DYNAMIC'));
+    await expect(page.getByTestId('arch-steps')).toBeVisible();
+    await expect.poll(async () => (await nodeRect(page, 'vn-bank'))?.width ?? 0).toBeGreaterThan(0);
+  });
+
+  /** Drags from one side of a node to the middle of another, asking again while the canvas is fresh. */
+  async function drawLine(page: Page, from: string, to: string) {
+    await expect(async () => {
+      const a = (await nodeRect(page, from))!;
+      const anchor = { x: a.x + a.width / 2, y: from === 'vn-user' ? a.y + a.height : a.y };
+      await page.mouse.move(anchor.x, anchor.y);
+      await dragFromTo(page, anchor, nodeCenter((await nodeRect(page, to))!));
+      await expect(page.getByTestId('arch-step-prompt')).toBeVisible({ timeout: 1000 });
+    }).toPass();
+  }
+
+  test('lines drawn become numbered steps, asked for on the spot and reordered from the keyboard', async ({ page }) => {
+    await drawLine(page, 'vn-user', 'vn-shop');
+    await page.keyboard.type('Orders a book');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('arch-step-prompt')).toHaveCount(0);
+    await expect.poll(() => steps(page)).toEqual(['user>shop:Orders a book']);
+
+    // A step between two elements nothing relates says so, and is fixed in one click.
+    const panel = page.getByTestId('arch-steps');
+    await panel.getByLabel('From').selectOption('shop');
+    await panel.getByLabel('To').selectOption('bank');
+    await panel.getByLabel('What happens?').fill('Charges the card');
+    await panel.getByRole('button', { name: 'Add step' }).click();
+    await expect.poll(() => steps(page)).toHaveLength(2);
+    await panel.getByRole('button', { name: 'Create relationship' }).click();
+    await expect.poll(async () => Object.values(await dump(page, 'archRelations')).map((r) => r.label).sort())
+      .toEqual(['Buys from', 'Charges the card']);
+    await expect(panel.getByRole('button', { name: 'Create relationship' })).toHaveCount(0);
+
+    await expect.poll(() => stageTexts(page)).toEqual(expect.arrayContaining(['1. Orders a book', '2. Charges the card']));
+    await panel.getByLabel('Text of step 2').focus();
+    await page.keyboard.press('Alt+ArrowUp');
+    await expect.poll(() => steps(page)).toEqual(['shop>bank:Charges the card', 'user>shop:Orders a book']);
+    await expect.poll(() => stageTexts(page)).toEqual(expect.arrayContaining(['1. Charges the card', '2. Orders a book']));
+
+    await panel.getByTestId('arch-step-2').getByTitle(/Drag to reorder/).dragTo(panel.getByTestId('arch-step-1'));
+    await expect.poll(() => steps(page)).toEqual(['user>shop:Orders a book', 'shop>bank:Charges the card']);
+
+    expect(await svgOf(page)).toContain('>Dynamic diagram: Buy a book<');
+    expect(await svgOf(page)).toContain('>Step, numbered in order<');
+
+    await panel.getByRole('button', { name: 'Delete step 2' }).click();
+    await expect.poll(() => steps(page)).toEqual(['user>shop:Orders a book']);
+  });
+
+  test('the text of a step is edited in the panel and Escape leaves it as it was', async ({ page }) => {
+    await drawLine(page, 'vn-user', 'vn-shop');
+    await page.keyboard.press('Escape');
+    await expect.poll(() => steps(page)).toEqual(['user>shop:']);
+    const field = page.getByTestId('arch-steps').getByLabel('Text of step 1');
+    await field.fill('Asks for the catalogue');
+    await field.press('Enter');
+    await expect.poll(() => steps(page)).toEqual(['user>shop:Asks for the catalogue']);
+    await field.fill('Something else');
+    await field.press('Escape');
+    await expect(field).toHaveValue('Asks for the catalogue');
+    expect(await steps(page)).toEqual(['user>shop:Asks for the catalogue']);
+  });
+});
+
+test.describe('the lines of a dynamic diagram', () => {
+  type Scenarios = Record<string, { steps: { sourceId: string; targetId: string; label: string }[] }>;
+  const steps = async (page: Page) =>
+    ((await dump(page, 'archScenarios')) as unknown as Scenarios).buy.steps.map((s) => `${s.sourceId}>${s.targetId}:${s.label}`);
+  const midpoint = (page: Page) => page.evaluate(() => {
+    const api = window.__libreumlE2E as unknown as {
+      getView: () => { edges: { id: string; relationId: string }[] };
+      edgeMidpoint: (id: string) => { x: number; y: number } | null;
+    };
+    const line = api.getView().edges.find((e) => e.relationId === 'step:user>shop');
+    return line ? api.edgeMidpoint(line.id) : null;
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.evaluate(() => (window.__libreumlE2E as unknown as { seedArchitecture: (l: string) => void }).seedArchitecture('DYNAMIC'));
+    await expect.poll(async () => (await nodeRect(page, 'vn-bank'))?.width ?? 0).toBeGreaterThan(0);
+    const panel = page.getByTestId('arch-steps');
+    for (const text of ['Orders', 'Pays']) {
+      await panel.getByLabel('From').selectOption('user');
+      await panel.getByLabel('To').selectOption('shop');
+      await panel.getByLabel('What happens?').fill(text);
+      await panel.getByRole('button', { name: 'Add step' }).click();
+    }
+    await expect.poll(() => steps(page)).toEqual(['user>shop:Orders', 'user>shop:Pays']);
+    await expect.poll(async () => !!(await midpoint(page))).toBe(true);
+  });
+
+  test('one line holds both steps, and asking for it opens the panel on the first', async ({ page }) => {
+    expect((await stageTexts(page)).join('|')).toContain('1. Orders\n2. Pays');
+    const panel = page.getByTestId('arch-steps');
+    await panel.getByRole('button', { name: 'Collapse steps' }).click();
+    await expect(panel.getByTestId('arch-step-1')).toHaveCount(0);
+    await expect(async () => {
+      const mid = (await midpoint(page))!;
+      const at = { x: mid.x, y: mid.y + 20 }; // the middle itself holds the handle that bends the line
+      await page.mouse.click(at.x, at.y, { button: 'right' });
+      await expect(panel.getByLabel('Text of step 1')).toBeFocused({ timeout: 1000 });
+    }).toPass();
+    await expect(panel.getByTestId('arch-step-1')).toHaveAttribute('aria-current', 'step');
+  });
+
+  test('deleting the line takes its steps as one undo step', async ({ page }) => {
+    await expect(async () => {
+      const mid = (await midpoint(page))!;
+      const at = { x: mid.x, y: mid.y + 20 }; // the middle itself holds the handle that bends the line
+      await page.mouse.click(at.x, at.y);
+      await page.keyboard.press('Delete');
+      expect(await steps(page)).toEqual([]);
+    }).toPass();
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => steps(page)).toEqual(['user>shop:Orders', 'user>shop:Pays']);
+  });
+
+  test('the floating toolbar of a step line goes to its steps and offers no reversal', async ({ page }) => {
+    const properties = page.getByRole('button', { name: 'Properties', exact: true });
+    await expect(async () => {
+      const mid = (await midpoint(page))!;
+      await page.mouse.click(mid.x, mid.y + 20);
+      await expect(properties).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await expect(page.getByRole('button', { name: 'Reverse', exact: false })).toHaveCount(0);
+    await properties.click();
+    await expect(page.getByTestId('arch-steps').getByLabel('Text of step 1')).toBeFocused();
+    await expect(page.getByTestId('arch-relation-props')).toHaveCount(0);
+  });
+
+  test('deleting an element that takes part says how many steps go', async ({ page }) => {
+    await openMenu(page, 'vn-user', 'Delete from Model');
+    await page.getByRole('button', { name: 'Delete from Model' }).click();
+    await expect(page.getByText('2 steps of scenarios go with it.')).toBeVisible();
+  });
+});
+
+test('a dynamic diagram is created from a new file, and found again from the explorer', async ({ page }) => {
+  await page.getByTitle('New File').first().click();
+  await page.locator('#fileName').fill('Return a book');
+  await page.locator('#fileName').press('Tab');
+  await page.getByRole('button', { name: 'Architecture', exact: false }).last().click();
+  await page.getByRole('radio', { name: 'Dynamic' }).click();
+  await page.getByRole('button', { name: 'Create Diagram' }).click();
+
+  const panel = page.getByTestId('arch-steps');
+  await expect(panel).toContainText('Return a book');
+  await expect
+    .poll(async () => Object.values(await dump(page, 'archScenarios')).map((s) => s.name))
+    .toEqual(['Return a book']);
+
+  await panel.getByRole('button', { name: 'Scenario properties' }).click();
+  const dialog = page.getByTestId('arch-scenario-props');
+  await dialog.locator('#arch-sname').fill('Send it back');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(panel).toContainText('Send it back');
+
+  // Another tab, then back through the explorer: the same diagram, not a second one.
+  await page.getByTestId('arch-repository').waitFor();
+  await page.getByText('E2E.luml').first().dblclick();
+  await expect(panel).toHaveCount(0);
+  await page.getByTestId('arch-repository').getByRole('button', { name: /Send it back/ }).click();
+  await expect(panel).toBeVisible();
+  await expect(page.getByText('E2E.luml').first()).toBeVisible();
 });

@@ -21,6 +21,7 @@ import {
   commitArchPatch,
   planAddArchElement,
   planAddArchRelation,
+  planAddArchStep,
   planRemoveArchElement,
   planRetargetArchRelation,
 } from '../../../../store/architectureModelOps';
@@ -159,9 +160,21 @@ export function buildArchitectureDiagramNodes(ctx: NodeBuilderContext) {
   });
 }
 
-/** What the label of a projected relation says: its verbs, and the technology when it stands for one relation. */
-export function archEdgeLabel(model: SemanticModel, labels: string[], relationIds: string[]): string | undefined {
+/**
+ * What the label of a projected relation says: its verbs, and the technology when
+ * it stands for one relation. A line of a scenario lists its steps, one to a row.
+ */
+export function archEdgeLabel(model: SemanticModel, labels: string[], relationIds: string[], scenarioId?: string): string | undefined {
   if (labels.length === 0) return undefined;
+  if (scenarioId) {
+    const steps = model.archScenarios?.[scenarioId]?.steps ?? [];
+    return labels
+      .map((label, i) => {
+        const technology = steps.find((s) => s.id === relationIds[i])?.technology;
+        return technology ? `${label} [${technology}]` : label;
+      })
+      .join('\n');
+  }
   const text = labels.join(' · ');
   const only = relationIds.length === 1 ? model.archRelations?.[relationIds[0]] : undefined;
   return only?.technology ? `${text}\n[${only.technology}]` : text;
@@ -171,15 +184,18 @@ export function archEdgeLabel(model: SemanticModel, labels: string[], relationId
  * Two relations going opposite ways between the same pair are drawn on the same
  * line, so their labels would sit on top of each other. Each is moved to one side.
  */
-export function separateOpposingLabels<E extends { source: string; target: string; data: { labelShift?: number } }>(
+export function separateOpposingLabels<E extends { source: string; target: string; data: { label?: string; labelShift?: number } }>(
   edges: E[],
 ): E[] {
   const drawn = new Set(edges.map((e) => `${e.source}>${e.target}`));
-  return edges.map((e) =>
-    drawn.has(`${e.target}>${e.source}`)
-      ? { ...e, data: { ...e.data, labelShift: e.source < e.target ? -LABEL_SHIFT : LABEL_SHIFT } }
-      : e,
-  );
+  /** Far enough for the taller of the two labels, whatever its rows. */
+  const rows = (e: E) => e.data.label?.split('\n').length ?? 1;
+  return edges.map((e) => {
+    const back = drawn.has(`${e.target}>${e.source}`) ? edges.find((o) => o.source === e.target && o.target === e.source) : undefined;
+    if (!back) return e;
+    const shift = Math.max(LABEL_SHIFT, Math.max(rows(e), rows(back)) * 7 + 4);
+    return { ...e, data: { ...e.data, labelShift: e.source < e.target ? -shift : shift } };
+  });
 }
 const LABEL_SHIFT = 18;
 
@@ -436,6 +452,8 @@ export interface ArchDeletionImpact {
   /** Elements inside it, deleted along with it. */
   parts: number;
   relations: number;
+  /** Messages of scenarios that name it or one of its parts. */
+  steps: number;
   /** Diagrams that open it or one of its parts, left without their subject. */
   diagrams: string[];
 }
@@ -452,7 +470,13 @@ export function archDeletionImpact(fileId: string, elementId: string): ArchDelet
     // A standalone file has its own repository; its scopes are not this one's.
     return scope && gone.has(scope) && !file.standalone ? [n.name] : [];
   });
-  return { name: element.name, parts: gone.size - 1, relations: planned.result.removedRelationIds.length, diagrams };
+  return {
+    name: element.name,
+    parts: gone.size - 1,
+    relations: planned.result.removedRelationIds.length,
+    steps: planned.result.removedStepCount,
+    diagrams,
+  };
 }
 
 /**
@@ -502,7 +526,7 @@ export function deleteArchElement(fileId: string, elementId: string): boolean {
 export function requestDeleteArchElement(fileId: string, elementId: string): void {
   const impact = archDeletionImpact(fileId, elementId);
   if (!impact) return;
-  if (impact.parts === 0 && impact.diagrams.length === 0) deleteArchElement(fileId, elementId);
+  if (impact.parts === 0 && impact.steps === 0 && impact.diagrams.length === 0) deleteArchElement(fileId, elementId);
   else useUiStore.getState().openArchDeleteConfirm(elementId);
 }
 
@@ -602,9 +626,12 @@ export function quickLinkArch(
     ...(parentId ? { parentId } : {}),
   });
   if (!element.ok) return refuse(element.error.message);
-  const relation = planAddArchRelation({ ...model, ...element.patch }, relationId, {
-    viewpoint, type: 'USES', sourceId: source.elementId, targetId: elementId, label: '',
-  });
+  const withElement = { ...model, ...element.patch };
+  const scenarioId = view?.archScenarioId;
+  const link = { sourceId: source.elementId, targetId: elementId, label: '' };
+  const relation = scenarioId
+    ? planAddArchStep(withElement, scenarioId, relationId, link)
+    : planAddArchRelation(withElement, relationId, { viewpoint, type: 'USES', ...link });
   if (!relation.ok) return refuse(relation.error.message);
 
   const node: ViewNode = { id: crypto.randomUUID(), elementId, x: position.x, y: position.y };
@@ -627,7 +654,8 @@ export function quickLinkArch(
       ],
     });
   }
-  useUiStore.getState().openArchRelationProps(relationId);
+  if (scenarioId) useUiStore.getState().setArchStepPrompt(relationId);
+  else useUiStore.getState().openArchRelationProps(relationId);
   return relationId;
 }
 

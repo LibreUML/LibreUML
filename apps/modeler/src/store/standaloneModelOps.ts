@@ -15,6 +15,7 @@
 
 import { clearArchTraces } from './archTraceOps';
 import { useVFSStore } from './project-vfs.store';
+import { withUndo } from '../core/undo/undoBridge';
 import type {
   VFSFile,
   SemanticModel,
@@ -376,9 +377,17 @@ export function standaloneModelOps(fileId: string) {
   const update = (fn: (m: SemanticModel) => void) =>
     useVFSStore.getState().updateLocalModel(fileId, fn);
 
-  /** Commits a planned architecture operation; a refused one writes nothing. */
-  const runArch = <X extends object>(planned: Planned<X>): ArchOpResult<X> => {
-    if (planned.ok) update((m) => commitArchPatch(m, planned.patch));
+  /**
+   * Commits a planned architecture operation as one undo step of this file; a
+   * refused one writes nothing.
+   */
+  const runArch = <X extends object>(label: string, planned: Planned<X>): ArchOpResult<X> => {
+    if (planned.ok) {
+      withUndo('vfs', label, fileId, (draft: any) => {
+        const own = draft.project?.nodes[fileId]?.localModel;
+        if (own) commitArchPatch(own, planned.patch);
+      });
+    }
     return toArchResult(planned);
   };
   const current = () => getLocalModel(fileId);
@@ -759,53 +768,55 @@ export function standaloneModelOps(fileId: string) {
     // ── Architecture repository ───────────────────────────────────────────────
 
     setArchLanguage: (language: ArchLanguage): void => {
-      update((m) => {
-        m.archLanguage = language;
-        m.updatedAt = Date.now();
+      withUndo('vfs', 'Diagram Language', fileId, (draft: any) => {
+        const own = draft.project?.nodes[fileId]?.localModel;
+        if (!own) return;
+        own.archLanguage = language;
+        own.updatedAt = Date.now();
       });
     },
 
     addArchElement: (data: ArchElementInput): ArchOpResult<{ id: string }> =>
-      runArch(planAddArchElement(current(), crypto.randomUUID(), data)),
+      runArch('Add Element', planAddArchElement(current(), crypto.randomUUID(), data)),
 
     updateArchElement: (id: string, patch: ArchElementPatch): ArchOpResult =>
-      runArch(planUpdateArchElement(current(), id, patch)),
+      runArch('Edit Element', planUpdateArchElement(current(), id, patch)),
 
     moveArchElement: (id: string, parentId: string | null): ArchOpResult =>
-      runArch(planMoveArchElement(current(), id, parentId)),
+      runArch('Move Element', planMoveArchElement(current(), id, parentId)),
 
     removeArchElement: (id: string): ArchOpResult<{ removedElementIds: string[]; removedRelationIds: string[]; removedStepCount: number }> =>
-      runArch(planRemoveArchElement(current(), id)),
+      runArch('Delete Element', planRemoveArchElement(current(), id)),
 
     addArchRelation: (data: ArchRelationInput): ArchOpResult<{ id: string }> =>
-      runArch(planAddArchRelation(current(), crypto.randomUUID(), data)),
+      runArch('Add Relation', planAddArchRelation(current(), crypto.randomUUID(), data)),
 
     updateArchRelation: (id: string, patch: ArchRelationPatch): ArchOpResult =>
-      runArch(planUpdateArchRelation(current(), id, patch)),
+      runArch('Edit Relation', planUpdateArchRelation(current(), id, patch)),
 
     removeArchRelation: (id: string): ArchOpResult =>
-      runArch(planRemoveArchRelation(current(), id)),
+      runArch('Delete Relation', planRemoveArchRelation(current(), id)),
 
     addArchScenario: (data: ArchScenarioInput): ArchOpResult<{ id: string }> =>
-      runArch(planAddArchScenario(current(), crypto.randomUUID(), data)),
+      runArch('Add Scenario', planAddArchScenario(current(), crypto.randomUUID(), data)),
 
     updateArchScenario: (id: string, patch: ArchScenarioPatch): ArchOpResult =>
-      runArch(planUpdateArchScenario(current(), id, patch)),
+      runArch('Edit Scenario', planUpdateArchScenario(current(), id, patch)),
 
     removeArchScenario: (id: string): ArchOpResult =>
-      runArch(planRemoveArchScenario(current(), id)),
+      runArch('Delete Scenario', planRemoveArchScenario(current(), id)),
 
     addArchStep: (scenarioId: string, data: ArchStepInput, at?: number): ArchOpResult<{ id: string }> =>
-      runArch(planAddArchStep(current(), scenarioId, crypto.randomUUID(), data, at)),
+      runArch('Add Step', planAddArchStep(current(), scenarioId, crypto.randomUUID(), data, at)),
 
     updateArchStep: (scenarioId: string, stepId: string, patch: ArchStepPatch): ArchOpResult =>
-      runArch(planUpdateArchStep(current(), scenarioId, stepId, patch)),
+      runArch('Edit Step', planUpdateArchStep(current(), scenarioId, stepId, patch)),
 
     moveArchStep: (scenarioId: string, stepId: string, to: number): ArchOpResult =>
-      runArch(planMoveArchStep(current(), scenarioId, stepId, to)),
+      runArch('Move Step', planMoveArchStep(current(), scenarioId, stepId, to)),
 
-    removeArchStep: (scenarioId: string, stepId: string): ArchOpResult =>
-      runArch(planRemoveArchStep(current(), scenarioId, stepId)),
+    removeArchStep: (scenarioId: string, stepIds: string | readonly string[]): ArchOpResult =>
+      runArch('Delete Step', planRemoveArchStep(current(), scenarioId, stepIds)),
 
     setErParticipation: (id: string, patch: { cardinality?: ErCardinality; role?: string }) => {
       update((m) => applyUpdateErParticipation(m, id, patch));

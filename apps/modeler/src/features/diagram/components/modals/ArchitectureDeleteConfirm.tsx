@@ -5,8 +5,8 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { archDeletionImpact, deleteArchElement } from '../../hooks/controllers/architectureDiagram';
 
 /**
- * Asked only when deleting an element takes more than itself: its parts, or a
- * diagram that opens it. It says what goes before anything does.
+ * Asked only when deleting an element takes more than itself: its parts, the
+ * messages of a scenario, or a diagram that opens it. It says what goes before anything does.
  */
 export default function ArchitectureDeleteConfirm() {
   const { t } = useTranslation();
@@ -21,6 +21,7 @@ export default function ArchitectureDeleteConfirm() {
     t('architecture.delete.intro', { name: impact.name }),
     impact.parts > 0 ? t('architecture.delete.parts', { count: impact.parts }) : '',
     impact.relations > 0 ? t('architecture.delete.relations', { count: impact.relations }) : '',
+    impact.steps > 0 ? t('architecture.delete.steps', { count: impact.steps }) : '',
     impact.diagrams.length > 0 ? t('architecture.delete.diagrams', { names: impact.diagrams.join(', ') }) : '',
     t('architecture.delete.undo'),
   ];

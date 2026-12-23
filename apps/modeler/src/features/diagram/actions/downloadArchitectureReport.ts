@@ -45,7 +45,7 @@ export function buildArchitectureReport(strings?: ReportStrings): { fileName: st
   // A standalone file has no decisions of its own (ADR-0023).
   const register = readRegister(alone ? null : model);
   const decisions = Object.fromEntries(
-    Object.keys(elements).map((id) => [id, decisionsAbout(register, id).filter((d) => d.number !== undefined).map((d) => `${decisionRef(d)} ${d.title}`)]),
+    [...Object.keys(elements), ...Object.keys(model?.archScenarios ?? {})].map((id) => [id, decisionsAbout(register, id).filter((d) => d.number !== undefined).map((d) => `${decisionRef(d)} ${d.title}`)]),
   );
   const name = alone ? alone.name : project.projectName;
 
@@ -53,7 +53,7 @@ export function buildArchitectureReport(strings?: ReportStrings): { fileName: st
     fileName: `${slug(name) || 'project'}-architecture.md`,
     content: architectureReport({
       projectName: name,
-      model: { elements, relations: model?.archRelations ?? {} },
+      model: { elements, relations: model?.archRelations ?? {}, scenarios: model?.archScenarios },
       diagrams,
       traceNames: Object.fromEntries(traceTargets(model).map((x) => [x.id, x.name])),
       decisions,

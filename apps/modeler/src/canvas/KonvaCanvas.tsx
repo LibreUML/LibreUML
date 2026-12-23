@@ -95,6 +95,8 @@ import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPr
 import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
 import { archFocusOf, archLevelsOpenedBy, archToolIdsFor, hideFromDiagram, isOrphanArchView, openArchitectureLevel } from '../features/diagram/hooks/controllers/architectureDiagram';
 import ArchitecturePropsModal from '../features/diagram/components/modals/ArchitecturePropsModal';
+import ArchScenarioPanel from '../features/diagram/components/architecture/ArchScenarioPanel';
+import ArchStepPrompt from '../features/diagram/components/architecture/ArchStepPrompt';
 import ArchitectureDeleteConfirm from '../features/diagram/components/modals/ArchitectureDeleteConfirm';
 import ArchitectureJoinConfirm from '../features/diagram/components/modals/ArchitectureJoinConfirm';
 import { listLinkTargets } from '../features/decisions/linkTargets';
@@ -525,6 +527,19 @@ export default function KonvaCanvas() {
     worldPos: { x: number; y: number };
     types: stereotype[];
   } | null>(null);
+
+  /** The middle of the line between two elements, where a new step asks for its text. */
+  const locateLine = (sourceElementId: string, targetElementId: string) => {
+    const stage = stageRef.current;
+    const centre = (elementId: string) => {
+      const node = vfsController.diagramView?.nodes.find((n) => n.elementId === elementId);
+      const box = node && boundsMapRef.current.get(node.id);
+      return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
+    };
+    const a = centre(sourceElementId);
+    const b = centre(targetElementId);
+    return stage && a && b ? worldToScreen(stage, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) : null;
+  };
 
   const handleDropEmpty = useCallback(
     (sourceNodeId: string, worldPos: { x: number; y: number }) => {
@@ -1414,11 +1429,11 @@ export default function KonvaCanvas() {
       legend: {
         x: Math.min(...boxes.map((b) => b.x)),
         y: Math.max(...boxes.map((b) => b.y + b.height)) + 48,
-        title: archTitle(view?.archLevel, scope?.name, language),
+        title: archTitle(view?.archLevel, scope?.name ?? activeModel?.archScenarios?.[view?.archScenarioId ?? '']?.name, language),
         keyLabel: words.key,
         rows: archLegendRows(
           placed.map((p) => p.vm),
-          vfsController.edges.map((e) => ({ dashed: e.lineStyle === 'dashed' })),
+          vfsController.edges.map((e) => ({ dashed: e.lineStyle === 'dashed', step: e.data.domainId.startsWith('step:') })),
           language,
         ),
       },
@@ -2546,8 +2561,13 @@ export default function KonvaCanvas() {
     // edits; every other kind keeps the full modal (kind change, anchor picker, etc.).
     const inlineEligible = !!selEdge && INLINE_PANEL_KINDS.has(selEdge.kind);
     const isErLine = selEdge?.kind === 'ER_PARTICIPATION' || selEdge?.kind === 'ER_ISA_SUPER' || selEdge?.kind === 'ER_ISA_SUB';
+    const archKey = selEdge?.kind === 'ARCH_RELATION'
+      ? vfsController.edges.find((ve) => ve.id === selEdge.id)?.data.domainId
+      : undefined;
+    // A line that stands for several relations, or for steps, has no direction of its own to reverse.
+    const isArchSummary = !!archKey && !archKey.startsWith('rel:');
     return [
-      ...(isErLine
+      ...(isErLine || isArchSummary
         ? []
         : [{ icon: 'reverse' as const, label: t('selectionToolbar.reverse'), onClick: () => vfsController.reverseEdgeById(toolbarTarget.id) }]),
       {
@@ -2627,14 +2647,17 @@ export default function KonvaCanvas() {
             openErEdgeProps(toolbarTarget.id);
             return;
           }
-          if (inlineEligible) openInlineEdgePanel(toolbarTarget.id);
+          if (archKey) useUiStore.getState().openArchRelationProps(archKey);
+          else if (inlineEligible) openInlineEdgePanel(toolbarTarget.id);
           else openVfsEdgeAction(toolbarTarget.id, buildAnchorSnapshot(toolbarTarget.id));
         },
       },
       {
         icon: 'delete',
         // On an architecture diagram the line is the relationship itself: say so.
-        label: vfsController.vfsFile?.diagramType === 'ARCHITECTURE_DIAGRAM' ? t('architecture.modal.delete') : t('selectionToolbar.delete'),
+        label: archKey?.startsWith('step:') ? t('architecture.menu.deleteSteps')
+          : vfsController.vfsFile?.diagramType === 'ARCHITECTURE_DIAGRAM' ? t('architecture.modal.delete')
+          : t('selectionToolbar.delete'),
         danger: true,
         onClick: () => vfsController.deleteEdgeById(toolbarTarget.id),
       },
@@ -3564,6 +3587,8 @@ export default function KonvaCanvas() {
       <ErRelationshipPropsModal />
       <ErParticipationPropsModal />
       <ArchitecturePropsModal />
+      <ArchScenarioPanel />
+      <ArchStepPrompt locate={locateLine} />
       <ArchitectureDeleteConfirm />
       <ArchitectureJoinConfirm />
       <ErSpecializationPropsModal />

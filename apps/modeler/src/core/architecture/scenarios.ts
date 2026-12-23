@@ -119,10 +119,13 @@ export function moveStep(model: ArchitectureModel, scenarioId: string, stepId: s
   return { ok: true, model: withScenario(model, { ...scenario, steps }) };
 }
 
-export function removeStep(model: ArchitectureModel, scenarioId: string, stepId: string): ArchResult {
+/** Removes one step, or several as one operation. */
+export function removeStep(model: ArchitectureModel, scenarioId: string, stepIds: string | readonly string[]): ArchResult {
   const scenario = scenariosOf(model)[scenarioId];
-  if (!scenario?.steps.some((s) => s.id === stepId)) return fail('NOT_FOUND', `Step "${stepId}" does not exist.`);
-  return { ok: true, model: withScenario(model, { ...scenario, steps: scenario.steps.filter((s) => s.id !== stepId) }) };
+  const gone = new Set(typeof stepIds === 'string' ? [stepIds] : stepIds);
+  const steps = scenario?.steps.filter((s) => !gone.has(s.id));
+  if (!scenario || !steps || steps.length === scenario.steps.length) return fail('NOT_FOUND', 'No such step.');
+  return { ok: true, model: withScenario(model, { ...scenario, steps }) };
 }
 
 /**

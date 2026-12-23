@@ -517,7 +517,7 @@ interface ModelStoreState {
   addArchStep: (scenarioId: string, data: ArchStepInput, at?: number) => ArchOpResult<{ id: string }>;
   updateArchStep: (scenarioId: string, stepId: string, patch: ArchStepPatch) => ArchOpResult;
   moveArchStep: (scenarioId: string, stepId: string, to: number) => ArchOpResult;
-  removeArchStep: (scenarioId: string, stepId: string) => ArchOpResult;
+  removeArchStep: (scenarioId: string, stepIds: string | readonly string[]) => ArchOpResult;
 
   createMessage: (data: Omit<IRMessage, 'id' | 'kind'>) => string;
   /**
@@ -1208,8 +1208,8 @@ export const useModelStore = create<ModelStoreState>()(
       return runArch('Move Step', planMoveArchStep(currentModel(), scenarioId, stepId, to));
     },
 
-    removeArchStep: (scenarioId, stepId) => {
-      return runArch('Delete Step', planRemoveArchStep(currentModel(), scenarioId, stepId));
+    removeArchStep: (scenarioId, stepIds) => {
+      return runArch('Delete Step', planRemoveArchStep(currentModel(), scenarioId, stepIds));
     },
 
     createMessage: (data) => {

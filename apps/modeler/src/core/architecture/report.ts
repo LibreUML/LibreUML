@@ -1,12 +1,13 @@
 /**
- * The repository written as a document: diagrams (as Mermaid, which Markdown
- * viewers draw), elements nested the way they are decomposed, relationships and
- * the relation matrix. Pure: the caller resolves names and picks the language.
+ * The repository written as a document: diagrams and scenarios (as Mermaid,
+ * which Markdown viewers draw), elements nested the way they are decomposed,
+ * relationships and the relation matrix. Pure: the caller resolves names and
+ * picks the language.
  */
 import { project } from './projection';
 import { repositoryTree } from './usage';
 import type { DiagramRef, RepositoryNode } from './usage';
-import type { ArchElement, ArchitectureModel } from './types';
+import type { ArchElement, ArchitectureModel, ArchScenario } from './types';
 
 export interface ReportDiagram extends DiagramRef {
   viewpoint: string;
@@ -19,6 +20,7 @@ export interface ReportDiagram extends DiagramRef {
 export interface ReportStrings {
   title: string;
   diagrams: string;
+  scenarios: string;
   elements: string;
   relations: string;
   matrix: string;
@@ -43,7 +45,7 @@ export interface ReportInput {
   diagrams: readonly ReportDiagram[];
   /** Names of the things elements trace to, by id. */
   traceNames?: Record<string, string>;
-  /** Decisions about each element, already worded (`ADR-0001 Title`), by element id. */
+  /** Decisions about each element and scenario, already worded (`ADR-0001 Title`), by their id. */
   decisions?: Record<string, string[]>;
   strings: ReportStrings;
 }
@@ -88,6 +90,49 @@ export function mermaidOf(model: ArchitectureModel, diagram: ReportDiagram, s: R
   return lines.join('\n');
 }
 
+/** Sequence text is not quoted: `;` would end the statement and `#` starts an entity. */
+const message = (text: string) => oneLine(text).replace(/[#;<>]/g, (c) => ({ '#': '#35;', ';': '#59;', '<': '#lt;', '>': '#gt;' })[c]!);
+
+/** A scenario as a Mermaid sequence diagram, or null when it has no steps to draw. */
+export function mermaidSequenceOf(model: ArchitectureModel, scenario: ArchScenario): string | null {
+  const steps = scenario.steps.filter((step) => model.elements[step.sourceId] && model.elements[step.targetId]);
+  if (steps.length === 0) return null;
+  const order = [...new Set(steps.flatMap((step) => [step.sourceId, step.targetId]))];
+  const ids = new Map(order.map((id, i) => [id, `p${i}`]));
+  return [
+    'sequenceDiagram',
+    '  autonumber',
+    ...order.map((id) => `  ${model.elements[id].type === 'PERSON' ? 'actor' : 'participant'} ${ids.get(id)} as ${message(model.elements[id].name)}`),
+    ...steps.map((step) => {
+      const technology = step.technology ? ` [${step.technology}]` : '';
+      return `  ${ids.get(step.sourceId)}->>${ids.get(step.targetId)}: ${message(`${step.label}${technology}`) || '…'}`;
+    }),
+  ].join('\n');
+}
+
+function scenarioBlocks(input: ReportInput): string[] {
+  const { model, strings: s, traceNames = {}, decisions = {} } = input;
+  const name = (id: string) => model.elements[id]?.name ?? id;
+  const all = Object.values(model.scenarios ?? {}).sort((a, b) => a.name.localeCompare(b.name));
+  return all.flatMap((scenario) => {
+    const chart = mermaidSequenceOf(model, scenario);
+    const detail = (title: string, values: string[]) => (values.length ? [`${title}: ${values.join(', ')}`] : []);
+    return [
+      `### ${oneLine(scenario.name)}`,
+      ...(scenario.description ? [oneLine(scenario.description)] : []),
+      ...(chart ? [`\`\`\`mermaid\n${chart}\n\`\`\``] : []),
+      ...(scenario.steps.length
+        ? [scenario.steps.map((step, i) => {
+          const technology = step.technology ? ` [${oneLine(step.technology)}]` : '';
+          return `${i + 1}. **${oneLine(name(step.sourceId))} → ${oneLine(name(step.targetId))}**: ${oneLine(step.label)}${technology}`;
+        }).join('\n')]
+        : []),
+      ...detail(s.traces, (scenario.traces ?? []).map((id) => traceNames[id]).filter(Boolean)),
+      ...detail(s.decisions, decisions[scenario.id] ?? []),
+    ];
+  });
+}
+
 function elementLines(nodes: readonly RepositoryNode[], input: ReportInput, depth: number): string[] {
   const { strings: s, traceNames = {}, decisions = {} } = input;
   const pad = '  '.repeat(depth);
@@ -115,6 +160,9 @@ export function architectureReport(input: ReportInput): string {
     return chart ? [`### ${d.name}`, `\`\`\`mermaid\n${chart}\n\`\`\``] : [];
   });
   if (drawn.length) blocks.push(`## ${s.diagrams}`, ...drawn);
+
+  const told = scenarioBlocks(input);
+  if (told.length) blocks.push(`## ${s.scenarios}`, ...told);
 
   blocks.push(`## ${s.elements}`, elementLines(repositoryTree(model, diagrams), input, 0).join('\n'));
 

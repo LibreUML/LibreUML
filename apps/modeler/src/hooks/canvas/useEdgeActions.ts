@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useVFSStore } from '../../store/project-vfs.store';
 import { useModelStore } from '../../store/model.store';
-import { getLocalModel, standaloneModelOps } from '../../store/standaloneModelOps';
+import { getLocalModel } from '../../store/standaloneModelOps';
 import { undoTransaction, withUndo } from '../../core/undo/undoBridge';
 import type {
   DiagramView,
@@ -15,6 +15,7 @@ import { useToastStore } from '../../store/toast.store';
 import { retargetArchLine } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import i18n from 'i18next';
 import { checkErIsaLink } from '../../store/erModelOps';
+import { deleteArchLine } from '../../features/diagram/hooks/controllers/architectureScenarios';
 
 /**
  * Partial visual-style patch for an edge. Only keys present are touched;
@@ -111,12 +112,7 @@ export function useEdgeActions({
       // relations, so deleting it deletes them (one undo step). A line that
       // summarises relations between inner elements cannot be deleted from here.
       if ((fileNode as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM') {
-        const ops = isStandalone ? standaloneModelOps(activeTabId) : useModelStore.getState();
-        if (!relationId.startsWith('rel:')) {
-          useToastStore.getState().show(`⚠️ ${i18n.t('architecture.toast.aggregatedDelete')}`);
-          return;
-        }
-        ops.removeArchRelation(relationId.slice(4));
+        deleteArchLine(activeTabId, relationId);
         return;
       }
 

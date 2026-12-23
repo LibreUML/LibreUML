@@ -163,5 +163,8 @@ export const planUpdateArchStep = (model: SemanticModel | null | undefined, scen
 export const planMoveArchStep = (model: SemanticModel | null | undefined, scenarioId: string, stepId: string, to: number) =>
   plan(model, (m) => moveStep(m, scenarioId, stepId, to));
 
-export const planRemoveArchStep = (model: SemanticModel | null | undefined, scenarioId: string, stepId: string) =>
-  plan(model, (m) => removeStep(m, scenarioId, stepId));
+export const planRemoveArchStep = (
+  model: SemanticModel | null | undefined,
+  scenarioId: string,
+  stepIds: string | readonly string[],
+) => plan(model, (m) => removeStep(m, scenarioId, stepIds));

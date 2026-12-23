@@ -25,14 +25,15 @@ const KINDS = [
 
 export function archLegendRows(
   elements: readonly { elementType: string; external: boolean }[],
-  lines: readonly { dashed: boolean }[],
+  lines: readonly { dashed: boolean; step?: boolean }[],
   language: ArchLanguage = 'en',
 ): ArchLegendRow[] {
   const words = archNotation(language).legend;
   const rows: ArchLegendRow[] = KINDS.filter((k) =>
     elements.some((e) => e.elementType === k.type && e.external === k.external),
   ).map((k) => ({ label: words[k.word], fill: archFill({ elementType: k.type, external: k.external }).fill }));
-  if (lines.some((l) => !l.dashed)) rows.push({ label: words.relation, dashed: false });
+  if (lines.some((l) => !l.dashed && !l.step)) rows.push({ label: words.relation, dashed: false });
+  if (lines.some((l) => l.step)) rows.push({ label: words.step, dashed: false });
   if (lines.some((l) => l.dashed)) rows.push({ label: words.summary, dashed: true });
   return rows;
 }

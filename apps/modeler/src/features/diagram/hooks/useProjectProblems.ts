@@ -9,6 +9,8 @@ import { decisionProblems } from '../../decisions/decisionProblems';
 import { danglingTraces } from '../../../store/archTraceOps';
 import { useUiStore } from '../../../store/uiStore';
 import { isOrphanArchView } from './controllers/architectureDiagram';
+import { createStepRelation } from './controllers/architectureScenarios';
+import { useWorkspaceStore } from '../../../store/workspace.store';
 import i18n from 'i18next';
 import { getDiagramRegistry, isDiagramTypeRegistered } from '../../../core/registry/diagram-registry';
 import { activityDiagramValidator } from '../../../core/validation/activity-diagram.validator';
@@ -116,7 +118,11 @@ function pushRegistryValidation(
     const drawn = new Set(file.content.nodes.map((n) => n.elementId).filter((id): id is string => !!id));
     const found = problemsInScope(arch, [...validateArchitecture(arch), ...notationProblems(arch)], drawn, file.content.archScenarioId);
     for (const row of archProblemRows(found, i18n.t, i18n.language)) {
+      const step = row.step;
       problems.push({
+        // Going to a step also puts the steps panel on it; an unbacked one can be fixed from here.
+        ...(step ? { open: () => { useWorkspaceStore.getState().openTab(file.id); useUiStore.getState().setArchStepFocus(step.id); } } : {}),
+        ...(step?.unbacked ? { fix: { label: i18n.t('architecture.scenario.createRelation'), run: () => { createStepRelation(file.id, step.id); } } } : {}),
         id: `validation:${file.id}:arch:${row.key}`,
         severity: row.severity,
         category: 'validation',
@@ -218,8 +224,11 @@ export function useProjectProblems(): ProjectProblems {
         severity: 'warning',
         category: 'structure',
         message: `"${d.name}" traces ${d.count} element${d.count !== 1 ? 's' : ''} that no longer exist${d.count !== 1 ? '' : 's'}.`,
-        // A scenario has no properties window of its own yet.
-        ...(globalModel?.archElements?.[d.elementId] ? { open: () => useUiStore.getState().openArchElementProps(d.elementId) } : {}),
+        open: () => {
+          const ui = useUiStore.getState();
+          if (globalModel?.archScenarios?.[d.elementId]) ui.openArchScenarioProps(d.elementId);
+          else ui.openArchElementProps(d.elementId);
+        },
       });
     }
 

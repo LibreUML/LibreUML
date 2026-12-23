@@ -38,6 +38,7 @@ export type ActiveModal =
   | "arch-relation-props"
   | "arch-delete-confirm"
   | "arch-join-confirm"
+  | "arch-scenario-props"
   | "domain-association-props"
   | "fragment-props"
   | "message-props"
@@ -142,6 +143,16 @@ interface UiStoreState {
   openArchElementProps: (elementId: string) => void;
   /** `relationId` is the repository relation id, not the view edge id. */
   openArchRelationProps: (relationId: string) => void;
+  openArchScenarioProps: (scenarioId: string) => void;
+  /** The step just drawn, waiting for its text where it was drawn. */
+  archStepPrompt: string | null;
+  setArchStepPrompt: (stepId: string | null) => void;
+  /** The step the steps panel is on; its line is highlighted. */
+  archStepFocus: string | null;
+  setArchStepFocus: (stepId: string | null) => void;
+  /** A line of a dynamic view asked for its steps (`step:<source>><target>`). */
+  archStepLine: string | null;
+  clearArchStepLine: () => void;
   openArchDeleteConfirm: (elementId: string) => void;
   openArchJoinConfirm: (elementId: string, level: string) => void;
   /** The level to open once the file has joined the project. */
@@ -287,7 +298,16 @@ export const useUiStore = create<UiStoreState>((set) => ({
   openDecision: (decisionId) => set({ activeModal: "decision", editingId: decisionId }),
   openDecisionsAbout: (targetId) => set({ activeModal: "decisions-about", editingId: targetId }),
   openArchElementProps: (elementId) => set({ activeModal: "arch-element-props", editingId: elementId }),
-  openArchRelationProps: (relationId) => set({ activeModal: "arch-relation-props", editingId: relationId }),
+  // A line of a dynamic view has no dialog of its own: its steps are in the panel.
+  openArchRelationProps: (relationId) =>
+    set(relationId.startsWith("step:") ? { archStepLine: relationId } : { activeModal: "arch-relation-props", editingId: relationId }),
+  openArchScenarioProps: (scenarioId) => set({ activeModal: "arch-scenario-props", editingId: scenarioId }),
+  archStepPrompt: null,
+  setArchStepPrompt: (stepId) => set({ archStepPrompt: stepId }),
+  archStepFocus: null,
+  setArchStepFocus: (stepId) => set({ archStepFocus: stepId }),
+  archStepLine: null,
+  clearArchStepLine: () => set({ archStepLine: null }),
   openArchDeleteConfirm: (elementId) => set({ activeModal: "arch-delete-confirm", editingId: elementId }),
   archJoinLevel: null,
   openArchJoinConfirm: (elementId, level) => set({ activeModal: "arch-join-confirm", editingId: elementId, archJoinLevel: level }),

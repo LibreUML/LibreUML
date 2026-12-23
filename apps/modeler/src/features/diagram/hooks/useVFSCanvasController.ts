@@ -1,4 +1,5 @@
 import { useMemo, useCallback, useEffect } from 'react';
+import { useUiStore } from '../../../store/uiStore';
 import type { CSSProperties } from 'react';
 import type {
   KonvaNodeChange,
@@ -373,6 +374,8 @@ export function useVFSCanvasController(): VFSCanvasResult {
 
   // ── Edges (generic — all diagram types share the relations model) ─────────
 
+  const stepFocus = useUiStore((s) => s.archStepFocus);
+
   const edges = useMemo((): VFSCanvasEdge[] => {
     if (!diagramView || !model) return [];
 
@@ -404,8 +407,9 @@ export function useVFSCanvasController(): VFSCanvasResult {
           targetAnchor: viewEdge.targetAnchor,
           waypoints: viewEdge.waypoints,
           routingMode: viewEdge.routingMode,
-          color: viewEdge.color,
-          lineWidth: viewEdge.lineWidth,
+          // The step the panel is on shows which line it is.
+          color: stepFocus && rel.relationIds.includes(stepFocus) ? '#f59e0b' : viewEdge.color,
+          lineWidth: stepFocus && rel.relationIds.includes(stepFocus) ? 3 : viewEdge.lineWidth,
           // A relation that stands for several lifted from deeper elements is dashed.
           lineStyle: viewEdge.lineStyle ?? (rel.aggregated ? 'dashed' : undefined),
           fontFamily: viewEdge.fontFamily,
@@ -414,7 +418,7 @@ export function useVFSCanvasController(): VFSCanvasResult {
             domainId: rel.key,
             kind: 'ARCH_RELATION',
             isHovered: false,
-            label: archEdgeLabel(model, rel.labels, rel.relationIds),
+            label: archEdgeLabel(model, rel.labels, rel.relationIds, diagramView.archScenarioId),
           },
         });
       }
@@ -470,7 +474,7 @@ export function useVFSCanvasController(): VFSCanvasResult {
       return [...decorateErEdges(result, diagramView, model), ...buildErAttributeLinks(diagramView, model)];
     }
     return result;
-  }, [diagramView, model, vfsFile?.diagramType]);
+  }, [diagramView, model, vfsFile?.diagramType, stepFocus]);
 
   // ── Delegate to extracted hooks ───────────────────────────────────────────
 

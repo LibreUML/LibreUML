@@ -32,6 +32,7 @@ import {
   nextMessageSequenceNumber,
   autoAssignFragmentForNewMessage,
 } from './sequenceMessageHelpers';
+import { deleteArchLine, drawStep } from '../../features/diagram/hooks/controllers/architectureScenarios';
 
 
 export interface UseCanvasEventHandlersParams {
@@ -156,6 +157,12 @@ export function useCanvasEventHandlers({
       const relationIds = removeChanges
         .map((c) => currentView.edges.find((ve) => ve.id === c.id)?.relationId)
         .filter(Boolean) as string[];
+
+      // Architecture lines are projections: the Delete key removes what they stand for.
+      if ((fileNode as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM') {
+        for (const key of relationIds) deleteArchLine(activeTabId, key);
+        return;
+      }
 
       if (isStandalone) {
         undoTransaction({
@@ -328,6 +335,10 @@ export function useCanvasEventHandlers({
       // the one the model implies can never disagree.
       if ((fileNode as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM') {
         if (!sourceVN.elementId || !targetVN.elementId) return;
+        if (currentView.archScenarioId) {
+          drawStep(activeTabId, sourceVN.elementId, targetVN.elementId);
+          return;
+        }
         const ops = isStandalone ? standaloneModelOps(activeTabId) : useModelStore.getState();
         const result = ops.addArchRelation({
           viewpoint: currentView.archViewpoint ?? 'C4',

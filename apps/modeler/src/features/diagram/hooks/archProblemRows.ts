@@ -23,6 +23,8 @@ export interface ArchProblemRow {
   key: string;
   severity: ProblemSeverity;
   message: string;
+  /** Set when the finding is about one step of a scenario. */
+  step?: { id: string; unbacked: boolean };
 }
 
 export function archProblemRows(problems: readonly ArchProblem[], t: TFunction, uiLanguage: string | undefined): ArchProblemRow[] {
@@ -36,7 +38,12 @@ export function archProblemRows(problems: readonly ArchProblem[], t: TFunction, 
     if (GROUPED.has(p.code)) {
       groups.set(p.code, [...(groups.get(p.code) ?? []), p]);
     } else {
-      rows.push({ key: `${p.code}:${p.subjectId}${p.stepId ? `:${p.stepId}` : ''}`, severity: p.severity, message: t(`architecture.problems.${p.code}`, worded(p.params)) });
+      rows.push({
+        key: `${p.code}:${p.subjectId}${p.stepId ? `:${p.stepId}` : ''}`,
+        severity: p.severity,
+        message: t(`architecture.problems.${p.code}`, worded(p.params)),
+        ...(p.stepId ? { step: { id: p.stepId, unbacked: p.code === 'STEP_WITHOUT_RELATION' } } : {}),
+      });
     }
   }
 
