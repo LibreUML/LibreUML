@@ -7,6 +7,7 @@
 
 import { ancestorsOf, descendantsOf, isInSameLineage, canRelate } from './queries';
 import { getViewpoint } from './viewpoints';
+import { scenarioProblems } from './scenarios';
 import type { ViewpointLookup } from './repository';
 import type { ArchElement, ArchProblem, ArchRelation, ArchitectureModel } from './types';
 
@@ -102,6 +103,8 @@ export function validateModel(
     add({ code: 'RELATION_NOT_REFINED', severity: 'warning', subjectId: relation.id, params: { from, to, inside: inside.name }, message: `"${from}" → "${to}" does not show inside "${inside.name}": say which of its parts is involved.` });
   }
 
+  problems.push(...scenarioProblems(model));
+
   return problems.sort((a, b) => severityRank(a) - severityRank(b) || a.subjectId.localeCompare(b.subjectId) || a.code.localeCompare(b.code));
 }
 
@@ -167,10 +170,13 @@ export function problemsInScope(
   model: ArchitectureModel,
   problems: readonly ArchProblem[],
   shownElementIds: ReadonlySet<string>,
+  /** The scenario the diagram tells, if it tells one. */
+  scenarioId?: string,
 ): ArchProblem[] {
   const touches = (elementId: string): boolean =>
     shownElementIds.has(elementId) || ancestorsOf(model, elementId).some((a) => shownElementIds.has(a.id));
   return problems.filter((p) => {
+    if (model.scenarios?.[p.subjectId]) return p.subjectId === scenarioId;
     if (model.elements[p.subjectId]) return shownElementIds.has(p.subjectId);
     const relation = model.relations[p.subjectId];
     return !!relation && (touches(relation.sourceId) || touches(relation.targetId));

@@ -56,9 +56,31 @@ export interface ArchRelation {
   taggedValues?: ArchTaggedValue[];
 }
 
+/** One message of a scenario. Its number is its place in the list. */
+export interface ArchStep {
+  id: string;
+  sourceId: string;
+  targetId: string;
+  label: string;
+  technology?: string;
+}
+
+/** Who says what to whom, in order, to get one thing done. */
+export interface ArchScenario {
+  id: string;
+  viewpoint: string;
+  name: string;
+  description?: string;
+  /** Ids of use cases, classes or interfaces it tells the story of. */
+  traces?: string[];
+  steps: ArchStep[];
+}
+
 export interface ArchitectureModel {
   elements: Record<string, ArchElement>;
   relations: Record<string, ArchRelation>;
+  /** Absent until the first scenario. */
+  scenarios?: Record<string, ArchScenario>;
 }
 
 export function emptyArchitectureModel(): ArchitectureModel {
@@ -102,6 +124,10 @@ export interface LevelDef {
    * diagram — instead of as a boundary around its parts, which are not shown.
    */
   focus?: boolean;
+  /** The level draws the participants of one scenario, and its steps as lines. */
+  scenario?: boolean;
+  /** What can be created here, when it is less than what can be shown. */
+  creates?: readonly string[];
 }
 
 export interface ViewpointRules {
@@ -172,13 +198,20 @@ export type ProblemCode =
   | 'ELEMENT_DESCRIPTION_MISSING'
   | 'ELEMENT_TECHNOLOGY_MISSING'
   | 'RELATION_TECHNOLOGY_MISSING'
-  | 'RELATION_LABEL_VAGUE';
+  | 'RELATION_LABEL_VAGUE'
+  | 'STEP_ID_DUPLICATE'
+  | 'STEP_ENDPOINT_MISSING'
+  | 'STEP_LABEL_MISSING'
+  | 'STEP_WITHOUT_RELATION'
+  | 'SCENARIO_LINEAGE';
 
 export interface ArchProblem {
   code: ProblemCode;
   severity: ProblemSeverity;
-  /** The element or relation the problem is about. */
+  /** The element, relation or scenario the problem is about. */
   subjectId: string;
+  /** Which part of the subject, when it has several. */
+  stepId?: string;
   /** In English; an interface words its own from the code and the params. */
   message: string;
   params?: Record<string, string>;

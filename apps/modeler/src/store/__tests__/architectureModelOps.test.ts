@@ -153,6 +153,34 @@ describe.each(SURFACES)('architecture ops — $name', (surface) => {
     expect(surface.model().archRelations ?? {}).toEqual({});
   });
 
+  it('tells a scenario step by step, and drops the steps of a deleted element', () => {
+    const a = system('A');
+    const b = system('B');
+    const sc = idOf(surface.ops().addArchScenario({ ...vp, name: 'Buy' }));
+    const first = idOf(surface.ops().addArchStep(sc, { sourceId: a, targetId: b, label: 'Asks' }));
+    const second = idOf(surface.ops().addArchStep(sc, { sourceId: b, targetId: a, label: 'Answers' }, 0));
+    const steps = () => surface.model().archScenarios![sc].steps.map((s) => s.label);
+    expect(steps()).toEqual(['Answers', 'Asks']);
+    expect(surface.ops().moveArchStep(sc, first, 0).ok).toBe(true);
+    expect(surface.ops().updateArchStep(sc, second, { label: 'Confirms' }).ok).toBe(true);
+    expect(steps()).toEqual(['Asks', 'Confirms']);
+    expect(surface.ops().updateArchScenario(sc, { name: 'Pay' }).ok).toBe(true);
+    expect(surface.model().archScenarios![sc].name).toBe('Pay');
+    expect(surface.ops().removeArchStep(sc, second).ok).toBe(true);
+    expect(steps()).toEqual(['Asks']);
+
+    const gone = surface.ops().removeArchElement(b);
+    expect(gone.ok && gone.removedStepCount).toBe(1);
+    expect(steps()).toEqual([]);
+    expect(surface.ops().removeArchScenario(sc).ok).toBe(true);
+    expect(surface.model().archScenarios).toEqual({});
+  });
+
+  it('gives no empty scenario collection to a repository that has none', () => {
+    system('A');
+    expect(surface.model()).not.toHaveProperty('archScenarios');
+  });
+
   it('takes the language of whoever draws the first element, and keeps it', () => {
     system('Tarro');
     expect(surface.model().archLanguage).toBe('en');

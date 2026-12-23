@@ -33,6 +33,15 @@ describe('architecture traces', () => {
     expect('traces' in m.archElements!.app).toBe(false);
   });
 
+  it('clears and reports the traces of a scenario like those of an element', () => {
+    const m = model();
+    m.archScenarios = { sc: { id: 'sc', viewpoint: 'C4', name: 'Buy', traces: ['u', 'c'], steps: [] } };
+    clearArchTraces(m, 'u');
+    expect(m.archScenarios.sc.traces).toEqual(['c']);
+    delete (m.classes as Record<string, unknown>).c;
+    expect(danglingTraces(m)).toContainEqual({ elementId: 'sc', name: 'Buy', count: 1 });
+  });
+
   it('reports traces that point at nothing', () => {
     const m = model();
     expect(danglingTraces(m)).toEqual([]);

@@ -14,6 +14,7 @@ import { getDiagramRegistry, isDiagramTypeRegistered } from '../../../core/regis
 import { activityDiagramValidator } from '../../../core/validation/activity-diagram.validator';
 import { notationProblems, problemsInScope, validateModel as validateArchitecture } from '../../../core/architecture';
 import { archProblemRows } from './archProblemRows';
+import { archModelOf } from '../../../store/architectureModelOps';
 import { useTranslation } from 'react-i18next';
 import { validateErModel } from '../../../core/validation/er-diagram.validator';
 import { DEFAULT_ER_NOTATION } from '../../../core/domain/vfs/vfs.types';
@@ -111,9 +112,9 @@ function pushRegistryValidation(
 
   if (file.diagramType === 'ARCHITECTURE_DIAGRAM') {
     // The repository validates itself (core/architecture); a diagram shows what concerns what it draws.
-    const arch = { elements: model.archElements ?? {}, relations: model.archRelations ?? {} };
+    const arch = archModelOf(model);
     const drawn = new Set(file.content.nodes.map((n) => n.elementId).filter((id): id is string => !!id));
-    const found = problemsInScope(arch, [...validateArchitecture(arch), ...notationProblems(arch)], drawn);
+    const found = problemsInScope(arch, [...validateArchitecture(arch), ...notationProblems(arch)], drawn, file.content.archScenarioId);
     for (const row of archProblemRows(found, i18n.t, i18n.language)) {
       problems.push({
         id: `validation:${file.id}:arch:${row.key}`,
@@ -217,7 +218,8 @@ export function useProjectProblems(): ProjectProblems {
         severity: 'warning',
         category: 'structure',
         message: `"${d.name}" traces ${d.count} element${d.count !== 1 ? 's' : ''} that no longer exist${d.count !== 1 ? '' : 's'}.`,
-        open: () => useUiStore.getState().openArchElementProps(d.elementId),
+        // A scenario has no properties window of its own yet.
+        ...(globalModel?.archElements?.[d.elementId] ? { open: () => useUiStore.getState().openArchElementProps(d.elementId) } : {}),
       });
     }
 

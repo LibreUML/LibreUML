@@ -22,7 +22,7 @@ export const MODEL_ELEMENT_COLLECTIONS = [
   'lifelines', 'messages', 'activations', 'interactionFragments', 'stateInvariants',
   'interactionUses', 'gates', 'generalOrderings', 'timeConstraints', 'coregions', 'continuations', 'relations',
   'erEntities', 'erAttributes', 'erRelationships', 'erSpecializations',
-  'archElements', 'archRelations',
+  'archElements', 'archRelations', 'archScenarios',
 ] as const;
 
 type CollectionKey = (typeof MODEL_ELEMENT_COLLECTIONS)[number];
@@ -93,5 +93,8 @@ function remapView(view: DiagramView, idMap: Map<string, string>): DiagramView {
   for (const [oldId, newId] of idMap) {
     json = json.split(`"${oldId}"`).join(`"${newId}"`).split(`"rel:${oldId}"`).join(`"rel:${newId}"`);
   }
+  // Summary and step lines are named after their two ends.
+  json = json.replace(/"(agg|step):([^">]+)>([^"]+)"/g, (_all, kind, from, to) =>
+    `"${kind}:${idMap.get(from) ?? from}>${idMap.get(to) ?? to}"`);
   return JSON.parse(json) as DiagramView;
 }

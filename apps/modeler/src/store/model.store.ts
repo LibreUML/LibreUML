@@ -76,6 +76,17 @@ import {
   planAddArchRelation,
   planUpdateArchRelation,
   planRemoveArchRelation,
+  planAddArchScenario,
+  planUpdateArchScenario,
+  planRemoveArchScenario,
+  planAddArchStep,
+  planUpdateArchStep,
+  planMoveArchStep,
+  planRemoveArchStep,
+  type ArchScenarioInput,
+  type ArchScenarioPatch,
+  type ArchStepInput,
+  type ArchStepPatch,
   type ArchElementInput,
   type ArchElementPatch,
   type ArchOpResult,
@@ -496,10 +507,17 @@ interface ModelStoreState {
   addArchElement: (data: ArchElementInput) => ArchOpResult<{ id: string }>;
   updateArchElement: (id: string, patch: ArchElementPatch) => ArchOpResult;
   moveArchElement: (id: string, parentId: string | null) => ArchOpResult;
-  removeArchElement: (id: string) => ArchOpResult<{ removedElementIds: string[]; removedRelationIds: string[] }>;
+  removeArchElement: (id: string) => ArchOpResult<{ removedElementIds: string[]; removedRelationIds: string[]; removedStepCount: number }>;
   addArchRelation: (data: ArchRelationInput) => ArchOpResult<{ id: string }>;
   updateArchRelation: (id: string, patch: ArchRelationPatch) => ArchOpResult;
   removeArchRelation: (id: string) => ArchOpResult;
+  addArchScenario: (data: ArchScenarioInput) => ArchOpResult<{ id: string }>;
+  updateArchScenario: (id: string, patch: ArchScenarioPatch) => ArchOpResult;
+  removeArchScenario: (id: string) => ArchOpResult;
+  addArchStep: (scenarioId: string, data: ArchStepInput, at?: number) => ArchOpResult<{ id: string }>;
+  updateArchStep: (scenarioId: string, stepId: string, patch: ArchStepPatch) => ArchOpResult;
+  moveArchStep: (scenarioId: string, stepId: string, to: number) => ArchOpResult;
+  removeArchStep: (scenarioId: string, stepId: string) => ArchOpResult;
 
   createMessage: (data: Omit<IRMessage, 'id' | 'kind'>) => string;
   /**
@@ -1164,6 +1182,34 @@ export const useModelStore = create<ModelStoreState>()(
 
     removeArchRelation: (id) => {
       return runArch('Delete Relation', planRemoveArchRelation(currentModel(), id));
+    },
+
+    addArchScenario: (data) => {
+      return runArch(`Create ${data.name}`, planAddArchScenario(currentModel(), crypto.randomUUID(), data));
+    },
+
+    updateArchScenario: (id, patch) => {
+      return runArch('Edit Scenario', planUpdateArchScenario(currentModel(), id, patch));
+    },
+
+    removeArchScenario: (id) => {
+      return runArch('Delete Scenario', planRemoveArchScenario(currentModel(), id));
+    },
+
+    addArchStep: (scenarioId, data, at) => {
+      return runArch(`Step: ${data.label}`, planAddArchStep(currentModel(), scenarioId, crypto.randomUUID(), data, at));
+    },
+
+    updateArchStep: (scenarioId, stepId, patch) => {
+      return runArch('Edit Step', planUpdateArchStep(currentModel(), scenarioId, stepId, patch));
+    },
+
+    moveArchStep: (scenarioId, stepId, to) => {
+      return runArch('Move Step', planMoveArchStep(currentModel(), scenarioId, stepId, to));
+    },
+
+    removeArchStep: (scenarioId, stepId) => {
+      return runArch('Delete Step', planRemoveArchStep(currentModel(), scenarioId, stepId));
     },
 
     createMessage: (data) => {

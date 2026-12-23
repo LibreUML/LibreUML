@@ -44,6 +44,7 @@ export function extractDiagramModel(view: DiagramView, model: SemanticModel): Se
   view.nodes.forEach((n) => include(n.elementId));
   view.edges.forEach((e) => include(e.relationId.replace(/^rel:/, '')));
   if (view.archScopeId) include(view.archScopeId);
+  if (view.archScenarioId) include(view.archScenarioId);
   Object.keys(view.archHidden ?? {}).forEach(include);
 
   /** The drawn element an architecture element shows up as, itself or above it. */

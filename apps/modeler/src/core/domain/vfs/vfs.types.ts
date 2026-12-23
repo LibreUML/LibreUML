@@ -1,4 +1,4 @@
-import type { ArchElement, ArchLanguage, ArchRelation } from '../../architecture/types';
+import type { ArchElement, ArchLanguage, ArchRelation, ArchScenario } from '../../architecture/types';
 import type { Decision } from '../../decisions/types';
 
 export type VFSNodeType = 'FOLDER' | 'FILE';
@@ -143,6 +143,8 @@ export interface DiagramView {
    * each with the node it had so it comes back where and how it was.
    */
   archHidden?: Record<string, ViewNode>;
+  /** The scenario a dynamic view tells. */
+  archScenarioId?: string;
 }
 
 export interface DiagramDescriptor {
@@ -956,6 +958,8 @@ export interface SemanticModel {
   /** Architecture repository (core/architecture). Absent until the first element is added. */
   archElements?: Record<string, ArchElement>;
   archRelations?: Record<string, ArchRelation>;
+  /** Dynamic scenarios of the architecture. Absent until the first one. */
+  archScenarios?: Record<string, ArchScenario>;
   /** Language the architecture diagrams are written in; see `notationLanguageOf`. */
   archLanguage?: ArchLanguage;
   /**

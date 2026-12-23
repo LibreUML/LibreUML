@@ -11,6 +11,7 @@
  */
 
 import { descendantsOf } from './queries';
+import { withoutStepsOf } from './scenarios';
 import { getViewpoint } from './viewpoints';
 import type {
   ArchElement,
@@ -194,7 +195,7 @@ export function moveElement(
 export function removeElement(
   model: ArchitectureModel,
   id: string,
-): ArchResult<{ removedElementIds: string[]; removedRelationIds: string[] }> {
+): ArchResult<{ removedElementIds: string[]; removedRelationIds: string[]; removedStepCount: number }> {
   if (!model.elements[id]) return fail('NOT_FOUND', `Element "${id}" does not exist.`);
 
   const removedElementIds = [id, ...descendantsOf(model, id).map((d) => d.id)];
@@ -208,7 +209,9 @@ export function removeElement(
   const relations = Object.fromEntries(
     Object.entries(model.relations).filter(([k]) => !goneRelations.has(k)),
   );
-  return { ok: true, model: { elements, relations }, removedElementIds, removedRelationIds };
+  // A story cannot mention who no longer exists: those messages go in the same step.
+  const { scenarios, removed: removedStepCount } = withoutStepsOf(model.scenarios, gone);
+  return { ok: true, model: { ...model, elements, relations, scenarios }, removedElementIds, removedRelationIds, removedStepCount };
 }
 
 export function addRelation(

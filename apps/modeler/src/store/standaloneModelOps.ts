@@ -89,6 +89,17 @@ import {
   planAddArchRelation,
   planUpdateArchRelation,
   planRemoveArchRelation,
+  planAddArchScenario,
+  planUpdateArchScenario,
+  planRemoveArchScenario,
+  planAddArchStep,
+  planUpdateArchStep,
+  planMoveArchStep,
+  planRemoveArchStep,
+  type ArchScenarioInput,
+  type ArchScenarioPatch,
+  type ArchStepInput,
+  type ArchStepPatch,
   type ArchElementInput,
   type ArchElementPatch,
   type ArchOpResult,
@@ -763,7 +774,7 @@ export function standaloneModelOps(fileId: string) {
     moveArchElement: (id: string, parentId: string | null): ArchOpResult =>
       runArch(planMoveArchElement(current(), id, parentId)),
 
-    removeArchElement: (id: string): ArchOpResult<{ removedElementIds: string[]; removedRelationIds: string[] }> =>
+    removeArchElement: (id: string): ArchOpResult<{ removedElementIds: string[]; removedRelationIds: string[]; removedStepCount: number }> =>
       runArch(planRemoveArchElement(current(), id)),
 
     addArchRelation: (data: ArchRelationInput): ArchOpResult<{ id: string }> =>
@@ -774,6 +785,27 @@ export function standaloneModelOps(fileId: string) {
 
     removeArchRelation: (id: string): ArchOpResult =>
       runArch(planRemoveArchRelation(current(), id)),
+
+    addArchScenario: (data: ArchScenarioInput): ArchOpResult<{ id: string }> =>
+      runArch(planAddArchScenario(current(), crypto.randomUUID(), data)),
+
+    updateArchScenario: (id: string, patch: ArchScenarioPatch): ArchOpResult =>
+      runArch(planUpdateArchScenario(current(), id, patch)),
+
+    removeArchScenario: (id: string): ArchOpResult =>
+      runArch(planRemoveArchScenario(current(), id)),
+
+    addArchStep: (scenarioId: string, data: ArchStepInput, at?: number): ArchOpResult<{ id: string }> =>
+      runArch(planAddArchStep(current(), scenarioId, crypto.randomUUID(), data, at)),
+
+    updateArchStep: (scenarioId: string, stepId: string, patch: ArchStepPatch): ArchOpResult =>
+      runArch(planUpdateArchStep(current(), scenarioId, stepId, patch)),
+
+    moveArchStep: (scenarioId: string, stepId: string, to: number): ArchOpResult =>
+      runArch(planMoveArchStep(current(), scenarioId, stepId, to)),
+
+    removeArchStep: (scenarioId: string, stepId: string): ArchOpResult =>
+      runArch(planRemoveArchStep(current(), scenarioId, stepId)),
 
     setErParticipation: (id: string, patch: { cardinality?: ErCardinality; role?: string }) => {
       update((m) => applyUpdateErParticipation(m, id, patch));

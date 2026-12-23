@@ -17,6 +17,7 @@ import type { NodeBuilderContext } from './sharedNodeBuilders';
 import { standaloneModelOps } from '../../../../store/standaloneModelOps';
 import { undoTransaction, withUndo } from '../../../../core/undo/undoBridge';
 import {
+  archModelOf,
   commitArchPatch,
   planAddArchElement,
   planAddArchRelation,
@@ -38,14 +39,18 @@ const FIRST_PLACEMENT_MARGIN = 80;
 /** What this diagram shows, from the model and the viewpoint/level/scope it was created with. */
 export function projectArchitectureView(view: DiagramView, model: SemanticModel): Projection | null {
   const result = project(
-    { elements: model.archElements ?? {}, relations: model.archRelations ?? {} },
+    archModelOf(model),
     view.archViewpoint ?? DEFAULT_ARCH_VIEWPOINT,
     view.archLevel ?? DEFAULT_ARCH_LEVEL,
     view.archScopeId ?? null,
     undefined,
     // What the user has placed stays, even before anything relates it to the
     // scope; what they took off stays off.
-    { pinned: view.nodes.map((n) => n.elementId).filter(Boolean), hidden: Object.keys(view.archHidden ?? {}) },
+    {
+      pinned: view.nodes.map((n) => n.elementId).filter(Boolean),
+      hidden: Object.keys(view.archHidden ?? {}),
+      scenarioId: view.archScenarioId,
+    },
   );
   return result.ok ? result.projection : null;
 }
@@ -216,10 +221,14 @@ export function archParentFor(
 
 /** The element a diagram opens was deleted: there is nothing it can show or hold. */
 export function isOrphanArchView(
-  view: Pick<DiagramView, 'archScopeId'> | null | undefined,
-  model: Pick<SemanticModel, 'archElements'> | null | undefined,
+  view: Pick<DiagramView, 'archScopeId' | 'archScenarioId'> | null | undefined,
+  model: Pick<SemanticModel, 'archElements' | 'archScenarios'> | null | undefined,
 ): boolean {
-  return !!view?.archScopeId && !model?.archElements?.[view.archScopeId];
+  // What the diagram is about — an element it opens or a story it tells — is gone.
+  return (
+    (!!view?.archScopeId && !model?.archElements?.[view.archScopeId]) ||
+    (!!view?.archScenarioId && !model?.archScenarios?.[view.archScenarioId])
+  );
 }
 
 /** What a new element is called before it is named, in the language of the diagrams. */

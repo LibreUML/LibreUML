@@ -18,7 +18,8 @@ export function creatableTypes(
   lookup: ViewpointLookup = getViewpoint,
 ): string[] {
   const level = lookup(viewpointId)?.levels[levelId];
-  return level ? [...new Set([...level.memberTypes, ...level.neighbourTypes])] : [];
+  if (!level) return [];
+  return [...(level.creates ?? new Set([...level.memberTypes, ...level.neighbourTypes]))];
 }
 
 /**
@@ -34,7 +35,7 @@ export function parentForNew(
   lookup: ViewpointLookup = getViewpoint,
 ): string | null | undefined {
   const level = lookup(viewpointId)?.levels[levelId];
-  if (!level) return undefined;
+  if (!level || (level.creates && !level.creates.includes(type))) return undefined;
   if (level.memberTypes.includes(type)) return level.scopeType === null ? null : scopeId;
   if (level.neighbourTypes.includes(type)) return null;
   return undefined;

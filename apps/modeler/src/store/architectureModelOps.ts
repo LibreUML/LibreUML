@@ -14,6 +14,13 @@
 import {
   addElement,
   addRelation,
+  addScenario,
+  addStep,
+  moveStep,
+  removeScenario,
+  removeStep,
+  updateScenario,
+  updateStep,
   moveElement,
   removeElement,
   removeRelation,
@@ -27,36 +34,50 @@ import type {
   ArchError,
   ArchRelation,
   ArchResult,
+  ArchScenario,
   ArchitectureModel,
   ElementPatch,
   NewElement,
   NewRelation,
+  NewScenario,
+  NewStep,
   RelationPatch,
+  ScenarioPatch,
+  StepPatch,
 } from '../core/architecture';
 import i18n from 'i18next';
 import type { SemanticModel } from '../core/domain/vfs/vfs.types';
 
 export type ArchElementInput = Omit<NewElement, 'id'>;
 export type ArchRelationInput = Omit<NewRelation, 'id'>;
-export type { ElementPatch as ArchElementPatch, RelationPatch as ArchRelationPatch };
+export type ArchScenarioInput = Omit<NewScenario, 'id'>;
+export type ArchStepInput = Omit<NewStep, 'id'>;
+export type {
+  ElementPatch as ArchElementPatch,
+  RelationPatch as ArchRelationPatch,
+  ScenarioPatch as ArchScenarioPatch,
+  StepPatch as ArchStepPatch,
+};
 
 /** What a surface returns to its caller. */
 export type ArchOpResult<X extends object = Record<never, never>> =
   | ({ ok: true } & X)
   | { ok: false; error: ArchError };
 
-/** The two collections an operation writes, as plain data. */
+/** The collections an operation writes, as plain data. */
 export interface ArchPatch {
   archElements: Record<string, ArchElement>;
   archRelations: Record<string, ArchRelation>;
+  archScenarios?: Record<string, ArchScenario>;
 }
 
 export type Planned<X extends object = Record<never, never>> =
   | { ok: true; patch: ArchPatch; result: X }
   | { ok: false; error: ArchError };
 
-function read(model: SemanticModel): ArchitectureModel {
-  return { elements: model.archElements ?? {}, relations: model.archRelations ?? {} };
+/** The repository of a model, as the core reads it. */
+export function archModelOf(model: SemanticModel): ArchitectureModel {
+  return { elements: model.archElements ?? {}, relations: model.archRelations ?? {}, scenarios: model.archScenarios };
 }
 
 function plan<X extends object>(
@@ -64,13 +85,13 @@ function plan<X extends object>(
   run: (arch: ArchitectureModel) => ArchResult<X>,
 ): Planned<X> {
   if (!model) return { ok: false, error: { code: 'NOT_FOUND', message: 'No model is open.' } };
-  const out = run(read(model));
+  const out = run(archModelOf(model));
   if (!out.ok) return out;
   const { ok: _ok, model: next, ...result } = out;
   void _ok;
   return {
     ok: true,
-    patch: { archElements: next.elements, archRelations: next.relations },
+    patch: { archElements: next.elements, archRelations: next.relations, archScenarios: next.scenarios },
     result: result as unknown as X,
   };
 }
@@ -82,6 +103,8 @@ export function commitArchPatch(model: SemanticModel, patch: ArchPatch): void {
   if (starts && !model.archLanguage) model.archLanguage = toArchLanguage(i18n.language);
   model.archElements = patch.archElements;
   model.archRelations = patch.archRelations;
+  // A repository without scenarios is not given an empty collection of them.
+  if (patch.archScenarios) model.archScenarios = patch.archScenarios;
   model.updatedAt = Date.now();
 }
 
@@ -116,3 +139,29 @@ export const planRetargetArchRelation = (
 
 export const planRemoveArchRelation = (model: SemanticModel | null | undefined, id: string) =>
   plan(model, (m) => removeRelation(m, id));
+
+export const planAddArchScenario = (model: SemanticModel | null | undefined, id: string, input: ArchScenarioInput) =>
+  plan(model, (m) => addScenario(m, { ...input, id }));
+
+export const planUpdateArchScenario = (model: SemanticModel | null | undefined, id: string, patch: ScenarioPatch) =>
+  plan(model, (m) => updateScenario(m, id, patch));
+
+export const planRemoveArchScenario = (model: SemanticModel | null | undefined, id: string) =>
+  plan(model, (m) => removeScenario(m, id));
+
+export const planAddArchStep = (
+  model: SemanticModel | null | undefined,
+  scenarioId: string,
+  id: string,
+  input: ArchStepInput,
+  at?: number,
+) => plan(model, (m) => addStep(m, scenarioId, { ...input, id }, at));
+
+export const planUpdateArchStep = (model: SemanticModel | null | undefined, scenarioId: string, stepId: string, patch: StepPatch) =>
+  plan(model, (m) => updateStep(m, scenarioId, stepId, patch));
+
+export const planMoveArchStep = (model: SemanticModel | null | undefined, scenarioId: string, stepId: string, to: number) =>
+  plan(model, (m) => moveStep(m, scenarioId, stepId, to));
+
+export const planRemoveArchStep = (model: SemanticModel | null | undefined, scenarioId: string, stepId: string) =>
+  plan(model, (m) => removeStep(m, scenarioId, stepId));

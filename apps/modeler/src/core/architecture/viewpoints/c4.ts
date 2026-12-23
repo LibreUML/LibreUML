@@ -45,6 +45,15 @@ export const C4_VIEWPOINT: Viewpoint = {
       memberTypes: ['COMPONENT'],
       neighbourTypes: ['PERSON', 'SYSTEM', 'CONTAINER'],
     },
+    // One scenario told as numbered messages between whoever takes part.
+    DYNAMIC: {
+      scopeType: null,
+      memberTypes: ['PERSON', 'SYSTEM', 'CONTAINER', 'COMPONENT'],
+      neighbourTypes: [],
+      scenario: true,
+      // Parts are born inside their whole, on the level that shows it.
+      creates: ['PERSON', 'SYSTEM'],
+    },
   },
   rules: {
     forbidHierarchicalRelations: true,

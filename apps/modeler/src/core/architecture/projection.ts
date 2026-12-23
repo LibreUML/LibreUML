@@ -12,11 +12,15 @@
 
 import { ancestorsOf, descendantsOf } from './queries';
 import { getViewpoint } from './viewpoints';
+import { participantsOf } from './scenarios';
 import type { ViewpointLookup } from './repository';
 import type { ArchElement, ArchRelation, ArchitectureModel, LevelDef, Viewpoint } from './types';
 
 export interface ProjectedRelation {
-  /** `rel:<id>` for a single direct relation; `agg:<source>><target>` otherwise. */
+  /**
+   * `rel:<id>` for a single direct relation; `agg:<source>><target>` for one
+   * that summarises; `step:<source>><target>` for the steps of a scenario.
+   */
   key: string;
   sourceId: string;
   targetId: string;
@@ -45,7 +49,7 @@ export interface Projection {
 
 export type ProjectionResult =
   | { ok: true; projection: Projection }
-  | { ok: false; reason: 'UNKNOWN_VIEWPOINT' | 'UNKNOWN_LEVEL' | 'SCOPE_REQUIRED' | 'SCOPE_NOT_FOUND' | 'SCOPE_TYPE_MISMATCH' };
+  | { ok: false; reason: 'UNKNOWN_VIEWPOINT' | 'UNKNOWN_LEVEL' | 'SCOPE_REQUIRED' | 'SCOPE_NOT_FOUND' | 'SCOPE_TYPE_MISMATCH' | 'SCENARIO_NOT_FOUND' };
 
 export interface ProjectOptions {
   /**
@@ -61,6 +65,8 @@ export interface ProjectOptions {
    * parent just because its end was hidden.
    */
   hidden?: readonly string[];
+  /** The story told, on a level that tells one. */
+  scenarioId?: string | null;
 }
 
 export function project(
@@ -86,6 +92,8 @@ export function project(
     }
   }
 
+  if (level.scenario) return projectScenario(model, viewpoint, levelId, level, options);
+
   const focus = !!level.focus && scope !== null;
   const members = focus ? [scope!] : membersOf(model, viewpoint, level, scope);
   const neighbours = scope ? neighboursOf(model, level, scope, options.pinned ?? []) : [];
@@ -108,6 +116,54 @@ export function project(
       members: members.filter(visible),
       neighbours: neighbours.filter(visible),
       relations,
+    },
+  };
+}
+
+/**
+ * A scenario draws who takes part (and whoever was placed by hand, so there is
+ * someone to draw the first step from) and one line each way between two of
+ * them, saying its numbered steps in order.
+ */
+function projectScenario(
+  model: ArchitectureModel,
+  viewpoint: Viewpoint,
+  levelId: string,
+  level: LevelDef,
+  options: ProjectOptions,
+): ProjectionResult {
+  const scenario = options.scenarioId ? model.scenarios?.[options.scenarioId] : undefined;
+  if (!scenario || scenario.viewpoint !== viewpoint.id) return { ok: false, reason: 'SCENARIO_NOT_FOUND' };
+
+  const types = new Set(level.memberTypes);
+  const taking = new Set([...participantsOf(model, scenario), ...(options.pinned ?? [])]);
+  const hidden = new Set(options.hidden ?? []);
+  const members = [...taking]
+    .map((id) => model.elements[id])
+    .filter((e): e is ArchElement => !!e && e.viewpoint === viewpoint.id && types.has(e.type) && !hidden.has(e.id));
+  const shown = new Set(members.map((e) => e.id));
+
+  const lines = new Map<string, ProjectedRelation>();
+  scenario.steps.forEach((step, index) => {
+    if (!shown.has(step.sourceId) || !shown.has(step.targetId) || step.sourceId === step.targetId) return;
+    const key = `step:${step.sourceId}>${step.targetId}`;
+    const line = lines.get(key) ?? { key, sourceId: step.sourceId, targetId: step.targetId, labels: [], relationIds: [], aggregated: false };
+    line.labels.push(step.label ? `${index + 1}. ${step.label}` : `${index + 1}.`);
+    line.relationIds.push(step.id);
+    lines.set(key, line);
+  });
+
+  return {
+    ok: true,
+    projection: {
+      viewpoint: viewpoint.id,
+      level: levelId,
+      scopeId: null,
+      scope: null,
+      focus: false,
+      members,
+      neighbours: [],
+      relations: [...lines.values()],
     },
   };
 }

@@ -47,6 +47,16 @@ describe('archProblemRows', () => {
         d: element('d', 'CONTAINER', { parentId: 's' }),
         loop: element('loop', 'CONTAINER', { parentId: 'loop' }),
       },
+      scenarios: {
+        story: {
+          id: 'story', viewpoint: 'C4', name: 'Story',
+          steps: [
+            { id: 'a', sourceId: 'person', targetId: 'd', label: '' },
+            { id: 'a', sourceId: 'c', targetId: 'nobody', label: 'x' },
+            { id: 'b', sourceId: 's', targetId: 'c', label: 'x' },
+          ],
+        },
+      },
       relations: {
         badView: { ...relation('badView', 's', 'person'), viewpoint: 'X' },
         badType: relation('badType', 's', 'person', { type: 'OWNS' }),
@@ -60,7 +70,10 @@ describe('archProblemRows', () => {
       },
     };
     const all = [...validateModel(broken), ...notationProblems(broken)];
-    expect(all.length).toBeGreaterThan(12);
+    expect(new Set(all.map((p) => p.code)).size).toBeGreaterThan(20);
+    // Two findings of one code in one scenario are still two rows.
+    const keys = rows(all, 'en').map((r) => r.key);
+    expect(new Set(keys).size).toBe(keys.length);
     for (const language of ['en', 'es']) {
       for (const row of rows(all, language)) {
         // A missing key comes back as the key itself, a missing value as its braces.

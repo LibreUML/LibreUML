@@ -142,10 +142,10 @@ export class DiagramValidator {
       }
 
       // An architecture line is keyed `rel:<id>` when it stands for one
-      // relationship; a summary line is derived and has nothing to point at.
+      // relationship; summary and step lines are derived and have nothing to point at.
       const relationId = edge.relationId.replace(/^rel:/, '');
       const arch = (model as { archRelations?: Record<string, unknown> }).archRelations;
-      if (!edge.relationId.startsWith('agg:') && !model.relations[relationId] && !arch?.[relationId]) {
+      if (!/^(agg|step):/.test(edge.relationId) && !model.relations[relationId] && !arch?.[relationId]) {
         errors.push(
           `Edge ${edge.id} references non-existent relation ${edge.relationId}`
         );

@@ -64,6 +64,25 @@ const CASES: Case[] = [
     expected: { archElements: 2, archRelations: 1 },
   },
   {
+    // A story: the scenario, who takes part and what contains them all travel.
+    type: 'ARCHITECTURE_DIAGRAM',
+    model: {
+      useCases: { u: { id: 'u', name: 'Buy' } },
+      archElements: {
+        user: { id: 'user', viewpoint: 'C4', type: 'PERSON', name: 'User' },
+        shop: { id: 'shop', viewpoint: 'C4', type: 'SYSTEM', name: 'Shop' },
+        web: { id: 'web', viewpoint: 'C4', type: 'CONTAINER', name: 'Web', parentId: 'shop' },
+        other: { id: 'other', viewpoint: 'C4', type: 'SYSTEM', name: 'Unrelated' },
+      },
+      archScenarios: {
+        sc: { id: 'sc', viewpoint: 'C4', name: 'Buying', traces: ['u'], steps: [{ id: 's1', sourceId: 'user', targetId: 'web', label: 'Orders' }] },
+        untold: { id: 'untold', viewpoint: 'C4', name: 'Another story', steps: [] },
+      },
+    },
+    view: { archViewpoint: 'C4', archLevel: 'DYNAMIC', archScenarioId: 'sc', nodes: [node('user'), node('web', 300)], edges: [edge('step:user>web')] },
+    expected: { archElements: 3, archScenarios: 1, useCases: 1 },
+  },
+  {
     type: 'USE_CASE_DIAGRAM',
     model: {
       actors: { a: { id: 'a', kind: 'ACTOR', name: 'Buyer' } },
@@ -124,7 +143,7 @@ function expectComplete(file: VFSFile, model: SemanticModel) {
   const has = (id: string) => Object.values(model as unknown as Collections).some((c) => c && typeof c === 'object' && id in c);
   for (const n of view.nodes) expect(has(n.elementId), `element ${n.elementId}`).toBe(true);
   for (const e of view.edges) {
-    if (!e.relationId.startsWith('agg:')) expect(has(e.relationId.replace(/^rel:/, '')), `line ${e.relationId}`).toBe(true);
+    if (!/^(agg|step):/.test(e.relationId)) expect(has(e.relationId.replace(/^rel:/, '')), `line ${e.relationId}`).toBe(true);
   }
 }
 
@@ -175,6 +194,16 @@ describe.each(CASES)('$type on its own', (c) => {
 
       const target = mode === 'standalone' ? imported.localModel! : useModelStore.getState().model!;
       expectComplete(imported, target);
+      // Lines named after their ends, and the story told, follow the new ids.
+      const told = imported.content as DiagramView;
+      for (const e of told.edges) {
+        for (const id of e.relationId.match(/^(agg|step):(.+)>(.+)$/)?.slice(2) ?? []) expect(target.archElements![id], e.relationId).toBeDefined();
+      }
+      if (c.view.archScenarioId) {
+        const story = target.archScenarios![told.archScenarioId!];
+        expect(target.archElements![story.steps[0].sourceId].name).toBe('User');
+        expect(target.useCases![story.traces![0]].name).toBe('Buy');
+      }
       // A copy of exactly what the diagram needs, next to what was there.
       const before = standalone ? 0 : 1;
       // An architecture arriving in a project that had none keeps the language it was drawn in.
