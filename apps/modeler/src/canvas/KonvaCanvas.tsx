@@ -48,10 +48,8 @@ import ConfirmationModal from '../components/shared/ConfirmationModal';
 import { DeletePackageModal } from '../features/diagram/components/layout/packageExplorer/DeletePackageModal';
 import NoteEditorModal from '../features/diagram/components/modals/NoteEditorModal';
 import UseCaseHoverPopover from '../features/diagram/components/modals/UseCaseHoverPopover';
-import { isNestedArchView, archToolIdsFor, hideFromDiagram, isOrphanArchView } from '../features/diagram/hooks/controllers/architectureDiagram';
+import { isNestedArchView, archToolIdsFor, isOrphanArchView } from '../features/diagram/hooks/controllers/architectureDiagram';
 import ErTourCard from '../features/diagram/components/ui/ErTourCard';
-import { saveErElementProps } from '../features/diagram/hooks/controllers/erCommands';
-import { applyDeleteErAttribute } from '../store/erModelOps';
 import { openDiagramContainingElement } from '../features/diagram/hooks/controllers/traceabilityNav';
 import { useContextMenu } from '../features/diagram/hooks/useContextMenu';
 import { useDiagramMenus } from '../features/diagram/hooks/useDiagramMenus';
@@ -60,6 +58,8 @@ import { useSelectionToolbar } from './hooks/useSelectionToolbar';
 import { useInlinePanels } from './hooks/useInlinePanels';
 import ArchNodeFrameShape from './shapes/ArchNodeFrameShape';
 import CanvasDialogs from './CanvasDialogs';
+import { useSequenceDrag } from './hooks/useSequenceDrag';
+import { deleteSelectedNodes } from '../features/diagram/services/deleteSelectedNodes';
 import PartitionLayer from './layers/PartitionLayer';
 import PackageLayer from './layers/PackageLayer';
 import NodeLayer from './layers/NodeLayer';
@@ -84,7 +84,7 @@ import { frameArchHolders } from './shapes/archNesting';
 import { archFrame, archTitle } from './shapes/archFrame';
 import { archNotation } from './shapes/archNotation';
 import { notationLanguageOf } from '../core/architecture';
-import { isArchElementViewModel, isErAttributeViewModel,
+import { isArchElementViewModel,
   isNoteViewModel,
   isPackageViewModel,
   isActorViewModel,
@@ -92,13 +92,8 @@ import { isArchElementViewModel, isErAttributeViewModel,
   isSystemBoundaryViewModel,
   isUCModuleViewModel,
   isDomainEntityViewModel,
-  isLifelineViewModel,
-  isFragmentViewModel,
-  isMessageViewModel,
-  isStateInvariantViewModel,
-  isInteractionUseViewModel,
-  isGateViewModel,
-  isContinuationViewModel,
+  isLifelineViewModel,
+  isMessageViewModel,
   isActivityActionViewModel,
   isActivityPartitionViewModel,
   isActivityObjectNodeViewModel,
@@ -106,17 +101,15 @@ import { isArchElementViewModel, isErAttributeViewModel,
   isActivityStructuredViewModel,
   type AnyNodeViewModel,
   type LifelineViewModel,
-  type PackageViewModel,
-  type ActivityPartitionViewModel,
+  type PackageViewModel,
 } from '../adapters/view-models/node.view-model';
 import { selectAnchors, anchorPointToHandle, ratioFromPoint, type NodeBounds, type LockedHandle } from './edges/geometry';
 import type { AnchorSnapshot } from '../store/uiStore';
 import type { RelationKind } from '../core/domain/vfs/vfs.types';
-import { yToMessageSlot, yToInvariantSlot, messageYForIndex, computeSlotLayout } from '../features/diagram/hooks/controllers/sequenceDiagramNodes';
+import { yToMessageSlot, messageYForIndex, computeSlotLayout } from '../features/diagram/hooks/controllers/sequenceDiagramNodes';
 import { useSequenceToolStore } from '../store/sequenceToolStore';
 import { useFragmentDraw } from './interactions/useFragmentDraw';
 import { resolveFragmentCoverage, insertFragmentWithCoverage } from '../features/diagram/services/sequenceInserts';
-import { standaloneModelOps } from '../store/standaloneModelOps';
 
 const VFS_TYPE_TO_RELATION_KIND: Record<string, RelationKind> = {
   ASSOCIATION: 'ASSOCIATION',
@@ -791,153 +784,9 @@ export default function KonvaCanvas() {
     [dragHandlers, boundsMap, shapes, collectDescendantIds, hoveredPackageId, onDragMoveDetectPartition, onDragMoveDetectStructured],
   );
 
-  const handleMessageDragEnd = useCallback(
-    (e: KonvaEventObject<MouseEvent>) => {
-      const node = e.target;
-      const newY = node.y();
-      const draggedId = node.id();
-
-      // Collect all message shapes and cast to MessageViewModel.
-      const msgShapes = shapes
-        .filter((s) => isMessageViewModel(s.data))
-        .map((s) => ({ shape: s, vm: s.data as import('../adapters/view-models/node.view-model').MessageViewModel }));
-
-      const totalMessages = msgShapes.length;
-      if (totalMessages === 0) return;
-
-      const draggedEntry = msgShapes.find((e) => e.shape.id === draggedId);
-      if (!draggedEntry) return;
-
-      // Hybrid layout (B2): Alt-drag pins the message at a manual Y (override)
-      // instead of reordering. Plain drag keeps the reorder gesture below and
-      // clears any prior override so the message snaps back onto the auto grid.
-      const ops = vfsController.isStandalone && activeTabId ? standaloneModelOps(activeTabId) : useModelStore.getState();
-      if (e.evt.altKey) {
-        ops.updateMessage(draggedEntry.vm.domainId, { manualY: Math.round(newY) });
-        node.position({ x: draggedEntry.shape.x, y: newY });
-        return;
-      }
-
-      // P4 — map the drop Y to a slot through the same variable layout the
-      // builder used, so reordering lands correctly when fragment headers widen
-      // bands. (Falls back to the uniform grid when the model is unavailable.)
-      const dragModel = vfsController.isStandalone ? vfsController.localModel : useModelStore.getState().model;
-      const slotLayout = dragModel ? computeSlotLayout(dragModel) : undefined;
-      const targetSlot = yToMessageSlot(newY, totalMessages, slotLayout);
-      const currentSlot = draggedEntry.vm.sequenceNumber;
-
-      if (currentSlot === targetSlot && !draggedEntry.vm.isManualY) {
-        node.position({ x: draggedEntry.shape.x, y: draggedEntry.shape.y });
-        return;
-      }
-
-      // A plain reorder drag also releases any manual-Y override on the dragged
-      // message, returning it to the computed slot grid.
-      if (draggedEntry.vm.isManualY) {
-        ops.updateMessage(draggedEntry.vm.domainId, { manualY: undefined });
-      }
-
-      // Sort by current sequenceNumber, then move dragged item to targetSlot.
-      const sorted = [...msgShapes].sort((a, b) => a.vm.sequenceNumber - b.vm.sequenceNumber);
-      const withoutDragged = sorted.filter((e) => e.shape.id !== draggedId);
-      withoutDragged.splice(targetSlot - 1, 0, draggedEntry);
-
-      const updates = withoutDragged.map((e, i) => ({
-        id: e.vm.domainId,
-        sequenceNumber: i + 1,
-      }));
-
-      if (vfsController.isStandalone && activeTabId) {
-        standaloneModelOps(activeTabId).reorderMessages(updates);
-      } else {
-        useModelStore.getState().reorderMessages(updates);
-      }
-
-      node.position({ x: draggedEntry.shape.x, y: newY });
-    },
-    [shapes, vfsController.isStandalone, vfsController.localModel, activeTabId],
-  );
-
-  // Drag handler for state invariants, interaction uses, and gates.
-  // Their X is fixed by the builder (lifeline center / fragment edge); only Y
-  // maps to `afterSequenceNumber` via `yToInvariantSlot`.
-  const handleDerivedDragEnd = useCallback(
-    (e: KonvaEventObject<MouseEvent>) => {
-      const node = e.target;
-      const newY = node.y();
-      const shapeEntry = shapes.find((s) => s.id === node.id());
-      if (!shapeEntry) return;
-
-      const vm = shapeEntry.data;
-      if (!isStateInvariantViewModel(vm) && !isInteractionUseViewModel(vm) && !isGateViewModel(vm) && !isContinuationViewModel(vm)) return;
-
-      // P4 — invert against the builder's variable slot layout.
-      const derivedModel = vfsController.isStandalone ? vfsController.localModel : useModelStore.getState().model;
-      const derivedLayout = derivedModel ? computeSlotLayout(derivedModel) : undefined;
-      const newSlot = yToInvariantSlot(newY, vm.totalMessages, derivedLayout);
-      if (newSlot === vm.afterSequenceNumber) {
-        node.position({ x: shapeEntry.x, y: shapeEntry.y });
-        return;
-      }
-
-      const ops = vfsController.isStandalone && activeTabId ? standaloneModelOps(activeTabId) : null;
-
-      if (isStateInvariantViewModel(vm)) {
-        if (ops) ops.updateStateInvariant(vm.domainId, { afterSequenceNumber: newSlot });
-        else useModelStore.getState().updateStateInvariant(vm.domainId, { afterSequenceNumber: newSlot });
-      } else if (isInteractionUseViewModel(vm)) {
-        if (ops) ops.updateInteractionUse(vm.domainId, { afterSequenceNumber: newSlot });
-        else useModelStore.getState().updateInteractionUse(vm.domainId, { afterSequenceNumber: newSlot });
-      } else if (isGateViewModel(vm)) {
-        if (ops) ops.updateGate(vm.domainId, { afterSequenceNumber: newSlot });
-        else useModelStore.getState().updateGate(vm.domainId, { afterSequenceNumber: newSlot });
-      } else if (isContinuationViewModel(vm)) {
-        if (ops) ops.updateContinuation(vm.domainId, { afterSequenceNumber: newSlot });
-        else useModelStore.getState().updateContinuation(vm.domainId, { afterSequenceNumber: newSlot });
-      }
-
-      // Reset visual position — the store update will re-derive the canonical Y.
-      node.position({ x: shapeEntry.x, y: shapeEntry.y });
-    },
-    [shapes, vfsController.isStandalone, vfsController.localModel, activeTabId],
-  );
-
-  // ── Combined fragments: movable + resizable container (G-a/G-b) ──────────
-  // Dragging the box vertically pins manualTop and shifts every contained
-  // message (manualY) by the same delta so the contents follow the container.
-  // Resizing pins manualWidth/manualHeight. Reset lives in the inline panel.
-  const handleFragmentDragEnd = useCallback(
-    (e: KonvaEventObject<MouseEvent>) => {
-      const node = e.target;
-      const shapeEntry = shapes.find((s) => s.id === node.id());
-      if (!shapeEntry || !isFragmentViewModel(shapeEntry.data)) return;
-      const vm = shapeEntry.data;
-      const delta = Math.round(node.y() - shapeEntry.y);
-
-      const ops = vfsController.isStandalone && activeTabId ? standaloneModelOps(activeTabId) : useModelStore.getState();
-      // Pin the whole box so it stays put even with no/empty contents.
-      ops.updateFragment(vm.domainId, {
-        manualLeft: Math.round(shapeEntry.x),
-        manualTop: Math.round(node.y()),
-        manualWidth: Math.round(vm.width),
-        manualHeight: Math.round(vm.height),
-      });
-
-      // Shift the contained messages so they obey the container's movement.
-      if (delta !== 0) {
-        const fragModel = vfsController.isStandalone ? vfsController.localModel : useModelStore.getState().model;
-        const frag = fragModel?.interactionFragments?.[vm.domainId];
-        const msgIds = frag ? frag.operands.flatMap((op) => op.messageIds) : [];
-        for (const mid of msgIds) {
-          const msgShape = shapes.find((s) => isMessageViewModel(s.data) && s.data.domainId === mid);
-          if (msgShape) ops.updateMessage(mid, { manualY: Math.round(msgShape.y + delta) });
-        }
-      }
-
-      node.position({ x: shapeEntry.x, y: shapeEntry.y });
-    },
-    [shapes, vfsController.isStandalone, vfsController.localModel, activeTabId],
-  );
+  const { handleMessageDragEnd, handleDerivedDragEnd, handleFragmentDragEnd } = useSequenceDrag({
+    shapes, vfsController, activeTabId,
+  });
 
   const handleToggleCollapse = useCallback(
     (packageId: string) => {
@@ -958,43 +807,13 @@ export default function KonvaCanvas() {
   );
 
   const handleDeleteNodes = useCallback(
-    (nodeIds: string[]) => {
-      // A lane isn't a plain ViewNode removal: the generic path clears
-      // children's parentPackageId but never re-derives the row's x, which
-      // would leave a gap where the deleted lane used to be. Route it through
-      // its own onDelete (model cleanup + reparent + relayout) instead.
-      const rest: string[] = [];
-      for (const id of nodeIds) {
-        const shape = shapes.find((s) => s.id === id);
-        if (shape && isActivityPartitionViewModel(shape.data)) {
-          (shape.data as ActivityPartitionViewModel).onDelete?.();
-        } else {
-          rest.push(id);
-        }
-      }
-      // ER: a selection made only of attribute ovals deletes the attributes (an
-      // oval removed just from the view would come back). Mixed selections keep
-      // the usual "remove from diagram".
-      const onlyOvals = rest.length > 0 && rest.every((id) => {
-        const data = shapes.find((s) => s.id === id)?.data;
-        return !!data && isErAttributeViewModel(data);
-      });
-      const tabId = useWorkspaceStore.getState().activeTabId;
-      if (onlyOvals && tabId) {
-        // One undo step however many ovals were selected.
-        const attributeIds = rest
-          .map((id) => vfsController.diagramView?.nodes.find((n) => n.id === id)?.elementId)
-          .filter((id): id is string => !!id);
-        saveErElementProps(tabId, 'Delete Attribute', (model) => {
-          attributeIds.forEach((id) => applyDeleteErAttribute(model, id));
-        });
-      } else if (rest.length > 0 && tabId && vfsController.vfsFile?.diagramType === 'ARCHITECTURE_DIAGRAM') {
-        // Off this diagram only, and one undo step however many were selected.
-        hideFromDiagram(tabId, rest);
-      } else if (rest.length > 0) {
-        onNodeChange(rest.map((id): KonvaNodeChange => ({ type: 'remove', id })));
-      }
-    },
+    (nodeIds: string[]) => deleteSelectedNodes({
+      nodeIds,
+      shapes,
+      diagramView: vfsController.diagramView,
+      diagramType: vfsController.vfsFile?.diagramType,
+      removeFromDiagram: onNodeChange,
+    }),
     [onNodeChange, shapes, vfsController],
   );
 
