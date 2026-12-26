@@ -7,6 +7,7 @@ import { useWorkspaceStore } from "../../../store/workspace.store";
 import { useVFSStore } from "../../../store/project-vfs.store";
 import { useModelStore } from "../../../store/model.store";
 import { standaloneModelOps, getLocalModel, ensureLocalModel } from "../../../store/standaloneModelOps";
+import { canDuplicateElement } from "../../../store/duplicateSimpleElement";
 import { isDiagramView } from "./useVFSCanvasController";
 import { addErSpecialization, centerErRelationship, addErAttribute } from "./controllers/erCommands";
 import { architectureMenuOptions } from "./architectureMenus";
@@ -917,7 +918,12 @@ export const useDiagramMenus = ({
           onClick: () => onDeleteNode(nodeId),
         });
 
-        if (!isPackageType && !isErType) {
+        const tab = useWorkspaceStore.getState().activeTabId;
+        const drawn = getElementId(nodeId);
+        const drawnModel = isStandalone && tab ? getLocalModel(tab) : useModelStore.getState().model;
+        // A note has no element; anything else is offered only if its element can be copied.
+        const copiable = !drawn || (!!drawnModel && canDuplicateElement(drawnModel, drawn));
+        if (!isPackageType && !isErType && copiable) {
           baseOptions.push({
             label: t("contextMenu.node.duplicate") || "Duplicate",
             onClick: () => onDuplicateNode(nodeId),

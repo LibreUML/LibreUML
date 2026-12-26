@@ -30,6 +30,7 @@ import type {
   NodeBorderStyle,
 } from '../../core/domain/vfs/vfs.types';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
+import { applyDuplicateSimpleElement, canDuplicateElement } from '../../store/duplicateSimpleElement';
 
 /**
  * Partial visual-style patch applied to view nodes. Only the keys present
@@ -377,6 +378,9 @@ export function useNodeActions({
       }
 
       const elementId = sourceVN.elementId;
+      // Without a copy of the element the new node would point at nothing.
+      const sourceModel = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+      if (!sourceModel || !canDuplicateElement(sourceModel, elementId)) return null;
       const newViewNodeId = crypto.randomUUID();
       const newElementId = crypto.randomUUID();
 
@@ -454,6 +458,8 @@ export function useNodeActions({
                 applyDuplicateStateVertex(lm, vertex.id, newElementId);
               } else if (deployed) {
                 applyDuplicateDeploymentElement(lm, elementId, newElementId);
+              } else {
+                applyDuplicateSimpleElement(lm, elementId, newElementId, getNextName);
               }
               lm.updatedAt = Date.now();
 
@@ -535,6 +541,8 @@ export function useNodeActions({
                   applyDuplicateStateVertex(m, vertex.id, newElementId);
                 } else if (deployed) {
                   applyDuplicateDeploymentElement(m, elementId, newElementId);
+                } else {
+                  applyDuplicateSimpleElement(m, elementId, newElementId, getNextName);
                 }
                 m.updatedAt = Date.now();
               },
