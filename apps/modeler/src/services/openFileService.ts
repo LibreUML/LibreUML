@@ -28,6 +28,7 @@
  *                  exists a minimal scaffold is created automatically.
  */
 
+import i18n from 'i18next';
 import type {
   RelationKind,
   IRAttribute,
@@ -187,7 +188,7 @@ function injectAnyDiagram(
 
   useVFSStore.getState().updateFileContent(fileId, { ...remapped!, diagramId: fileId });
   useWorkspaceStore.getState().openTab(fileId);
-  useToastStore.getState().show(`"${name}" imported`);
+  useToastStore.getState().show(i18n.t('toast.imported', { name }));
 }
 
 // ─── .luml routing ────────────────────────────────────────────────────────────
@@ -302,7 +303,7 @@ async function injectParsedDiagram(
 
     useVFSStore.getState().updateFileContent(fileId, { diagramId: fileId, nodes: viewNodes, edges: viewEdges });
     useWorkspaceStore.getState().openTab(fileId);
-    useToastStore.getState().show(`"${name}" opened as standalone`);
+    useToastStore.getState().show(i18n.t('toast.openedStandalone', { name }));
     return;
   }
 
@@ -543,7 +544,7 @@ export async function injectDiagramIntoVFS(
 
     useVFSStore.getState().updateFileContent(fileId, { diagramId: fileId, nodes: viewNodes, edges: viewEdges });
     useWorkspaceStore.getState().openTab(fileId);
-    useToastStore.getState().show(`"${name}" opened as standalone`);
+    useToastStore.getState().show(i18n.t('toast.openedStandalone', { name }));
     return;
   }
 
@@ -891,7 +892,7 @@ export async function injectXmiIntoVFS(
   useWorkspaceStore.getState().openTab(fileId);
 
   if (mode === 'standalone') {
-    useToastStore.getState().show(`"${fileName}" imported as standalone`);
+    useToastStore.getState().show(i18n.t('toast.importedStandalone', { name: fileName }));
   }
 }
 
@@ -972,6 +973,6 @@ export async function injectUseCaseXmiIntoVFS(
   useWorkspaceStore.getState().openTab(fileId);
 
   if (mode === 'standalone') {
-    useToastStore.getState().show(`"${fileName}" imported as standalone use case diagram`);
+    useToastStore.getState().show(i18n.t('toast.importedStandaloneUseCase', { name: fileName }));
   }
 }

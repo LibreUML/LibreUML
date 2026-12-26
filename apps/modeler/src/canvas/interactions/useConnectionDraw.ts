@@ -35,6 +35,7 @@
  *   onConnect (useCanvasEventHandlers) also runs its own checks (self-loop, bidir agg).
  */
 
+import i18n from 'i18next';
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import type { RefObject } from 'react';
 import type Konva from 'konva';
@@ -781,7 +782,7 @@ export function useConnectionDraw({
                   if (validTypes.length > 0 && onPickRelation) {
                     onPickRelation(src.nodeId, tgtNodeId, validTypes, { x: pos.x, y: pos.y });
                   } else {
-                    useToastStore.getState().show('⚠️ Relación inválida según estereotipos UML');
+                    useToastStore.getState().show(i18n.t('toast.invalidStereotypes'));
                   }
                 }
               }

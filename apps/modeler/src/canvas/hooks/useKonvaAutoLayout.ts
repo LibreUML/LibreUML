@@ -5,6 +5,7 @@
  * updated positions via updateFileContent, then calls fitView.
  */
 
+import i18n from 'i18next';
 import { useCallback } from 'react';
 import { useVFSStore } from '../../store/project-vfs.store';
 import { useModelStore } from '../../store/model.store';
@@ -128,7 +129,7 @@ export function useKonvaAutoLayout() {
       const skipWarning = localStorage.getItem(LOCKED_WARNING_KEY) === 'true';
       if (skipWarning) {
         executeLayout();
-        useToastStore.getState().show('Auto Layout applied (Locked edges were ignored)');
+        useToastStore.getState().show(i18n.t('toast.autoLayoutLocked'));
       } else {
         openAutoLayoutLockedWarning();
       }

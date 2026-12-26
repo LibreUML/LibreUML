@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { useEffect } from "react";
 import { useKonvaAutoLayout } from "../../../canvas/hooks/useKonvaAutoLayout";
 import { useUiStore } from "../../../store/uiStore";
@@ -98,13 +99,13 @@ export const useKeyboardShortcuts = () => {
         if (hasVFSProject) {
           flushVFSSave().then((success) => {
             if (success) {
-              showToast("Saved");
+              showToast(i18n.t('toast.saved'));
             }
           });
         } else {
           saveDiagram().then((success) => {
             if (success) {
-              showToast("Saved");
+              showToast(i18n.t('toast.saved'));
             }
           });
         }

@@ -11,6 +11,7 @@
  * reused from the project tree context menu, the Problems panel quick-fix and the
  * save-warning CTA without dragging React/contextMenu state along.
  */
+import i18n from 'i18next';
 import { useVFSStore } from '../../../store/project-vfs.store';
 import { mergeElementsInto, useModelStore } from '../../../store/model.store';
 import { undoTransaction } from '../../../core/undo/undoBridge';
@@ -44,7 +45,7 @@ export function addStandaloneToProject(fileId: string): AddStandaloneResult {
   if (!localModel) {
     // No localModel — just flip the flag (backward-compat).
     useVFSStore.getState().updateNode(fileId, { standalone: false } as Partial<VFSFile>);
-    useToastStore.getState().show(`"${file.name}" rejoined the project workspace`);
+    useToastStore.getState().show(i18n.t('toast.rejoined', { name: file.name }));
     return { ok: true, mergedCount: 0 };
   }
 
@@ -96,6 +97,6 @@ export function addStandaloneToProject(fileId: string): AddStandaloneResult {
     ],
   });
 
-  useToastStore.getState().show(`"${file.name}" merged — ${mergedCount} element${mergedCount !== 1 ? 's' : ''} added to project`);
+  useToastStore.getState().show(i18n.t('toast.merged', { name: file.name, count: mergedCount }));
   return { ok: true, mergedCount, idMap };
 }

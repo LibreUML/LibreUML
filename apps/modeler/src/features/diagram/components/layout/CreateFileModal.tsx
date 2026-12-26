@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
@@ -178,7 +179,7 @@ export default function CreateFileModal({
         if (archView === "DEPLOYMENT") makeDeploymentView(newFileId, fileName.trim(), archEnvironment || undefined);
       }
       openTab(newFileId);
-      useToastStore.getState().show(`"${fileName.trim()}" created`);
+      useToastStore.getState().show(i18n.t('toast.created', { name: fileName.trim() }));
     }
 
     setFileName("");

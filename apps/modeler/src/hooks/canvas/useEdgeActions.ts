@@ -326,7 +326,7 @@ export function useEdgeActions({
       const guardSelfLoop = (rel: { kind: RelationKind; sourceId: string; targetId: string }) => {
         const otherId = end === 'source' ? rel.targetId : rel.sourceId;
         if (newElementId === otherId && SELF_LOOP_FORBIDDEN.has(rel.kind)) {
-          useToastStore.getState().show('⚠️ Una relación de herencia no puede apuntar a sí misma');
+          useToastStore.getState().show(i18n.t('toast.noSelfGeneralization'));
           return false;
         }
         return true;

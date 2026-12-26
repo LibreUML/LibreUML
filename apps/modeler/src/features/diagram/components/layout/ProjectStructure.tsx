@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { useState, useEffect, useRef } from "react";
 import {
   FolderTree,
@@ -359,7 +360,7 @@ export default function ProjectStructure() {
     deleteNode(contextMenu.nodeId);
     setContextMenu(null);
     if (deletedNode) {
-      useToastStore.getState().show(`"${deletedNode.name}" deleted`);
+      useToastStore.getState().show(i18n.t('toast.deleted', { name: deletedNode.name }));
     }
   };
 
@@ -378,7 +379,7 @@ export default function ProjectStructure() {
       });
     }
 
-    useToastStore.getState().show(`"${file.name}" and all its classes added to project`);
+    useToastStore.getState().show(i18n.t('toast.addedWithClasses', { name: file.name }));
     setContextMenu(null);
   };
 
@@ -404,7 +405,7 @@ export default function ProjectStructure() {
         localModel: null,
       } as Partial<VFSFile>);
       useVFSStore.getState().initLocalModel(contextMenu.nodeId);
-      useToastStore.getState().show(`"${file.name}" is now standalone`);
+      useToastStore.getState().show(i18n.t('toast.nowStandalone', { name: file.name }));
       setContextMenu(null);
       return;
     }
@@ -529,7 +530,7 @@ export default function ProjectStructure() {
       content: { ...diagramView, nodes: newNodes, edges: newEdges },
     } as Partial<VFSFile>);
 
-    useToastStore.getState().show(`"${file.name}" is now standalone — ${elementIds.size} element${elementIds.size !== 1 ? 's' : ''} forked`);
+    useToastStore.getState().show(i18n.t('toast.forked', { name: file.name, count: elementIds.size }));
     setContextMenu(null);
   };
 

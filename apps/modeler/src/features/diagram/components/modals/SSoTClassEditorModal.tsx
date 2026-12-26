@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { useMemo } from "react";
 import { useUiStore } from "../../../../store/uiStore";
 import { useModelStore } from "../../../../store/model.store";
@@ -315,7 +316,7 @@ export default function SSoTClassEditorModal() {
       }
     }
 
-    showToast(`"${newData.label}" saved.`);
+    showToast(i18n.t('toast.classSaved', { name: newData.label }));
     closeModals();
   };
 

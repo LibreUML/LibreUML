@@ -254,14 +254,14 @@ export function useCanvasEventHandlers({
         // Both endpoints must resolve to actual lifelines in the active model.
         if (!srcLifelineId || !tgtLifelineId) return;
         if (!activeModel.lifelines?.[srcLifelineId] || !activeModel.lifelines?.[tgtLifelineId]) {
-          useToastStore.getState().show('⚠️ Los mensajes deben conectar dos lifelines');
+          useToastStore.getState().show(i18n.t('toast.messageNeedsLifelines'));
           return;
         }
         // Self-messages are created via the lifeline's "Create Self Message"
         // context action (which seeds the nested activation) — not by drawing a
         // connection back onto the same lifeline.
         if (srcLifelineId === tgtLifelineId) {
-          useToastStore.getState().show('⚠️ Usa «Create Self Message» (clic derecho en la lifeline)');
+          useToastStore.getState().show(i18n.t('toast.useSelfMessage'));
           return;
         }
 
@@ -491,7 +491,7 @@ export function useCanvasEventHandlers({
 
       const SELF_LOOP_FORBIDDEN = new Set<RelationKind>(['GENERALIZATION', 'REALIZATION']);
       if (sourceElementId === targetElementId && SELF_LOOP_FORBIDDEN.has(kind)) {
-        useToastStore.getState().show('⚠️ Una clase no puede heredar de sí misma');
+        useToastStore.getState().show(i18n.t('toast.noSelfInheritance'));
         return;
       }
 
@@ -506,7 +506,7 @@ export function useCanvasEventHandlers({
               BIDIR_FORBIDDEN.has(rel.kind),
           );
           if (hasBidir) {
-            useToastStore.getState().show('⚠️ Relación inválida según normas UML ISO');
+            useToastStore.getState().show(i18n.t('toast.invalidRelation'));
             return;
           }
         }

@@ -1875,7 +1875,7 @@ export default function KonvaCanvas() {
         ],
       });
     }
-    useToastStore.getState().show(`Package "${packageName}" deleted.`);
+    useToastStore.getState().show(i18n.t('toast.packageDeleted', { name: packageName }));
   }, [vfsController, activeTabId]);
 
   const clearCanvas = useCallback(() => {
@@ -1888,7 +1888,7 @@ export default function KonvaCanvas() {
       node.content.edges = [];
     });
     
-    useToastStore.getState().show('Canvas cleared');
+    useToastStore.getState().show(i18n.t('toast.canvasCleared'));
     setClearCanvasModal(false);
   }, [activeTabId]);
 
@@ -1988,7 +1988,7 @@ export default function KonvaCanvas() {
         ms.model?.enums[viewNode.elementId]?.name ??
         'Element';
       ms.integrateExternalElement(viewNode.elementId);
-      useToastStore.getState().show(`"${elementName}" added to project model`);
+      useToastStore.getState().show(i18n.t('toast.addedToModel', { name: elementName }));
       closeMenu();
     },
     getVFSNodeKind: (nodeId) => {

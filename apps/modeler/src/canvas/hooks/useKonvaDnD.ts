@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { useCallback, useState } from 'react';
 import { cornerForCentre } from './dropPlacement';
 import { getPackageShapeSize } from '../shapes/PackageShape';
@@ -1690,7 +1691,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         console.debug('[DnD:onDrop] existingViewNodeId:', existingViewNodeId, 'existingPackageId:', existingPackageId);
 
         if (existingViewNodeId) {
-          showToast(`"${packageFullPath}" is already on canvas. Drag it directly to move it.`);
+          showToast(i18n.t('toast.packageOnCanvasDrag', { name: packageFullPath }));
           return;
         }
 
@@ -1873,7 +1874,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
           const elementName = getElementName(existingElementId);
           
           if (hideDuplicateFileWarning) {
-            showToast(`"${elementName}" is already in the diagram`);
+            showToast(i18n.t('toast.alreadyInDiagram', { name: elementName }));
             return;
           }
           
@@ -1942,7 +1943,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
           return ll?.represents === elementId;
         });
         if (isDuplicate) {
-          showToast(`"${elementName}" is already in this diagram`);
+          showToast(i18n.t('toast.alreadyInDiagram', { name: elementName }));
           return;
         }
 

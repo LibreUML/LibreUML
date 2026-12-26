@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { useCallback } from 'react';
 import { clearArchTraces } from '../../store/archTraceOps';
 import { useVFSStore } from '../../store/project-vfs.store';
@@ -215,7 +216,7 @@ export function useNodeActions({
           }],
         });
 
-        useToastStore.getState().show(`"${elementName}" deleted from standalone diagram`);
+        useToastStore.getState().show(i18n.t('toast.deletedStandalone', { name: elementName }));
       } else {
         const ms = useModelStore.getState();
         if (!ms.model) return;
@@ -315,7 +316,7 @@ export function useNodeActions({
           affectedElementIds: [elementId],
         });
 
-        useToastStore.getState().show(`"${elementName}" deleted from model`);
+        useToastStore.getState().show(i18n.t('toast.deletedFromModel', { name: elementName }));
       }
     },
     [activeTabId, updateFileContent, isStandalone],

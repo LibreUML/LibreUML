@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, ChevronDown, Folder, FolderOpen, Package, FolderPlus } from "lucide-react";
@@ -380,7 +381,7 @@ export default function PackageExplorer() {
     const trimmed = name.trim();
     if (!trimmed) return;
     if ((activeModel?.packageNames ?? []).includes(trimmed)) {
-      showToast(`Package "${trimmed}" already exists.`);
+      showToast(i18n.t('toast.packageExists', { name: trimmed }));
       return;
     }
     if (isStandalone && activeTabId) {
@@ -388,7 +389,7 @@ export default function PackageExplorer() {
     } else {
       addPackageName(trimmed);
     }
-    showToast(`Package "${trimmed}" created.`);
+    showToast(i18n.t('toast.packageCreated', { name: trimmed }));
   }, [activeModel, isStandalone, activeTabId, addPackageName, showToast]);
 
   const updatePackageName = useCallback((packagePath: string, newName: string) => {
@@ -430,7 +431,7 @@ export default function PackageExplorer() {
         });
       }
     }
-    showToast(`Package renamed to "${newFullPath}".`);
+    showToast(i18n.t('toast.packageRenamed', { name: newFullPath }));
   }, [activeModel, isStandalone, activeTabId, removePackageName, addPackageName, setElementPackage, renamePackageElement, pkgEffectivePaths, showToast]);
 
   const deletePackage = useCallback((pkgPath: string, deleteClasses: boolean) => {
@@ -584,7 +585,7 @@ export default function PackageExplorer() {
         ],
       });
     }
-    showToast(`Package "${pkgPath}" deleted.`);
+    showToast(i18n.t('toast.packageDeleted', { name: pkgPath }));
   }, [activeModel, isStandalone, activeTabId, pkgEffectivePaths, showToast]);
 
   const deleteElement = useCallback((elementId: string) => {
@@ -614,7 +615,7 @@ export default function PackageExplorer() {
       else if (activeModel.interfaces[elementId]) updateInterface(elementId, { name: trimmed });
       else if (activeModel.enums[elementId]) updateEnum(elementId, { name: trimmed });
     }
-    showToast(`Renamed to "${trimmed}".`);
+    showToast(i18n.t('toast.renamed', { name: trimmed }));
   }, [activeModel, isStandalone, activeTabId, updateClass, updateInterface, updateEnum, showToast]);
 
   const handleToggle = (path: string) => {
@@ -798,7 +799,7 @@ export default function PackageExplorer() {
             ],
             affectedElementIds: [elementId],
           });
-          showToast(`Moved to "${targetPkgPath}".`);
+          showToast(i18n.t('toast.moved', { name: targetPkgPath }));
           return;
         }
       }
@@ -816,7 +817,7 @@ export default function PackageExplorer() {
 
     if (irPkg) {
       if (viewNodes.some((vn) => vn.elementId === irPkg.id)) {
-        showToast(`"${pkgPath}" is already on canvas.`);
+        showToast(i18n.t('toast.alreadyOnCanvas', { name: pkgPath }));
         setContextMenu(null);
         return;
       }
@@ -907,7 +908,7 @@ export default function PackageExplorer() {
       }
     }
 
-    showToast(`"${pkgPath}" added to canvas.`);
+    showToast(i18n.t('toast.addedToCanvas', { name: pkgPath }));
     setContextMenu(null);
   }, [activeTabId, activeModel, isStandalone, viewNodes, pkgEffectivePaths, showToast]);
 
