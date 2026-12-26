@@ -204,7 +204,7 @@ describe.each(CASES)('$type on its own', (c) => {
     const file = {
       id: 'f', type: 'FILE', name: 'D.luml', parentId: null, extension: '.luml', diagramType: c.type,
       isExternal: false, standalone, createdAt: 1, updatedAt: 1,
-      content: { diagramId: 'f', ...structuredClone(c.view) },
+      content: { diagramId: 'f', archAutoName: 'D.luml', ...structuredClone(c.view) },
       ...(standalone ? { localModel: modelOf(c) } : {}),
     } as unknown as VFSFile;
     const global = standalone ? (empty() as unknown as SemanticModel) : modelOf(c);
@@ -241,6 +241,7 @@ describe.each(CASES)('$type on its own', (c) => {
       expect(imported.diagramType).toBe(c.type);
       expect((imported.content as DiagramView).nodes).toHaveLength(c.view.nodes!.length);
       expect((imported.content as DiagramView).archLevel).toBe(c.view.archLevel);
+      expect((imported.content as DiagramView).archAutoName).toBe('D.luml');
 
       const target = mode === 'standalone' ? imported.localModel! : useModelStore.getState().model!;
       expectComplete(imported, target);
