@@ -376,7 +376,7 @@
       "clearTitle": "¿Limpiar todo el Lienzo?",
       "clearMessage": "Esta acción no se puede deshacer y perderás los cambios no guardados.",
       "clearCanvasTitle": "Limpiar Lienzo",
-      "clearCanvasMessage": "¿Estás seguro de que deseas limpiar todo el lienzo? Esta acción no se puede deshacer.",
+      "clearCanvasMessage": "¿Quitar todos los elementos de este diagrama? Siguen en el modelo, y puedes deshacerlo con Ctrl+Z.",
       "newTitle": "Crear Nuevo Diagrama",
       "newMessage": "¿Estás seguro? Se perderán los cambios no guardados del diagrama actual.",
       "discardTitle": "¿Descartar Cambios?",

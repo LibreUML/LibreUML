@@ -1740,7 +1740,7 @@ export default function KonvaCanvas() {
       timeConstraintProps: (_shapeId, vm) => ui().openTimeConstraintProps(domainIdOf(vm)),
       coregionProps: (_shapeId, vm) => ui().openCoregionProps(domainIdOf(vm)),
       continuationProps: (_shapeId, vm) => ui().openContinuationProps(domainIdOf(vm)),
-      classEditor: (shapeId, _vm, e) => handleClassDblClick(shapeId, e),
+      classEditor: (shapeId) => handleClassDblClick(shapeId),
       openProps: (_shapeId, vm) => {
         const { onOpenDefinition, onOpenProps } = vm as AnyNodeViewModel & { onOpenDefinition?: () => void; onOpenProps?: () => void };
         (onOpenDefinition ?? onOpenProps)?.();

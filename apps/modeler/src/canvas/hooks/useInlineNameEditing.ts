@@ -26,15 +26,25 @@ import {
 } from '../../adapters/view-models/node.view-model';
 import { getShapeSize } from '../ShapeRouter';
 import { worldToScreen } from '../engine/projection';
+import { nameEditorPlacement } from '../engine/nameEditorPlacement';
 import type { NodeBounds } from '../edges/geometry';
 import type { KonvaCanvasControllerResult } from './useKonvaCanvasController';
 
 // Layout constants mirrored from shape files for inline editor positioning
-const ACTOR_NAME_Y_FROM_TOP = 84; // BODY_BOT(58) + LEG_DY(18) + NAME_GAP(8)
 const ACTOR_NAME_H = 18;
-const UC_NAME_Y_RATIO = 0.5;     // vertically centred at BASE_H/2
 const UC_NAME_FONT = 13;
 const UC_H_PAD = 16;
+
+/** Where the name editor sits on screen for a shape at `position`. */
+function editorScreenPosition(
+  stage: Konva.Stage,
+  vm: AnyNodeViewModel,
+  position: { x: number; y: number },
+): { x: number; y: number } {
+  const at = nameEditorPlacement(vm, position, getShapeSize(vm).height);
+  const screen = worldToScreen(stage, at);
+  return { x: screen.x, y: screen.y + (at.screenDy ?? 0) * stage.scaleY() };
+}
 
 interface InlineNameEditingInput {
   shapes: KonvaCanvasControllerResult['shapes'];
@@ -61,21 +71,11 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
 
     const pos = positionOverrides.get(shape.id) ?? { x: shape.x, y: shape.y };
 
-    if (isNoteViewModel(shape.data)) {
-      const NOTE_H_PAD = 8;
-      const NOTE_V_PAD = 8;
-      const titleY = NOTE_V_PAD / 2 + 2;
-      updateEditorPosition(worldToScreen(stage, { x: pos.x + NOTE_H_PAD, y: pos.y + titleY }));
-    } else {
-      const H_PAD = 10;
-      const layout = getShapeSize(shape.data);
-      const nameY = layout.height * 0.15;
-      updateEditorPosition(worldToScreen(stage, { x: pos.x + H_PAD, y: pos.y + nameY }));
-    }
+    updateEditorPosition(editorScreenPosition(stage, shape.data, pos));
   }, [viewport, isEditing, activeNodeId, shapes, positionOverrides, stageRef, updateEditorPosition]);
 
   const handleClassDblClick = useCallback(
-    (shapeId: string, e: KonvaEventObject<MouseEvent>) => {
+    (shapeId: string) => {
       const shape = shapes.find((s) => s.id === shapeId);
       if (!shape || isNoteViewModel(shape.data)) return;
 
@@ -83,19 +83,11 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
       const stage = stageRef.current;
       if (!stage) return;
 
-      const groupNode = e.target.findAncestor('Group');
-      if (!groupNode) return;
-
       const H_PAD = 10;
       const NAME_H = 22;
-      
-      const groupPos = groupNode.getAbsolutePosition();
       const layout = getShapeSize(vm);
-      const nameY = layout.height * 0.15;
-      
-      const transform = stage.getAbsoluteTransform().copy();
-      const screenPos = transform.point({ x: groupPos.x + H_PAD, y: groupPos.y + nameY });
-      
+      const screenPos = editorScreenPosition(stage, vm, positionOverrides.get(shapeId) ?? { x: shape.x, y: shape.y });
+
       const nameText = vm.sublabel ? `${vm.label}${vm.sublabel}` : vm.label;
       const textWidth = Math.min(layout.width - 2 * H_PAD, 400);
       const textHeight = NAME_H;
@@ -113,7 +105,7 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
         );
       }
     },
-    [shapes, stageRef, startInlineEditing],
+    [shapes, stageRef, startInlineEditing, positionOverrides],
   );
 
   const handleNoteDblClick = useCallback(
@@ -130,11 +122,8 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
       const NOTE_TITLE_H = 32;
       const NOTE_W = 224;
 
-      // Use canvas-space position and apply stage transform once (same as useEffect above).
       const pos = positionOverrides.get(shapeId) ?? { x: shape.x, y: shape.y };
-      const transform = stage.getAbsoluteTransform().copy();
-      const titleY = NOTE_V_PAD / 2 + 2;
-      const screenPos = transform.point({ x: pos.x + NOTE_H_PAD, y: pos.y + titleY });
+      const screenPos = editorScreenPosition(stage, vm, pos);
 
       const textWidth = NOTE_W - 2 * NOTE_H_PAD - 12;
       const textHeight = NOTE_TITLE_H - NOTE_V_PAD;
@@ -162,8 +151,7 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
       if (!stage) return;
       const pos = positionOverrides.get(shapeId) ?? { x: shape.x, y: shape.y };
       const bounds = boundsMap.get(shapeId);
-      const transform = stage.getAbsoluteTransform().copy();
-      const screenPos = transform.point({ x: pos.x, y: pos.y });
+      const screenPos = editorScreenPosition(stage, vm, pos);
       const scale = stage.scaleX();
       const width = (bounds?.width ?? vm.width) * scale;
       if (vm.onRename) {
@@ -188,11 +176,10 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
       const stage = stageRef.current;
       if (!stage) return;
       const pos = positionOverrides.get(shapeId) ?? { x: shape.x, y: shape.y };
-      const transform = stage.getAbsoluteTransform().copy();
+      const screenPos = editorScreenPosition(stage, vm, pos);
 
       if (isActorViewModel(vm)) {
         const { width } = getShapeSize(vm);
-        const screenPos = transform.point({ x: pos.x, y: pos.y + ACTOR_NAME_Y_FROM_TOP });
         if (vm.onRename) {
           startInlineEditing(shapeId, vm.name, 'name',
             { x: screenPos.x, y: screenPos.y },
@@ -200,9 +187,7 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
             (text) => vm.onRename!(text));
         }
       } else if (isUseCaseViewModel(vm)) {
-        const { width, height } = getShapeSize(vm);
-        const nameY = height * UC_NAME_Y_RATIO - UC_NAME_FONT / 2;
-        const screenPos = transform.point({ x: pos.x + UC_H_PAD, y: pos.y + nameY });
+        const { width } = getShapeSize(vm);
         if (vm.onRename) {
           startInlineEditing(shapeId, vm.name, 'name',
             { x: screenPos.x, y: screenPos.y },
@@ -211,7 +196,6 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
         }
       } else if (isSystemBoundaryViewModel(vm)) {
         const { width } = getShapeSize(vm);
-        const screenPos = transform.point({ x: pos.x + 10, y: pos.y + 4 });
         if (vm.onRename) {
           startInlineEditing(shapeId, vm.name, 'name',
             { x: screenPos.x, y: screenPos.y },
@@ -220,20 +204,15 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
         }
       } else if (isUCModuleViewModel(vm)) {
         // Tab is 100px wide; title sits in the upper half of the tab (above body)
-        const stageScale = stageRef.current?.scaleX() ?? 1;
-        const TAB_H_SCREEN = 24 * stageScale;
-        const screenPos = transform.point({ x: pos.x + 4, y: pos.y - 24 + 12 });
         if (vm.onRename) {
           startInlineEditing(shapeId, vm.name, 'name',
-            { x: screenPos.x, y: screenPos.y - TAB_H_SCREEN / 2 },
+            { x: screenPos.x, y: screenPos.y },
             { width: 90, height: 14 },
             (text) => vm.onRename!(text));
         }
       } else if (isLifelineViewModel(vm)) {
         // Lifeline name sits centered in the head box.
         const LIFELINE_NAME_FONT = 13;
-        const nameY = (vm.headHeight - LIFELINE_NAME_FONT) / 2;
-        const screenPos = transform.point({ x: pos.x + 4, y: pos.y + nameY });
         if (vm.onRename) {
           startInlineEditing(shapeId, vm.name, 'name',
             { x: screenPos.x, y: screenPos.y },
@@ -245,7 +224,6 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
         const MSG_LABEL_H = 16;
         if (vm.isSelfMessage) {
           // Label sits to the right of the self-loop band.
-          const screenPos = transform.point({ x: pos.x + 44, y: pos.y + 6 });
           if (vm.onRename) {
             startInlineEditing(shapeId, vm.name, 'name',
               { x: screenPos.x, y: screenPos.y },
@@ -254,9 +232,6 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
           }
         } else {
           const labelW = Math.max(40, Math.abs(vm.length));
-          // Label box left edge (group-local): 0 rightward, -length leftward.
-          const labelLeft = vm.length < 0 ? vm.length : 0;
-          const screenPos = transform.point({ x: pos.x + labelLeft, y: pos.y - MSG_LABEL_H - 2 });
           if (vm.onRename) {
             startInlineEditing(shapeId, vm.name, 'name',
               { x: screenPos.x, y: screenPos.y },
@@ -267,12 +242,8 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
       } else if (isActivityActionViewModel(vm) || isActivityObjectNodeViewModel(vm)) {
         // The label is centred in the box; edit it in place. Same box layout
         // as the action, so the same positioning applies to the object node.
-        const { width, height } = getShapeSize(vm);
+        const { width } = getShapeSize(vm);
         const fontSize = vm.fontSizeOverride ?? 13;
-        const screenPos = transform.point({
-          x: pos.x + 8,
-          y: pos.y + (height - fontSize) / 2,
-        });
         if (vm.onRename) {
           startInlineEditing(shapeId, vm.label, 'name',
             { x: screenPos.x, y: screenPos.y },
@@ -282,7 +253,6 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
       } else if (isActivityStructuredViewModel(vm)) {
         // Header label, same padding as StructuredNodeShape's title Text.
         const fontSize = vm.fontSizeOverride ?? 13;
-        const screenPos = transform.point({ x: pos.x + 10, y: pos.y + 4 });
         if (vm.onRename) {
           startInlineEditing(shapeId, vm.name, 'name',
             { x: screenPos.x, y: screenPos.y },
@@ -293,9 +263,8 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
         // The caption sits below the pin square, not centred inside a box
         // (PinShape) — position the editor there instead of reusing the
         // action/object-node box layout.
-        const { width, height } = getShapeSize(vm);
+        const { width } = getShapeSize(vm);
         const fontSize = vm.fontSizeOverride ?? 11;
-        const screenPos = transform.point({ x: pos.x, y: pos.y + height - fontSize });
         if (vm.onRename) {
           startInlineEditing(shapeId, vm.label, 'name',
             { x: screenPos.x, y: screenPos.y },
