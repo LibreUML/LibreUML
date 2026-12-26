@@ -13,7 +13,8 @@ export interface DeletePackageInput {
   fileId: string;
   isStandalone: boolean;
   localModel: SemanticModel | null | undefined;
-  packageId: string;
+  /** Absent for a package that only exists as a name. */
+  packageId?: string;
   packageName: string;
   deleteClasses: boolean;
 }
@@ -55,7 +56,7 @@ export function deletePackage({
           if (!file || file.type !== 'FILE') return;
 
           if (file.localModel) {
-            delete file.localModel.packages[packageId];
+            if (packageId) delete file.localModel.packages[packageId];
             if (file.localModel.packageNames) {
               file.localModel.packageNames = file.localModel.packageNames.filter(
                 (n: string) => n !== packageName && !n.startsWith(`${packageName}.`)
@@ -109,7 +110,7 @@ export function deletePackage({
           store: 'model',
           mutate: (draft: any) => {
             if (!draft.model) return;
-            delete draft.model.packages[packageId];
+            if (packageId) delete draft.model.packages[packageId];
             if (draft.model.packageNames) {
               draft.model.packageNames = draft.model.packageNames.filter(
                 (n: string) => n !== packageName && !n.startsWith(`${packageName}.`)

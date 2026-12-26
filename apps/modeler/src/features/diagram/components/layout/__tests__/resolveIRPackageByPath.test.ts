@@ -6,7 +6,7 @@
  * path fall through to the flat-registry branch and spawn a ghost duplicate.
  */
 import { describe, it, expect } from 'vitest';
-import { resolveIRPackageByPath } from '../PackageExplorer';
+import { resolveIRPackageByPath } from '../packageExplorer/explorerModel';
 import type { IRPackage } from '../../../../../core/domain/vfs/vfs.types';
 
 function pkg(id: string, name: string): IRPackage {
