@@ -3,6 +3,26 @@ import { getMe, login as apiLogin, logout as apiLogout } from '../../../api/auth
 import type { UserResponse } from '../../../api/types';
 import { track, identify, resetIdentity } from '../../telemetry/posthog.client';
 
+/** The last thing the reader chose was to work without an account. */
+const LOCAL_MODE_KEY = 'libreuml-local-mode';
+
+const rememberedLocalMode = (): boolean => {
+  try {
+    return localStorage.getItem(LOCAL_MODE_KEY) === '1';
+  } catch {
+    return false; // storage blocked: ask again, as before
+  }
+};
+
+const rememberLocalMode = (on: boolean): void => {
+  try {
+    if (on) localStorage.setItem(LOCAL_MODE_KEY, '1');
+    else localStorage.removeItem(LOCAL_MODE_KEY);
+  } catch {
+    // Not being remembered is the only cost.
+  }
+};
+
 interface AuthStoreState {
   user: UserResponse | null;
   isAuthenticated: boolean;
@@ -23,14 +43,15 @@ export const useAuthStore = create<AuthStoreState>()((set) => ({
   user: null,
   isAuthenticated: false,
   isLoading: true,
-  isLocalMode: false,
+  isLocalMode: rememberedLocalMode(),
   error: null,
 
   checkSession: async () => {
     set({ isLoading: true, error: null });
     try {
       const user = await getMe();
-      set({ user, isAuthenticated: true, isLoading: false });
+      rememberLocalMode(false);
+      set({ user, isAuthenticated: true, isLoading: false, isLocalMode: false });
     } catch {
       // 401 = no active session — expected, not an error state
       set({ user: null, isAuthenticated: false, isLoading: false });
@@ -42,7 +63,8 @@ export const useAuthStore = create<AuthStoreState>()((set) => ({
     try {
       await apiLogin({ email, password });
       const user = await getMe();
-      set({ user, isAuthenticated: true, isLoading: false });
+      rememberLocalMode(false);
+      set({ user, isAuthenticated: true, isLoading: false, isLocalMode: false });
       identify(user.id);
       track('login_success', { method: 'email' });
     } catch (err: unknown) {
@@ -62,13 +84,17 @@ export const useAuthStore = create<AuthStoreState>()((set) => ({
     } catch {
       // intentionally swallowed
     }
+    rememberLocalMode(false);
     set({ user: null, isAuthenticated: false, isLoading: false, error: null, isLocalMode: false });
     resetIdentity();
   },
 
   clearError: () => set({ error: null }),
 
-  enterLocalMode: () => set({ isLocalMode: true }),
+  enterLocalMode: () => {
+    rememberLocalMode(true);
+    set({ isLocalMode: true });
+  },
 }));
 
 // Subscribe to the session-expired event fired by client.ts on refresh failure

@@ -169,3 +169,63 @@ describe('useAuthStore', () => {
     });
   });
 });
+
+// ── The choice of working without an account is remembered ──────────────────
+
+describe('local mode is remembered', () => {
+  /** A store as a freshly loaded page would build it. */
+  const reload = async () => {
+    vi.resetModules();
+    return (await import('../auth.store')).useAuthStore;
+  };
+
+  beforeEach(() => {
+    // Node's own `localStorage` hides jsdom's and is unusable here.
+    const disk = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => disk.get(k) ?? null,
+      setItem: (k: string, v: string) => void disk.set(k, v),
+      removeItem: (k: string) => void disk.delete(k),
+    });
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('asks the first time, and not again after a reload', async () => {
+    const first = await reload();
+    expect(first.getState().isLocalMode).toBe(false);
+    first.getState().enterLocalMode();
+    expect((await reload()).getState().isLocalMode).toBe(true);
+  });
+
+  it.each([
+    ['signing in', (s: typeof useAuthStore) => s.getState().login('a@b.c', 'x')],
+    ['finding a session already open', (s: typeof useAuthStore) => s.getState().checkSession()],
+    ['signing out', (s: typeof useAuthStore) => s.getState().logout()],
+  ])('is forgotten after %s', async (_, act) => {
+    const store = await reload();
+    const api = await import('../../../../api/auth.api');
+    vi.mocked(api.getMe).mockResolvedValue(mockUser);
+    vi.mocked(api.login).mockResolvedValue(undefined as never);
+    vi.mocked(api.logout).mockResolvedValue(undefined as never);
+
+    store.getState().enterLocalMode();
+    await act(store);
+
+    expect(store.getState().isLocalMode).toBe(false);
+    expect((await reload()).getState().isLocalMode).toBe(false);
+  });
+
+  it('survives finding no session', async () => {
+    const store = await reload();
+    const api = await import('../../../../api/auth.api');
+    vi.mocked(api.getMe).mockRejectedValue(new Error('401'));
+
+    store.getState().enterLocalMode();
+    await store.getState().checkSession();
+
+    expect(store.getState().isLocalMode).toBe(true);
+  });
+});
