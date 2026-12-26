@@ -18,27 +18,23 @@ import type { VFSFile, RelationKind, SemanticModel } from '../../../../core/doma
 import { isValidMultiplicity } from '../../../../core/domain/multiplicity.utils';
 import MultiplicitySelector from '../shared/MultiplicitySelector';
 
-const CLASS_RELATION_KINDS: { value: RelationKind; label: string }[] = [
-  { value: 'ASSOCIATION',    label: 'Association' },
-  { value: 'GENERALIZATION', label: 'Generalization (Inheritance)' },
-  { value: 'REALIZATION',    label: 'Realization (Implementation)' },
-  { value: 'DEPENDENCY',     label: 'Dependency' },
-  { value: 'AGGREGATION',    label: 'Aggregation' },
-  { value: 'COMPOSITION',    label: 'Composition' },
+// The words for each kind are in the locales; UML keywords are the same in all.
+const CLASS_RELATION_KINDS: RelationKind[] = [
+  'ASSOCIATION', 'GENERALIZATION', 'REALIZATION', 'DEPENDENCY', 'AGGREGATION', 'COMPOSITION',
 ];
 
-const USE_CASE_RELATION_KINDS: { value: RelationKind; label: string; description: string }[] = [
-  { value: 'ASSOCIATION',    label: 'Association',     description: 'Actor participates in use case' },
-  { value: 'INCLUDE',        label: '«include»',       description: 'Base use case always includes the sub use case' },
-  { value: 'EXTEND',         label: '«extend»',        description: 'Extension use case optionally extends the base' },
-  { value: 'GENERALIZATION', label: 'Generalization',  description: 'Child inherits from parent (actor or use case)' },
+const USE_CASE_RELATION_KINDS: { value: RelationKind; keyword?: string }[] = [
+  { value: 'ASSOCIATION' },
+  { value: 'INCLUDE', keyword: '«include»' },
+  { value: 'EXTEND', keyword: '«extend»' },
+  { value: 'GENERALIZATION' },
 ];
 
-const PACKAGE_RELATION_KINDS: { value: RelationKind; label: string; stereotype: string | null; description: string }[] = [
-  { value: 'DEPENDENCY',     label: 'Dependency',      stereotype: null,       description: 'Generic dependency between packages' },
-  { value: 'PACKAGE_IMPORT', label: '«import»',        stereotype: '«import»', description: 'Public namespace import — exported members are visible to importing package' },
-  { value: 'PACKAGE_ACCESS', label: '«access»',        stereotype: '«access»', description: 'Private namespace access — not re-exported to further importers' },
-  { value: 'PACKAGE_MERGE',  label: '«merge»',         stereotype: '«merge»',  description: 'Package merge — elements of target are conceptually merged into source' },
+const PACKAGE_RELATION_KINDS: { value: RelationKind; keyword?: string }[] = [
+  { value: 'DEPENDENCY' },
+  { value: 'PACKAGE_IMPORT', keyword: '«import»' },
+  { value: 'PACKAGE_ACCESS', keyword: '«access»' },
+  { value: 'PACKAGE_MERGE', keyword: '«merge»' },
 ];
 
 const MULTIPLICITY_KINDS = new Set<RelationKind>([
@@ -135,7 +131,7 @@ export default function VfsEdgeActionModal() {
   // A flow, a transition or a deployment line is what it joins: only the class kinds can be swapped.
   const kindIsFixed =
     !isPackageRelation && !isUseCaseRelation &&
-    (!CLASS_RELATION_KINDS.some((k) => k.value === relation.kind) || !!deploymentElement(activeModel, relation.sourceId));
+    (!CLASS_RELATION_KINDS.includes(relation.kind) || !!deploymentElement(activeModel, relation.sourceId));
 
   const sourceName = getElementName(activeModel, relation.sourceId);
   const targetName = getElementName(activeModel, relation.targetId);
@@ -287,7 +283,7 @@ export default function VfsEdgeActionModal() {
 
             {kindIsFixed ? null : isPackageRelation ? (
               <div className="flex flex-col gap-1.5">
-                {PACKAGE_RELATION_KINDS.map(({ value, label, stereotype: stereo }) => (
+                {PACKAGE_RELATION_KINDS.map(({ value, keyword }) => (
                   <button
                     key={value}
                     onClick={() => setKind(value)}
@@ -298,15 +294,15 @@ export default function VfsEdgeActionModal() {
                     }`}
                   >
                     <span className="w-20 text-center font-mono text-xs font-bold shrink-0 italic">
-                      {stereo ?? '→'}
+                      {keyword ?? '→'}
                     </span>
-                    <span className="text-sm font-medium">{label}</span>
+                    <span className="text-sm font-medium">{keyword ?? t(`vfsEdgeAction.classKinds.${value}`)}</span>
                   </button>
                 ))}
               </div>
             ) : isUseCaseRelation ? (
               <div className="flex flex-col gap-1.5">
-                {USE_CASE_RELATION_KINDS.map(({ value, label, description }) => (
+                {USE_CASE_RELATION_KINDS.map(({ value, keyword }) => (
                   <button
                     key={value}
                     onClick={() => setKind(value)}
@@ -317,9 +313,9 @@ export default function VfsEdgeActionModal() {
                     }`}
                   >
                     <span className="w-24 text-center font-mono text-xs font-bold shrink-0 italic text-blue-400">
-                      {label}
+                      {keyword ?? t(`vfsEdgeAction.classKinds.${value}`)}
                     </span>
-                    <span className="text-sm">{description}</span>
+                    <span className="text-sm">{t(`vfsEdgeAction.useCaseKinds.${value}`)}</span>
                   </button>
                 ))}
               </div>
@@ -329,8 +325,8 @@ export default function VfsEdgeActionModal() {
                 value={kind}
                 onChange={(e) => setKind(e.target.value as RelationKind)}
               >
-                {CLASS_RELATION_KINDS.map(({ value, label }) => (
-                  <option key={value} value={value}>{label}</option>
+                {CLASS_RELATION_KINDS.map((value) => (
+                  <option key={value} value={value}>{t(`vfsEdgeAction.classKinds.${value}`)}</option>
                 ))}
               </select>
             )}
@@ -340,12 +336,12 @@ export default function VfsEdgeActionModal() {
                 <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-2">
                   {t('vfsEdgeAction.packageLegend.title')}
                 </div>
-                {PACKAGE_RELATION_KINDS.map(({ stereotype: stereo, description }) => (
-                  <div key={description} className="flex items-start gap-2 text-xs text-text-secondary">
+                {PACKAGE_RELATION_KINDS.map(({ value, keyword }) => (
+                  <div key={value} className="flex items-start gap-2 text-xs text-text-secondary">
                     <span className="font-mono italic text-indigo-400 w-20 shrink-0 text-center">
-                      {stereo ?? '→'}
+                      {keyword ?? '→'}
                     </span>
-                    <span>{description}</span>
+                    <span>{t(`vfsEdgeAction.packageKinds.${value}`)}</span>
                   </div>
                 ))}
               </div>
@@ -365,7 +361,7 @@ export default function VfsEdgeActionModal() {
                 }`}
               >
                 <ArrowLeftRight className="w-3.5 h-3.5" />
-                {reversed ? 'Revertido ✓' : 'Cambiar Dirección'}
+                {reversed ? t('vfsEdgeAction.reversed') : t('vfsEdgeAction.changeDirection')}
               </button>
               <div className="flex-1 text-center min-w-0">
                 <div className="text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1">{t('vfsEdgeAction.destination')}</div>
@@ -377,7 +373,7 @@ export default function VfsEdgeActionModal() {
           {showMultiplicity && (
             <div className="space-y-3">
               <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider">
-                Multiplicidad & Roles
+                {t('vfsEdgeAction.multiplicityAndRoles')}
               </label>
               <div className="grid grid-cols-2 gap-4">
 
@@ -389,7 +385,7 @@ export default function VfsEdgeActionModal() {
                     type="text"
                     value={sourceRole}
                     onChange={(e) => setSourceRole(e.target.value)}
-                    placeholder="Rol (ej: empleado)"
+                    placeholder={t('vfsEdgeAction.role')}
                     className="w-full bg-surface-secondary border border-surface-border rounded px-2 py-1.5 text-xs text-text-primary outline-none focus:border-indigo-500 font-mono"
                   />
                   <MultiplicitySelector
@@ -408,7 +404,7 @@ export default function VfsEdgeActionModal() {
                     type="text"
                     value={targetRole}
                     onChange={(e) => setTargetRole(e.target.value)}
-                    placeholder="Rol (ej: empresa)"
+                    placeholder={t('vfsEdgeAction.role')}
                     className="w-full bg-surface-secondary border border-surface-border rounded px-2 py-1.5 text-xs text-text-primary outline-none focus:border-indigo-500 font-mono"
                   />
                   <MultiplicitySelector
@@ -474,7 +470,7 @@ export default function VfsEdgeActionModal() {
               onClick={closeModals}
               className="px-4 py-2 text-xs font-medium text-text-secondary hover:text-text-primary transition-colors"
             >
-              Cancelar
+              {t('vfsEdgeAction.cancel')}
             </button>
             <button
               onClick={handleSave}
@@ -482,7 +478,7 @@ export default function VfsEdgeActionModal() {
               className="flex items-center gap-2 px-4 py-2 bg-uml-class-border text-white text-xs font-bold rounded shadow-sm hover:brightness-110 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Check className="w-3 h-3" />
-              Guardar
+              {t('vfsEdgeAction.save')}
             </button>
           </div>
         </div>

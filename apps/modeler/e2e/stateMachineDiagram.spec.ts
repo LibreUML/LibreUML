@@ -62,7 +62,7 @@ for (const standalone of [true, false]) {
     const openLineDialog = async (page: Page, edgeId: string) => {
       const at = (await edgeMidpoint(page, edgeId))!;
       await page.mouse.click(at.x, at.y, { button: 'right' });
-      await expect(page.getByRole('button', { name: 'Guardar' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
     };
 
     test('a transition stays a transition in the line dialog, and only turns round where that means something', async ({ page }) => {
@@ -71,8 +71,8 @@ for (const standalone of [true, false]) {
       await expect(page.getByRole('combobox')).toHaveCount(0);
       await expect(page.getByText('Open', { exact: true }).last()).toBeVisible();
 
-      await page.getByRole('button', { name: 'Cambiar Dirección' }).click();
-      await page.getByRole('button', { name: 'Guardar' }).click();
+      await page.getByRole('button', { name: 'Change Direction' }).click();
+      await page.getByRole('button', { name: 'Save' }).click();
       const kept = (await dump(page, 'relations')).find((r) => r.id === 't1')!;
       expect(kept).toMatchObject({ kind: 'TRANSITION', sourceId: 'start', targetId: 'open' });
     });

@@ -153,7 +153,7 @@ for (const standalone of [true, false]) {
       await page.mouse.click(1000, 600);
       const again = (await edgeMidpoint(page, 've-path'))!;
       await page.mouse.click(again.x, again.y, { button: 'right' });
-      await expect(page.getByRole('button', { name: 'Guardar' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
       await expect(page.getByRole('combobox')).toHaveCount(0);
     });
 

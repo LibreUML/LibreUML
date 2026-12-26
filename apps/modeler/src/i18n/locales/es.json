@@ -989,6 +989,26 @@
       "hint": "Haz clic en un punto para bloquear la conexión",
       "unlock": "Desbloquear (dinámico)",
       "lockedHint": "Puntos bloqueados — la línea no se mueve aunque el nodo cambie de posición"
+    },
+    "classKinds": {
+      "ASSOCIATION": "Asociación",
+      "GENERALIZATION": "Generalización (herencia)",
+      "REALIZATION": "Realización (implementación)",
+      "DEPENDENCY": "Dependencia",
+      "AGGREGATION": "Agregación",
+      "COMPOSITION": "Composición"
+    },
+    "useCaseKinds": {
+      "ASSOCIATION": "El actor participa en el caso de uso",
+      "INCLUDE": "El caso base siempre incluye al otro",
+      "EXTEND": "El caso de extensión amplía al base de forma opcional",
+      "GENERALIZATION": "El hijo hereda del padre (actor o caso de uso)"
+    },
+    "packageKinds": {
+      "DEPENDENCY": "Dependencia genérica entre paquetes",
+      "PACKAGE_IMPORT": "Importación pública: los miembros exportados se ven desde el paquete que importa",
+      "PACKAGE_ACCESS": "Acceso privado: no se vuelve a exportar a quien importe después",
+      "PACKAGE_MERGE": "Fusión de paquetes: los elementos del destino se funden en el origen"
     }
   },
   "globalDeleteModal": {

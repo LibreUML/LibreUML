@@ -989,6 +989,26 @@
       "hint": "Click a dot to lock the connection point",
       "unlock": "Unlock (dynamic)",
       "lockedHint": "Connection points are locked — edge stays fixed when nodes move"
+    },
+    "classKinds": {
+      "ASSOCIATION": "Association",
+      "GENERALIZATION": "Generalization (Inheritance)",
+      "REALIZATION": "Realization (Implementation)",
+      "DEPENDENCY": "Dependency",
+      "AGGREGATION": "Aggregation",
+      "COMPOSITION": "Composition"
+    },
+    "useCaseKinds": {
+      "ASSOCIATION": "Actor participates in use case",
+      "INCLUDE": "Base use case always includes the sub use case",
+      "EXTEND": "Extension use case optionally extends the base",
+      "GENERALIZATION": "Child inherits from parent (actor or use case)"
+    },
+    "packageKinds": {
+      "DEPENDENCY": "Generic dependency between packages",
+      "PACKAGE_IMPORT": "Public namespace import — exported members are visible to importing package",
+      "PACKAGE_ACCESS": "Private namespace access — not re-exported to further importers",
+      "PACKAGE_MERGE": "Package merge — elements of target are conceptually merged into source"
     }
   },
   "globalDeleteModal": {
