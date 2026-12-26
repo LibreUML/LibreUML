@@ -2,6 +2,7 @@
  * State machine diagrams in a real browser, on both surfaces: a file that owns
  * its model and one that draws the project's.
  */
+import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
 import { dragFromTo, getView, nodeRect, waitClickable } from './fixtures';
 
@@ -143,6 +144,19 @@ for (const standalone of [true, false]) {
       expect((await dump(page, 'stateVertices')).find((v) => v.id === 'open')).toMatchObject({ name: 'Draft', entry: 'lock()' });
       // In place: no dialog was opened to do it.
       await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
+    });
+
+    test('exports the machine as XMI', async ({ page }) => {
+      await page.getByRole('button', { name: 'Export', exact: true }).click();
+      await page.getByText('Export Diagram...').click();
+      await page.getByRole('button', { name: 'XMI', exact: true }).click();
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export', exact: true }).last().click();
+
+      const xml = await readFile((await (await download).path())!, 'utf-8');
+      expect(xml).toContain('uml:StateMachine');
+      expect(xml).toContain('name="Open"');
+      expect(xml).toContain('uml:SignalEvent');
     });
 
     test('edits a state\'s behaviours in its properties', async ({ page }) => {
