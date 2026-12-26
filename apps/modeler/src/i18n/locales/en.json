@@ -376,7 +376,7 @@
       "clearTitle": "Clear Entire Canvas?",
       "clearMessage": "This action cannot be undone and you will lose unsaved changes.",
       "clearCanvasTitle": "Clear Canvas",
-      "clearCanvasMessage": "Are you sure you want to clear the entire canvas? This action cannot be undone.",
+      "clearCanvasMessage": "Remove every element from this diagram? They stay in the model, and you can undo this with Ctrl+Z.",
       "newTitle": "Create New Diagram",
       "newMessage": "Are you sure? Unsaved changes in the current diagram will be lost.",
       "discardTitle": "Discard Changes?",

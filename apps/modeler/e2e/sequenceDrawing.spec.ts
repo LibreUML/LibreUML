@@ -153,3 +153,15 @@ test('a call gets its answer from its menu, after what the callee did meanwhile'
   await expect(page.getByRole('button', { name: 'Edit Properties' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add Reply' })).toHaveCount(0);
 });
+
+test('renaming a lifeline types inside its head', async ({ page }) => {
+  await seed(page);
+  const head = (await nodeRect(page, 'vn-a'))!;
+
+  await page.mouse.dblclick(head.x + head.width / 2, head.y + 20);
+  const box = (await nameEditor(page).boundingBox())!;
+
+  const centre = box.y + box.height / 2;
+  expect(centre).toBeGreaterThan(head.y);
+  expect(centre).toBeLessThan(head.y + 44);
+});
