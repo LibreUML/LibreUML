@@ -57,6 +57,7 @@ import { useSelectionToolbar } from './hooks/useSelectionToolbar';
 import { useInlinePanels } from './hooks/useInlinePanels';
 import ArchNodeFrameShape from './shapes/ArchNodeFrameShape';
 import CanvasDialogs from './CanvasDialogs';
+import { resolveEndpointDrop } from './edges/endpointDrop';
 import { useEdgeInteractions } from './hooks/useEdgeInteractions';
 import { useSequenceDrag } from './hooks/useSequenceDrag';
 import { deleteSelectedNodes } from '../features/diagram/services/deleteSelectedNodes';
@@ -102,7 +103,7 @@ import { isArchElementViewModel,
   type LifelineViewModel,
   type PackageViewModel,
 } from '../adapters/view-models/node.view-model';
-import { selectAnchors, anchorPointToHandle, ratioFromPoint, type NodeBounds, type LockedHandle } from './edges/geometry';
+import { selectAnchors, anchorPointToHandle, type NodeBounds, type LockedHandle } from './edges/geometry';
 import type { AnchorSnapshot } from '../store/uiStore';
 import type { RelationKind } from '../core/domain/vfs/vfs.types';
 import { yToMessageSlot, messageYForIndex, computeSlotLayout } from '../features/diagram/hooks/controllers/sequenceDiagramNodes';
@@ -318,38 +319,16 @@ export default function KonvaCanvas() {
       const edge = edges.find((e) => e.id === edgeId);
       if (!edge) return;
       const currentNodeId = end === 'source' ? edge.sourceId : edge.targetId;
-      const bm = boundsMapRef.current;
-      const PAD = 6;       // tolerance so perimeter drops still hit a node
-      const MAGNET = 10;   // snap radius to cardinal/corner ratios (px)
-
-      // Innermost node under the drop (smallest area wins → nodes in packages).
-      let hitNodeId: string | null = null;
-      let hitArea = Infinity;
-      for (const [nodeId, b] of bm.entries()) {
-        const inside =
-          dropWorld.x >= b.x - PAD && dropWorld.x <= b.x + b.width + PAD &&
-          dropWorld.y >= b.y - PAD && dropWorld.y <= b.y + b.height + PAD;
-        if (inside && b.width * b.height < hitArea) {
-          hitNodeId = nodeId;
-          hitArea = b.width * b.height;
-        }
-      }
-      if (!hitNodeId) return;
-
-      // Same node → re-anchor to a free continuous border point (magnet to
-      // cardinals). Stored per-endpoint, so the other end is left untouched.
-      if (hitNodeId === currentNodeId) {
-        const thisBounds = bm.get(currentNodeId);
-        if (!thisBounds) return;
-        const anchor = ratioFromPoint(thisBounds, dropWorld.x, dropWorld.y, MAGNET);
+      const target = resolveEndpointDrop(boundsMapRef.current, currentNodeId, dropWorld);
+      if (!target) return;
+      if (target.kind === 'relink') {
+        vfsController.relinkEdgeEndpoint(edgeId, end, target.nodeId);
+      } else {
         vfsController.updateVFSEdgeProps(
           edgeId,
-          end === 'source' ? { sourceAnchor: anchor } : { targetAnchor: anchor },
+          end === 'source' ? { sourceAnchor: target.anchor } : { targetAnchor: target.anchor },
         );
-        return;
       }
-
-      vfsController.relinkEdgeEndpoint(edgeId, end, hitNodeId);
     },
     [edges, vfsController],
   );
