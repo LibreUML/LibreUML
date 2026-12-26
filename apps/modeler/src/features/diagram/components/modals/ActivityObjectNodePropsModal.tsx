@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
@@ -8,6 +8,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { ActivityParameterDirection, IRActivityNode } from '../../../../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 /**
  * Object node properties — the setter half of the node→classifier trace
@@ -60,13 +61,12 @@ export default function ActivityObjectNodePropsModal() {
   const [classifierId, setClassifierId] = useState('');
   const [direction, setDirection] = useState<ActivityParameterDirection>('IN');
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const node = getNode();
     setClassifierId(node?.classifierId ?? '');
     setDirection(node?.parameterDirection ?? 'IN');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
   const node = getNode();

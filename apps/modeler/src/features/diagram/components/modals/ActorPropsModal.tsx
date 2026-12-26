@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRActor } from '../../../../core/domain/vfs/vfs.types';
 import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 export default function ActorPropsModal() {
   const { t } = useTranslation();
@@ -32,7 +33,7 @@ export default function ActorPropsModal() {
   const [isAbstract, setIsAbstract] = useState(false);
   const [actorType, setActorType] = useState<'human' | 'system' | 'timer'>('human');
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const a = getActor();
     if (!a) return;
@@ -40,7 +41,7 @@ export default function ActorPropsModal() {
     setDescription(a.briefDescription ?? '');
     setIsAbstract(a.isAbstract ?? false);
     setActorType(a.actorType ?? 'human');
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
 

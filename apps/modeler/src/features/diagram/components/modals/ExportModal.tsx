@@ -36,6 +36,7 @@ import { getDiagramIOService } from "../../../../services/diagram";
 import { isDiagramView } from "../../hooks/useVFSCanvasController";
 import { useKonvaCanvasController } from "../../../../canvas/hooks/useKonvaCanvasController";
 import type { VFSFile, DiagramView } from "../../../../core/domain/vfs/vfs.types";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 type BgChoice = "transparent" | "canvas" | "white" | "dark" | "canvas-dots" | "canvas-grid";
 
@@ -88,7 +89,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
   const [countdown, setCountdown] = useState(3);
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
-  useEffect(() => {
+  useResetOn([isOpen], () => {
     if (isOpen) {
       setView("config");
       setCountdown(3);
@@ -104,8 +105,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
           : diagramFiles[0]?.id ?? "";
       setSelectedFileId(defaultId);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+  });
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;

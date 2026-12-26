@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { X, Settings } from "lucide-react";
 import { useVFSStore } from "../../../../store/project-vfs.store";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 const TARGET_LANGUAGES = [
   "UML Classic",
@@ -41,7 +42,7 @@ export default function ProjectPropertiesModal({
   const [targetLanguage, setTargetLanguage] = useState("UML Classic");
   const [basePackage, setBasePackage] = useState("com.example.model");
 
-  useEffect(() => {
+  useResetOn([isOpen, project], () => {
     if (isOpen && project) {
       setVersion(project.version ?? "1.0.0");
       setAuthor(project.author ?? "");
@@ -49,7 +50,7 @@ export default function ProjectPropertiesModal({
       setTargetLanguage(project.targetLanguage ?? "UML Classic");
       setBasePackage(project.basePackage ?? "com.example.model");
     }
-  }, [isOpen, project]);
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

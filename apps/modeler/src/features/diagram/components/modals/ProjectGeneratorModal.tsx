@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { Package, Download, Box, Hammer, Coffee } from "lucide-react";
 import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useVFSStore } from "../../../../store/project-vfs.store";
@@ -8,6 +8,7 @@ import { ProjectZipperService } from "../../../../services/project-zipper.servic
 import { isDiagramView } from "../../hooks/useVFSCanvasController";
 import type { VFSFile } from "../../../../core/domain/vfs/vfs.types";
 import { useTranslation } from "react-i18next";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 interface Props {
   isOpen: boolean;
@@ -50,12 +51,12 @@ export default function ProjectGeneratorModal({ isOpen, onClose }: Props) {
   
   const [isGenerating, setIsGenerating] = useState(false);
 
-  useEffect(() => {
+  useResetOn([isOpen, diagramName], () => {
     if (isOpen) {
       const cleanName = diagramName.toLowerCase().replace(/[^a-z0-9]/g, "");
       setArtifactId(cleanName || "myproject");
     }
-  }, [isOpen, diagramName]);
+  });
 
   const packageName = `${groupId}.${artifactId}`.replace(/\.\./g, ".").toLowerCase();
 

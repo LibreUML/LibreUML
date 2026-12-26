@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Plus, Trash2, GripVertical } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRUseCase, UseCaseFlowStep, UseCaseAltFlow } from '../../../../core/domain/vfs/vfs.types';
 import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -105,7 +106,7 @@ export default function UseCaseSpecModal() {
   const [altFlows, setAltFlows] = useState<UseCaseAltFlow[]>([]);
   const [extensionPoints, setExtensionPoints] = useState<string[]>([]);
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const uc = getUC();
     if (!uc) return;
@@ -118,7 +119,7 @@ export default function UseCaseSpecModal() {
     setAltFlows(uc.alternativeFlows ?? []);
     setExtensionPoints(uc.extensionPoints ?? []);
     setTab('description');
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
 

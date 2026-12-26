@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ArrowLeftRight, Trash2, Check, ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +18,7 @@ import { isDiagramView } from '../../hooks/useVFSCanvasController';
 import type { VFSFile, RelationKind, SemanticModel } from '../../../../core/domain/vfs/vfs.types';
 import { isValidMultiplicity } from '../../../../core/domain/multiplicity.utils';
 import MultiplicitySelector from '../shared/MultiplicitySelector';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 // The words for each kind are in the locales; UML keywords are the same in all.
 const CLASS_RELATION_KINDS: RelationKind[] = [
@@ -98,7 +99,7 @@ export default function VfsEdgeActionModal() {
   const [tgtHandle, setTgtHandle]       = useState<LockedHandle>('L');
   const [pickerOpen, setPickerOpen]     = useState(false);
 
-  useEffect(() => {
+  useResetOn([isOpen, viewEdge, relation], () => {
     if (isOpen && viewEdge && relation) {
       setKind(relation.kind);
       setReversed(false);
@@ -113,8 +114,7 @@ export default function VfsEdgeActionModal() {
       setPickerOpen(locked);
     }
   // anchorSnapshot intentionally excluded — only run when the edge data changes
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, viewEdge, relation]);
+  });
 
   if (!isOpen || !viewEdge || !relation || !activeModel) return null;
 

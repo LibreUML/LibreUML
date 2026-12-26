@@ -25,6 +25,7 @@ import { useModelStore } from "../../../../store/model.store";
 import { makeDynamicView } from "../../hooks/controllers/architectureScenarios";
 import { DEFAULT_ARCH_LEVEL, DEFAULT_ARCH_VIEWPOINT, makeDeploymentView } from "../../hooks/controllers/architectureDiagram";
 import type { DiagramType, VFSFolder, VFSFile, ErNotation, DiagramView } from "../../../../core/domain/vfs/vfs.types";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 interface DiagramTypeConfig {
   type: DiagramType;
@@ -91,7 +92,7 @@ export default function CreateFileModal({
     }
   }, [isOpen]);
 
-  useEffect(() => {
+  useResetOn([editNodeId, project, isOpen, initialParentId, parentId], () => {
     if (editNodeId && project) {
       const node = project.nodes[editNodeId];
       if (node && node.type === "FILE") {
@@ -107,7 +108,7 @@ export default function CreateFileModal({
       setSelectedParentId(initialParentId ?? parentId ?? null);
     }
     setValidationError("");
-  }, [editNodeId, project, isOpen, initialParentId, parentId]);
+  });
 
   const validateUniqueness = (): boolean => {
     if (!project) return true;

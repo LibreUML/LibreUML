@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +13,7 @@ import type {
   IRGate,
 } from '../../../../core/domain/vfs/vfs.types';
 import { MULTI_OPERAND_FRAGMENT_KINDS } from '../../../../core/domain/vfs/vfs.types';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 export default function FragmentPropertiesModal() {
   const { t } = useTranslation();
@@ -47,7 +48,7 @@ export default function FragmentPropertiesModal() {
   const [fragmentKind, setFragmentKind] = useState<IRInteractionFragment['fragmentKind']>('ALT');
   const [gates, setGates] = useState<IRGate[]>([]);
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const frag = getFragment();
     if (!frag) return;
@@ -64,7 +65,7 @@ export default function FragmentPropertiesModal() {
     setGates(
       Object.values(getModel()?.gates ?? {}).filter((g) => g.ownerFragmentId === editingId),
     );
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
 

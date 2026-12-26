@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useResetOn } from '../../hooks/useResetOn';
 
 interface SearchBarProps {
   value: string;
@@ -12,9 +13,9 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
   const [local, setLocal] = useState(value);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
+  useResetOn([value], () => {
     setLocal(value);
-  }, [value]);
+  });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value;

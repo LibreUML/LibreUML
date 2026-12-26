@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEditingEntity } from '../../../../store/useEditingEntity';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
@@ -6,6 +6,7 @@ import type { IRErSpecialization } from '../../../../core/domain/vfs/vfs.types';
 import { applyUpdateErSpecialization } from '../../../../store/erModelOps';
 import { saveErElementProps } from '../../hooks/controllers/erCommands';
 import ErModalShell from './erModalShell';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 /** Disjoint / overlapping and total / partial of an inheritance circle. */
 export default function ErSpecializationPropsModal() {
@@ -18,14 +19,13 @@ export default function ErSpecializationPropsModal() {
   const [isDisjoint, setIsDisjoint] = useState(true);
   const [isTotal, setIsTotal] = useState(false);
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const spec = getEntity();
     if (!spec) return;
     setIsDisjoint(spec.isDisjoint);
     setIsTotal(spec.isTotal);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen || !editingId) return null;
 

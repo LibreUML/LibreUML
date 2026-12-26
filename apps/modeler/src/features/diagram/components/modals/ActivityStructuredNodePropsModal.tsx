@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
@@ -8,6 +8,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRActivityNode } from '../../../../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 const KIND_LABEL: Record<string, string> = {
   LOOP_NODE: 'Loop',
@@ -55,13 +56,12 @@ export default function ActivityStructuredNodePropsModal() {
   const [testExpression, setTestExpression] = useState('');
   const [mode, setMode] = useState<string>('PARALLEL');
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const n = getNode();
     setTestExpression(n?.testExpression ?? '');
     setMode(n?.mode ?? 'PARALLEL');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen || !node) return null;
 

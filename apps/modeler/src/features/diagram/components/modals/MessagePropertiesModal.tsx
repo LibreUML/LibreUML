@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
@@ -8,6 +8,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRMessage, IRLifeline, IRClass, IRInterface, MessageKind, VFSFile, DiagramView } from '../../../../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 const MESSAGE_KIND_LABELS: Record<MessageKind, string> = {
   SYNC: 'Synchronous (→)',
@@ -72,7 +73,7 @@ export default function MessagePropertiesModal() {
   const [targetGateId, setTargetGateId] = useState<string>('');
   const [gates, setGates] = useState<Array<{ id: string; name: string; side: string }>>([]);
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const msg = getMessage();
     if (!msg) return;
@@ -113,7 +114,7 @@ export default function MessagePropertiesModal() {
     } else {
       setInReplyToLabel(null);
     }
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
   const message = getMessage();

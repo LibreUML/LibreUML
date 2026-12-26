@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useEditingEntity } from '../../../../store/useEditingEntity';
 import NameOnlyAttributeList, { type NameOnlyAttr } from '../shared/NameOnlyAttributeList';
 import type { IRDomainEntity, IRDomainAttribute } from '../../../../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 export default function DomainEntityPropsModal() {
   const { t } = useTranslation();
@@ -24,14 +25,14 @@ export default function DomainEntityPropsModal() {
   const [documentation, setDocumentation] = useState('');
   const [attrs, setAttrs] = useState<NameOnlyAttr[]>([]);
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const entity = getEntity();
     if (!entity) return;
     setName(entity.name);
     setDocumentation(entity.documentation ?? '');
     setAttrs(getAttributes(entity).map((a) => ({ id: a.id, name: a.name })));
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
 

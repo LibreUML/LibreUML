@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Trash2 } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
@@ -8,6 +8,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRInteractionUse, VFSFile } from '../../../../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 export default function InteractionUsePropertiesModal() {
   const { t } = useTranslation();
@@ -48,13 +49,13 @@ export default function InteractionUsePropertiesModal() {
   const [referencedDiagramId, setReferencedDiagramId] = useState('');
   const [referencedName, setReferencedName] = useState('');
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const use = getUse();
     if (!use) return;
     setReferencedDiagramId(use.referencedDiagramId ?? '');
     setReferencedName(use.referencedName ?? use.name ?? '');
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
   const use = getUse();

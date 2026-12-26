@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
@@ -8,6 +8,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRActivityPartition } from '../../../../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 /**
  * Swimlane properties — the setter half of the lane→responsible trace
@@ -48,12 +49,11 @@ export default function ActivityPartitionPropsModal() {
 
   const [representsId, setRepresentsId] = useState('');
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const partition = getPartition();
     setRepresentsId(partition?.representsId ?? '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
   const partition = getPartition();

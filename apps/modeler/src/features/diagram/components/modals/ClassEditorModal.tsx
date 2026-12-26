@@ -10,6 +10,7 @@ import type {
 } from "../../types/diagram.types";
 import { Plus, Trash2, ArrowUp, ArrowDown, Wand2, ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 // ─── TypeCombobox ─────────────────────────────────────────────────────────────
 
@@ -87,13 +88,13 @@ function TypeCombobox({
     };
   }, [isOpen]);
 
-  useEffect(() => {
+  useResetOn([isOpen], () => {
     if (!isOpen) setActiveIndex(-1);
-  }, [isOpen]);
+  });
 
-  useEffect(() => {
+  useResetOn([filteredOptions], () => {
     setActiveIndex(-1);
-  }, [filteredOptions]);
+  });
 
   useEffect(() => {
     if (activeIndex >= 0 && isOpen) {
@@ -293,14 +294,14 @@ export default function ClassEditorModal({
 
   const classNameInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
+  useResetOn([draft.label], () => {
     setDraft((prev) => {
       const updatedMethods = prev.methods.map((m) =>
         m.isConstructor ? { ...m, name: prev.label } : m,
       );
       return { ...prev, methods: updatedMethods };
     });
-  }, [draft.label]);
+  });
 
   const handleClassNameChange = (newName: string) => {
     setDraft((prev) => ({ ...prev, label: newName }));

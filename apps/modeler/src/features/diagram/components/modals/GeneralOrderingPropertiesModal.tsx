@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Trash2 } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
@@ -8,6 +8,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRGeneralOrdering, IRMessage } from '../../../../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 type End = 'SEND' | 'RECEIVE';
 
@@ -51,7 +52,7 @@ export default function GeneralOrderingPropertiesModal() {
   const [afterMessageId, setAfterMessageId] = useState('');
   const [afterEnd, setAfterEnd] = useState<End>('SEND');
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const go = getOrdering();
     if (!go) return;
@@ -59,8 +60,7 @@ export default function GeneralOrderingPropertiesModal() {
     setBeforeEnd(go.beforeEnd);
     setAfterMessageId(go.afterMessageId);
     setAfterEnd(go.afterEnd);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
   const ordering = getOrdering();

@@ -1,7 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { X, Check, ArrowRight, ArrowLeft, Lock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { MULTIPLICITY_PRESETS } from "../../../../core/domain/multiplicity.utils";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 interface MultiplicityModalProps {
   isOpen: boolean;
@@ -38,7 +39,7 @@ export default function MultiplicityModal({
   const [targetRole, setTargetRole] = useState(initialTargetRole ?? "");
   const [anchorLocked, setAnchorLocked] = useState(initialAnchorLocked ?? false);
 
-  useEffect(() => {
+  useResetOn([isOpen, initialSource, initialTarget, initialSourceRole, initialTargetRole, initialAnchorLocked], () => {
     if (isOpen) {
       setSource(initialSource);
       setTarget(initialTarget);
@@ -46,7 +47,7 @@ export default function MultiplicityModal({
       setTargetRole(initialTargetRole ?? "");
       setAnchorLocked(initialAnchorLocked ?? false);
     }
-  }, [isOpen, initialSource, initialTarget, initialSourceRole, initialTargetRole, initialAnchorLocked]);
+  });
 
   if (!isOpen) return null;
 

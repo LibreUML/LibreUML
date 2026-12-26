@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useVFSStore } from "../../../../store/project-vfs.store";
 import type { VFSFolder, VFSFile } from "../../../../core/domain/vfs/vfs.types";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 interface CreateFolderModalProps {
   isOpen: boolean;
@@ -35,7 +36,7 @@ export default function CreateFolderModal({
     }
   }, [isOpen]);
 
-  useEffect(() => {
+  useResetOn([editNodeId, project, isOpen, initialParentId, parentId], () => {
     if (editNodeId && project) {
       const node = project.nodes[editNodeId];
       if (node && node.type === "FOLDER") {
@@ -49,7 +50,7 @@ export default function CreateFolderModal({
       setSelectedParentId(initialParentId ?? parentId ?? null);
     }
     setValidationError("");
-  }, [editNodeId, project, isOpen, initialParentId, parentId]);
+  });
 
   const validateUniqueness = (): boolean => {
     if (!project) return true;

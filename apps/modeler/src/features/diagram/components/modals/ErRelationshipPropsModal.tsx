@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEditingEntity } from '../../../../store/useEditingEntity';
 import type { ErCardinality, IRErRelationship } from '../../../../core/domain/vfs/vfs.types';
@@ -14,6 +14,7 @@ import ErCardinalityFields from '../shared/ErCardinalityFields';
 import ErModalShell from './erModalShell';
 import { inputsFromRows, rowsFromOwner } from './erModalHelpers';
 import { saveErElementProps } from '../../hooks/controllers/erCommands';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 interface PartRow {
   id: string;
@@ -34,7 +35,7 @@ export default function ErRelationshipPropsModal() {
   const [rows, setRows] = useState<ErAttrRow[]>([]);
   const [invalidParts, setInvalidParts] = useState<ReadonlySet<string>>(new Set());
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen || !editingId) return;
     const rel = getEntity();
     const model = getModel();
@@ -52,8 +53,7 @@ export default function ErRelationshipPropsModal() {
           : { min: 0, max: null },
       })),
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen || !editingId) return null;
 

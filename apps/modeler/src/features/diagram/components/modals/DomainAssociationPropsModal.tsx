@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Trash2 } from 'lucide-react';
 import { useEditingEntity } from '../../../../store/useEditingEntity';
@@ -7,6 +7,7 @@ import { isValidMultiplicity } from '../../../../core/domain/multiplicity.utils'
 import MultiplicitySelector from '../shared/MultiplicitySelector';
 import { isDiagramView } from '../../hooks/useVFSCanvasController';
 import { useTranslation } from 'react-i18next';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 type Navigability = boolean | undefined;
 
@@ -69,7 +70,7 @@ export default function DomainAssociationPropsModal() {
   const [srcNav, setSrcNav] = useState<Navigability>(undefined);
   const [tgtNav, setTgtNav] = useState<Navigability>(undefined);
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const rel = getRelation();
     if (!rel) return;
@@ -78,7 +79,7 @@ export default function DomainAssociationPropsModal() {
     setTgtMul(rel.targetEnd?.multiplicity ?? '');
     setSrcNav(rel.sourceEnd?.isNavigable);
     setTgtNav(rel.targetEnd?.isNavigable);
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
 

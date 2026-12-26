@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,7 @@ import type {
   Visibility,
   SemanticModel,
 } from "../../../../core/domain/vfs/vfs.types";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 // ─── Element resolution ───────────────────────────────────────────────────────
 
@@ -57,14 +58,14 @@ export default function SSoTElementEditorModal() {
   const [isAbstract, setIsAbstract] = useState(false);
 
   // Sync local form state with ModelStore element whenever the modal opens.
-  useEffect(() => {
+  useResetOn([isOpen, editingId, model], () => {
     if (!isOpen || !editingId || !model) return;
     const el = resolveElement(model, editingId);
     if (!el) return;
     setName(el.data.name);
     setVisibility(el.data.visibility ?? "public");
     setIsAbstract(el.kind === "CLASS" ? !!el.data.isAbstract : false);
-  }, [isOpen, editingId, model]);
+  });
 
   if (!isOpen || !editingId || !model) return null;
 

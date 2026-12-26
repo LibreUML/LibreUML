@@ -20,9 +20,8 @@ export default defineConfig([
       globals: globals.browser,
     },
     rules: {
-      // `any` is a pragmatic escape hatch in an evolving domain model;
-      // surface it but don't fail CI.
-      '@typescript-eslint/no-explicit-any': 'warn',
+      // The application code has none left; keep it that way.
+      '@typescript-eslint/no-explicit-any': 'error',
       // Allow underscore-prefixed args/vars to mark intentional non-use.
       '@typescript-eslint/no-unused-vars': [
         'error',
@@ -43,8 +42,8 @@ export default defineConfig([
       'react-hooks/static-components': 'warn',
       'react-hooks/refs': 'warn',
       'react-hooks/immutability': 'warn',
-      // Fast-refresh boundary warnings — useful during dev but not a blocker.
-      'react-refresh/only-export-components': 'warn',
+      // A component file exports components, so editing it hot-reloads.
+      'react-refresh/only-export-components': 'error',
     },
   },
   {
@@ -53,5 +52,10 @@ export default defineConfig([
     // them would only buy hot reload while editing a shape.
     files: ['src/canvas/shapes/**/*.tsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
+    // Fixtures are partial on purpose: a test builds only what it reads.
+    files: ['**/__tests__/**', '**/__test__/**', '**/*.test.{ts,tsx}', 'e2e/**'],
+    rules: { '@typescript-eslint/no-explicit-any': 'off' },
   },
 ])

@@ -7,6 +7,7 @@ import {
   isValidErCardinality,
   parseErCardinality,
 } from '../../../../core/domain/er/erCardinality';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 interface Props {
   value: ErCardinality;
@@ -30,10 +31,10 @@ export default function ErCardinalityFields({ value, onChange, compact, onValidi
   const [min, setMin] = useState(String(value.min));
   const [max, setMax] = useState(value.max === null ? 'N' : String(value.max));
 
-  useEffect(() => {
+  useResetOn([value.min, value.max], () => {
     setMin(String(value.min));
     setMax(value.max === null ? 'N' : String(value.max));
-  }, [value.min, value.max]);
+  });
 
   const commit = (nextMin: string, nextMax: string) => {
     const parsed = parseErCardinality(`${nextMin},${nextMax}`);

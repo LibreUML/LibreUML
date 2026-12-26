@@ -8,6 +8,7 @@ import { ArticleView } from "./ArticleView";
 import { useWikiSearch } from "../../hooks/wiki/useWikiSearch";
 import { useWikiArticle } from "../../hooks/wiki/useWikiArticle";
 import { wikiData } from "../../data/wikiData";
+import { useResetOn } from '../../hooks/useResetOn';
 
 interface WikiModalProps {
   isOpen: boolean;
@@ -35,11 +36,11 @@ export default function WikiModal({ isOpen, onClose }: WikiModalProps) {
   }, [isOpen, onClose]);
 
   // When search returns results, auto-select first match
-  useEffect(() => {
+  useResetOn([searchQuery, searchResults], () => {
     if (searchQuery.trim() && searchResults.length > 0) {
       setSelectedArticleId(searchResults[0].id);
     }
-  }, [searchQuery, searchResults]);
+  });
 
   const handleSelectArticle = useCallback((id: string) => {
     setSelectedArticleId(id);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Trash2 } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
@@ -8,6 +8,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRStateInvariant } from '../../../../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 export default function StateInvariantPropertiesModal() {
   const { t } = useTranslation();
@@ -34,12 +35,12 @@ export default function StateInvariantPropertiesModal() {
 
   const [constraint, setConstraint] = useState('');
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const si = getInvariant();
     if (!si) return;
     setConstraint(si.constraint ?? '');
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
   const invariant = getInvariant();

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEditingEntity } from '../../../../store/useEditingEntity';
 import type { IRErEntity } from '../../../../core/domain/vfs/vfs.types';
@@ -8,6 +8,7 @@ import ErModalShell from './erModalShell';
 import { inputsFromRows, rowsFromOwner } from './erModalHelpers';
 import { saveErElementProps } from '../../hooks/controllers/erCommands';
 import { applySetErAttributes, applyUpdateErEntity } from '../../../../store/erModelOps';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 export default function ErEntityPropsModal() {
   const { t } = useTranslation();
@@ -19,15 +20,14 @@ export default function ErEntityPropsModal() {
   const [isWeak, setIsWeak] = useState(false);
   const [rows, setRows] = useState<ErAttrRow[]>([]);
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const entity = getEntity();
     if (!entity) return;
     setName(entity.name);
     setIsWeak(!!entity.isWeak);
     setRows(rowsFromOwner(getModel(), entity.attributeIds));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen || !editingId) return null;
 

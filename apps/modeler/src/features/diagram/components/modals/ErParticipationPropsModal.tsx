@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEditingEntity } from '../../../../store/useEditingEntity';
 import type { ErCardinality, IRRelation } from '../../../../core/domain/vfs/vfs.types';
 import { formatErCardinality, isTotalParticipation } from '../../../../core/domain/er/erCardinality';
 import ErCardinalityFields from '../shared/ErCardinalityFields';
 import ErModalShell from './erModalShell';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 export default function ErParticipationPropsModal() {
   const { t } = useTranslation();
@@ -19,14 +20,13 @@ export default function ErParticipationPropsModal() {
   const [role, setRole] = useState('');
   const [valid, setValid] = useState(true);
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const rel = getEntity();
     if (!rel) return;
     setCardinality(rel.erParticipation ? { min: rel.erParticipation.min, max: rel.erParticipation.max } : { min: 0, max: null });
     setRole(rel.erParticipation?.role ?? '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen || !editingId) return null;
   const rel = getEntity();

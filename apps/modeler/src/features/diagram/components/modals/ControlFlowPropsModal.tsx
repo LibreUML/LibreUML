@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { useModelStore } from '../../../../store/model.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 /**
  * Edits `guard`/`weight` on a CONTROL_FLOW/OBJECT_FLOW relation (A2, UML 2.5
@@ -36,14 +37,14 @@ export default function ControlFlowPropsModal() {
   const [weight, setWeight] = useState('');
   const [isInterrupting, setIsInterrupting] = useState(false);
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const rel = getRelation();
     if (!rel) return;
     setGuard(rel.guard ?? '');
     setWeight(rel.weight ?? '');
     setIsInterrupting(!!rel.isInterrupting);
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
 

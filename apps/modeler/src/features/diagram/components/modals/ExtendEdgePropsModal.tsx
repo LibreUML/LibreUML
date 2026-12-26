@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,7 @@ import { useModelStore } from '../../../../store/model.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 export default function ExtendEdgePropsModal() {
   const { t } = useTranslation();
@@ -39,13 +40,13 @@ export default function ExtendEdgePropsModal() {
   const [condition, setCondition] = useState('');
   const [extensionPoint, setExtensionPoint] = useState('');
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const rel = getRelation();
     if (!rel) return;
     setCondition(rel.condition ?? '');
     setExtensionPoint(rel.extensionPoint ?? '');
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen) return null;
 

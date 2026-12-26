@@ -5,6 +5,7 @@ import { useModelStore } from "../../../../store/model.store";
 import { useUiStore } from "../../../../store/uiStore";
 import { useCodeGenerationStore, LANGUAGE_OPTIONS, type TargetLanguage } from "../../../../store/codeGeneration.store";
 import { JavaIRGeneratorService } from "../../../../services/javaIRGenerator.service";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 interface Props {
   isOpen: boolean;
@@ -83,7 +84,7 @@ export default function SingleClassGeneratorModal({ isOpen, onClose }: Props) {
 
   // ── Auto-select class when modal opens ───────────────────────────────────
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) {
       setGeneratedCode('');
       setSelectedClassId('');
@@ -104,7 +105,7 @@ export default function SingleClassGeneratorModal({ isOpen, onClose }: Props) {
     }
 
     setSelectedClassId('');
-  }, [isOpen, editingId]);
+  });
 
   // ── Close dropdown when clicking outside ─────────────────────────────────
 

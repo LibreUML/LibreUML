@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useUiStore } from '../../../../store/uiStore';
@@ -9,6 +9,7 @@ import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneM
 import { getPinParameterCandidates } from '../../../../store/activityModelOps';
 import type { IRActivityNode } from '../../../../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 /**
  * Pin properties — the setter half of the pin→parameter trace (A6.2,
@@ -51,11 +52,10 @@ export default function ActivityPinPropsModal() {
 
   const [parameterName, setParameterName] = useState('');
 
-  useEffect(() => {
+  useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     setParameterName(getNode()?.parameterName ?? '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingId]);
+  });
 
   if (!isOpen || !node) return null;
 
