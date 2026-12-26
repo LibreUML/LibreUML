@@ -909,7 +909,14 @@
     "viewDescription": "View Description",
     "newFileInside": "New File inside",
     "newFolderInside": "New Folder inside",
-    "delete": "Delete"
+    "delete": "Delete",
+    "deleteFolder": {
+      "title": "Delete folder",
+      "message": "The folder “{{name}}” will be deleted. Ctrl+Z undoes it.",
+      "withContents": "Also delete what it holds ({{total}}): {{names}}",
+      "kept": "What it holds is not deleted: it moves up one level.",
+      "modelStays": "The files are deleted; the elements of the model stay."
+    }
   },
   "createProjectModal": {
     "title": "Create New Project",

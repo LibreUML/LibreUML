@@ -27,9 +27,11 @@ import { useToastStore } from "../../../../store/toast.store";
 import CreateFileModal from "./CreateFileModal";
 import CreateFolderModal from "./CreateFolderModal";
 import ViewDescriptionModal from "./ViewDescriptionModal";
+import FolderDeleteConfirm from "../modals/FolderDeleteConfirm";
+import { deleteFromExplorer, folderContents, shownInFolder } from "../../hooks/controllers/explorerDelete";
 import type { VFSFolder, VFSFile, DiagramView, SemanticModel } from "../../../../core/domain/vfs/vfs.types";
 import { addStandaloneToProject } from "../../actions/addStandaloneToProject";
-import { archTree, archViewOf, viewsStoredIn } from "../../hooks/controllers/architectureViews";
+import { archTree, archViewOf } from "../../hooks/controllers/architectureViews";
 import ArchitectureTree from "./projectStructure/ArchitectureTree";
 
 type VFSNode = VFSFolder | VFSFile;
@@ -100,14 +102,7 @@ function TreeItem({
   if (node.type === "FOLDER") {
     const children = project?.nodes
       ? Object.values(project.nodes)
-          .filter(
-            (n) =>
-              n.parentId === node.id &&
-              !(n.type === "FILE" && (n as VFSFile).extension === ".model") &&
-              !(n.type === "FILE" && (n as VFSFile).standalone === true) &&
-              // Listed under Architecture, by system.
-              !archViewOf(n),
-          )
+          .filter((n) => n.parentId === node.id && shownInFolder(n))
           .sort((a, b) => {
             if (a.type === b.type) return a.name.localeCompare(b.name);
             return a.type === "FOLDER" ? -1 : 1;
@@ -268,6 +263,7 @@ export default function ProjectStructure() {
   const [isCreateFileModalOpen, setIsCreateFileModalOpen] = useState(false);
   const [isCreateFolderModalOpen, setIsCreateFolderModalOpen] = useState(false);
   const [isViewDescriptionModalOpen, setIsViewDescriptionModalOpen] = useState(false);
+  const [folderToDelete, setFolderToDelete] = useState<string | null>(null);
   const [editFileNodeId, setEditFileNodeId] = useState<string | undefined>(undefined);
   const [editFolderNodeId, setEditFolderNodeId] = useState<string | undefined>(undefined);
   const [viewDescriptionNode, setViewDescriptionNode] = useState<{ name: string; description: string } | null>(null);
@@ -363,17 +359,20 @@ export default function ProjectStructure() {
     setContextMenu(null);
   };
 
+  const remove = (nodeId: string, withContents = false) => {
+    const name = project?.nodes[nodeId]?.name;
+    deleteFromExplorer(nodeId, { withContents });
+    if (name) useToastStore.getState().show(i18n.t('toast.deleted', { name }));
+  };
+
   const handleDelete = () => {
-    if (!contextMenu) return;
-    const deletedNode = project?.nodes[contextMenu.nodeId];
-    if (project && deletedNode?.type === 'FOLDER') {
-      for (const id of viewsStoredIn(project.nodes, deletedNode.id)) updateVFSNode(id, { parentId: null });
-    }
-    deleteNode(contextMenu.nodeId);
+    if (!contextMenu || !project) return;
+    const node = project.nodes[contextMenu.nodeId];
     setContextMenu(null);
-    if (deletedNode) {
-      useToastStore.getState().show(i18n.t('toast.deleted', { name: deletedNode.name }));
-    }
+    if (!node) return;
+    // A folder with something in sight asks first; anything else is one undo away.
+    if (node.type === 'FOLDER' && folderContents(project.nodes, node.id).length > 0) setFolderToDelete(node.id);
+    else remove(node.id);
   };
 
   const handleAddFileToProject = () => {
@@ -952,6 +951,15 @@ export default function ProjectStructure() {
         }}
         parentId={createFolderParentId}
         editNodeId={editFolderNodeId}
+      />
+
+      <FolderDeleteConfirm
+        folderId={folderToDelete}
+        onCancel={() => setFolderToDelete(null)}
+        onConfirm={(withContents) => {
+          if (folderToDelete) remove(folderToDelete, withContents);
+          setFolderToDelete(null);
+        }}
       />
 
       <ViewDescriptionModal

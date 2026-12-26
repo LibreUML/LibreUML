@@ -228,15 +228,3 @@ export function archTree(nodes: Nodes, model: SemanticModel): ArchTree {
   tree.systems.sort(byName).forEach((s) => s.groups.sort(byName));
   return tree;
 }
-
-/**
- * The views stored somewhere inside a folder. The explorer lists them under the
- * architecture, not in the folder, so deleting the folder must not take them.
- */
-export function viewsStoredIn(nodes: Nodes, folderId: string): string[] {
-  const inside = (node: VFSFolder | VFSFile): boolean =>
-    node.parentId === folderId || (!!node.parentId && !!nodes[node.parentId] && inside(nodes[node.parentId]));
-  return Object.values(nodes)
-    .filter((node) => archViewOf(node) && inside(node))
-    .map((node) => node.id);
-}

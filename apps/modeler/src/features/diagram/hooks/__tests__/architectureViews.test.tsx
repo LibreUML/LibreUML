@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import ProjectStructure from '../../components/layout/ProjectStructure';
 import '../../../../i18n/config';
 import i18n from 'i18next';
-import { archPath, archTree, archViewOf, planViewRenames, viewsStoredIn, type ArchTree } from '../controllers/architectureViews';
+import { archPath, archTree, archViewOf, planViewRenames, type ArchTree } from '../controllers/architectureViews';
 import { archDeletionImpact, buildArchitectureDiagramNodes, deleteArchElement, openArchitectureLevel } from '../controllers/architectureDiagram';
 import { useArchViewNames } from '../useArchViewNames';
 import { useModelStore } from '../../../../store/model.store';
@@ -162,20 +162,6 @@ describe('tree of the architecture', () => {
   it('leaves class diagrams and loose files where they are', () => {
     expect(archViewOf(nodes().plain)).toBeNull();
     expect(archViewOf({ ...nodes().cont, standalone: true } as VFSFile)).toBeNull();
-  });
-});
-
-describe('deleting a folder', () => {
-  it('spares the views stored in it, however deep, since the folder never showed them', () => {
-    const folder = (id: string, parentId: string | null) => ({ id, type: 'FOLDER', name: id, parentId, createdAt: 1, updatedAt: 1 });
-    load([
-      folder('docs', null) as unknown as VFSFile,
-      folder('old', 'docs') as unknown as VFSFile,
-      { ...file('cont', 'Containers', { archLevel: 'CONTAINER', archScopeId: 'shop' }), parentId: 'old' },
-      { ...file('plain', 'Classes', {}, 'CLASS_DIAGRAM'), parentId: 'docs' },
-      file('land', 'Panorama', { archLevel: 'CONTEXT' }),
-    ]);
-    expect(viewsStoredIn(nodes(), 'docs')).toEqual(['cont']);
   });
 });
 

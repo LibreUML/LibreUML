@@ -909,7 +909,14 @@
     "viewDescription": "Ver Descripción",
     "newFileInside": "Nuevo Archivo dentro",
     "newFolderInside": "Nueva Carpeta dentro",
-    "delete": "Eliminar"
+    "delete": "Eliminar",
+    "deleteFolder": {
+      "title": "Eliminar carpeta",
+      "message": "Se eliminará la carpeta «{{name}}». Ctrl+Z lo deshace.",
+      "withContents": "Eliminar también lo que contiene ({{total}}): {{names}}",
+      "kept": "Lo que contiene no se borra: sube un nivel.",
+      "modelStays": "Se borran los archivos; los elementos del modelo se conservan."
+    }
   },
   "createProjectModal": {
     "title": "Crear Nuevo Proyecto",

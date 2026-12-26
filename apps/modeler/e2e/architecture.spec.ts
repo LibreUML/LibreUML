@@ -91,7 +91,8 @@ async function openMenu(page: Page, id: string, item: string) {
   const at = nodeCenter((await nodeRect(page, id))!);
   await expect(async () => {
     await page.mouse.click(at.x, at.y, { button: 'right' });
-    await expect(page.getByRole('button', { name: item })).toBeVisible({ timeout: 1000 });
+    // The floating toolbar offers some of the same actions, as icons with an aria-label.
+    await expect(page.getByRole('button', { name: item }).and(page.locator(':not([aria-label])'))).toBeVisible({ timeout: 1000 });
   }).toPass();
 }
 
