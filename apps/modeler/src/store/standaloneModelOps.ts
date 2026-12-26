@@ -3,9 +3,8 @@
  *
  * Provides a SemanticModel CRUD API scoped to a single VFSFile's localModel.
  *
- * Every method routes through useVFSStore.updateLocalModel, which deep-clones
- * the current localModel, applies the mutation, and persists the result back
- * into VFSStore.  Zero contact with useModelStore — complete isolation.
+ * Every method is one undo step of that file: the change is applied to its
+ * localModel inside VFSStore. Zero contact with useModelStore — complete isolation.
  *
  * Usage:
  *   const ops = standaloneModelOps(fileId);
@@ -13,6 +12,7 @@
  *   ops.deleteRelation(relId);
  */
 
+import { current as draftState, original } from 'immer';
 import { clearArchTraces } from './archTraceOps';
 import { useVFSStore } from './project-vfs.store';
 import { withUndo } from '../core/undo/undoBridge';
@@ -371,11 +371,24 @@ export function ensureLocalModel(fileId: string): void {
 
 /**
  * Returns a CRUD-operations object scoped to `fileId`'s localModel.
- * All mutations are atomic immutable updates via VFSStore.updateLocalModel.
+ * All mutations are atomic immutable updates, each one undoable.
  */
 export function standaloneModelOps(fileId: string) {
-  const update = (fn: (m: SemanticModel) => void) =>
-    useVFSStore.getState().updateLocalModel(fileId, fn);
+  /**
+   * Applies a change to this file's model as one undo step of the file. A change
+   * that turns out to do nothing records no step and leaves the file untouched.
+   */
+  const update = (label: string, fn: (m: SemanticModel) => void) =>
+    withUndo('vfs', label, fileId, (draft: any) => {
+      const node = draft.project?.nodes[fileId];
+      const own = node?.localModel;
+      if (!own) return;
+      fn(own);
+      if (draftState(own) === original(own)) return;
+      // The autosave and the cloud sync watch these two stamps.
+      node.updatedAt = Date.now();
+      draft.project.updatedAt = node.updatedAt;
+    });
 
   /**
    * Commits a planned architecture operation as one undo step of this file; a
@@ -397,7 +410,7 @@ export function standaloneModelOps(fileId: string) {
 
     createClass: (data: Omit<IRClass, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Class', (m) => {
         // Auto-create intermediate packages if packageName contains dots
         if (data.packageName) {
           const hierarchy = getPackageHierarchy(data.packageName);
@@ -417,7 +430,7 @@ export function standaloneModelOps(fileId: string) {
 
     createAbstractClass: (data: Omit<IRClass, 'id' | 'kind' | 'isAbstract'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Abstract Class', (m) => {
         // Auto-create intermediate packages if packageName contains dots
         if (data.packageName) {
           const hierarchy = getPackageHierarchy(data.packageName);
@@ -436,7 +449,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateClass: (id: string, patch: Partial<IRClass>) => {
-      update((m) => {
+      update('Update Class', (m) => {
         if (!m.classes[id]) return;
         m.classes[id] = { ...m.classes[id], ...patch };
         m.updatedAt = Date.now();
@@ -444,7 +457,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteClass: (id: string) => {
-      update((m) => {
+      update('Delete Class', (m) => {
         delete m.classes[id];
         cascadeDeleteRelations(m, id);
         clearArchTraces(m, id);
@@ -458,7 +471,7 @@ export function standaloneModelOps(fileId: string) {
 
     createInterface: (data: Omit<IRInterface, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Interface', (m) => {
         // Auto-create intermediate packages if packageName contains dots
         if (data.packageName) {
           const hierarchy = getPackageHierarchy(data.packageName);
@@ -477,7 +490,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateInterface: (id: string, patch: Partial<IRInterface>) => {
-      update((m) => {
+      update('Update Interface', (m) => {
         if (!m.interfaces[id]) return;
         m.interfaces[id] = { ...m.interfaces[id], ...patch };
         m.updatedAt = Date.now();
@@ -485,7 +498,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteInterface: (id: string) => {
-      update((m) => {
+      update('Delete Interface', (m) => {
         delete m.interfaces[id];
         cascadeDeleteRelations(m, id);
         clearArchTraces(m, id);
@@ -497,7 +510,7 @@ export function standaloneModelOps(fileId: string) {
 
     createEnum: (data: Omit<IREnum, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Enum', (m) => {
         // Auto-create intermediate packages if packageName contains dots
         if (data.packageName) {
           const hierarchy = getPackageHierarchy(data.packageName);
@@ -516,7 +529,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateEnum: (id: string, patch: Partial<IREnum>) => {
-      update((m) => {
+      update('Update Enum', (m) => {
         if (!m.enums[id]) return;
         m.enums[id] = { ...m.enums[id], ...patch };
         m.updatedAt = Date.now();
@@ -524,7 +537,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteEnum: (id: string) => {
-      update((m) => {
+      update('Delete Enum', (m) => {
         delete m.enums[id];
         cascadeDeleteRelations(m, id);
         m.updatedAt = Date.now();
@@ -532,7 +545,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateActor: (id: string, patch: Partial<IRActor>) => {
-      update((m) => {
+      update('Update Actor', (m) => {
         if (!m.actors?.[id]) return;
         m.actors[id] = { ...m.actors[id], ...patch };
         m.updatedAt = Date.now();
@@ -540,7 +553,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateUseCase: (id: string, patch: Partial<IRUseCase>) => {
-      update((m) => {
+      update('Update Use Case', (m) => {
         if (!m.useCases?.[id]) return;
         m.useCases[id] = { ...m.useCases[id], ...patch };
         m.updatedAt = Date.now();
@@ -548,7 +561,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateSystemBoundary: (id: string, patch: Partial<IRSystemBoundary>) => {
-      update((m) => {
+      update('Update System Boundary', (m) => {
         if (!m.systemBoundaries?.[id]) return;
         m.systemBoundaries![id] = { ...m.systemBoundaries![id], ...patch };
         m.updatedAt = Date.now();
@@ -556,7 +569,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateUCModule: (id: string, patch: Partial<IRUCModule>) => {
-      update((m) => {
+      update('Update UC Module', (m) => {
         if (!m.ucModules?.[id]) return;
         m.ucModules![id] = { ...m.ucModules![id], ...patch };
         m.updatedAt = Date.now();
@@ -567,7 +580,7 @@ export function standaloneModelOps(fileId: string) {
 
     createDomainEntity: (data: Omit<IRDomainEntity, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Domain Entity', (m) => {
         m.domainEntities = m.domainEntities ?? {};
         m.domainAttributes = m.domainAttributes ?? {};
         m.domainEntities[id] = { ...data, id, kind: 'DOMAIN_ENTITY' };
@@ -577,7 +590,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateDomainEntity: (id: string, patch: Partial<IRDomainEntity>) => {
-      update((m) => {
+      update('Update Domain Entity', (m) => {
         if (!m.domainEntities?.[id]) return;
         m.domainEntities[id] = { ...m.domainEntities[id], ...patch };
         m.updatedAt = Date.now();
@@ -585,7 +598,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     setDomainEntityAttributes: (id: string, attributes: IRDomainAttribute[]) => {
-      update((m) => {
+      update('Set Domain Entity Attributes', (m) => {
         if (!m.domainEntities?.[id]) return;
         m.domainAttributes = m.domainAttributes ?? {};
         const entity = m.domainEntities[id];
@@ -597,7 +610,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteActor: (id: string) => {
-      update((m) => {
+      update('Delete Actor', (m) => {
         if (!m.actors?.[id]) return;
         delete m.actors[id];
         cascadeDeleteRelations(m, id);
@@ -608,7 +621,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteUseCase: (id: string) => {
-      update((m) => {
+      update('Delete Use Case', (m) => {
         if (!m.useCases?.[id]) return;
         delete m.useCases[id];
         cascadeDeleteRelations(m, id);
@@ -618,7 +631,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteDomainEntity: (id: string) => {
-      update((m) => {
+      update('Delete Domain Entity', (m) => {
         m.domainAttributes = m.domainAttributes ?? {};
         const entity = m.domainEntities?.[id];
         if (entity) {
@@ -637,7 +650,7 @@ export function standaloneModelOps(fileId: string) {
       attributes: IRAttribute[],
       operations: IROperation[],
     ) => {
-      update((m) => {
+      update('Set Element Members', (m) => {
         const cls = m.classes[elementId];
         const iface = m.interfaces[elementId];
         if (cls) {
@@ -669,12 +682,12 @@ export function standaloneModelOps(fileId: string) {
 
     createRelation: (data: Omit<IRRelation, 'id'>): string => {
       const id = crypto.randomUUID();
-      update((m) => { m.relations[id] = { ...data, id }; m.updatedAt = Date.now(); });
+      update('Create Relation', (m) => { m.relations[id] = { ...data, id }; m.updatedAt = Date.now(); });
       return id;
     },
 
     updateRelation: (id: string, patch: Partial<Omit<IRRelation, 'id'>>) => {
-      update((m) => {
+      update('Update Relation', (m) => {
         if (!m.relations[id]) return;
         m.relations[id] = { ...m.relations[id], ...patch };
         m.updatedAt = Date.now();
@@ -682,7 +695,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteRelation: (id: string) => {
-      update((m) => {
+      update('Delete Relation', (m) => {
         delete m.relations[id];
         m.updatedAt = Date.now();
       });
@@ -692,97 +705,97 @@ export function standaloneModelOps(fileId: string) {
 
     createActivity: (data: Omit<IRActivity, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => applyCreateActivity(m, id, data));
+      update('Create Activity', (m) => applyCreateActivity(m, id, data));
       return id;
     },
 
     updateActivity: (id: string, patch: Partial<IRActivity>) => {
-      update((m) => applyUpdateActivity(m, id, patch));
+      update('Update Activity', (m) => applyUpdateActivity(m, id, patch));
     },
 
     deleteActivity: (id: string) => {
-      update((m) => applyDeleteActivity(m, id));
+      update('Delete Activity', (m) => applyDeleteActivity(m, id));
     },
 
     createActivityNode: (data: Omit<IRActivityNode, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => applyCreateActivityNode(m, id, data));
+      update('Create Activity Node', (m) => applyCreateActivityNode(m, id, data));
       return id;
     },
 
     updateActivityNode: (id: string, patch: Partial<IRActivityNode>) => {
-      update((m) => applyUpdateActivityNode(m, id, patch));
+      update('Update Activity Node', (m) => applyUpdateActivityNode(m, id, patch));
     },
 
     deleteActivityNode: (id: string) => {
-      update((m) => applyDeleteActivityNode(m, id));
+      update('Delete Activity Node', (m) => applyDeleteActivityNode(m, id));
     },
 
     createActivityPartition: (data: Omit<IRActivityPartition, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => applyCreateActivityPartition(m, id, data));
+      update('Create Activity Partition', (m) => applyCreateActivityPartition(m, id, data));
       return id;
     },
 
     updateActivityPartition: (id: string, patch: Partial<IRActivityPartition>) => {
-      update((m) => applyUpdateActivityPartition(m, id, patch));
+      update('Update Activity Partition', (m) => applyUpdateActivityPartition(m, id, patch));
     },
 
     deleteActivityPartition: (id: string) => {
-      update((m) => applyDeleteActivityPartition(m, id));
+      update('Delete Activity Partition', (m) => applyDeleteActivityPartition(m, id));
     },
 
     // ── ER (entity-relationship diagrams) ─────────────────────────────────────
 
     createErEntity: (data: Omit<IRErEntity, 'id' | 'kind' | 'attributeIds'> & { attributeIds?: string[] }): string => {
       const id = crypto.randomUUID();
-      update((m) => applyCreateErEntity(m, id, data));
+      update('Create Er Entity', (m) => applyCreateErEntity(m, id, data));
       return id;
     },
 
     updateErEntity: (id: string, patch: Partial<IRErEntity>) => {
-      update((m) => applyUpdateErEntity(m, id, patch));
+      update('Update Er Entity', (m) => applyUpdateErEntity(m, id, patch));
     },
 
     deleteErEntity: (id: string) => {
-      update((m) => applyDeleteErEntity(m, id));
+      update('Delete Er Entity', (m) => applyDeleteErEntity(m, id));
     },
 
     createErRelationship: (data: Omit<IRErRelationship, 'id' | 'kind' | 'attributeIds'> & { attributeIds?: string[] }): string => {
       const id = crypto.randomUUID();
-      update((m) => applyCreateErRelationship(m, id, data));
+      update('Create Er Relationship', (m) => applyCreateErRelationship(m, id, data));
       return id;
     },
 
     updateErRelationship: (id: string, patch: Partial<IRErRelationship>) => {
-      update((m) => applyUpdateErRelationship(m, id, patch));
+      update('Update Er Relationship', (m) => applyUpdateErRelationship(m, id, patch));
     },
 
     deleteErRelationship: (id: string) => {
-      update((m) => applyDeleteErRelationship(m, id));
+      update('Delete Er Relationship', (m) => applyDeleteErRelationship(m, id));
     },
 
     addErAttribute: (ownerId: string, data: Omit<IRErAttribute, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => applyAddErAttribute(m, ownerId, id, data));
+      update('Add Er Attribute', (m) => applyAddErAttribute(m, ownerId, id, data));
       return id;
     },
 
     updateErAttribute: (id: string, patch: Partial<IRErAttribute>) => {
-      update((m) => applyUpdateErAttribute(m, id, patch));
+      update('Update Er Attribute', (m) => applyUpdateErAttribute(m, id, patch));
     },
 
     deleteErAttribute: (id: string) => {
-      update((m) => applyDeleteErAttribute(m, id));
+      update('Delete Er Attribute', (m) => applyDeleteErAttribute(m, id));
     },
 
     setErAttributes: (ownerId: string, attrs: ErAttributeInput[]) => {
-      update((m) => applySetErAttributes(m, ownerId, attrs, () => crypto.randomUUID()));
+      update('Set Er Attributes', (m) => applySetErAttributes(m, ownerId, attrs, () => crypto.randomUUID()));
     },
 
     createErParticipation: (relationshipId: string, entityId: string, cardinality: ErCardinality, role?: string): string => {
       const id = crypto.randomUUID();
-      update((m) => applyCreateErParticipation(m, id, relationshipId, entityId, cardinality, role));
+      update('Create Er Participation', (m) => applyCreateErParticipation(m, id, relationshipId, entityId, cardinality, role));
       return id;
     },
 
@@ -840,14 +853,14 @@ export function standaloneModelOps(fileId: string) {
       runArch('Delete Step', planRemoveArchStep(current(), scenarioId, stepIds)),
 
     setErParticipation: (id: string, patch: { cardinality?: ErCardinality; role?: string }) => {
-      update((m) => applyUpdateErParticipation(m, id, patch));
+      update('Set Er Participation', (m) => applyUpdateErParticipation(m, id, patch));
     },
 
     // ── Lifelines (sequence diagrams) ─────────────────────────────────────────
 
     createLifeline: (data: Omit<IRLifeline, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Lifeline', (m) => {
         m.lifelines = m.lifelines ?? {};
         m.lifelines[id] = { ...data, id, kind: 'LIFELINE' };
         m.updatedAt = Date.now();
@@ -856,7 +869,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateLifeline: (id: string, patch: Partial<IRLifeline>) => {
-      update((m) => {
+      update('Update Lifeline', (m) => {
         if (!m.lifelines?.[id]) return;
         m.lifelines[id] = { ...m.lifelines[id], ...patch };
         m.updatedAt = Date.now();
@@ -864,7 +877,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteLifeline: (id: string) => {
-      update((m) => {
+      update('Delete Lifeline', (m) => {
         if (!m.lifelines?.[id]) return;
         delete m.lifelines[id];
         cascadeDeleteMessagesByLifeline(m, id);
@@ -877,7 +890,7 @@ export function standaloneModelOps(fileId: string) {
     createMessage: (data: Omit<IRMessage, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
       const activationId = crypto.randomUUID();
-      update((m) => {
+      update('Create Message', (m) => {
         m.messages = m.messages ?? {};
         m.activations = m.activations ?? {};
         m.messages[id] = { ...data, id, kind: 'MESSAGE' };
@@ -911,7 +924,7 @@ export function standaloneModelOps(fileId: string) {
     insertMessageAt: (data: Omit<IRMessage, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
       const activationId = crypto.randomUUID();
-      update((m) => {
+      update('Insert Message At', (m) => {
         m.messages = m.messages ?? {};
         m.activations = m.activations ?? {};
 
@@ -951,7 +964,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateMessage: (id: string, patch: Partial<IRMessage>) => {
-      update((m) => {
+      update('Update Message', (m) => {
         if (!m.messages?.[id]) return;
         m.messages[id] = { ...m.messages[id], ...patch };
         m.updatedAt = Date.now();
@@ -959,7 +972,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteMessage: (id: string) => {
-      update((m) => {
+      update('Delete Message', (m) => {
         if (!m.messages?.[id]) return;
         const removedMsgIds = new Set<string>([id]);
         delete m.messages[id];
@@ -979,7 +992,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     reorderMessages: (updates: Array<{ id: string; sequenceNumber: number }>) => {
-      update((m) => {
+      update('Reorder Messages', (m) => {
         if (!m.messages) return;
         for (const { id, sequenceNumber } of updates) {
           if (m.messages[id]) {
@@ -994,7 +1007,7 @@ export function standaloneModelOps(fileId: string) {
 
     createActivation: (data: Omit<IRActivation, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Activation', (m) => {
         m.activations = m.activations ?? {};
         m.activations[id] = { ...data, id, kind: 'ACTIVATION' };
         m.updatedAt = Date.now();
@@ -1003,7 +1016,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateActivation: (id: string, patch: Partial<IRActivation>) => {
-      update((m) => {
+      update('Update Activation', (m) => {
         if (!m.activations?.[id]) return;
         m.activations[id] = { ...m.activations[id], ...patch };
         m.updatedAt = Date.now();
@@ -1011,7 +1024,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteActivation: (id: string) => {
-      update((m) => {
+      update('Delete Activation', (m) => {
         if (!m.activations?.[id]) return;
         delete m.activations[id];
         m.updatedAt = Date.now();
@@ -1022,7 +1035,7 @@ export function standaloneModelOps(fileId: string) {
 
     createFragment: (data: Omit<IRInteractionFragment, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Fragment', (m) => {
         m.interactionFragments = m.interactionFragments ?? {};
         m.interactionFragments[id] = { ...data, id, kind: 'FRAGMENT' };
         m.updatedAt = Date.now();
@@ -1031,7 +1044,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateFragment: (id: string, patch: Partial<IRInteractionFragment>) => {
-      update((m) => {
+      update('Update Fragment', (m) => {
         if (!m.interactionFragments?.[id]) return;
         m.interactionFragments[id] = { ...m.interactionFragments[id], ...patch };
         m.updatedAt = Date.now();
@@ -1039,7 +1052,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteFragment: (id: string) => {
-      update((m) => {
+      update('Delete Fragment', (m) => {
         if (!m.interactionFragments?.[id]) return;
         for (const other of Object.values(m.interactionFragments)) {
           if (other.parentFragmentId === id) {
@@ -1064,7 +1077,7 @@ export function standaloneModelOps(fileId: string) {
 
     createStateInvariant: (data: Omit<IRStateInvariant, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create State Invariant', (m) => {
         m.stateInvariants = m.stateInvariants ?? {};
         m.stateInvariants[id] = { ...data, id, kind: 'STATE_INVARIANT' };
         m.updatedAt = Date.now();
@@ -1073,7 +1086,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateStateInvariant: (id: string, patch: Partial<IRStateInvariant>) => {
-      update((m) => {
+      update('Update State Invariant', (m) => {
         if (!m.stateInvariants?.[id]) return;
         m.stateInvariants[id] = { ...m.stateInvariants[id], ...patch };
         m.updatedAt = Date.now();
@@ -1081,7 +1094,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteStateInvariant: (id: string) => {
-      update((m) => {
+      update('Delete State Invariant', (m) => {
         if (!m.stateInvariants?.[id]) return;
         delete m.stateInvariants[id];
         m.updatedAt = Date.now();
@@ -1092,7 +1105,7 @@ export function standaloneModelOps(fileId: string) {
 
     createInteractionUse: (data: Omit<IRInteractionUse, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Interaction Use', (m) => {
         m.interactionUses = m.interactionUses ?? {};
         m.interactionUses[id] = { ...data, id, kind: 'INTERACTION_USE' };
         m.updatedAt = Date.now();
@@ -1101,7 +1114,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateInteractionUse: (id: string, patch: Partial<IRInteractionUse>) => {
-      update((m) => {
+      update('Update Interaction Use', (m) => {
         if (!m.interactionUses?.[id]) return;
         m.interactionUses[id] = { ...m.interactionUses[id], ...patch };
         m.updatedAt = Date.now();
@@ -1109,7 +1122,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteInteractionUse: (id: string) => {
-      update((m) => {
+      update('Delete Interaction Use', (m) => {
         if (!m.interactionUses?.[id]) return;
         delete m.interactionUses[id];
         m.updatedAt = Date.now();
@@ -1120,7 +1133,7 @@ export function standaloneModelOps(fileId: string) {
 
     createGate: (data: Omit<IRGate, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Gate', (m) => {
         m.gates = m.gates ?? {};
         m.gates[id] = { ...data, id, kind: 'GATE' };
         m.updatedAt = Date.now();
@@ -1129,7 +1142,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateGate: (id: string, patch: Partial<IRGate>) => {
-      update((m) => {
+      update('Update Gate', (m) => {
         if (!m.gates?.[id]) return;
         m.gates[id] = { ...m.gates[id], ...patch };
         m.updatedAt = Date.now();
@@ -1137,7 +1150,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteGate: (id: string) => {
-      update((m) => {
+      update('Delete Gate', (m) => {
         if (!m.gates?.[id]) return;
         delete m.gates[id];
         clearGateRefsOnMessagesLocal(m, new Set([id]));
@@ -1149,7 +1162,7 @@ export function standaloneModelOps(fileId: string) {
 
     createGeneralOrdering: (data: Omit<IRGeneralOrdering, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create General Ordering', (m) => {
         m.generalOrderings = m.generalOrderings ?? {};
         m.generalOrderings[id] = { ...data, id, kind: 'GENERAL_ORDERING' };
         m.updatedAt = Date.now();
@@ -1158,7 +1171,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateGeneralOrdering: (id: string, patch: Partial<IRGeneralOrdering>) => {
-      update((m) => {
+      update('Update General Ordering', (m) => {
         if (!m.generalOrderings?.[id]) return;
         m.generalOrderings[id] = { ...m.generalOrderings[id], ...patch };
         m.updatedAt = Date.now();
@@ -1166,7 +1179,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteGeneralOrdering: (id: string) => {
-      update((m) => {
+      update('Delete General Ordering', (m) => {
         if (!m.generalOrderings?.[id]) return;
         delete m.generalOrderings[id];
         m.updatedAt = Date.now();
@@ -1177,7 +1190,7 @@ export function standaloneModelOps(fileId: string) {
 
     createTimeConstraint: (data: Omit<IRTimeConstraint, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Time Constraint', (m) => {
         m.timeConstraints = m.timeConstraints ?? {};
         m.timeConstraints[id] = { ...data, id, kind: 'TIME_CONSTRAINT' };
         m.updatedAt = Date.now();
@@ -1186,7 +1199,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateTimeConstraint: (id: string, patch: Partial<IRTimeConstraint>) => {
-      update((m) => {
+      update('Update Time Constraint', (m) => {
         if (!m.timeConstraints?.[id]) return;
         m.timeConstraints[id] = { ...m.timeConstraints[id], ...patch };
         m.updatedAt = Date.now();
@@ -1194,7 +1207,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteTimeConstraint: (id: string) => {
-      update((m) => {
+      update('Delete Time Constraint', (m) => {
         if (!m.timeConstraints?.[id]) return;
         delete m.timeConstraints[id];
         m.updatedAt = Date.now();
@@ -1205,7 +1218,7 @@ export function standaloneModelOps(fileId: string) {
 
     createCoregion: (data: Omit<IRCoregion, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Coregion', (m) => {
         m.coregions = m.coregions ?? {};
         m.coregions[id] = { ...data, id, kind: 'COREGION' };
         m.updatedAt = Date.now();
@@ -1214,7 +1227,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateCoregion: (id: string, patch: Partial<IRCoregion>) => {
-      update((m) => {
+      update('Update Coregion', (m) => {
         if (!m.coregions?.[id]) return;
         m.coregions[id] = { ...m.coregions[id], ...patch };
         m.updatedAt = Date.now();
@@ -1222,7 +1235,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteCoregion: (id: string) => {
-      update((m) => {
+      update('Delete Coregion', (m) => {
         if (!m.coregions?.[id]) return;
         delete m.coregions[id];
         m.updatedAt = Date.now();
@@ -1233,7 +1246,7 @@ export function standaloneModelOps(fileId: string) {
 
     createContinuation: (data: Omit<IRContinuation, 'id' | 'kind'>): string => {
       const id = crypto.randomUUID();
-      update((m) => {
+      update('Create Continuation', (m) => {
         m.continuations = m.continuations ?? {};
         m.continuations[id] = { ...data, id, kind: 'CONTINUATION' };
         m.updatedAt = Date.now();
@@ -1242,7 +1255,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     updateContinuation: (id: string, patch: Partial<IRContinuation>) => {
-      update((m) => {
+      update('Update Continuation', (m) => {
         if (!m.continuations?.[id]) return;
         m.continuations[id] = { ...m.continuations[id], ...patch };
         m.updatedAt = Date.now();
@@ -1250,7 +1263,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     deleteContinuation: (id: string) => {
-      update((m) => {
+      update('Delete Continuation', (m) => {
         if (!m.continuations?.[id]) return;
         delete m.continuations[id];
         m.updatedAt = Date.now();
@@ -1260,7 +1273,7 @@ export function standaloneModelOps(fileId: string) {
     // ── Package names ─────────────────────────────────────────────────────────
 
     addPackageName: (name: string) => {
-      update((m) => {
+      update('Add Package Name', (m) => {
         if (!m.packageNames) m.packageNames = [];
         if (!m.packageNames.includes(name)) {
           m.packageNames.push(name);
@@ -1270,7 +1283,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     removePackageName: (name: string) => {
-      update((m) => {
+      update('Remove Package Name', (m) => {
         if (!m.packageNames) return;
         m.packageNames = m.packageNames.filter((n) => n !== name);
         m.updatedAt = Date.now();
@@ -1278,7 +1291,7 @@ export function standaloneModelOps(fileId: string) {
     },
 
     setElementPackage: (elementId: string, packageName: string | undefined) => {
-      update((m) => {
+      update('Set Element Package', (m) => {
         // Auto-create intermediate packages if packageName contains dots
         if (packageName) {
           const hierarchy = getPackageHierarchy(packageName);
@@ -1307,7 +1320,7 @@ export function standaloneModelOps(fileId: string) {
     renamePackageElement: (packageId: string, newName: string) => {
       const trimmed = newName.trim();
       if (!trimmed) return;
-      update((m) => {
+      update('Rename Package Element', (m) => {
         const pkg = m.packages?.[packageId];
         if (!pkg || trimmed === pkg.name) return;
         const oldName = pkg.name;
