@@ -66,3 +66,20 @@ test('a domain entity gets a class from its panel', async ({ page }) => {
   expect(Object.values(await dump(page, 'attributes')).map((a) => a.name)).toEqual(['total']);
   await page.screenshot({ path: 'test-results/shots/domain.png' });
 });
+
+test('two namesakes are declared different things from Problems', async ({ page }) => {
+  await load(page, 'DOMAIN_MODEL_DIAGRAM', 'e', {
+    classes: { c: { id: 'c', kind: 'CLASS', name: 'Order', attributeIds: [], operationIds: [] } },
+    domainEntities: { e: { id: 'e', kind: 'DOMAIN_ENTITY', name: 'Order', attributeIds: [] } },
+    domainAttributes: {},
+  });
+  await page.getByText('UML Validator').waitFor();
+  // The error counter of the status bar opens the panel; its tooltip lists the findings.
+  await page.getByTitle(/share a name/).click();
+  const dismiss = page.getByRole('button', { name: 'Not the same' });
+  await expect(dismiss).toBeVisible();
+  await page.screenshot({ path: 'test-results/shots/namesake.png' });
+  await dismiss.click();
+  await expect(dismiss).toHaveCount(0);
+  expect((await dump(page, 'domainEntities')).e).toMatchObject({ notTheNamesake: true });
+});
