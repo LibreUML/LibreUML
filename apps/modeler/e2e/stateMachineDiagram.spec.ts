@@ -4,7 +4,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { test, expect, type Page } from '@playwright/test';
-import { dragFromTo, getView, nodeRect, waitClickable } from './fixtures';
+import { dragFromTo, edgeMidpoint, getView, nodeRect, waitClickable } from './fixtures';
 
 const SPEC = {
   vertices: [
@@ -57,6 +57,24 @@ for (const standalone of [true, false]) {
     test('paints the states, their behaviours and the transition labels', async ({ page }) => {
       const t = await texts(page);
       expect(t).toEqual(expect.arrayContaining(['Open', 'Paid', 'entry / lock()', 'pay [total > 0]']));
+    });
+
+    const openLineDialog = async (page: Page, edgeId: string) => {
+      const at = (await edgeMidpoint(page, edgeId))!;
+      await page.mouse.click(at.x, at.y, { button: 'right' });
+      await expect(page.getByRole('button', { name: 'Guardar' })).toBeVisible();
+    };
+
+    test('a transition stays a transition in the line dialog, and only turns round where that means something', async ({ page }) => {
+      await openLineDialog(page, 've-t1');
+      // What it is follows from what it joins: there is no other kind to pick.
+      await expect(page.getByRole('combobox')).toHaveCount(0);
+      await expect(page.getByText('Open', { exact: true }).last()).toBeVisible();
+
+      await page.getByRole('button', { name: 'Cambiar Dirección' }).click();
+      await page.getByRole('button', { name: 'Guardar' }).click();
+      const kept = (await dump(page, 'relations')).find((r) => r.id === 't1')!;
+      expect(kept).toMatchObject({ kind: 'TRANSITION', sourceId: 'start', targetId: 'open' });
     });
 
     test('draws a transition in one undo step, and the Delete key only takes a state off the diagram', async ({ page }) => {

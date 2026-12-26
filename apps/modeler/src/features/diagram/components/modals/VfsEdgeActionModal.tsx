@@ -10,6 +10,8 @@ import { useModelStore } from '../../../../store/model.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { standaloneModelOps } from '../../../../store/standaloneModelOps';
 import { undoTransaction } from '../../../../core/undo/undoBridge';
+import { transitionRefusal } from '../../../../store/stateMachineModelOps';
+import { useToastStore } from '../../../../store/toast.store';
 import { isDiagramView } from '../../hooks/useVFSCanvasController';
 import type { VFSFile, RelationKind, SemanticModel } from '../../../../core/domain/vfs/vfs.types';
 import { isValidMultiplicity } from '../../../../core/domain/multiplicity.utils';
@@ -49,6 +51,9 @@ function getElementName(model: SemanticModel, elementId: string): string {
     model.interfaces[elementId]?.name ??
     model.enums[elementId]?.name ??
     model.packages[elementId]?.name ??
+    model.activityNodes?.[elementId]?.name ??
+    // Pseudostates have no name of their own.
+    (model.stateVertices?.[elementId]?.name || model.stateVertices?.[elementId]?.vertexType) ??
     elementId
   );
 }
@@ -125,6 +130,10 @@ export default function VfsEdgeActionModal() {
          activeModel.useCases?.[relation.sourceId] || activeModel.useCases?.[relation.targetId])
     );
 
+  // A flow or a transition is what it is: only the class kinds can be swapped for one another.
+  const kindIsFixed =
+    !isPackageRelation && !isUseCaseRelation && !CLASS_RELATION_KINDS.some((k) => k.value === relation.kind);
+
   const sourceName = getElementName(activeModel, relation.sourceId);
   const targetName = getElementName(activeModel, relation.targetId);
   const displaySource = reversed ? targetName : sourceName;
@@ -143,6 +152,15 @@ export default function VfsEdgeActionModal() {
     const fileNode = freshProject.nodes[activeTabId];
     if (!fileNode || fileNode.type !== 'FILE') { closeModals(); return; }
     const isStandalone = (fileNode as VFSFile).standalone === true;
+
+    // A transition only turns round where the other direction means something.
+    if (reversed && relation.kind === 'TRANSITION') {
+      const refusal = transitionRefusal(activeModel, relation.targetId, relation.sourceId);
+      if (refusal) {
+        useToastStore.getState().show(t(`stateMachine.validation.${refusal}`));
+        return;
+      }
+    }
 
     const relationPatch = {
       kind,
@@ -252,11 +270,13 @@ export default function VfsEdgeActionModal() {
         <div className="p-5 space-y-5 overflow-y-auto max-h-[75vh] custom-scrollbar">
 
           <div className="space-y-3">
-            <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider">
-              {t('vfsEdgeAction.relationType')}
-            </label>
+            {!kindIsFixed && (
+              <label className="block text-xs font-bold text-text-secondary uppercase tracking-wider">
+                {t('vfsEdgeAction.relationType')}
+              </label>
+            )}
 
-            {isPackageRelation ? (
+            {kindIsFixed ? null : isPackageRelation ? (
               <div className="flex flex-col gap-1.5">
                 {PACKAGE_RELATION_KINDS.map(({ value, label, stereotype: stereo }) => (
                   <button
