@@ -257,18 +257,16 @@ export function useCanvasEventHandlers({
           useToastStore.getState().show(i18n.t('toast.messageNeedsLifelines'));
           return;
         }
-        // Self-messages are created via the lifeline's "Create Self Message"
-        // context action (which seeds the nested activation) — not by drawing a
-        // connection back onto the same lifeline.
-        if (srcLifelineId === tgtLifelineId) {
-          useToastStore.getState().show(i18n.t('toast.useSelfMessage'));
-          return;
-        }
-
         const wsState = useWorkspaceStore.getState();
         const rawMode = wsState.connectionModes?.[activeTabId ?? ''] as string | undefined;
         const messageKind: MessageKind =
           TOOL_TO_MESSAGE_KIND[rawMode ?? ''] ?? 'SYNC';
+
+        // A lifeline can call itself; it cannot create, destroy or answer itself.
+        if (srcLifelineId === tgtLifelineId && messageKind !== 'SYNC' && messageKind !== 'ASYNC') {
+          useToastStore.getState().show(i18n.t('toast.useSelfMessage'));
+          return;
+        }
 
         const existingMessages = activeModel.messages ?? {};
         const messageCount = Object.keys(existingMessages).length;
@@ -333,6 +331,9 @@ export function useCanvasEventHandlers({
             ops.updateFragment(autoAssignment.fragmentId, { operands: updatedOperands });
           }
         }
+        // Named where it was drawn: the placeholder is selected, so typing
+        // replaces it, and Escape keeps it.
+        useUiStore.getState().requestInlineRename(newMessageId);
         return;
       }
 

@@ -1645,6 +1645,16 @@ export default function KonvaCanvas() {
     [shapes, stageRef, positionOverrides, startInlineEditing],
   );
 
+  // A message just drawn opens its name for typing as soon as it is on screen.
+  const pendingRenameId = useUiStore((s) => s.pendingRenameId);
+  useEffect(() => {
+    if (!pendingRenameId) return;
+    const drawn = shapes.find((s) => isMessageViewModel(s.data) && s.data.domainId === pendingRenameId);
+    if (!drawn) return;
+    useUiStore.getState().clearInlineRename();
+    startUseCaseInlineEdit(drawn.id);
+  }, [pendingRenameId, shapes, startUseCaseInlineEdit]);
+
   const handleUseCaseMouseEnter = useCallback(
     (e: KonvaEventObject<MouseEvent>, shapeId: string) => {
       // Don't show hover while mouse button is held (connection drawing or drag)

@@ -152,8 +152,18 @@ describe('nodeAllowsSelfLoop — ER', () => {
 });
 
 describe('nodeAllowsSelfLoop', () => {
-  it('returns false for lifelines (self-message uses the context-menu action, not a manual loop)', () => {
-    expect(nodeAllowsSelfLoop(makeLifelineVM() as AnyNodeViewModel)).toBe(false);
+  it('lets a lifeline draw a sync or async message back to itself', () => {
+    const lifeline = makeLifelineVM() as AnyNodeViewModel;
+    expect(nodeAllowsSelfLoop(lifeline)).toBe(true);
+    expect(nodeAllowsSelfLoop(lifeline, 'MESSAGE_SYNC')).toBe(true);
+    expect(nodeAllowsSelfLoop(lifeline, 'MESSAGE_ASYNC')).toBe(true);
+  });
+
+  it('has no self-loop for the messages a lifeline cannot send itself', () => {
+    const lifeline = makeLifelineVM() as AnyNodeViewModel;
+    for (const mode of ['MESSAGE_REPLY', 'MESSAGE_CREATE', 'MESSAGE_DESTROY']) {
+      expect(nodeAllowsSelfLoop(lifeline, mode)).toBe(false);
+    }
   });
 
   it('returns false for actors (no self-loop semantics in use-case)', () => {

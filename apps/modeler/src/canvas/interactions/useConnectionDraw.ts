@@ -119,16 +119,19 @@ export function isValidErPair(s: stereotype, t: stereotype): boolean {
   return other === 'er_relationship' || other === 'er_specialization';
 }
 
+/** Message tools whose arrow can return to the lifeline it left. No tool means a sync message. */
+const SELF_MESSAGE_MODES = new Set([undefined, 'MESSAGE_SYNC', 'MESSAGE_ASYNC']);
+
 /**
- * Node kinds for which a self-loop (src === tgt) is a meaningful UI gesture.
- * No kind qualifies: a sequence self-message must be created from the lifeline's
- * "Create Self Message" context-menu action (which also seeds the nested
- * activation), so drawing a manual connection back onto the same lifeline is
- * disallowed to avoid invalid/inconsistent diagrams.
+ * Node kinds for which a self-loop (src === tgt) is a meaningful UI gesture:
+ * a sync or async message a lifeline sends itself (dragged down or out and back
+ * along its own line), and the ER "Relate" tool on an entity (recursive
+ * relationship).
  */
 export function nodeAllowsSelfLoop(vm: AnyNodeViewModel | undefined, mode?: string): boolean {
-  // Only the ER "Relate" tool: an entity related to itself (recursive relationship).
-  return mode === 'ER_RELATE' && !!vm && isErEntityViewModel(vm);
+  if (!vm) return false;
+  if (isLifelineViewModel(vm)) return SELF_MESSAGE_MODES.has(mode);
+  return mode === 'ER_RELATE' && isErEntityViewModel(vm);
 }
 
 /** A self-loop must be a real drag: releasing where it started is just a click. */
@@ -675,8 +678,8 @@ export function useConnectionDraw({
 
   const onMouseDown = useCallback(
     (e: KonvaEventObject<MouseEvent>) => {
-      // Only start a connection if the cursor was near an anchor when pressed.
-      if (!nearAnchorRef.current) return;
+      // Only the primary button draws; the others pan or open a menu.
+      if ((e.evt?.button ?? 0) !== 0) return;
 
       const stage = stageRef.current;
       if (!stage) return;
@@ -684,11 +687,11 @@ export function useConnectionDraw({
       const pos = stage.getRelativePointerPosition();
       if (!pos) return;
 
+      // Looked up here and not taken from the last mouse move: a finger, or a
+      // cursor that has not moved since the diagram changed, sends none.
       const nearest = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, nonConnectableIdsRef.current, lineTopsRef.current);
-      if (!nearest) {
-        nearAnchorRef.current = false;
-        return;
-      }
+      nearAnchorRef.current = !!nearest;
+      if (!nearest) return;
 
       // ── Start connection draw ──────────────────────────────────────────
       sourceRef.current = nearest;

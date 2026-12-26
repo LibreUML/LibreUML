@@ -2462,7 +2462,7 @@
     "classSaved": "\"{{name}}\" guardado",
     "saved": "Guardado",
     "messageNeedsLifelines": "⚠️ Los mensajes deben conectar dos líneas de vida",
-    "useSelfMessage": "⚠️ Usa «Crear mensaje a sí mismo» (clic derecho en la línea de vida)",
+    "useSelfMessage": "⚠️ Una línea de vida solo puede enviarse a sí misma un mensaje síncrono o asíncrono",
     "noSelfInheritance": "⚠️ Una clase no puede heredar de sí misma",
     "invalidRelation": "⚠️ Relación inválida según las normas UML",
     "noSelfGeneralization": "⚠️ Una relación de herencia no puede apuntar a sí misma",

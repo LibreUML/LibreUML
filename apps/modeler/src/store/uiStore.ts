@@ -74,6 +74,8 @@ interface UiStoreState {
   anchorSnapshot: AnchorSnapshot | null;
   /** Pending self-message awaiting confirmation in the self-message-warning modal. */
   pendingSelfMessage: { lifelineId: string; dropY?: number } | null;
+  /** Element just drawn whose name the canvas should open for typing, or null. */
+  pendingRenameId: string | null;
   isGetStartedOpen: boolean;
   /** Edge id whose inline properties panel is open, or null. */
   inlineEdgePanelId: string | null;
@@ -169,6 +171,8 @@ interface UiStoreState {
   openLifelineProps: (lifelineId: string) => void;
   openContinuationProps: (continuationId: string) => void;
   openSelfMessageWarning: (payload: { lifelineId: string; dropY?: number }) => void;
+  requestInlineRename: (elementId: string) => void;
+  clearInlineRename: () => void;
   closeModals: () => void;
   openInlineEdgePanel: (edgeId: string) => void;
   closeInlineEdgePanel: () => void;
@@ -214,6 +218,7 @@ export const useUiStore = create<UiStoreState>((set) => ({
   editingId: null,
   anchorSnapshot: null,
   pendingSelfMessage: null,
+  pendingRenameId: null,
   isGetStartedOpen: false,
   inlineEdgePanelId: null,
   inlineClassPanelId: null,
@@ -323,6 +328,8 @@ export const useUiStore = create<UiStoreState>((set) => ({
   openLifelineProps: (lifelineId) => set({ activeModal: "lifeline-props", editingId: lifelineId }),
   openContinuationProps: (continuationId) => set({ activeModal: "continuation-props", editingId: continuationId }),
   openSelfMessageWarning: (payload) => set({ activeModal: "self-message-warning", pendingSelfMessage: payload }),
+  requestInlineRename: (elementId) => set({ pendingRenameId: elementId }),
+  clearInlineRename: () => set({ pendingRenameId: null }),
 
   closeModals: () => set({ activeModal: null, editingId: null, anchorSnapshot: null, pendingSelfMessage: null }),
 

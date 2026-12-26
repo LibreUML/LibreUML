@@ -2462,7 +2462,7 @@
     "classSaved": "\"{{name}}\" saved",
     "saved": "Saved",
     "messageNeedsLifelines": "⚠️ Messages must connect two lifelines",
-    "useSelfMessage": "⚠️ Use “Create Self Message” (right-click the lifeline)",
+    "useSelfMessage": "⚠️ A lifeline can only send itself a sync or async message",
     "noSelfInheritance": "⚠️ A class cannot inherit from itself",
     "invalidRelation": "⚠️ Invalid relation under UML rules",
     "noSelfGeneralization": "⚠️ An inheritance cannot point to itself",

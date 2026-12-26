@@ -40,8 +40,10 @@ const LIFELINE_HEAD_W = 140;
 export const LIFELINE_HEAD_H = 50;
 export const MESSAGE_BAND_H = 50;
 export const TIMELINE_TOP_PAD = 30;
-const TIMELINE_BOTTOM_PAD = 60;
-const MIN_TIMELINE = 200;
+// A message is drawn on the line, so the line runs on past the last one: there
+// is always room for the next two or three without stretching it by hand.
+const TIMELINE_BOTTOM_PAD = 140;
+const MIN_TIMELINE = 360;
 const ACTIVATION_W = 10;
 const ACTIVATION_END_PAD = 16; // extra height when activation is still open
 const CHILD_CONTAINMENT_PAD = 8; // px a parent bar extends below its deepest child
