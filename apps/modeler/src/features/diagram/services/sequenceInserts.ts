@@ -5,7 +5,11 @@ import { useToastStore } from "../../../store/toast.store";
 import { useUiStore } from "../../../store/uiStore";
 import { standaloneModelOps, getLocalModel } from "../../../store/standaloneModelOps";
 import { isDiagramView } from "../hooks/useVFSCanvasController";
-import { defaultMessageName, nextMessageSequenceNumber } from "../../../hooks/canvas/sequenceMessageHelpers";
+import {
+  autoAssignFragmentForNewMessage,
+  defaultMessageName,
+  nextMessageSequenceNumber,
+} from "../../../hooks/canvas/sequenceMessageHelpers";
 import { yToMessageSlot, computeSlotLayout } from "../hooks/controllers/sequenceDiagramNodes";
 import { defaultOperandCount } from "../../../core/domain/vfs/vfs.types";
 import type { DiagramView, VFSFile, FragmentKind, SemanticModel } from "../../../core/domain/vfs/vfs.types";
@@ -455,6 +459,77 @@ export function reverseMessageInActiveDiagram(messageId: string): void {
     targetLifelineId: msg.sourceLifelineId,
   };
   ops.updateMessage(messageId, patch);
+}
+
+/** Whether a sync call between two lifelines is still waiting for its answer. */
+export function awaitsReply(model: SemanticModel, messageId: string): boolean {
+  const call = model.messages?.[messageId];
+  if (!call || call.messageKind !== 'SYNC') return false;
+  if (!call.sourceLifelineId || !call.targetLifelineId) return false;
+  // A call to itself returns on its own; drawing that answer says nothing.
+  if (call.sourceLifelineId === call.targetLifelineId) return false;
+  return !Object.values(model.messages ?? {}).some(
+    (m) => m.messageKind === 'REPLY' && m.inReplyTo === messageId,
+  );
+}
+
+/**
+ * Where the answer to a call belongs: after the unbroken run of messages the
+ * callee takes part in, which is as long as it can still be working on it.
+ */
+export function replySlot(model: SemanticModel, messageId: string): number {
+  const call = model.messages![messageId];
+  const later = Object.values(model.messages ?? {})
+    .filter((m) => m.sequenceNumber > call.sequenceNumber)
+    .sort((a, b) => a.sequenceNumber - b.sequenceNumber);
+  let last = call.sequenceNumber;
+  for (const m of later) {
+    const callee = call.targetLifelineId;
+    if (m.sourceLifelineId !== callee && m.targetLifelineId !== callee) break;
+    last = m.sequenceNumber;
+  }
+  return last + 1;
+}
+
+export function awaitsReplyInActiveDiagram(messageId: string): boolean {
+  const ctx = resolveActiveSequence();
+  return !!ctx && awaitsReply(ctx.activeModel, messageId);
+}
+
+/** Draws the answer to a sync call, closing its execution, and asks its name. */
+export function insertReplyInActiveDiagram(messageId: string): void {
+  const ctx = resolveActiveSequence();
+  if (!ctx || !awaitsReply(ctx.activeModel, messageId)) return;
+  const { activeModel, ops } = ctx;
+  const call = activeModel.messages![messageId];
+  const sequenceNumber = replySlot(activeModel, messageId);
+  const operand = autoAssignFragmentForNewMessage(
+    activeModel.interactionFragments ?? {},
+    activeModel.messages ?? {},
+    call.targetLifelineId,
+    call.sourceLifelineId,
+    sequenceNumber,
+  );
+
+  const newId = ops.insertMessageAt({
+    name: defaultMessageName('REPLY'),
+    messageKind: 'REPLY',
+    sourceLifelineId: call.targetLifelineId,
+    targetLifelineId: call.sourceLifelineId,
+    sequenceNumber,
+    inReplyTo: messageId,
+    ...(operand ? { fragmentId: operand.fragmentId } : {}),
+  });
+
+  const fragment = operand && activeModel.interactionFragments?.[operand.fragmentId];
+  if (operand && fragment) {
+    ops.updateFragment(operand.fragmentId, {
+      operands: fragment.operands.map((o) =>
+        o.id === operand.operandId ? { ...o, messageIds: [...o.messageIds, newId] } : o,
+      ),
+    });
+  }
+  useUiStore.getState().requestInlineRename(newId);
 }
 
 /** Deletes a message (and cascades its paired activation) from the active diagram. */

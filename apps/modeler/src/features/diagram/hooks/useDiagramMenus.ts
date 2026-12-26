@@ -23,6 +23,8 @@ import {
   insertSelfMessageInActivation,
   reverseMessageInActiveDiagram,
   deleteMessageInActiveDiagram,
+  awaitsReplyInActiveDiagram,
+  insertReplyInActiveDiagram,
 } from "../services/sequenceInserts";
 
 export type ContextMenuType = "pane" | "node" | "edge";
@@ -696,6 +698,12 @@ export const useDiagramMenus = ({
               label: t("contextMenu.node.edit"),
               onClick: () => useUiStore.getState().openMessageProps(nodeId),
             },
+            ...(awaitsReplyInActiveDiagram(nodeId)
+              ? [{
+                  label: t("contextMenu.node.addReply"),
+                  onClick: () => insertReplyInActiveDiagram(nodeId),
+                }]
+              : []),
             {
               label: t("contextMenu.edge.reverse"),
               onClick: () => reverseMessageInActiveDiagram(nodeId),

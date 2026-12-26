@@ -280,7 +280,8 @@
       "editExpansionMode": "Edit Mode…",
       "addInputExpansionNode": "Add Input Expansion Node",
       "addOutputExpansionNode": "Add Output Expansion Node",
-      "editParameterNode": "Edit Parameter…"
+      "editParameterNode": "Edit Parameter…",
+      "addReply": "Add Reply"
     },
     "edge": {
       "reverse": "Reverse Direction ⇄",
