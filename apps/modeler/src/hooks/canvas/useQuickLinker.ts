@@ -21,7 +21,7 @@ import { useWorkspaceStore } from '../../store/workspace.store';
 import { getLocalModel } from '../../store/standaloneModelOps';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
 import { undoTransaction } from '../../core/undo/undoBridge';
-import { VFS_DROP_CONFIG } from '../../canvas/hooks/useKonvaDnD';
+import { VFS_DROP_CONFIG, newNodeCorner } from '../../canvas/hooks/useKonvaDnD';
 import { quickLinkArch } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import type { stereotype } from '../../features/diagram/types/diagram.types';
 import type {
@@ -33,8 +33,6 @@ import type {
 } from '../../core/domain/vfs/vfs.types';
 
 /** Default node box used to center the new node on the drop point. */
-const NODE_WIDTH = 256;
-const NODE_HEIGHT = 120;
 
 /** Palette connection-mode → relation kind (same table as onConnect / useConnectionDraw). */
 const TOOL_TO_RELATION_KIND: Record<string, RelationKind> = {
@@ -103,13 +101,16 @@ export function useQuickLinker({ activeTabId }: UseQuickLinkerParams): UseQuickL
       const isExternalFile = !!file.isExternal;
       const model = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
 
-      // Center the node box on the drop point; lifelines etc. may override.
-      const base = { x: worldPos.x - NODE_WIDTH / 2, y: worldPos.y - NODE_HEIGHT / 2 };
-      const pos = dropConfig.overridePosition ? dropConfig.overridePosition(base) : base;
+      // The new node is centred on the drop point.
+      const cornerFor = (viewNodeId: string, elementId: string, name: string) =>
+        newNodeCorner(stereo, worldPos, file, model, { viewNodeId, elementId, name });
 
       // Architecture relations live in the repository, which has its own rules.
       if (file.diagramType === 'ARCHITECTURE_DIAGRAM') {
-        if (model) quickLinkArch(activeTabId, sourceVNId, stereo, dropConfig.getNextName(model), pos, worldPos);
+        if (model) {
+          const name = dropConfig.getNextName(model);
+          quickLinkArch(activeTabId, sourceVNId, stereo, name, cornerFor(crypto.randomUUID(), crypto.randomUUID(), name), worldPos);
+        }
         return;
       }
 
@@ -117,6 +118,7 @@ export function useQuickLinker({ activeTabId }: UseQuickLinkerParams): UseQuickL
       const newElementId = crypto.randomUUID();
       const newViewNodeId = crypto.randomUUID();
       const elementName = model && !isVisualOnly ? dropConfig.getNextName(model) : 'Note';
+      const pos = cornerFor(newViewNodeId, newElementId, elementName);
 
       // ── Relation kind + endpoints (mirror onConnect) ──────────────────────
       const rawMode = useWorkspaceStore.getState().connectionModes?.[activeTabId] as string | undefined;

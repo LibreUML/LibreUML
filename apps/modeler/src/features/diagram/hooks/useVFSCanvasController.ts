@@ -29,19 +29,12 @@ import type {
   EdgeRoutingMode,
   NodeBorderStyle,
 } from '../../../core/domain/vfs/vfs.types';
-import { buildClassDiagramNodes } from './controllers/classDiagramNodes';
-import { buildUseCaseDiagramNodes } from './controllers/useCaseDiagramNodes';
-import { buildDomainModelNodes } from './controllers/domainModelNodes';
-import { buildSequenceDiagramNodes } from './controllers/sequenceDiagramNodes';
-import { buildActivityDiagramNodes } from './controllers/activityDiagramNodes';
 import {
   archEdgeLabel,
   separateOpposingLabels,
-  buildArchitectureDiagramNodes,
   projectArchitectureView,
   reconcileArchitectureView,
 } from './controllers/architectureDiagram';
-import { buildErDiagramNodes } from './controllers/erDiagramNodes';
 import { decorateErEdges, buildErAttributeLinks } from './controllers/erProjection';
 import {
   resolveSemanticElement,
@@ -51,6 +44,7 @@ import type {
   AnyNodeViewModel,
 } from '../../../adapters/view-models/node.view-model';
 import type { ErEdgeRender } from '../../../canvas/types/canvas.types';
+import { routeNodes } from './controllers/nodeBuilders';
 
 // ─── Module-scoped state ──────────────────────────────────────────────────────
 
@@ -248,27 +242,6 @@ function ensureDefaultVFSProject(): void {
   useWorkspaceStore.getState().openTab(defaultDiagramId);
 }
 
-// ─── Router ───────────────────────────────────────────────────────────────────
-
-type NodeBuilder = (ctx: NodeBuilderContext) => VFSCanvasNode[];
-
-// Extend this record when adding a new diagram type — the switch is gone.
-const NODE_BUILDERS: Partial<Record<string, NodeBuilder>> = {
-  CLASS_DIAGRAM:     (ctx) => buildClassDiagramNodes(ctx) as VFSCanvasNode[],
-  PACKAGE_DIAGRAM:   (ctx) => buildClassDiagramNodes(ctx) as VFSCanvasNode[],
-  OBJECT_DIAGRAM:    (ctx) => buildClassDiagramNodes(ctx) as VFSCanvasNode[],
-  USE_CASE_DIAGRAM:  (ctx) => buildUseCaseDiagramNodes(ctx) as VFSCanvasNode[],
-  DOMAIN_MODEL_DIAGRAM: (ctx) => buildDomainModelNodes(ctx) as VFSCanvasNode[],
-  SEQUENCE_DIAGRAM:  (ctx) => buildSequenceDiagramNodes(ctx) as VFSCanvasNode[],
-  ACTIVITY_DIAGRAM:  (ctx) => buildActivityDiagramNodes(ctx) as VFSCanvasNode[],
-  ER_DIAGRAM:        (ctx) => buildErDiagramNodes(ctx) as unknown as VFSCanvasNode[],
-  ARCHITECTURE_DIAGRAM: (ctx) => buildArchitectureDiagramNodes(ctx) as unknown as VFSCanvasNode[],
-};
-
-function routeNodes(vfsFile: VFSFile, ctx: NodeBuilderContext): VFSCanvasNode[] {
-  return (NODE_BUILDERS[vfsFile.diagramType] ?? NODE_BUILDERS.CLASS_DIAGRAM!)(ctx);
-}
-
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
 export function useVFSCanvasController(): VFSCanvasResult {
@@ -369,7 +342,7 @@ export function useVFSCanvasController(): VFSCanvasResult {
       activeTabId,
       handleNoteUpdate,
     };
-    return routeNodes(vfsFile, ctx);
+    return routeNodes(vfsFile.diagramType, ctx);
   }, [diagramView, model, vfsFile, isStandalone, activeTabId, handleNoteUpdate]);
 
   // ── Edges (generic — all diagram types share the relations model) ─────────

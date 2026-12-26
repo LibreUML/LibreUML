@@ -127,9 +127,9 @@ describe('useQuickLinker.createNodeAndConnect', () => {
     const { createNodeAndConnect } = renderLinker();
     createNodeAndConnect(SOURCE_VN_ID, 'class', { x: 300, y: 200 });
     const newVN = view().nodes.find((n: any) => n.id !== SOURCE_VN_ID);
-    // NODE_WIDTH 256 / NODE_HEIGHT 120 → centered.
+    // An empty class box is 256 × 118.
     expect(newVN.x).toBe(300 - 128);
-    expect(newVN.y).toBe(200 - 60);
+    expect(newVN.y).toBe(200 - 59);
   });
 
   it('new edges default to straight routing mode', () => {

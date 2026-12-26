@@ -1,4 +1,7 @@
 import { useCallback, useState } from 'react';
+import { cornerForCentre } from './dropPlacement';
+import { getPackageShapeSize } from '../shapes/PackageShape';
+import type { PackageViewModel } from '../../adapters/view-models/node.view-model';
 import { useTranslation } from 'react-i18next';
 import type Konva from 'konva';
 import { useWorkspaceStore } from '../../store/workspace.store';
@@ -43,8 +46,6 @@ export const DRAG_TYPE_EXISTING = 'application/libreuml-existing-node' as const;
 export const DRAG_TYPE_PACKAGE = 'application/libreuml-package' as const;
 export const SIDEBAR_DND_TYPE = 'application/libreuml-sidebar-class' as const;
 
-const NODE_WIDTH = 256;
-const NODE_HEIGHT = 120;
 export function getNextVFSName(existingNames: string[], prefix: string): string {
   const pattern = new RegExp(`^${prefix}\\s+(\\d+)$`);
   let max = 0;
@@ -636,6 +637,51 @@ export interface UseKonvaDnDResult {
   };
 }
 
+/** Where a node created by a palette tool goes, so its middle lands on `point`. */
+export function newNodeCorner(
+  stereo: stereotype,
+  point: { x: number; y: number },
+  file: VFSFile,
+  model: SemanticModel | null | undefined,
+  node: { viewNodeId: string; elementId: string; name: string },
+): { x: number; y: number } {
+  const config = VFS_DROP_CONFIG[stereo];
+  const view = file.content;
+  if (!config || !isDiagramView(view)) return point;
+  const corner = cornerForCentre({
+    point,
+    diagramType: file.diagramType,
+    view,
+    model,
+    viewNode: {
+      id: node.viewNodeId,
+      elementId: config.isVisualOnly ? '' : node.elementId,
+      ...(config.initialDimensions ?? {}),
+    },
+    addElement: config.isVisualOnly
+      ? undefined
+      : (draft) => {
+          if (file.standalone) config.applyToLocalModelDraft(draft, node.elementId, node.name, view.nodes, view);
+          else config.applyToModelDraft(draft, node.elementId, node.name, undefined, view.nodes, view);
+        },
+  });
+  return config.overridePosition ? config.overridePosition(corner) : corner;
+}
+
+/** The same, for an element that is already in the model. */
+function existingNodeCorner(tabId: string, elementId: string, point: { x: number; y: number }): { x: number; y: number } {
+  const file = useVFSStore.getState().project?.nodes[tabId];
+  if (!file || file.type !== 'FILE' || !isDiagramView((file as VFSFile).content)) return point;
+  const { content, diagramType, standalone } = file as VFSFile;
+  return cornerForCentre({
+    point,
+    diagramType,
+    view: content as DiagramView,
+    model: standalone ? getLocalModel(tabId) : useModelStore.getState().model,
+    viewNode: { id: crypto.randomUUID(), elementId },
+  });
+}
+
 export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult {
   const { t } = useTranslation();
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
@@ -685,7 +731,8 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
     position: { x: 0, y: 0 },
   });
 
-  const getCenteredPosition = useCallback(
+  /** The point of the canvas under the pointer. */
+  const getDropPoint = useCallback(
     (clientX: number, clientY: number) => {
       const stage = stageRef.current;
       if (!stage) return { x: 0, y: 0 };
@@ -700,10 +747,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       const canvasX = (containerX - stageX) / scale;
       const canvasY = (containerY - stageY) / scale;
 
-      return {
-        x: canvasX - NODE_WIDTH / 2,
-        y: canvasY - NODE_HEIGHT / 2,
-      };
+      return { x: canvasX, y: canvasY };
     },
     [stageRef],
   );
@@ -1384,12 +1428,12 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
   }, [hierarchyModal, activeTabId]);
 
   /**
-   * Creates a new semantic element + ViewNode for the given stereotype at a
-   * canvas position. Extracted from onDrop so the cross-diagram "add anyway"
-   * path can reuse the exact same creation logic.
+   * Creates a new semantic element + ViewNode for the given stereotype, centred
+   * on a point of the canvas. Extracted from onDrop so the cross-diagram "add
+   * anyway" path can reuse the exact same creation logic.
    */
   const createNodeFromStereotype = useCallback(
-    (stereotype: stereotype, position: { x: number; y: number }) => {
+    (stereotype: stereotype, point: { x: number; y: number }) => {
       if (!activeTabId) return;
 
       const dropConfig = VFS_DROP_CONFIG[stereotype];
@@ -1406,10 +1450,13 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       if (!isDiagramView(freshContent)) return;
       // Where boxes nest, what is under the pointer decides what holds the new one.
       if (isNestedArchView(freshContent) && ARCH_TOOLS[stereotype]) {
-        const model = (freshFileNode as VFSFile).standalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
-        // The pointer is at the middle of the box, not at its corner.
-        const under = { x: position.x + NODE_WIDTH / 2, y: position.y + NODE_HEIGHT / 2 };
-        if (model) createArchElement(activeTabId, stereotype, dropConfig.getNextName(model), position, under);
+        const file = freshFileNode as VFSFile;
+        const model = file.standalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+        if (model) {
+          const name = dropConfig.getNextName(model);
+          const corner = newNodeCorner(stereotype, point, file, model, { viewNodeId: crypto.randomUUID(), elementId: crypto.randomUUID(), name });
+          createArchElement(activeTabId, stereotype, name, corner, point);
+        }
         return;
       }
 
@@ -1421,9 +1468,12 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       const isExternalFile = !!(freshFileNode as VFSFile).isExternal;
       const newElementId = crypto.randomUUID();
       const newViewNodeId = crypto.randomUUID();
-      const effectivePosition = dropConfig.overridePosition
-        ? dropConfig.overridePosition(position)
-        : position;
+      const sourceModel = isStandaloneFile ? getLocalModel(activeTabId) : useModelStore.getState().model;
+      const effectivePosition = newNodeCorner(stereotype, point, freshFileNode as VFSFile, sourceModel, {
+        viewNodeId: newViewNodeId,
+        elementId: newElementId,
+        name: sourceModel && !dropConfig.isVisualOnly ? dropConfig.getNextName(sourceModel) : 'Note',
+      });
 
       if (isStandaloneFile) {
         const currentLocalModel = getLocalModel(activeTabId);
@@ -1550,8 +1600,9 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       const archElementId = event.dataTransfer.getData(DRAG_TYPE_ARCH);
       if (archElementId) {
         if (!activeTabId) return;
-        const at = getCenteredPosition(event.clientX, event.clientY);
-        const outcome = placeArchElement(activeTabId, archElementId, at, { x: at.x + NODE_WIDTH / 2, y: at.y + NODE_HEIGHT / 2 });
+        const under = getDropPoint(event.clientX, event.clientY);
+        const at = existingNodeCorner(activeTabId, archElementId, under);
+        const outcome = placeArchElement(activeTabId, archElementId, at, under);
         if (outcome !== 'placed') showToast(t(`architecture.toast.place.${outcome}`));
         return;
       }
@@ -1560,8 +1611,8 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         return;
       }
 
-      const position = getCenteredPosition(event.clientX, event.clientY);
-      console.debug('[DnD:onDrop] position:', position, 'stageRef.current:', !!stageRef.current);
+      const point = getDropPoint(event.clientX, event.clientY);
+      console.debug('[DnD:onDrop] point:', point, 'stageRef.current:', !!stageRef.current);
 
       const packageData = event.dataTransfer.getData(DRAG_TYPE_PACKAGE);
       console.debug('[DnD:onDrop] packageData:', packageData, 'activeTabId:', activeTabId);
@@ -1655,6 +1706,8 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         console.debug('[DnD:onDrop] after fallback — existingPackageId:', existingPackageId, 'currentModel packages:', Object.keys(currentModel?.packages ?? {}));
 
         const parentViewNodeId = findParentPackageViewNode(packageFullPath);
+        const packageSize = getPackageShapeSize({ collapsed: false } as PackageViewModel);
+        const position = { x: point.x - packageSize.width / 2, y: point.y - packageSize.height / 2 };
 
         // Check if we should show hierarchy modal BEFORE placing.
         // If the dropped package has its own content (classes or sub-packages),
@@ -1814,6 +1867,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       const existingElementId = event.dataTransfer.getData(DRAG_TYPE_EXISTING);
       if (existingElementId) {
         const existingNode = checkDuplicateElement(existingElementId);
+        const position = activeTabId ? existingNodeCorner(activeTabId, existingElementId, point) : point;
         
         if (existingNode) {
           const elementName = getElementName(existingElementId);
@@ -1989,14 +2043,14 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         } catch {
           /* unregistered type — fall back to the raw diagram type */
         }
-        setCrossDiagramModal({ isOpen: true, stereotype, toolLabel, diagramLabel, position });
+        setCrossDiagramModal({ isOpen: true, stereotype, toolLabel, diagramLabel, position: point });
         return;
       }
 
-      createNodeFromStereotype(stereotype, position);
+      createNodeFromStereotype(stereotype, point);
     },
     [
-      getCenteredPosition,
+      getDropPoint,
       activeTabId,
       updateFileContent,
       checkDuplicateElement,

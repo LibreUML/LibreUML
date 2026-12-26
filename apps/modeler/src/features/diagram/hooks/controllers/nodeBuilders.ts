@@ -1,0 +1,30 @@
+import type { DiagramType } from '../../../../core/domain/vfs/vfs.types';
+import type { VFSCanvasNode } from '../useVFSCanvasController';
+import type { NodeBuilderContext } from './sharedNodeBuilders';
+import { buildActivityDiagramNodes } from './activityDiagramNodes';
+import { buildArchitectureDiagramNodes } from './architectureDiagram';
+import { buildClassDiagramNodes } from './classDiagramNodes';
+import { buildDomainModelNodes } from './domainModelNodes';
+import { buildErDiagramNodes } from './erDiagramNodes';
+import { buildSequenceDiagramNodes } from './sequenceDiagramNodes';
+import { buildUseCaseDiagramNodes } from './useCaseDiagramNodes';
+
+type NodeBuilder = (ctx: NodeBuilderContext) => VFSCanvasNode[];
+
+// Extend this record when adding a new diagram type — the switch is gone.
+const NODE_BUILDERS: Partial<Record<string, NodeBuilder>> = {
+  CLASS_DIAGRAM:     (ctx) => buildClassDiagramNodes(ctx) as VFSCanvasNode[],
+  PACKAGE_DIAGRAM:   (ctx) => buildClassDiagramNodes(ctx) as VFSCanvasNode[],
+  OBJECT_DIAGRAM:    (ctx) => buildClassDiagramNodes(ctx) as VFSCanvasNode[],
+  USE_CASE_DIAGRAM:  (ctx) => buildUseCaseDiagramNodes(ctx) as VFSCanvasNode[],
+  DOMAIN_MODEL_DIAGRAM: (ctx) => buildDomainModelNodes(ctx) as VFSCanvasNode[],
+  SEQUENCE_DIAGRAM:  (ctx) => buildSequenceDiagramNodes(ctx) as VFSCanvasNode[],
+  ACTIVITY_DIAGRAM:  (ctx) => buildActivityDiagramNodes(ctx) as VFSCanvasNode[],
+  ER_DIAGRAM:        (ctx) => buildErDiagramNodes(ctx) as unknown as VFSCanvasNode[],
+  ARCHITECTURE_DIAGRAM: (ctx) => buildArchitectureDiagramNodes(ctx) as unknown as VFSCanvasNode[],
+};
+
+/** The nodes a diagram of this type draws; unknown types read as class diagrams. */
+export function routeNodes(diagramType: DiagramType, ctx: NodeBuilderContext): VFSCanvasNode[] {
+  return (NODE_BUILDERS[diagramType] ?? NODE_BUILDERS.CLASS_DIAGRAM!)(ctx);
+}
