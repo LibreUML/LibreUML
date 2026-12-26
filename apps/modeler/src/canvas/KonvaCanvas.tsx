@@ -12,17 +12,13 @@ import { useSettingsStore } from '../store/settingsStore';
 import { useKonvaCanvasController } from './hooks/useKonvaCanvasController';
 import { useKonvaDnD } from './hooks/useKonvaDnD';
 import PackageShape, { getPackageShapeSize } from './shapes/PackageShape';
-import PartitionShape from './shapes/PartitionShape';
 import { getShapeSize, renderShape, type NodeShapeRenderProps } from './ShapeRouter';
 import {
-  NODE_KIND_DESCRIPTORS,
   type NodeDragEnd,
   type NodeEditor,
 } from './nodeKindDescriptors';
-import { getNodeKind } from '../adapters/view-models/node-kind';
 
 import { computePackageSize } from './engine/packageLayout';
-import KonvaEdge from './edges/KonvaEdge';
 import SelectionRect from './selection/SelectionRect';
 import { useSelection } from './interactions/useSelection';
 import { useDragHandler } from './interactions/useDragHandler';
@@ -62,7 +58,13 @@ import { useDiagramMenus } from '../features/diagram/hooks/useDiagramMenus';
 import { useVFSCanvasController } from '../features/diagram/hooks/useVFSCanvasController';
 import { useSelectionToolbar } from './hooks/useSelectionToolbar';
 import { useInlinePanels } from './hooks/useInlinePanels';
+import ArchNodeFrameShape from './shapes/ArchNodeFrameShape';
 import CanvasDialogs from './CanvasDialogs';
+import PartitionLayer from './layers/PartitionLayer';
+import PackageLayer from './layers/PackageLayer';
+import NodeLayer from './layers/NodeLayer';
+import { EdgeLines, EdgeLabels } from './layers/EdgeLayers';
+import { buildEdgeRenderData } from './engine/edgeRenderData';
 import { useInlineNameEditing } from './hooks/useInlineNameEditing';
 import { useUseCaseHover } from './hooks/useUseCaseHover';
 import { deletePackage } from '../features/diagram/services/deletePackage';
@@ -77,15 +79,12 @@ import MiniMap from './overlays/MiniMap';
 import CullingWarningModal from './overlays/CullingWarningModal';
 import type { KonvaNodeChange, KonvaEdgeChange } from './types/canvas.types';
 import { useTranslation } from 'react-i18next';
-import { ArchLegendShape } from './shapes/ArchLegendShape';
 import { archLegendRows } from './shapes/archLegend';
-import { ArchFrameShape } from './shapes/ArchFrameShape';
-import ArchNodeFrameShape from './shapes/ArchNodeFrameShape';
-import { frameArchHolders, isArchFrame } from './shapes/archNesting';
+import { frameArchHolders } from './shapes/archNesting';
 import { archFrame, archTitle } from './shapes/archFrame';
 import { archNotation } from './shapes/archNotation';
 import { notationLanguageOf } from '../core/architecture';
-import { type ArchElementViewModel, isArchElementViewModel, isErAttributeViewModel,
+import { isArchElementViewModel, isErAttributeViewModel,
   isNoteViewModel,
   isPackageViewModel,
   isActorViewModel,
@@ -110,8 +109,7 @@ import { type ArchElementViewModel, isArchElementViewModel, isErAttributeViewMod
   type PackageViewModel,
   type ActivityPartitionViewModel,
 } from '../adapters/view-models/node.view-model';
-import { selectAnchors, anchorPointToHandle, shouldFloat, ratioFromPoint, type NodeBounds, type LockedHandle, type NodeShape } from './edges/geometry';
-import { nodeOutlineOf } from './edges/nodeOutline';
+import { selectAnchors, anchorPointToHandle, ratioFromPoint, type NodeBounds, type LockedHandle } from './edges/geometry';
 import type { AnchorSnapshot } from '../store/uiStore';
 import type { RelationKind } from '../core/domain/vfs/vfs.types';
 import { yToMessageSlot, yToInvariantSlot, messageYForIndex, computeSlotLayout } from '../features/diagram/hooks/controllers/sequenceDiagramNodes';
@@ -1588,70 +1586,12 @@ export default function KonvaCanvas() {
 
   // Pre-compute edge render data so both the "edges" and "edge-labels" layers
   // can share it without duplicating the bounds/visibility logic.
-  const edgeRenderData = useMemo(() => {
-    // Floating anchors: default routing for UseCase diagrams so actor–usecase
-    // associations enter radially instead of snapping to 8 fixed handles.
-    const isUseCaseDiagram = vfsController.vfsFile?.diagramType === 'USE_CASE_DIAGRAM';
-    // Outline for floating intersection: UseCase ovals and ER ovals → ellipse,
-    // Chen relationships → diamond, everything else → rect (see nodeOutlineOf).
-    const shapeOutlineOf = (nodeId: string): NodeShape =>
-      nodeOutlineOf(shapes.find((sh) => sh.id === nodeId)?.data);
-
-    // Packages and SystemBoundaries are containers — exclude them from obstacle avoidance
-    // so edges route freely through their interiors.
-    const nonPackageIds = new Set(
-      shapes
-        .filter((s) => s.type !== 'package' && !isSystemBoundaryViewModel(s.data) && !isArchFrame(s))
-        .map((s) => s.id),
-    );
-
-    const isNodeInCollapsedPackage = (nodeId: string): boolean => {
-      const nodeShape = shapes.find((s) => s.id === nodeId);
-      if (!nodeShape || !nodeShape.parentPackageId) return false;
-      let parentId: string | null | undefined = nodeShape.parentPackageId;
-      while (parentId) {
-        const parentShape = shapes.find((s) => s.id === parentId);
-        if (
-          parentShape &&
-          isPackageViewModel(parentShape.data) &&
-          parentShape.data.collapsed
-        ) return true;
-        parentId = parentShape?.parentPackageId;
-      }
-      return false;
-    };
-
-    return edges
-      .map((edge) => {
-        const isSelfLoop = edge.sourceId === edge.targetId;
-        const sourceBounds = boundsMap.get(edge.sourceId);
-        const targetBounds = isSelfLoop ? sourceBounds : boundsMap.get(edge.targetId);
-        if (!sourceBounds || !targetBounds) return null;
-        const isVisible =
-          visibleNodeIds.has(edge.sourceId) || visibleNodeIds.has(edge.targetId);
-        const shouldHideEdge =
-          isNodeInCollapsedPackage(edge.sourceId) ||
-          isNodeInCollapsedPackage(edge.targetId);
-        const obstacles = isSelfLoop
-          ? []
-          : [...boundsMap.entries()]
-              .filter(
-                ([id]) =>
-                  id !== edge.sourceId && id !== edge.targetId && nonPackageIds.has(id),
-              )
-              .map(([, b]) => b);
-        const floating = shouldFloat({
-          isUseCaseDiagram,
-          isSelfLoop,
-          anchorLocked: edge.anchorLocked,
-          routingMode: edge.routingMode,
-        });
-        const sourceShape = shapeOutlineOf(edge.sourceId);
-        const targetShape = shapeOutlineOf(edge.targetId);
-        return { edge, isSelfLoop, sourceBounds, targetBounds, isVisible, shouldHideEdge, obstacles, floating, sourceShape, targetShape };
-      })
-      .filter((d): d is NonNullable<typeof d> => d !== null);
-  }, [shapes, edges, boundsMap, visibleNodeIds, vfsController.vfsFile?.diagramType]);
+  const edgeRenderData = useMemo(
+    () => buildEdgeRenderData({
+      shapes, edges, boundsMap, visibleNodeIds, diagramType: vfsController.vfsFile?.diagramType,
+    }),
+    [shapes, edges, boundsMap, visibleNodeIds, vfsController.vfsFile?.diagramType],
+  );
 
   // P2 — live insertion guide: while drawing a message on a SEQUENCE diagram,
   // show a dashed horizontal line at the slot under the cursor + a "#k" badge so
@@ -1832,297 +1772,75 @@ export default function KonvaCanvas() {
             )}
           </Layer>
 
-          <Layer name="partitions">
-            {sortedShapes
-              .filter((shape) => isActivityPartitionViewModel(shape.data))
-              .map((shape) => {
-                const pos = positionOverrides.get(shape.id) ?? { x: shape.x, y: shape.y };
-                const vm = shape.data as ActivityPartitionViewModel;
-                const isVisible = visibleNodeIds.has(shape.id);
-                const bounds = boundsMap.get(shape.id);
-                const dropHighlight = hoveredPartitionId === shape.id ? 'valid' : null;
+          <PartitionLayer
+            sortedShapes={sortedShapes} positionOverrides={positionOverrides} visibleNodeIds={visibleNodeIds} boundsMap={boundsMap} selectedIds={selectedIds}
+            hoveredPartitionId={hoveredPartitionId}
+            handlePartitionDblClick={handlePartitionDblClick}
+            handleNodeContextMenu={handleNodeContextMenu}
+            handlePartitionResizeEnd={handlePartitionResizeEnd}
+          />
 
-                return (
-                  <PartitionShape
-                    key={shape.id}
-                    viewModel={vm}
-                    x={pos.x}
-                    y={pos.y}
-                    width={bounds?.width ?? vm.width}
-                    height={bounds?.height ?? 200}
-                    selected={selectedIds.has(shape.id)}
-                    dropHighlight={dropHighlight}
-                    onDblClick={() => handlePartitionDblClick(shape.id)}
-                    onContextMenu={handleNodeContextMenu}
-                    onResizeEnd={handlePartitionResizeEnd}
-                    visible={isVisible}
-                  />
-                );
-              })}
-          </Layer>
+          <PackageLayer
+            shapes={shapes} sortedShapes={sortedShapes} positionOverrides={positionOverrides} visibleNodeIds={visibleNodeIds} boundsMap={boundsMap} selectedIds={selectedIds}
+            connectionDraw={connectionDraw}
+            guardedDragStart={guardedDragStart}
+            handleDragMove={handleDragMove}
+            handleDragEnd={handleDragEnd}
+            onNodeClick={onNodeClick}
+            handleNodeContextMenu={handleNodeContextMenu}
+            archDecor={archDecor}
+            dragPositions={dragPositions}
+            packageChildBoundsMap={packageChildBoundsMap}
+            hoveredPackageId={hoveredPackageId}
+            isHoverValid={isHoverValid}
+            handleToggleCollapse={handleToggleCollapse}
+            handlePackageResizeEnd={handlePackageResizeEnd}
+          />
 
-          <Layer name="packages">
-            {archDecor?.frame && <ArchFrameShape {...archDecor.frame} />}
-            {sortedShapes.filter(isArchFrame).map((shape) => {
-              const box = boundsMap.get(shape.id)!;
-              // While it is the one being carried, Konva places it: its props must hold still.
-              const at = dragPositions?.has(shape.id) ? positionOverrides.get(shape.id) ?? shape : box;
-              return (
-                <ArchNodeFrameShape
-                  key={shape.id}
-                  viewModel={shape.data as ArchElementViewModel}
-                  x={at.x}
-                  y={at.y}
-                  width={box.width}
-                  height={box.height}
-                  selected={selectedIds.has(shape.id)}
-                  opacity={connectionDraw.candidateValidity?.get(shape.id) === false ? 0.3 : undefined}
-                  visible={visibleNodeIds.has(shape.id)}
-                  draggable
-                  onDragStart={guardedDragStart}
-                  onDragMove={handleDragMove}
-                  onDragEnd={handleDragEnd}
-                  onNodeClick={onNodeClick}
-                  onDblClick={() => (shape.data as ArchElementViewModel).onOpenProps?.()}
-                  onContextMenu={handleNodeContextMenu}
-                />
-              );
-            })}
-            {sortedShapes
-              .filter((shape) => isPackageViewModel(shape.data))
-              .map((shape) => {
-                const pos = positionOverrides.get(shape.id) ?? { x: shape.x, y: shape.y };
-                const vm = shape.data as PackageViewModel;
-                const isVisible = visibleNodeIds.has(shape.id);
-                
-                let isDescendantOfCollapsed = false;
-                if (shape.parentPackageId) {
-                  let parentId: string | null | undefined = shape.parentPackageId;
-                  while (parentId) {
-                    const parentShape = shapes.find((s) => s.id === parentId);
-                    if (parentShape && isPackageViewModel(parentShape.data) && parentShape.data.collapsed) {
-                      isDescendantOfCollapsed = true;
-                      break;
-                    }
-                    parentId = parentShape?.parentPackageId;
-                  }
-                }
-                
-                const dropHighlight = 
-                  hoveredPackageId === shape.id 
-                    ? (isHoverValid ? 'valid' : 'invalid')
-                    : null;
-                const pkgBounds = boundsMap.get(shape.id);
-                
-                return (
-                  <PackageShape
-                    key={shape.id}
-                    viewModel={vm}
-                    x={pos.x}
-                    y={pos.y}
-                    width={pkgBounds?.width}
-                    height={pkgBounds?.height}
-                    childBounds={packageChildBoundsMap.get(shape.id)}
-                    selected={selectedIds.has(shape.id)}
-                    dropHighlight={dropHighlight}
-                    onToggleCollapse={handleToggleCollapse}
-                    onResizeEnd={handlePackageResizeEnd}
-                    draggable
-                    onDragStart={guardedDragStart}
-                    onDragMove={handleDragMove}
-                    onDragEnd={handleDragEnd}
-                    onNodeClick={onNodeClick}
-                    onContextMenu={handleNodeContextMenu}
-                    visible={isVisible && !isDescendantOfCollapsed}
-                  />
-                );
-              })}
-          </Layer>
+          <EdgeLines
+            edgeRenderData={edgeRenderData}
+            highlightedEdgeIds={highlightedEdgeIds}
+            dimmedEdgeIds={dimmedEdgeIds}
+            selectedEdgeId={selectedEdgeId}
+            hoveredEdgeId={hoveredEdgeId}
+            fireEdgeDblClick={fireEdgeDblClick}
+            onEdgeClick={onEdgeClick}
+            handleEdgeContextMenu={handleEdgeContextMenu}
+            handleEdgeMouseEnter={handleEdgeMouseEnter}
+            handleEdgeMouseLeave={handleEdgeMouseLeave}
+          />
 
-          <Layer name="edges">
-            {edgeRenderData.map(({ edge, isSelfLoop, sourceBounds, targetBounds, isVisible, shouldHideEdge, obstacles, floating, sourceShape, targetShape }) => (
-              <KonvaEdge
-                key={edge.id}
-                id={edge.id}
-                kind={edge.kind}
-                sourceNavigable={edge.sourceNavigable}
-                targetNavigable={edge.targetNavigable}
-                sourceBounds={sourceBounds}
-                targetBounds={targetBounds}
-                isSelfLoop={isSelfLoop}
-                obstacles={obstacles}
-                anchorLocked={edge.anchorLocked}
-                sourceHandle={edge.sourceHandle ?? undefined}
-                targetHandle={edge.targetHandle ?? undefined}
-                sourceAnchor={edge.sourceAnchor}
-                targetAnchor={edge.targetAnchor}
-                floating={floating}
-                sourceShape={sourceShape}
-                targetShape={targetShape}
-                waypoints={edge.waypoints}
-                routingMode={edge.routingMode}
-                colorOverride={edge.color}
-                lineWidthOverride={edge.lineWidth}
-                lineStyleOverride={edge.lineStyle}
-                fontFamilyOverride={edge.fontFamily}
-                fontSizeOverride={edge.fontSize}
-                isInterrupting={edge.isInterrupting}
-                er={edge.er}
-                isHighlighted={highlightedEdgeIds.has(edge.id) || selectedEdgeId === edge.id}
-                isHovered={hoveredEdgeId === edge.id}
-                isDimmed={dimmedEdgeIds.has(edge.id)}
-                renderMode="lines"
-                onSelect={onEdgeClick}
-                onContextMenu={handleEdgeContextMenu}
-                onMouseEnter={handleEdgeMouseEnter}
-                onMouseLeave={handleEdgeMouseLeave}
-                onDblClick={fireEdgeDblClick}
-                visible={isVisible && !shouldHideEdge}
-              />
-            ))}
-          </Layer>
-
-          <Layer name="nodes">
-            {sortedShapes
-              .filter((shape) => !isPackageViewModel(shape.data) && !isActivityPartitionViewModel(shape.data) && !isArchFrame(shape))
-              .map((shape) => {
-                const pos = positionOverrides.get(shape.id) ?? { x: shape.x, y: shape.y };
-                const vm = shape.data;
-                const isVisible = visibleNodeIds.has(shape.id);
-                
-                let isDescendantOfCollapsed = false;
-                if (shape.parentPackageId) {
-                  let parentId: string | null | undefined = shape.parentPackageId;
-                  while (parentId) {
-                    const parentShape = shapes.find((s) => s.id === parentId);
-                    if (parentShape && isPackageViewModel(parentShape.data) && parentShape.data.collapsed) {
-                      isDescendantOfCollapsed = true;
-                      break;
-                    }
-                    parentId = parentShape?.parentPackageId;
-                  }
-                }
-                
-                // A0 (ADR-0009): what this kind can do is read from its
-                // descriptor; only the closures still live here.
-                const descriptor = NODE_KIND_DESCRIPTORS[getNodeKind(vm) ?? 'class'];
-
-                const editor = editorHandlers[descriptor.editor];
-                const onDblClick = editor
-                  ? (e: KonvaEventObject<MouseEvent>) => {
-                      // Konva also counts two quick right-clicks as a double click,
-                      // which would open the editor instead of the context menu.
-                      if (e.evt.button === 2) return;
-                      editor(shape.id, vm, e);
-                    }
-                  : undefined;
-
-                const onContextMenu = isUseCaseViewModel(vm)
-                  ? (e: KonvaEventObject<PointerEvent>, nodeId: string) => {
-                      dismissUcHover();
-                      handleNodeContextMenu(e, nodeId);
-                    }
-                  : handleNodeContextMenu;
-
-                // Vertical-only, store-backed drag: messages, the slot-anchored
-                // derived elements, and movable fragment containers lock X and
-                // persist Y. The lifeline is the mirror case, locking Y.
-                const isVerticalDrag = descriptor.dragAxis === 'vertical';
-                // Strong highlight: while connecting, dim nodes that are illegal
-                // targets for the active relation so legal ones stand out.
-                const connectDimmed = connectionDraw.candidateValidity?.get(shape.id) === false;
-                return renderShape(vm, {
-                  key: shape.id,
-                  x: pos.x,
-                  y: pos.y,
-                  selected: selectedIds.has(shape.id),
-                  opacity: connectDimmed ? 0.3 : undefined,
-                  draggable: descriptor.draggable,
-                  visible: isVisible && !isDescendantOfCollapsed,
-                  onDragStart: isVerticalDrag ? undefined : guardedDragStart,
-                  onDragMove: isVerticalDrag ? undefined : handleDragMove,
-                  onDragEnd: dragEndHandlers[descriptor.dragEnd],
-                  dragBoundFunc: isVerticalDrag
-                    ? (p: { x: number; y: number }) => {
-                        // Pin X in screen space (dragBoundFunc is absolute), else
-                        // a panned/zoomed canvas snaps the glyph on the click.
-                        const stage = stageRef.current;
-                        const scale = stage?.scaleX() ?? 1;
-                        const stageOffX = stage?.x() ?? 0;
-                        return { x: pos.x * scale + stageOffX, y: p.y };
-                      }
-                    : descriptor.dragAxis === 'horizontal'
-                    ? (p: { x: number; y: number }) => {
-                        const stage = stageRef.current;
-                        const scale = stage?.scaleX() ?? 1;
-                        const stageOffY = stage?.y() ?? 0;
-                        return { x: p.x, y: pos.y * scale + stageOffY };
-                      }
-                    : undefined,
-                  onNodeClick,
-                  onDblClick,
-                  onContextMenu,
-                  onMouseEnter: handleUseCaseMouseEnter,
-                  onMouseLeave: handleUseCaseMouseLeave,
-                  onResizeEnd: resizeHandlers[descriptor.resize],
-                  onResetTimeline: descriptor.resetTimeline
-                    ? handleLifelineTimelineReset
-                    : undefined,
-                  isDropTarget: hoveredPackageId === shape.id || hoveredStructuredId === shape.id,
-                });
-              })}
-            {archDecor && <ArchLegendShape {...archDecor.legend} />}
-          </Layer>
+          <NodeLayer
+            shapes={shapes} sortedShapes={sortedShapes} positionOverrides={positionOverrides} visibleNodeIds={visibleNodeIds} boundsMap={boundsMap} selectedIds={selectedIds}
+            connectionDraw={connectionDraw}
+            guardedDragStart={guardedDragStart}
+            handleDragMove={handleDragMove}
+            onNodeClick={onNodeClick}
+            handleNodeContextMenu={handleNodeContextMenu}
+            archDecor={archDecor}
+            stageRef={stageRef}
+            editorHandlers={editorHandlers}
+            dragEndHandlers={dragEndHandlers}
+            resizeHandlers={resizeHandlers}
+            dismissUcHover={dismissUcHover}
+            handleUseCaseMouseEnter={handleUseCaseMouseEnter}
+            handleUseCaseMouseLeave={handleUseCaseMouseLeave}
+            handleLifelineTimelineReset={handleLifelineTimelineReset}
+            hoveredPackageId={hoveredPackageId}
+            hoveredStructuredId={hoveredStructuredId}
+          />
 
           {/* Edge labels rendered above nodes so they're never occluded by node shapes */}
-          <Layer name="edge-labels">
-            {edgeRenderData.map(({ edge, isSelfLoop, sourceBounds, targetBounds, isVisible, shouldHideEdge, obstacles, floating, sourceShape, targetShape }) => (
-              <KonvaEdge
-                key={edge.id + '-lbl'}
-                id={edge.id}
-                kind={edge.kind}
-                sourceBounds={sourceBounds}
-                targetBounds={targetBounds}
-                isSelfLoop={isSelfLoop}
-                obstacles={obstacles}
-                anchorLocked={edge.anchorLocked}
-                sourceHandle={edge.sourceHandle ?? undefined}
-                targetHandle={edge.targetHandle ?? undefined}
-                sourceAnchor={edge.sourceAnchor}
-                targetAnchor={edge.targetAnchor}
-                floating={floating}
-                sourceShape={sourceShape}
-                targetShape={targetShape}
-                waypoints={edge.waypoints}
-                routingMode={edge.routingMode}
-                colorOverride={edge.color}
-                lineWidthOverride={edge.lineWidth}
-                lineStyleOverride={edge.lineStyle}
-                fontFamilyOverride={edge.fontFamily}
-                fontSizeOverride={edge.fontSize}
-                label={edge.label}
-                labelShift={edge.labelShift}
-                sourceMultiplicity={edge.sourceMultiplicity}
-                targetMultiplicity={edge.targetMultiplicity}
-                sourceRole={edge.sourceRole}
-                targetRole={edge.targetRole}
-                condition={edge.condition}
-                guard={edge.guard}
-                weight={edge.weight}
-                isInterrupting={edge.isInterrupting}
-                er={edge.er}
-                isHighlighted={highlightedEdgeIds.has(edge.id) || selectedEdgeId === edge.id}
-                isHovered={hoveredEdgeId === edge.id}
-                isDimmed={dimmedEdgeIds.has(edge.id)}
-                renderMode="labels"
-                selected={selectedEdgeId === edge.id}
-                onWaypointsChange={handleEdgeWaypointsChange}
-                onEndpointDrop={handleEndpointDrop}
-                onDblClick={fireEdgeDblClick}
-                visible={isVisible && !shouldHideEdge}
-              />
-            ))}
-          </Layer>
+          <EdgeLabels
+            edgeRenderData={edgeRenderData}
+            highlightedEdgeIds={highlightedEdgeIds}
+            dimmedEdgeIds={dimmedEdgeIds}
+            selectedEdgeId={selectedEdgeId}
+            hoveredEdgeId={hoveredEdgeId}
+            fireEdgeDblClick={fireEdgeDblClick}
+            handleEdgeWaypointsChange={handleEdgeWaypointsChange}
+            handleEndpointDrop={handleEndpointDrop}
+          />
 
           <Layer name="selection">
             {lassoRect && (
