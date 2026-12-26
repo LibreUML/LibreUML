@@ -1,6 +1,6 @@
 import type { IRErAttribute, SemanticModel } from '../../../../core/domain/vfs/vfs.types';
 import type { ErAttributeInput } from '../../../../store/erModelOps';
-import { emptyErAttrRow, type ErAttrRow } from '../shared/ErAttributesEditor';
+import { emptyErAttrRow, type ErAttrRow } from '../shared/erAttrRows';
 
 /** Attribute rows of an owner, in order, for the editable table. */
 export function rowsFromOwner(model: SemanticModel | null | undefined, attributeIds: readonly string[]): ErAttrRow[] {

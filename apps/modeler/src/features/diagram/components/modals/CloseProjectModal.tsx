@@ -2,16 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { X, FolderX } from "lucide-react";
 import { useTranslation } from "react-i18next";
-
-const SUPPRESS_KEY = "libreuml-suppress-close-project-warning";
-
-export function isCloseProjectWarningSuppressed(): boolean {
-  try {
-    return localStorage.getItem(SUPPRESS_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
+import { SUPPRESS_CLOSE_WARNING_KEY } from "./closeProjectWarning";
 
 interface CloseProjectModalProps {
   isOpen: boolean;
@@ -30,7 +21,7 @@ export default function CloseProjectModal({
   const handleConfirm = () => {
     if (dontShowAgain) {
       try {
-        localStorage.setItem(SUPPRESS_KEY, "1");
+        localStorage.setItem(SUPPRESS_CLOSE_WARNING_KEY, "1");
       } catch {
         // storage unavailable — proceed anyway
       }

@@ -47,4 +47,11 @@ export default defineConfig([
       'react-refresh/only-export-components': 'warn',
     },
   },
+  {
+    // A canvas shape exports, beside its drawing, the function that measures it.
+    // Both use the same paddings and fonts and must change together; splitting
+    // them would only buy hot reload while editing a shape.
+    files: ['src/canvas/shapes/**/*.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])

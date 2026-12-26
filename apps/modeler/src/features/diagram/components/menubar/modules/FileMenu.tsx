@@ -27,9 +27,8 @@ import { useVFSStore } from "../../../../../store/project-vfs.store";
 import { useUiStore } from "../../../../../store/uiStore";
 import { undoManager } from "../../../../../core/undo/instance";
 import type { VFSFile } from "../../../../../core/domain/vfs/vfs.types";
-import CloseProjectModal, {
-  isCloseProjectWarningSuppressed,
-} from "../../modals/CloseProjectModal";
+import CloseProjectModal from "../../modals/CloseProjectModal";
+import { isCloseProjectWarningSuppressed } from "../../modals/closeProjectWarning";
 import SaveProjectWarningModal from "../../modals/SaveProjectWarningModal";
 import { useAuthStore } from "../../../../auth/store/auth.store";
 import { useSyncStore } from "../../../../../store/sync.store";

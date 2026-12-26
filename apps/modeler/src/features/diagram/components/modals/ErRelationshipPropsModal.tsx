@@ -8,7 +8,8 @@ import {
   applyUpdateErRelationship,
   getErParticipations,
 } from '../../../../store/erModelOps';
-import ErAttributesEditor, { type ErAttrRow } from '../shared/ErAttributesEditor';
+import ErAttributesEditor from '../shared/ErAttributesEditor';
+import type { ErAttrRow } from '../shared/erAttrRows';
 import ErCardinalityFields from '../shared/ErCardinalityFields';
 import ErModalShell from './erModalShell';
 import { inputsFromRows, rowsFromOwner } from './erModalHelpers';
