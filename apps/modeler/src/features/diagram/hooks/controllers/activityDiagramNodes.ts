@@ -45,6 +45,7 @@ import {
   type NodeBuilderContext,
 } from './sharedNodeBuilders';
 import { SN_DEFAULT_W, SN_DEFAULT_H } from '../../../../canvas/shapes/StructuredNodeShape';
+import { draftFile } from '../../../../store/draftFile';
 
 /** IR activity types that render as the rounded action box. */
 const ACTION_TYPES = new Set<IRActivityNode['activityType']>(['ACTION', 'CALL_OPERATION']);
@@ -332,8 +333,8 @@ function reorderActivityPartition(
       scope: activeTabId,
       mutations: [{
         store: 'vfs',
-        mutate: (draft: any) => {
-          const file = draft.project?.nodes[activeTabId];
+        mutate: (draft) => {
+          const file = draftFile(draft, activeTabId);
           if (!file || !isDiagramView(file.content) || !file.localModel) return;
           applyUpdateActivityPartition(file.localModel, swap.a.elementId, { index: swap.a.index });
           applyUpdateActivityPartition(file.localModel, swap.b.elementId, { index: swap.b.index });
@@ -348,7 +349,7 @@ function reorderActivityPartition(
       mutations: [
         {
           store: 'model',
-          mutate: (draft: any) => {
+          mutate: (draft) => {
             if (!draft.model) return;
             applyUpdateActivityPartition(draft.model, swap.a.elementId, { index: swap.a.index });
             applyUpdateActivityPartition(draft.model, swap.b.elementId, { index: swap.b.index });
@@ -356,8 +357,8 @@ function reorderActivityPartition(
         },
         {
           store: 'vfs',
-          mutate: (draft: any) => {
-            const file = draft.project?.nodes[activeTabId];
+          mutate: (draft) => {
+            const file = draftFile(draft, activeTabId);
             if (!file || !isDiagramView(file.content)) return;
             relayoutPartitionViewNodes(file.content.nodes, partitionsById);
           },
@@ -403,8 +404,8 @@ function deleteActivityPartition(ctx: NodeBuilderContext, viewNode: ViewNode): v
       scope: activeTabId,
       mutations: [{
         store: 'vfs',
-        mutate: (draft: any) => {
-          const file = draft.project?.nodes[activeTabId];
+        mutate: (draft) => {
+          const file = draftFile(draft, activeTabId);
           if (!file || !isDiagramView(file.content) || !file.localModel) return;
           applyDeleteActivityPartition(file.localModel, elementId);
           applyView(file.content.nodes);
@@ -418,15 +419,15 @@ function deleteActivityPartition(ctx: NodeBuilderContext, viewNode: ViewNode): v
       mutations: [
         {
           store: 'model',
-          mutate: (draft: any) => {
+          mutate: (draft) => {
             if (!draft.model) return;
             applyDeleteActivityPartition(draft.model, elementId);
           },
         },
         {
           store: 'vfs',
-          mutate: (draft: any) => {
-            const file = draft.project?.nodes[activeTabId];
+          mutate: (draft) => {
+            const file = draftFile(draft, activeTabId);
             if (!file || !isDiagramView(file.content)) return;
             applyView(file.content.nodes);
           },

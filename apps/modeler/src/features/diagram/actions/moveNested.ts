@@ -5,6 +5,8 @@ import { undoTransaction } from '../../../core/undo/undoBridge';
 import { useVFSStore } from '../../../store/project-vfs.store';
 import { useModelStore } from '../../../store/model.store';
 import type { SemanticModel, VFSFile } from '../../../core/domain/vfs/vfs.types';
+import { draftFile } from '../../../store/draftFile';
+import type { VFSStoreState } from '../../../store/project-vfs.store';
 
 /**
  * Saves a drag that takes something into or out of a box that holds others: the
@@ -20,8 +22,8 @@ export function moveNested(fileId: string, positions: ReadonlyMap<string, { x: n
   const plan = planNestedDrag(file.content.nodes, nesting.rules(model), positions);
   if (!plan) return false;
 
-  const place = (draft: any) => {
-    const node = draft.project?.nodes[fileId];
+  const place = (draft: VFSStoreState) => {
+    const node = draftFile(draft, fileId);
     if (!node || !isDiagramView(node.content)) return;
     for (const vn of node.content.nodes) {
       const to = plan.places.get(vn.id);
@@ -38,15 +40,15 @@ export function moveNested(fileId: string, positions: ReadonlyMap<string, { x: n
     mutations: file.standalone
       ? [{
           store: 'vfs',
-          mutate: (draft: any) => {
+          mutate: (draft) => {
             place(draft);
-            const localModel = draft.project?.nodes[fileId]?.localModel;
+            const localModel = draftFile(draft, fileId)?.localModel;
             if (localModel) hold(localModel);
           },
         }]
       : [
           { store: 'vfs', mutate: place },
-          { store: 'model', mutate: (draft: any) => { if (draft.model) hold(draft.model); } },
+          { store: 'model', mutate: (draft) => { if (draft.model) hold(draft.model); } },
         ],
     affectedElementIds: [...positions.keys()],
   });

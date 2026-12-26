@@ -118,7 +118,7 @@ export function useKonvaAutoLayout() {
         };
       });
 
-      withUndo('vfs', 'Auto-layout', activeTabId, (draft: any) => {
+      withUndo('vfs', 'Auto-layout', activeTabId, (draft) => {
         const node = draft.project?.nodes[activeTabId];
         if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
         node.content.nodes = updatedNodes;

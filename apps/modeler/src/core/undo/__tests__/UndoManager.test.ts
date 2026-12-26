@@ -1,8 +1,25 @@
 import { describe, it, expect, vi } from 'vitest';
 import { enablePatches } from 'immer';
 import { UndoManager } from '../UndoManager';
-import { undoTransaction, withUndo } from '../undoTransaction';
-import type { UndoManagerConfig } from '../types';
+import {
+  undoTransaction as applyTransaction,
+  withUndo as applyWithUndo,
+  type TransactionSpec,
+} from '../undoTransaction';
+import type { StoreKey, UndoManagerConfig } from '../types';
+
+// These stores are small stand-ins for the real ones, so their drafts are not
+// the app's: `never` lets each recipe say which fake state it changes.
+type FakeRecipe = (draft: never) => void;
+type Stores = Parameters<typeof applyTransaction>[2];
+const undoTransaction = applyTransaction as unknown as (
+  spec: Omit<TransactionSpec, 'mutations'> & { mutations: { store: StoreKey; mutate: FakeRecipe }[] },
+  manager: UndoManager,
+  stores: Stores,
+) => void;
+const withUndo = applyWithUndo as unknown as (
+  store: StoreKey, label: string, scope: string, mutate: FakeRecipe, manager: UndoManager, stores: Stores,
+) => void;
 
 enablePatches();
 

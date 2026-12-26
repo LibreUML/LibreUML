@@ -13,13 +13,14 @@ import { useVFSStore } from './project-vfs.store';
 import { withUndo } from '../core/undo/undoBridge';
 import type { VFSFile, SemanticModel } from '../core/domain/vfs/vfs.types';
 import { buildModelOps, type ModelOperations } from './modelOps';
+import { draftFile } from './draftFile';
 
 /** Reads the localModel for a file directly from VFSStore (no subscription). */
 export function getLocalModel(fileId: string): SemanticModel | null {
   const project = useVFSStore.getState().project;
   if (!project) return null;
   const node = project.nodes[fileId];
-  if (!node || node.type !== 'FILE') return null;
+  if (!node) return null;
   return (node as VFSFile).localModel ?? null;
 }
 
@@ -38,9 +39,9 @@ export function standaloneModelOps(fileId: string): ModelOperations {
     // untouched.
     commit: (label, apply) =>
       withUndo('vfs', label, fileId, (draft) => {
-        const node = draft.project?.nodes[fileId];
-        const own: SemanticModel | undefined = node?.localModel;
-        if (!own) return;
+        const node = draftFile(draft, fileId);
+        const own = node?.localModel;
+        if (!node || !own || !draft.project) return;
         apply(own);
         if (current(own as never) === original(own as never)) return;
         // The autosave and the cloud sync watch these two stamps.

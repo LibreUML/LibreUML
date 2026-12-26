@@ -41,7 +41,7 @@ function normalize(m: SemanticModel): SemanticModel {
   return m;
 }
 
-interface ModelStoreState extends ModelOperations {
+export interface ModelStoreState extends ModelOperations {
   model: SemanticModel | null;
 
   initModel: (domainModelId: string) => void;

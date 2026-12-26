@@ -4,9 +4,11 @@
  * package and putting a package on the diagram.
  */
 import { undoTransaction } from '../../../core/undo/undoBridge';
+import type { StoreMutation } from '../../../core/undo/types';
 import type { IRPackage, SemanticModel, ViewNode } from '../../../core/domain/vfs/vfs.types';
 import type { ModelOperations } from '../../../store/modelOps';
 import { isDiagramView } from '../hooks/useVFSCanvasController';
+import { draftFile } from '../../../store/draftFile';
 
 /** Returns the new path, or null when there is nothing to rename. */
 export function renamePackage({
@@ -65,9 +67,9 @@ export function moveIntoDrawnPackage({
     mutations: [
       {
         store: 'vfs',
-        mutate: (draft: any) => {
-          const file = draft.project?.nodes[fileId];
-          if (!file || file.type !== 'FILE' || !isDiagramView(file.content)) return;
+        mutate: (draft) => {
+          const file = draftFile(draft, fileId);
+          if (!file || !isDiagramView(file.content)) return;
           const vn = file.content.nodes.find((n: ViewNode) => n.id === viewNodeId);
           if (vn) vn.parentPackageId = packageViewNodeId;
           // For standalone: also update packageName in localModel
@@ -80,15 +82,15 @@ export function moveIntoDrawnPackage({
         },
       },
       ...(!isStandalone ? [{
-        store: 'model' as const,
-        mutate: (draft: any) => {
+        store: 'model',
+        mutate: (draft) => {
           if (!draft.model) return;
           const el = draft.model.classes[elementId]
             ?? draft.model.interfaces[elementId]
             ?? draft.model.enums[elementId];
           if (el) { el.packageName = packagePath; draft.model.updatedAt = Date.now(); }
         },
-      }] : []),
+      }] satisfies StoreMutation[] : []),
     ],
     affectedElementIds: [elementId],
   });
@@ -110,9 +112,9 @@ export function addPackageToCanvas({
       scope: fileId,
       mutations: [{
         store: 'vfs',
-        mutate: (draft: any) => {
-          const file = draft.project?.nodes[fileId];
-          if (!file || file.type !== 'FILE' || !isDiagramView(file.content)) return;
+        mutate: (draft) => {
+          const file = draftFile(draft, fileId);
+          if (!file || !isDiagramView(file.content)) return;
           file.content.nodes.push({ id: newVNId, elementId: packageId, x: 200, y: 200, collapsed: false });
         },
       }],
@@ -133,9 +135,9 @@ export function addPackageToCanvas({
         scope: fileId,
         mutations: [{
           store: 'vfs',
-          mutate: (draft: any) => {
-            const node = draft.project?.nodes[fileId];
-            if (!node || node.type !== 'FILE') return;
+          mutate: (draft) => {
+            const node = draftFile(draft, fileId);
+            if (!node) return;
             if (!node.localModel) return;
             node.localModel.packages[newPkgId] = {
               id: newPkgId, name: simpleName, kind: 'PACKAGE',
@@ -162,7 +164,7 @@ export function addPackageToCanvas({
         mutations: [
           {
             store: 'model',
-            mutate: (draft: any) => {
+            mutate: (draft) => {
               if (!draft.model) return;
               draft.model.packages[newPkgId] = {
                 id: newPkgId, name: simpleName, kind: 'PACKAGE',
@@ -179,9 +181,9 @@ export function addPackageToCanvas({
           },
           {
             store: 'vfs',
-            mutate: (draft: any) => {
-              const file = draft.project?.nodes[fileId];
-              if (!file || file.type !== 'FILE' || !isDiagramView(file.content)) return;
+            mutate: (draft) => {
+              const file = draftFile(draft, fileId);
+              if (!file || !isDiagramView(file.content)) return;
               file.content.nodes.push({ id: newVNId, elementId: newPkgId, x: 200, y: 200, collapsed: false });
             },
           },

@@ -14,6 +14,7 @@
  */
 
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
+import { draftFile } from '../../store/draftFile';
 
 export function commitContainerResize(
   draft: any,
@@ -24,8 +25,8 @@ export function commitContainerResize(
   dx: number,
   dy: number,
 ): void {
-  const file = draft.project?.nodes[tabId];
-  if (!file || file.type !== 'FILE' || !isDiagramView(file.content)) return;
+  const file = draftFile(draft, tabId);
+  if (!file || !isDiagramView(file.content)) return;
   const viewNode = file.content.nodes.find((vn: any) => vn.id === shapeId);
   if (!viewNode) return;
 

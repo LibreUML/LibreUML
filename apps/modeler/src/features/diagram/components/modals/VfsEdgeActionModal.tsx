@@ -218,7 +218,7 @@ export default function VfsEdgeActionModal() {
         scope: activeTabId,
         mutations: [{
           store: 'vfs',
-          mutate: (draft: any) => {
+          mutate: (draft) => {
             const node = draft.project?.nodes[activeTabId];
             if (!node || node.type !== 'FILE') return;
             if (node.localModel?.relations[relationId]) {
@@ -238,7 +238,7 @@ export default function VfsEdgeActionModal() {
         mutations: [
           {
             store: 'model',
-            mutate: (draft: any) => {
+            mutate: (draft) => {
               if (!draft.model?.relations[relationId]) return;
               delete draft.model.relations[relationId];
               draft.model.updatedAt = Date.now();
@@ -246,7 +246,7 @@ export default function VfsEdgeActionModal() {
           },
           {
             store: 'vfs',
-            mutate: (draft: any) => {
+            mutate: (draft) => {
               const node = draft.project?.nodes[activeTabId];
               if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
               node.content.edges = node.content.edges.filter((ve: any) => ve.id !== viewEdgeId);

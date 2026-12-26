@@ -34,6 +34,8 @@ import { useToastStore } from '../../../../store/toast.store';
 import { archErrorText } from './archErrorText';
 import i18n from 'i18next';
 import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
+import { draftFile, draftView } from '../../../../store/draftFile';
+import type { VFSStoreState } from '../../../../store/project-vfs.store';
 
 export const DEFAULT_ARCH_VIEWPOINT = 'C4';
 export const DEFAULT_ARCH_LEVEL = 'CONTEXT';
@@ -354,10 +356,10 @@ export function createArchElement(
   }
 
   const node: ViewNode = { id: crypto.randomUUID(), elementId, x: position.x, y: position.y };
-  const draw = (draft: any) => { draft.project?.nodes[fileId]?.content?.nodes?.push(node); };
+  const draw = (draft: VFSStoreState) => { draftView(draft, fileId)?.nodes.push(node); };
   if (file.standalone) {
-    withUndo('vfs', 'Add Element', fileId, (draft: any) => {
-      const own = draft.project?.nodes[fileId]?.localModel;
+    withUndo('vfs', 'Add Element', fileId, (draft) => {
+      const own = draftFile(draft, fileId)?.localModel;
       if (!own) return;
       commitArchPatch(own, planned.patch);
       draw(draft);
@@ -367,7 +369,7 @@ export function createArchElement(
       label: 'Add Element',
       scope: 'global',
       mutations: [
-        { store: 'model', mutate: (draft: any) => { if (draft.model) commitArchPatch(draft.model, planned.patch); } },
+        { store: 'model', mutate: (draft) => { if (draft.model) commitArchPatch(draft.model, planned.patch); } },
         { store: 'vfs', mutate: draw },
       ],
     });
@@ -488,13 +490,13 @@ type ArchPatch = Parameters<typeof commitArchPatch>[1];
 /** A change of places, and of who holds what when there is one, as one undo step. */
 function commitMove(fileId: string, file: { standalone: boolean }, patch: ArchPatch | null, view: DiagramView): void {
   if (!patch) return writeView(fileId, 'Move', view);
-  const draw = (draft: any) => {
-    const node = draft.project?.nodes[fileId];
+  const draw = (draft: VFSStoreState) => {
+    const node = draftFile(draft, fileId);
     if (node) node.content = view;
   };
   if (file.standalone) {
-    withUndo('vfs', 'Move', fileId, (draft: any) => {
-      const own = draft.project?.nodes[fileId]?.localModel;
+    withUndo('vfs', 'Move', fileId, (draft) => {
+      const own = draftFile(draft, fileId)?.localModel;
       if (!own) return;
       commitArchPatch(own, patch);
       draw(draft);
@@ -505,7 +507,7 @@ function commitMove(fileId: string, file: { standalone: boolean }, patch: ArchPa
     label: 'Move',
     scope: 'global',
     mutations: [
-      { store: 'model', mutate: (draft: any) => { if (draft.model) commitArchPatch(draft.model, patch); } },
+      { store: 'model', mutate: (draft) => { if (draft.model) commitArchPatch(draft.model, patch); } },
       { store: 'vfs', mutate: draw },
     ],
   });
@@ -713,10 +715,10 @@ function placeArchInstance(fileId: string, originalId: string, position: { x: nu
   if (!planned.ok) return 'notShown';
 
   const node: ViewNode = { id: crypto.randomUUID(), elementId, x: position.x, y: position.y };
-  const draw = (draft: any) => { draft.project?.nodes[fileId]?.content?.nodes?.push(node); };
+  const draw = (draft: VFSStoreState) => { draftView(draft, fileId)?.nodes.push(node); };
   if (file.standalone) {
-    withUndo('vfs', 'Add Instance', fileId, (draft: any) => {
-      const own = draft.project?.nodes[fileId]?.localModel;
+    withUndo('vfs', 'Add Instance', fileId, (draft) => {
+      const own = draftFile(draft, fileId)?.localModel;
       if (!own) return;
       commitArchPatch(own, planned.patch);
       draw(draft);
@@ -726,7 +728,7 @@ function placeArchInstance(fileId: string, originalId: string, position: { x: nu
       label: 'Add Instance',
       scope: 'global',
       mutations: [
-        { store: 'model', mutate: (draft: any) => { if (draft.model) commitArchPatch(draft.model, planned.patch); } },
+        { store: 'model', mutate: (draft) => { if (draft.model) commitArchPatch(draft.model, planned.patch); } },
         { store: 'vfs', mutate: draw },
       ],
     });
@@ -745,8 +747,8 @@ function archFile(fileId: string): { view: DiagramView; model: SemanticModel; st
 }
 
 function writeView(fileId: string, label: string, view: DiagramView): void {
-  withUndo('vfs', label, fileId, (draft: any) => {
-    const node = draft.project?.nodes[fileId];
+  withUndo('vfs', label, fileId, (draft) => {
+    const node = draftFile(draft, fileId);
     if (node) node.content = view;
   });
 }
@@ -853,16 +855,16 @@ export function deleteArchElement(fileId: string, elementId: string): boolean {
   }
 
   const gone = new Set(planned.result.removedElementIds);
-  const drop = (draft: any) => {
-    const content = draft.project?.nodes[fileId]?.content;
+  const drop = (draft: VFSStoreState) => {
+    const content = draftView(draft, fileId);
     if (!content) return;
     content.nodes = content.nodes.filter((n: ViewNode) => !gone.has(n.elementId));
     for (const id of gone) delete content.archHidden?.[id];
   };
   const label = `Delete: ${impact.name}`;
   if (file.standalone) {
-    withUndo('vfs', label, fileId, (draft: any) => {
-      const own = draft.project?.nodes[fileId]?.localModel;
+    withUndo('vfs', label, fileId, (draft) => {
+      const own = draftFile(draft, fileId)?.localModel;
       if (!own) return;
       commitArchPatch(own, planned.patch);
       drop(draft);
@@ -872,7 +874,7 @@ export function deleteArchElement(fileId: string, elementId: string): boolean {
       label,
       scope: 'global',
       mutations: [
-        { store: 'model', mutate: (draft: any) => { if (draft.model) commitArchPatch(draft.model, planned.patch); } },
+        { store: 'model', mutate: (draft) => { if (draft.model) commitArchPatch(draft.model, planned.patch); } },
         { store: 'vfs', mutate: drop },
       ],
     });
@@ -921,8 +923,8 @@ export function retargetArchLine(
   if (!planned.ok) return refuse(archErrorText(planned.error));
 
   // The old bends and anchors belonged to the old direction.
-  const straighten = (draft: any) => {
-    const drawn = draft.project?.nodes[fileId]?.content?.edges?.find((e: ViewEdge) => e.id === viewEdgeId);
+  const straighten = (draft: VFSStoreState) => {
+    const drawn = draftView(draft, fileId)?.edges.find((e: ViewEdge) => e.id === viewEdgeId);
     if (!drawn) return;
     drawn.waypoints = [];
     delete drawn.sourceAnchor;
@@ -930,8 +932,8 @@ export function retargetArchLine(
   };
   const label = change === 'reverse' ? 'Reverse Relation' : 'Relink Relation';
   if (file.standalone) {
-    withUndo('vfs', label, fileId, (draft: any) => {
-      const own = draft.project?.nodes[fileId]?.localModel;
+    withUndo('vfs', label, fileId, (draft) => {
+      const own = draftFile(draft, fileId)?.localModel;
       if (!own) return;
       commitArchPatch(own, planned.patch);
       straighten(draft);
@@ -941,7 +943,7 @@ export function retargetArchLine(
       label,
       scope: 'global',
       mutations: [
-        { store: 'model', mutate: (draft: any) => { if (draft.model) commitArchPatch(draft.model, planned.patch); } },
+        { store: 'model', mutate: (draft) => { if (draft.model) commitArchPatch(draft.model, planned.patch); } },
         { store: 'vfs', mutate: straighten },
       ],
     });
@@ -999,10 +1001,10 @@ export function quickLinkArch(
 
   const node: ViewNode = { id: crypto.randomUUID(), elementId, x: position.x, y: position.y };
   // A block body: an Immer recipe that returns push's count would be rejected.
-  const draw = (draft: any) => { draft.project?.nodes[fileId]?.content?.nodes?.push(node); };
+  const draw = (draft: VFSStoreState) => { draftView(draft, fileId)?.nodes.push(node); };
   if (standalone) {
-    withUndo('vfs', 'Quick Linker', fileId, (draft: any) => {
-      const own = draft.project?.nodes[fileId]?.localModel;
+    withUndo('vfs', 'Quick Linker', fileId, (draft) => {
+      const own = draftFile(draft, fileId)?.localModel;
       if (!own) return;
       commitArchPatch(own, relation.patch);
       draw(draft);
@@ -1012,7 +1014,7 @@ export function quickLinkArch(
       label: 'Quick Linker',
       scope: 'global',
       mutations: [
-        { store: 'model', mutate: (draft: any) => { if (draft.model) commitArchPatch(draft.model, relation.patch); } },
+        { store: 'model', mutate: (draft) => { if (draft.model) commitArchPatch(draft.model, relation.patch); } },
         { store: 'vfs', mutate: draw },
       ],
     });

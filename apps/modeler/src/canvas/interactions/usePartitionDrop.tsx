@@ -32,6 +32,7 @@ import { reparentViewNodeCoords } from './usePackageDrop';
 import { applyUpdateActivityNode } from '../../store/activityModelOps';
 import { useVFSStore } from '../../store/project-vfs.store';
 import type { SemanticModel } from '../../core/domain/vfs/vfs.types';
+import { draftFile } from '../../store/draftFile';
 
 export interface UsePartitionDropOptions {
   shapes: ShapeDescriptor[];
@@ -76,8 +77,8 @@ export function usePartitionDrop({
           scope: activeTabId,
           mutations: [{
             store: 'vfs',
-            mutate: (draft: any) => {
-              const file = draft.project?.nodes[activeTabId];
+            mutate: (draft) => {
+              const file = draftFile(draft, activeTabId);
               if (!file || !isDiagramView(file.content) || !file.localModel) return;
               reparentViewNodeCoords(file.content.nodes, droppedNodeId, targetPartitionId);
               const droppedVN = file.content.nodes.find((vn: any) => vn.id === droppedNodeId);
@@ -100,15 +101,15 @@ export function usePartitionDrop({
           mutations: [
             {
               store: 'vfs',
-              mutate: (draft: any) => {
-                const file = draft.project?.nodes[activeTabId];
+              mutate: (draft) => {
+                const file = draftFile(draft, activeTabId);
                 if (!file || !isDiagramView(file.content)) return;
                 reparentViewNodeCoords(file.content.nodes, droppedNodeId, targetPartitionId);
               },
             },
             {
               store: 'model',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 if (!draft.model) return;
                 const vfsProject = useVFSStore.getState().project;
                 const file = vfsProject?.nodes[activeTabId] as any;

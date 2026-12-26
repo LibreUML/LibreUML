@@ -141,14 +141,14 @@ export function useCanvasEventHandlers({
       if (!hasRemove && !hasPosition) return;
 
       if (hasRemove) {
-        withUndo('vfs', 'Remove from Diagram', activeTabId, (draft: any) => {
+        withUndo('vfs', 'Remove from Diagram', activeTabId, (draft) => {
           const node = draft.project?.nodes[activeTabId];
           if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
           node.content.nodes = updatedViewNodes;
           node.content.edges = updatedViewEdges;
         });
       } else {
-        withUndo('vfs', 'Move Node', activeTabId, (draft: any) => {
+        withUndo('vfs', 'Move Node', activeTabId, (draft) => {
           const node = draft.project?.nodes[activeTabId];
           if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
           node.content.nodes = updatedViewNodes;
@@ -188,7 +188,7 @@ export function useCanvasEventHandlers({
           scope: activeTabId,
           mutations: [{
             store: 'vfs',
-            mutate: (draft: any) => {
+            mutate: (draft) => {
               const node = draft.project?.nodes[activeTabId];
               if (!node || node.type !== 'FILE') return;
               if (node.localModel) {
@@ -211,7 +211,7 @@ export function useCanvasEventHandlers({
           mutations: [
             {
               store: 'model',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 if (!draft.model) return;
                 for (const rid of relationIds) {
                   if (draft.model.relations[rid]) {
@@ -223,7 +223,7 @@ export function useCanvasEventHandlers({
             },
             {
               store: 'vfs',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 const node = draft.project?.nodes[activeTabId];
                 if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
                 const removeIds = new Set(removeChanges.map((c) => c.id));
@@ -431,7 +431,7 @@ export function useCanvasEventHandlers({
             scope: activeTabId,
             mutations: [{
               store: 'vfs',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 const node = draft.project?.nodes[activeTabId];
                 if (!node || node.type !== 'FILE' || !node.localModel) return;
                 applyCreateErParticipation(
@@ -451,7 +451,7 @@ export function useCanvasEventHandlers({
             mutations: [
               {
                 store: 'model',
-                mutate: (draft: any) => {
+                mutate: (draft) => {
                   if (!draft.model) return;
                   applyCreateErParticipation(
                     draft.model, participationId, plan.relationshipId, plan.entityId, plan.cardinality,
@@ -463,7 +463,7 @@ export function useCanvasEventHandlers({
               },
               {
                 store: 'vfs',
-                mutate: (draft: any) => {
+                mutate: (draft) => {
                   const node = draft.project?.nodes[activeTabId];
                   if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
                   // Same guard as the standalone path: no relation, no line.
@@ -573,7 +573,7 @@ export function useCanvasEventHandlers({
           scope: activeTabId,
           mutations: [{
             store: 'vfs',
-            mutate: (draft: any) => {
+            mutate: (draft) => {
               const node = draft.project?.nodes[activeTabId];
               if (!node || node.type !== 'FILE' || !node.localModel) return;
               node.localModel.relations[newRelationId] = {
@@ -593,7 +593,7 @@ export function useCanvasEventHandlers({
           mutations: [
             {
               store: 'model',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 if (!draft.model) return;
                 draft.model.relations[newRelationId] = {
                   id: newRelationId, kind,
@@ -605,7 +605,7 @@ export function useCanvasEventHandlers({
             },
             {
               store: 'vfs',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 const node = draft.project?.nodes[activeTabId];
                 if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
                 node.content.edges.push(newViewEdge);

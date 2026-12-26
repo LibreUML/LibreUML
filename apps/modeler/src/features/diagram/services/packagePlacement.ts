@@ -7,8 +7,9 @@ import { useModelStore } from '../../../store/model.store';
 import { getLocalModel } from '../../../store/standaloneModelOps';
 import { isDiagramView } from '../hooks/useVFSCanvasController';
 import { undoTransaction } from '../../../core/undo/undoBridge';
-import type { VFSFile } from '../../../core/domain/vfs/vfs.types';
+import type { VFSFile, ViewNode } from '../../../core/domain/vfs/vfs.types';
 import { measureElementSize } from '../../../canvas/engine/elementSize';
+import { draftFile } from '../../../store/draftFile';
 
 export interface PlacePackageInput {
   activeTabId: string;
@@ -40,9 +41,9 @@ export function placePackage({
         scope: isStandaloneFile ? activeTabId : 'global',
         mutations: [{
           store: 'vfs',
-          mutate: (draft: any) => {
-            const node = draft.project?.nodes[activeTabId];
-            if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+          mutate: (draft) => {
+            const node = draftFile(draft, activeTabId);
+            if (!node || !isDiagramView(node.content)) return;
             if (node.content.nodes.some((vn: any) => vn.elementId === existingPkg.id)) return;
             node.content.nodes.push({
               id: newViewNodeId, elementId: existingPkg.id,
@@ -62,9 +63,9 @@ export function placePackage({
       scope: activeTabId,
       mutations: [{
         store: 'vfs',
-        mutate: (draft: any) => {
-          const node = draft.project?.nodes[activeTabId];
-          if (!node || node.type !== 'FILE') return;
+        mutate: (draft) => {
+          const node = draftFile(draft, activeTabId);
+          if (!node) return;
           if (!node.localModel) {
             const now = Date.now();
             node.localModel = {
@@ -105,7 +106,7 @@ export function placePackage({
       mutations: [
         {
           store: 'model',
-          mutate: (draft: any) => {
+          mutate: (draft) => {
             if (!draft.model) {
               const now = Date.now();
               draft.model = {
@@ -132,9 +133,9 @@ export function placePackage({
         },
         {
           store: 'vfs',
-          mutate: (draft: any) => {
-            const node = draft.project?.nodes[activeTabId];
-            if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+          mutate: (draft) => {
+            const node = draftFile(draft, activeTabId);
+            if (!node || !isDiagramView(node.content)) return;
             node.content.nodes.push({
               id: newViewNodeId, elementId: newElementId,
               x: position.x, y: position.y, collapsed: false, parentPackageId: parentViewNodeId,
@@ -309,7 +310,7 @@ export function placePackageHierarchy({ activeTabId, parentPath, position, isSta
 
   // Build flat view nodes array with absolute canvas coordinates
   const buildViewNodes = () => {
-    const nodes: Array<Record<string, unknown>> = [];
+    const nodes: ViewNode[] = [];
     nodes.push({ id: parentPkgViewNodeId, elementId: parentPkgElementId, x: position.x, y: position.y, width: parentW, height: parentH, collapsed: false, parentPackageId: null });
     for (const el of parentElements) {
       const off = parentElOffsets.get(el.id);
@@ -345,9 +346,9 @@ export function placePackageHierarchy({ activeTabId, parentPath, position, isSta
       scope: activeTabId,
       mutations: [{
         store: 'vfs',
-        mutate: (draft: any) => {
-          const file = draft.project?.nodes[activeTabId];
-          if (!file || file.type !== 'FILE') return;
+        mutate: (draft) => {
+          const file = draftFile(draft, activeTabId);
+          if (!file) return;
           if (!file.localModel) {
             const now = Date.now();
             file.localModel = {
@@ -403,7 +404,7 @@ export function placePackageHierarchy({ activeTabId, parentPath, position, isSta
       mutations: [
         {
           store: 'model',
-          mutate: (draft: any) => {
+          mutate: (draft) => {
             if (!draft.model) {
               const now = Date.now();
               draft.model = {
@@ -445,9 +446,9 @@ export function placePackageHierarchy({ activeTabId, parentPath, position, isSta
         },
         {
           store: 'vfs',
-          mutate: (draft: any) => {
-            const node = draft.project?.nodes[activeTabId];
-            if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+          mutate: (draft) => {
+            const node = draftFile(draft, activeTabId);
+            if (!node || !isDiagramView(node.content)) return;
             const existingEls = new Set(node.content.nodes.map((vn: any) => vn.elementId));
             for (const vn of buildViewNodes()) {
               if (existingEls.has(vn.elementId)) continue;

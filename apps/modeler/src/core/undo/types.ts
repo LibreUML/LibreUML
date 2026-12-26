@@ -1,6 +1,19 @@
 import type { Patch } from 'immer';
+import type { ModelStoreState } from '../../store/model.store';
+import type { VFSStoreState } from '../../store/project-vfs.store';
 
-export type StoreKey = 'model' | 'vfs';
+/** What a mutation of each store may change. */
+export interface StoreDrafts {
+  model: ModelStoreState;
+  vfs: VFSStoreState;
+}
+
+export type StoreKey = keyof StoreDrafts;
+
+/** One store's part of a transaction: the draft's type follows from `store`. */
+export type StoreMutation = {
+  [K in StoreKey]: { store: K; mutate: (draft: StoreDrafts[K]) => void };
+}[StoreKey];
 
 export interface StorePatchSet {
   store: StoreKey;

@@ -20,6 +20,7 @@ import type { NodeResize } from '../nodeKindDescriptors';
 import { commitContainerResize } from '../interactions/containerResize';
 import { relayoutPartitionViewNodes } from '../engine/partitionLayout';
 import type { KonvaCanvasControllerResult } from './useKonvaCanvasController';
+import { draftFile } from '../../store/draftFile';
 
 interface ResizeHandlersInput {
   shapes: KonvaCanvasControllerResult['shapes'];
@@ -83,9 +84,9 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
       if (!activeTabId) return;
       const w = Math.max(120, Math.round(newWidth));
       const h = Math.max(60, Math.round(newHeight));
-      withUndo('vfs', 'Resize Note', activeTabId, (draft: any) => {
-        const file = draft.project?.nodes[activeTabId];
-        if (!file || file.type !== 'FILE' || !isDiagramView(file.content)) return;
+      withUndo('vfs', 'Resize Note', activeTabId, (draft) => {
+        const file = draftFile(draft, activeTabId);
+        if (!file || !isDiagramView(file.content)) return;
         const viewNode = file.content.nodes.find((vn: any) => vn.id === shapeId);
         if (viewNode) {
           viewNode.width = w;
@@ -130,7 +131,7 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
       const shape = shapes.find((s) => s.id === packageId);
       if (!shape || !isPackageViewModel(shape.data)) return;
       const packageName = shape.data.name;
-      withUndo('vfs', `Resize: ${packageName}`, activeTabId ?? '', (draft: any) => {
+      withUndo('vfs', `Resize: ${packageName}`, activeTabId ?? '', (draft) => {
         commitContainerResize(
           draft, activeTabId!, packageId,
           newWidth, newHeight, Math.round(dx), Math.round(dy),
@@ -146,7 +147,7 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
       // Enforce minimum size here too, as a safety net
       const w = Math.max(SB_MIN_W, Math.round(newWidth));
       const h = Math.max(SB_MIN_H, Math.round(newHeight));
-      withUndo('vfs', 'Resize System Boundary', activeTabId, (draft: any) => {
+      withUndo('vfs', 'Resize System Boundary', activeTabId, (draft) => {
         commitContainerResize(draft, activeTabId, shapeId, w, h, Math.round(dx), Math.round(dy));
       });
     },
@@ -156,7 +157,7 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
   const handleHolderResizeEnd = useCallback(
     (shapeId: string, newWidth: number, newHeight: number) => {
       if (!activeTabId) return;
-      withUndo('vfs', 'Resize', activeTabId, (draft: any) => {
+      withUndo('vfs', 'Resize', activeTabId, (draft) => {
         commitContainerResize(draft, activeTabId, shapeId, Math.round(newWidth), Math.round(newHeight), 0, 0);
       });
     },
@@ -168,7 +169,7 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
       if (!activeTabId) return;
       const w = Math.max(UCM_MIN_W, Math.round(newWidth));
       const h = Math.max(UCM_MIN_H, Math.round(newHeight));
-      withUndo('vfs', 'Resize Module', activeTabId, (draft: any) => {
+      withUndo('vfs', 'Resize Module', activeTabId, (draft) => {
         commitContainerResize(draft, activeTabId, shapeId, w, h, Math.round(dx), Math.round(dy));
       });
     },
@@ -180,7 +181,7 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
       if (!activeTabId) return;
       const w = Math.max(SN_MIN_W, Math.round(newWidth));
       const h = Math.max(SN_MIN_H, Math.round(newHeight));
-      withUndo('vfs', 'Resize Structured Node', activeTabId, (draft: any) => {
+      withUndo('vfs', 'Resize Structured Node', activeTabId, (draft) => {
         commitContainerResize(draft, activeTabId, shapeId, w, h, Math.round(dx), Math.round(dy));
       });
     },
@@ -196,8 +197,8 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
       for (const p of Object.values(activeModel?.activityPartitions ?? {})) {
         partitionsById[p.id] = { index: p.index };
       }
-      withUndo('vfs', 'Resize Lane', activeTabId, (draft: any) => {
-        const file = draft.project?.nodes[activeTabId];
+      withUndo('vfs', 'Resize Lane', activeTabId, (draft) => {
+        const file = draftFile(draft, activeTabId);
         if (!file || !isDiagramView(file.content)) return;
         const vn = file.content.nodes.find((n: any) => n.id === partitionId);
         if (!vn) return;

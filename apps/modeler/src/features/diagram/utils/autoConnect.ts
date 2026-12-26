@@ -94,7 +94,7 @@ export function autoConnectByAttributeType(
     mutations: [
       {
         store: 'model',
-        mutate: (draft: any) => {
+        mutate: (draft) => {
           if (!draft.model) return;
           for (const { relationId, kind, targetElementId } of newRelations) {
             draft.model.relations[relationId] = {
@@ -106,7 +106,7 @@ export function autoConnectByAttributeType(
       },
       {
         store: 'vfs',
-        mutate: (draft: any) => {
+        mutate: (draft) => {
           const node = draft.project?.nodes[activeTabId];
           if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
           for (const { viewEdge } of newRelations) {

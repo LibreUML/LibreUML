@@ -85,7 +85,7 @@ function readAutosaveSnapshot(expectedProjectId: string): SemanticModel | null {
   }
 }
 
-interface VFSStoreState {
+export interface VFSStoreState {
   project: LibreUMLProject | null;
   isLoading: boolean;
 

@@ -7,6 +7,7 @@ import { useModelStore } from '../../../store/model.store';
 import { undoTransaction } from '../../../core/undo/undoBridge';
 import type { SemanticModel, ViewNode } from '../../../core/domain/vfs/vfs.types';
 import { isDiagramView } from '../hooks/useVFSCanvasController';
+import { draftFile } from '../../../store/draftFile';
 
 export interface DeletePackageInput {
   /** The file the request came from; it owns the model when standalone. */
@@ -51,36 +52,37 @@ export function deletePackage({
       scope: fileId,
       mutations: [{
         store: 'vfs',
-        mutate: (draft: any) => {
-          const file = draft.project?.nodes[fileId];
-          if (!file || file.type !== 'FILE') return;
+        mutate: (draft) => {
+          const file = draftFile(draft, fileId);
+          if (!file) return;
 
-          if (file.localModel) {
-            if (packageId) delete file.localModel.packages[packageId];
-            if (file.localModel.packageNames) {
-              file.localModel.packageNames = file.localModel.packageNames.filter(
+          const local = file.localModel;
+          if (local) {
+            if (packageId) delete local.packages[packageId];
+            if (local.packageNames) {
+              local.packageNames = local.packageNames.filter(
                 (n: string) => n !== packageName && !n.startsWith(`${packageName}.`)
               );
             }
             if (deleteClasses) {
               affected.forEach((el) => {
-                delete file.localModel.classes?.[el.id];
-                delete file.localModel.interfaces?.[el.id];
-                delete file.localModel.enums?.[el.id];
-                clearArchTraces(file.localModel, el.id);
+                delete local.classes?.[el.id];
+                delete local.interfaces?.[el.id];
+                delete local.enums?.[el.id];
+                clearArchTraces(local, el.id);
               });
               for (const rid of deletedRelationIds) {
-                if (file.localModel.relations) delete file.localModel.relations[rid];
+                if (local.relations) delete local.relations[rid];
               }
             } else {
               affected.forEach((el) => {
-                const rec = file.localModel.classes?.[el.id]
-                  ?? file.localModel.interfaces?.[el.id]
-                  ?? file.localModel.enums?.[el.id];
+                const rec = local.classes?.[el.id]
+                  ?? local.interfaces?.[el.id]
+                  ?? local.enums?.[el.id];
                 if (rec) { rec.packageName = undefined; rec.packageId = undefined; }
               });
             }
-            file.localModel.updatedAt = Date.now();
+            local.updatedAt = Date.now();
           }
 
           if (isDiagramView(file.content)) {
@@ -108,38 +110,39 @@ export function deletePackage({
       mutations: [
         {
           store: 'model',
-          mutate: (draft: any) => {
-            if (!draft.model) return;
-            if (packageId) delete draft.model.packages[packageId];
-            if (draft.model.packageNames) {
-              draft.model.packageNames = draft.model.packageNames.filter(
+          mutate: (draft) => {
+            const model = draft.model;
+            if (!model) return;
+            if (packageId) delete model.packages[packageId];
+            if (model.packageNames) {
+              model.packageNames = model.packageNames.filter(
                 (n: string) => n !== packageName && !n.startsWith(`${packageName}.`)
               );
             }
             if (deleteClasses) {
               affected.forEach((el) => {
-                delete draft.model.classes[el.id];
-                delete draft.model.interfaces[el.id];
-                delete draft.model.enums[el.id];
-                clearArchTraces(draft.model, el.id);
+                delete model.classes[el.id];
+                delete model.interfaces[el.id];
+                delete model.enums[el.id];
+                clearArchTraces(model, el.id);
               });
               for (const rid of deletedRelationIds) {
-                delete draft.model.relations[rid];
+                delete model.relations[rid];
               }
             } else {
               affected.forEach((el) => {
-                const rec = draft.model.classes[el.id]
-                  ?? draft.model.interfaces[el.id]
-                  ?? draft.model.enums[el.id];
+                const rec = model.classes[el.id]
+                  ?? model.interfaces[el.id]
+                  ?? model.enums[el.id];
                 if (rec) { rec.packageName = undefined; rec.packageId = undefined; }
               });
             }
-            draft.model.updatedAt = Date.now();
+            model.updatedAt = Date.now();
           },
         },
         {
           store: 'vfs',
-          mutate: (draft: any) => {
+          mutate: (draft) => {
             if (!draft.project) return;
             const deletedElementIds = new Set(deleteClasses ? affected.map((el) => el.id) : []);
             for (const fileNode of Object.values(draft.project.nodes as Record<string, any>)) {

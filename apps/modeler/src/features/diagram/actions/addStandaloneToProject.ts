@@ -18,6 +18,7 @@ import { undoTransaction } from '../../../core/undo/undoBridge';
 import { useToastStore } from '../../../store/toast.store';
 import { mergeStandaloneModel } from '../../../utils/mergeStandaloneModel';
 import type { VFSFile, DiagramView } from '../../../core/domain/vfs/vfs.types';
+import { draftFile } from '../../../store/draftFile';
 
 export interface AddStandaloneResult {
   ok: boolean;
@@ -82,11 +83,11 @@ export function addStandaloneToProject(fileId: string): AddStandaloneResult {
     label: 'Add to Project',
     scope: 'global',
     mutations: [
-      { store: 'model', mutate: (draft: any) => { if (draft.model) mergeElementsInto(draft.model, elements, packageNames); } },
+      { store: 'model', mutate: (draft) => { if (draft.model) mergeElementsInto(draft.model, elements, packageNames); } },
       {
         store: 'vfs',
-        mutate: (draft: any) => {
-          const node = draft.project?.nodes[fileId];
+        mutate: (draft) => {
+          const node = draftFile(draft, fileId);
           if (!node) return;
           node.standalone = false;
           node.localModel = null;

@@ -159,7 +159,7 @@ export function useQuickLinker({ activeTabId }: UseQuickLinkerParams): UseQuickL
           scope: activeTabId,
           mutations: [{
             store: 'vfs',
-            mutate: (draft: any) => {
+            mutate: (draft) => {
               const node = draft.project?.nodes[activeTabId];
               if (!node || node.type !== 'FILE') return;
               if (!node.localModel) node.localModel = emptyLocalModel(node.name);
@@ -184,7 +184,7 @@ export function useQuickLinker({ activeTabId }: UseQuickLinkerParams): UseQuickL
           mutations: [
             {
               store: 'model',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 if (!draft.model) {
                   const now = Date.now();
                   draft.model = {
@@ -207,7 +207,7 @@ export function useQuickLinker({ activeTabId }: UseQuickLinkerParams): UseQuickL
             },
             {
               store: 'vfs',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 const node = draft.project?.nodes[activeTabId];
                 if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
                 node.content.nodes.push(newViewNode);

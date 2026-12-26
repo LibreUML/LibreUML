@@ -51,6 +51,8 @@ import {
   type ErReconcileResult,
 } from './erReconcile';
 import { boxesOverlap, boxCenter, type Box } from '../../../../canvas/engine/erAttributeLayout';
+import { draftFile } from '../../../../store/draftFile';
+import type { VFSStoreState } from '../../../../store/project-vfs.store';
 
 // ─── Context ─────────────────────────────────────────────────────────────────
 
@@ -76,7 +78,7 @@ function isView(content: unknown): content is DiagramView {
 /** Current state of an ER tab, or null if `tabId` is not an ER diagram with a model. */
 function readErTab(tabId: string): ErTabContext | null {
   const node = useVFSStore.getState().project?.nodes[tabId];
-  if (!node || node.type !== 'FILE') return null;
+  if (!node) return null;
   const file = node as VFSFile;
   if (file.diagramType !== 'ER_DIAGRAM' || !isView(file.content)) return null;
   const standalone = file.standalone === true;
@@ -86,14 +88,11 @@ function readErTab(tabId: string): ErTabContext | null {
   return { tabId, standalone, external, model, view: file.content, notation: notationOf(file.content) };
 }
 
-/** Draft accessor for the tab's view inside a 'vfs' mutation. */
-type VfsDraft = { project?: { nodes: Record<string, { type?: string; content?: unknown; localModel?: SemanticModel }> } | null };
-type ModelDraft = { model?: SemanticModel | null };
-
-function draftFile(draft: VfsDraft, tabId: string): { content: DiagramView; localModel?: SemanticModel } | null {
-  const node = draft.project?.nodes[tabId];
-  if (!node || node.type !== 'FILE' || !isView(node.content)) return null;
-  return { content: node.content, localModel: node.localModel };
+/** The tab's view and own model inside a 'vfs' mutation. */
+function erDraft(draft: VFSStoreState, tabId: string): { content: DiagramView; localModel?: SemanticModel } | null {
+  const node = draftFile(draft, tabId);
+  if (!node || !isView(node.content)) return null;
+  return { content: node.content, localModel: node.localModel ?? undefined };
 }
 
 /**
@@ -108,8 +107,8 @@ function commit(
   siblings: ReadonlyMap<string, ErReconcileResult> = new Map(),
 ): void {
   if (!mutateModel) {
-    withUndo('vfs', label, ctx.tabId, (draft: VfsDraft) => {
-      const file = draftFile(draft, ctx.tabId);
+    withUndo('vfs', label, ctx.tabId, (draft) => {
+      const file = erDraft(draft, ctx.tabId);
       if (file) mutateView(file.content);
     });
     return;
@@ -120,8 +119,8 @@ function commit(
       scope: ctx.tabId,
       mutations: [{
         store: 'vfs',
-        mutate: (draft: VfsDraft) => {
-          const file = draftFile(draft, ctx.tabId);
+        mutate: (draft) => {
+          const file = erDraft(draft, ctx.tabId);
           if (!file?.localModel) return;
           mutateModel(file.localModel);
           mutateView(file.content);
@@ -136,17 +135,17 @@ function commit(
     mutations: [
       {
         store: 'model',
-        mutate: (draft: ModelDraft) => {
+        mutate: (draft) => {
           if (draft.model) mutateModel(draft.model);
         },
       },
       {
         store: 'vfs',
-        mutate: (draft: VfsDraft) => {
-          const file = draftFile(draft, ctx.tabId);
+        mutate: (draft) => {
+          const file = erDraft(draft, ctx.tabId);
           if (file) mutateView(file.content);
           for (const [fileId, result] of siblings) {
-            const other = draftFile(draft, fileId);
+            const other = erDraft(draft, fileId);
             if (other) applyErReconcile(other.content, result);
           }
         },

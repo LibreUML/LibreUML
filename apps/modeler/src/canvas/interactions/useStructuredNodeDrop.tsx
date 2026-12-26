@@ -33,6 +33,7 @@ import { reparentViewNodeCoords } from './usePackageDrop';
 import { applyUpdateActivityNode } from '../../store/activityModelOps';
 import { useVFSStore } from '../../store/project-vfs.store';
 import type { SemanticModel } from '../../core/domain/vfs/vfs.types';
+import { draftFile } from '../../store/draftFile';
 
 export interface UseStructuredNodeDropOptions {
   shapes: ShapeDescriptor[];
@@ -109,8 +110,8 @@ export function useStructuredNodeDrop({
           scope: activeTabId,
           mutations: [{
             store: 'vfs',
-            mutate: (draft: any) => {
-              const file = draft.project?.nodes[activeTabId];
+            mutate: (draft) => {
+              const file = draftFile(draft, activeTabId);
               if (!file || !isDiagramView(file.content) || !file.localModel) return;
               reparentViewNodeCoords(file.content.nodes, droppedNodeId, targetContainerId);
               const droppedVN = file.content.nodes.find((vn: any) => vn.id === droppedNodeId);
@@ -133,15 +134,15 @@ export function useStructuredNodeDrop({
           mutations: [
             {
               store: 'vfs',
-              mutate: (draft: any) => {
-                const file = draft.project?.nodes[activeTabId];
+              mutate: (draft) => {
+                const file = draftFile(draft, activeTabId);
                 if (!file || !isDiagramView(file.content)) return;
                 reparentViewNodeCoords(file.content.nodes, droppedNodeId, targetContainerId);
               },
             },
             {
               store: 'model',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 if (!draft.model) return;
                 const vfsProject = useVFSStore.getState().project;
                 const file = vfsProject?.nodes[activeTabId] as any;

@@ -212,7 +212,7 @@ export async function injectUseCaseXmiIntoVFS(
     UseCaseXmiImporter.import(xmiContent);
 
   // ── Add all elements to the global SemanticModel in one undo transaction ──
-  withUndo('model', `Import use case diagram: ${fileName}`, 'global', (draft: any) => {
+  withUndo('model', `Import use case diagram: ${fileName}`, 'global', (draft) => {
     if (!draft.model) return;
     if (!draft.model.actors)           draft.model.actors = {};
     if (!draft.model.useCases)         draft.model.useCases = {};

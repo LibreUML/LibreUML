@@ -1,12 +1,12 @@
 import type { TransactionSpec } from './undoTransaction';
-import type { StoreKey } from './types';
+import type { StoreDrafts, StoreKey } from './types';
 import type { UndoManager } from './UndoManager';
 
-type WithUndoFn = (
-  store: StoreKey,
+type WithUndoFn = <K extends StoreKey>(
+  store: K,
   label: string,
   scope: string,
-  mutate: (draft: any) => void,
+  mutate: (draft: StoreDrafts[K]) => void,
 ) => void;
 type UndoTransactionFn = (spec: TransactionSpec) => void;
 
@@ -24,11 +24,11 @@ export function _registerUndoBridge(
   _undoTransaction = undoTransactionFn;
 }
 
-export function withUndo(
-  store: StoreKey,
+export function withUndo<K extends StoreKey>(
+  store: K,
   label: string,
   scope: string,
-  mutate: (draft: any) => void,
+  mutate: (draft: StoreDrafts[K]) => void,
 ): void {
   _withUndo?.(store, label, scope, mutate);
 }

@@ -8,12 +8,14 @@ import {
 import type { NodeBounds } from '../edges/geometry';
 import type { ShapeDescriptor } from '../types/canvas.types';
 import { undoTransaction } from '../../core/undo/undoBridge';
+import type { StoreMutation } from '../../core/undo/types';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
 import { getAbsolutePosition } from '../../features/diagram/hooks/controllers/sharedNodeBuilders';
 import { useVFSStore } from '../../store/project-vfs.store';
 import { useModelStore } from '../../store/model.store';
 import type { ViewNode, SemanticModel } from '../../core/domain/vfs/vfs.types';
 import PackageDropPicker, { type PackageCandidate } from '../overlays/PackageDropPicker';
+import { draftFile } from '../../store/draftFile';
 
 const AMBIGUOUS_THRESHOLD = 50;
 
@@ -256,9 +258,9 @@ export function usePackageDrop({
           scope: activeTabId,
           mutations: [{
             store: 'vfs',
-            mutate: (draft: any) => {
-              const file = draft.project.nodes[activeTabId];
-              if (!isDiagramView(file.content)) return;
+            mutate: (draft) => {
+              const file = draftFile(draft, activeTabId);
+              if (!file || !isDiagramView(file.content)) return;
               // Unified reparent: keeps absolute screen position stable whether
               // entering, leaving, or moving between containers (fixes the
               // "class vanishes when dragged out of a package" bug).
@@ -289,12 +291,12 @@ export function usePackageDrop({
         });
       } else {
         // Global: VFS mutation for parentPackageId, model mutation for packageName.
-        const mutations: Array<{ store: 'vfs' | 'model'; mutate: (draft: any) => void }> = [
+        const mutations: StoreMutation[] = [
           {
             store: 'vfs',
-            mutate: (draft: any) => {
-              const file = draft.project.nodes[activeTabId];
-              if (!isDiagramView(file.content)) return;
+            mutate: (draft) => {
+              const file = draftFile(draft, activeTabId);
+              if (!file || !isDiagramView(file.content)) return;
               reparentViewNodeCoords(file.content.nodes, droppedNodeId, targetPackageId);
             },
           },
@@ -303,7 +305,7 @@ export function usePackageDrop({
         if (!isPackageDrop) {
           mutations.push({
             store: 'model',
-            mutate: (draft: any) => {
+            mutate: (draft) => {
               if (!draft.model) return;
               const vfsProject = useVFSStore.getState().project;
               const file = vfsProject?.nodes[activeTabId] as any;

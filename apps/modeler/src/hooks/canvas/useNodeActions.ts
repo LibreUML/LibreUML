@@ -31,6 +31,7 @@ import type {
 } from '../../core/domain/vfs/vfs.types';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
 import { applyDuplicateSimpleElement, canDuplicateElement } from '../../store/duplicateSimpleElement';
+import { draftFile } from '../../store/draftFile';
 
 /**
  * Partial visual-style patch applied to view nodes. Only the keys present
@@ -126,9 +127,9 @@ export function useNodeActions({
         });
       }
 
-      withUndo('vfs', 'Remove from Diagram', activeTabId, (draft: any) => {
-        const node = draft.project?.nodes[activeTabId];
-        if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+      withUndo('vfs', 'Remove from Diagram', activeTabId, (draft) => {
+        const node = draftFile(draft, activeTabId);
+        if (!node || !isDiagramView(node.content)) return;
         node.content.nodes = updatedNodes;
         node.content.edges = updatedEdges;
       });
@@ -194,10 +195,10 @@ export function useNodeActions({
           scope: activeTabId,
           mutations: [{
             store: 'vfs',
-            mutate: (draft: any) => {
-              const node = draft.project?.nodes[activeTabId];
-              if (!node || node.type !== 'FILE') return;
-              const lm: SemanticModel | undefined = node.localModel;
+            mutate: (draft) => {
+              const node = draftFile(draft, activeTabId);
+              if (!node) return;
+              const lm = node.localModel;
               if (!lm) return;
               if (lm.classes[elementId])                   { delete lm.classes[elementId]; }
               else if (lm.interfaces[elementId])           { delete lm.interfaces[elementId]; }
@@ -284,7 +285,7 @@ export function useNodeActions({
           mutations: [
             {
               store: 'model',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 if (!draft.model) return;
                 if (draft.model.classes[elementId])                   { delete draft.model.classes[elementId]; }
                 else if (draft.model.interfaces[elementId])           { delete draft.model.interfaces[elementId]; }
@@ -311,7 +312,7 @@ export function useNodeActions({
             },
             {
               store: 'vfs',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 if (!draft.project) return;
                 const remainingRelIds = new Set(
                   Object.keys(projectSnapshot.nodes).flatMap((nid) => {
@@ -368,9 +369,9 @@ export function useNodeActions({
           content: sourceVN.content,
           noteTitle: sourceVN.noteTitle ? `${sourceVN.noteTitle} 2` : 'Note 2',
         };
-        withUndo('vfs', 'Duplicate Note', activeTabId, (draft: any) => {
-          const node = draft.project?.nodes[activeTabId];
-          if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+        withUndo('vfs', 'Duplicate Note', activeTabId, (draft) => {
+          const node = draftFile(draft, activeTabId);
+          if (!node || !isDiagramView(node.content)) return;
           node.content.nodes.push(newViewNode);
         });
         useSelectionStore.getState().setSelectedNodes([newViewNode.id]);
@@ -400,9 +401,9 @@ export function useNodeActions({
           scope: activeTabId,
           mutations: [{
             store: 'vfs',
-            mutate: (draft: any) => {
-              const node = draft.project?.nodes[activeTabId];
-              if (!node || node.type !== 'FILE' || !node.localModel) return;
+            mutate: (draft) => {
+              const node = draftFile(draft, activeTabId);
+              if (!node || !node.localModel) return;
               const lm: SemanticModel = node.localModel;
 
               if (domainEntity) {
@@ -500,7 +501,7 @@ export function useNodeActions({
           mutations: [
             {
               store: 'model',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 if (!draft.model) return;
                 const m = draft.model;
                 if (domainEntity) {
@@ -549,9 +550,9 @@ export function useNodeActions({
             },
             {
               store: 'vfs',
-              mutate: (draft: any) => {
-                const node = draft.project?.nodes[activeTabId];
-                if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+              mutate: (draft) => {
+                const node = draftFile(draft, activeTabId);
+                if (!node || !isDiagramView(node.content)) return;
                 // A copy of something nested stays where the original is: inside its holder.
                 node.content.nodes.push({ id: newViewNodeId, elementId: newElementId, x: sourceVN.x + 50, y: sourceVN.y + 50, ...((vertex || deployed) && sourceVN.parentPackageId && { parentPackageId: sourceVN.parentPackageId }) });
               },
@@ -578,9 +579,9 @@ export function useNodeActions({
       const idSet = new Set(viewNodeIds);
       // View-only change (style lives on the ViewNode) → single vfs transaction.
       // Only keys present in the patch are touched; null clears the property.
-      withUndo('vfs', 'Apply Style', activeTabId, (draft: any) => {
-        const node = draft.project?.nodes[activeTabId];
-        if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+      withUndo('vfs', 'Apply Style', activeTabId, (draft) => {
+        const node = draftFile(draft, activeTabId);
+        if (!node || !isDiagramView(node.content)) return;
         for (const vn of node.content.nodes as ViewNode[]) {
           if (!idSet.has(vn.id)) continue;
           if ('color' in style) {

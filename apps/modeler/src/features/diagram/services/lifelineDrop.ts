@@ -76,7 +76,7 @@ export function dropAsLifeline({ activeTabId, raw, canvasX }: LifelineDropInput)
       scope: activeTabId,
       mutations: [{
         store: 'vfs',
-        mutate: (draft: any) => {
+        mutate: (draft) => {
           const fileNode = draft.project?.nodes[activeTabId];
           if (!fileNode || fileNode.type !== 'FILE') return;
           fileNode.localModel = fileNode.localModel ?? {
@@ -105,7 +105,7 @@ export function dropAsLifeline({ activeTabId, raw, canvasX }: LifelineDropInput)
       mutations: [
         {
           store: 'model',
-          mutate: (draft: any) => {
+          mutate: (draft) => {
             if (!draft.model) return;
             draft.model.lifelines = draft.model.lifelines ?? {};
             draft.model.lifelines[lifelineId] = {
@@ -117,7 +117,7 @@ export function dropAsLifeline({ activeTabId, raw, canvasX }: LifelineDropInput)
         },
         {
           store: 'vfs',
-          mutate: (draft: any) => {
+          mutate: (draft) => {
             const fileNode = draft.project?.nodes[activeTabId];
             if (!fileNode || fileNode.type !== 'FILE' || !isDiagramView(fileNode.content)) return;
             fileNode.content.nodes.push({ id: viewNodeId, elementId: lifelineId, x: lifelineX, y: 0 });

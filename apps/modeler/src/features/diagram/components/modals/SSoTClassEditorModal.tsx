@@ -27,6 +27,7 @@ import type {
   IREnum,
   VFSFile,
 } from "../../../../core/domain/vfs/vfs.types";
+import { draftFile } from '../../../../store/draftFile';
 
 type ResolvedElement =
   | { kind: "CLASS"; data: IRClass }
@@ -158,13 +159,13 @@ export default function SSoTClassEditorModal() {
   const isStandalone = useVFSStore((s): boolean => {
     if (!activeTabId || !s.project) return false;
     const node = s.project.nodes[activeTabId];
-    if (!node || node.type !== 'FILE') return false;
+    if (!node) return false;
     return (node as VFSFile).standalone === true;
   });
   const localModel = useVFSStore((s): SemanticModel | null => {
     if (!activeTabId || !s.project) return null;
     const node = s.project.nodes[activeTabId];
-    if (!node || node.type !== 'FILE') return null;
+    if (!node) return null;
     return (node as VFSFile).localModel ?? null;
   });
 
@@ -236,32 +237,33 @@ export default function SSoTClassEditorModal() {
           mutations: [
             {
               store: 'model',
-              mutate: (draft: any) => {
-                if (!draft.model) return;
-                const cls = draft.model.classes[editingId];
+              mutate: (draft) => {
+                const model = draft.model;
+                if (!model) return;
+                const cls = model.classes[editingId];
                 if (!cls) return;
                 cls.name = newData.label;
                 if (pkg !== undefined) cls.packageName = pkg;
-                cls.attributeIds.forEach((id: string) => { delete draft.model.attributes[id]; });
-                cls.operationIds.forEach((id: string) => { delete draft.model.operations[id]; });
-                attributes.forEach((a: IRAttribute) => { draft.model.attributes[a.id] = a; });
-                operations.forEach((o: IROperation) => { draft.model.operations[o.id] = o; });
+                cls.attributeIds.forEach((id: string) => { delete model.attributes[id]; });
+                cls.operationIds.forEach((id: string) => { delete model.operations[id]; });
+                attributes.forEach((a: IRAttribute) => { model.attributes[a.id] = a; });
+                operations.forEach((o: IROperation) => { model.operations[o.id] = o; });
                 cls.attributeIds = attributes.map((a: IRAttribute) => a.id);
                 cls.operationIds = operations.map((o: IROperation) => o.id);
                 for (const { relationId, kind, targetElementId } of newRelations) {
-                  draft.model.relations[relationId] = {
+                  model.relations[relationId] = {
                     id: relationId, kind, sourceId: editingId, targetId: targetElementId,
                   };
                 }
-                draft.model.updatedAt = Date.now();
+                model.updatedAt = Date.now();
               },
             },
             {
               store: 'vfs',
-              mutate: (draft: any) => {
+              mutate: (draft) => {
                 if (!activeTabId || newRelations.length === 0) return;
-                const node = draft.project?.nodes[activeTabId];
-                if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+                const node = draftFile(draft, activeTabId);
+                if (!node || !isDiagramView(node.content)) return;
                 for (const { viewEdge } of newRelations) {
                   node.content.edges.push(viewEdge);
                 }
@@ -276,19 +278,20 @@ export default function SSoTClassEditorModal() {
           scope: 'global',
           mutations: [{
             store: 'model',
-            mutate: (draft: any) => {
-              if (!draft.model) return;
-              const iface = draft.model.interfaces[editingId];
+            mutate: (draft) => {
+              const model = draft.model;
+              if (!model) return;
+              const iface = model.interfaces[editingId];
               if (!iface) return;
               iface.name = newData.label;
               if (pkg !== undefined) iface.packageName = pkg;
-              (iface.attributeIds ?? []).forEach((id: string) => { delete draft.model.attributes[id]; });
-              iface.operationIds.forEach((id: string) => { delete draft.model.operations[id]; });
-              attributes.forEach((a: IRAttribute) => { draft.model.attributes[a.id] = a; });
-              operations.forEach((o: IROperation) => { draft.model.operations[o.id] = o; });
+              (iface.attributeIds ?? []).forEach((id: string) => { delete model.attributes[id]; });
+              iface.operationIds.forEach((id: string) => { delete model.operations[id]; });
+              attributes.forEach((a: IRAttribute) => { model.attributes[a.id] = a; });
+              operations.forEach((o: IROperation) => { model.operations[o.id] = o; });
               iface.attributeIds = attributes.map((a: IRAttribute) => a.id);
               iface.operationIds = operations.map((o: IROperation) => o.id);
-              draft.model.updatedAt = Date.now();
+              model.updatedAt = Date.now();
             },
           }],
         });
@@ -302,7 +305,7 @@ export default function SSoTClassEditorModal() {
           scope: 'global',
           mutations: [{
             store: 'model',
-            mutate: (draft: any) => {
+            mutate: (draft) => {
               if (!draft.model) return;
               const enm = draft.model.enums[editingId];
               if (!enm) return;

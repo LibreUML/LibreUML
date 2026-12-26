@@ -4,9 +4,11 @@
  * owner's menu, with its place on the diagram, as one undo step.
  */
 import { applyCreateActivityNode, getOrCreateActivityId } from '../../../store/activityModelOps';
+import type { StoreMutation } from '../../../core/undo/types';
 import { undoTransaction } from '../../../core/undo/undoBridge';
 import type { ActivityNodeKind, IRActivityNode, ViewNode } from '../../../core/domain/vfs/vfs.types';
 import { isDiagramView } from '../hooks/useVFSCanvasController';
+import { draftFile } from '../../../store/draftFile';
 
 export interface OwnedActivityNodeInput {
   fileId: string;
@@ -36,15 +38,15 @@ export function addOwnedActivityNode({
     mutations: [
       // The project model is its own store; a standalone file carries its model.
       ...(isStandalone ? [] : [{
-        store: 'model' as const,
-        mutate: (draft: any) => {
+        store: 'model',
+        mutate: (draft) => {
           if (draft.model) create(draft.model);
         },
-      }]),
+      }] satisfies StoreMutation[]),
       {
-        store: 'vfs' as const,
-        mutate: (draft: any) => {
-          const file = draft.project?.nodes[fileId];
+        store: 'vfs',
+        mutate: (draft) => {
+          const file = draftFile(draft, fileId);
           if (!file || !isDiagramView(file.content)) return;
           if (isStandalone) {
             if (!file.localModel) return;

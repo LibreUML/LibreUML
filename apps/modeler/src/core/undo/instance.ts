@@ -2,7 +2,7 @@ import { UndoManager } from './UndoManager';
 import { undoTransaction as _undoTransaction, withUndo as _withUndo } from './undoTransaction';
 import { _registerUndoBridge } from './undoBridge';
 import type { TransactionSpec } from './undoTransaction';
-import type { StoreKey } from './types';
+import type { StoreDrafts, StoreKey } from './types';
 import { useModelStore } from '../../store/model.store';
 import { useVFSStore } from '../../store/project-vfs.store';
 
@@ -24,11 +24,11 @@ export function undoTransaction(spec: TransactionSpec): void {
   _undoTransaction(spec, undoManager, undoManager.getStores());
 }
 
-export function withUndo(
-  store: StoreKey,
+export function withUndo<K extends StoreKey>(
+  store: K,
   label: string,
   scope: string,
-  mutate: (draft: any) => void,
+  mutate: (draft: StoreDrafts[K]) => void,
 ): void {
   _withUndo(store, label, scope, mutate, undoManager, undoManager.getStores());
 }

@@ -263,7 +263,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       // ER (Chen): an entity re-added from the explorer gets its attribute ovals
       // back, inside the same undo step. Null for any other diagram type.
       const erOvals = planErOvalsForNewNode(activeTabId, newViewNode);
-      withUndo('vfs', 'Add to Diagram', activeTabId, (draft: any) => {
+      withUndo('vfs', 'Add to Diagram', activeTabId, (draft) => {
         const node = draft.project?.nodes[activeTabId];
         if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
         if (replaceNodeId) {
@@ -388,7 +388,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       ...(parentVNId ? { parentPackageId: parentVNId } : {}),
     });
 
-    withUndo('vfs', 'Restore into Package', activeTabId, (draft: any) => {
+    withUndo('vfs', 'Restore into Package', activeTabId, (draft) => {
       const node = draft.project?.nodes[activeTabId];
       if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
       node.content.nodes.push(...newNodes);
@@ -512,7 +512,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
           scope: activeTabId,
           mutations: [{
             store: 'vfs',
-            mutate: (draft: any) => {
+            mutate: (draft) => {
               const node = draft.project?.nodes[activeTabId];
               if (!node || node.type !== 'FILE') return;
               if (!dropConfig.isVisualOnly) {
@@ -549,7 +549,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
           : 'Note';
 
         if (dropConfig.isVisualOnly) {
-          withUndo('vfs', 'Add Note', activeTabId, (draft: any) => {
+          withUndo('vfs', 'Add Note', activeTabId, (draft) => {
             const node = draft.project?.nodes[activeTabId];
             if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
             node.content.nodes.push({ id: newViewNodeId, elementId: '', x: effectivePosition.x, y: effectivePosition.y });
@@ -561,7 +561,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
             mutations: [
               {
                 store: 'model',
-                mutate: (draft: any) => {
+                mutate: (draft) => {
                   if (!draft.model) {
                     const now = Date.now();
                     draft.model = {
@@ -580,7 +580,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
               },
               {
                 store: 'vfs',
-                mutate: (draft: any) => {
+                mutate: (draft) => {
                   const node = draft.project?.nodes[activeTabId];
                   if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
                   node.content.nodes.push({

@@ -1,14 +1,11 @@
 import { produceWithPatches } from 'immer';
-import type { StoreKey, StorePatchSet } from './types';
+import type { StoreDrafts, StoreKey, StoreMutation, StorePatchSet } from './types';
 import type { UndoManager } from './UndoManager';
 
 export interface TransactionSpec {
   label: string;
   scope: string;
-  mutations: Array<{
-    store: StoreKey;
-    mutate: (draft: any) => void;
-  }>;
+  mutations: StoreMutation[];
   affectedElementIds?: string[];
 }
 
@@ -25,7 +22,8 @@ export function undoTransaction(
 
     const [nextState, patches, inversePatches] = produceWithPatches(
       currentState as object,
-      mutation.mutate,
+      // `store` and `mutate` were paired by StoreMutation; immer only needs a recipe.
+      mutation.mutate as (draft: object) => void,
     );
 
     if (patches.length === 0) continue;
@@ -49,13 +47,13 @@ export function undoTransaction(
   }
 }
 
-export function withUndo(
-  store: StoreKey,
+export function withUndo<K extends StoreKey>(
+  store: K,
   label: string,
   scope: string,
-  mutate: (draft: any) => void,
+  mutate: (draft: StoreDrafts[K]) => void,
   manager: UndoManager,
   stores: Record<StoreKey, { getState: () => unknown; setState: (s: unknown) => void }>,
 ): void {
-  undoTransaction({ label, scope, mutations: [{ store, mutate }] }, manager, stores);
+  undoTransaction({ label, scope, mutations: [{ store, mutate } as StoreMutation] }, manager, stores);
 }

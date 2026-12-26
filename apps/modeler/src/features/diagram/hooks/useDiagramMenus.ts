@@ -6,6 +6,7 @@ import { useUiStore } from "../../../store/uiStore";
 import { useWorkspaceStore } from "../../../store/workspace.store";
 import { useVFSStore } from "../../../store/project-vfs.store";
 import { useModelStore } from "../../../store/model.store";
+import type { SemanticModel } from "../../../core/domain/vfs/vfs.types";
 import { standaloneModelOps, getLocalModel, ensureLocalModel } from "../../../store/standaloneModelOps";
 import { canDuplicateElement } from "../../../store/duplicateSimpleElement";
 import { isDiagramView } from "./useVFSCanvasController";
@@ -30,6 +31,7 @@ import {
   awaitsReplyInActiveDiagram,
   insertReplyInActiveDiagram,
 } from "../services/sequenceInserts";
+import { draftFile } from '../../../store/draftFile';
 
 export type ContextMenuType = "pane" | "node" | "edge";
 
@@ -378,17 +380,15 @@ export const useDiagramMenus = ({
     }
 
     let createdId = '';
+    const create = (m: SemanticModel | null | undefined) => {
+      if (m) createdId = getOrCreateActivityId(m, view.nodes, 'Activity');
+    };
     undoTransaction({
       label: 'Create Activity',
       scope: isStandaloneFile ? tabId : 'global',
-      mutations: [{
-        store: isStandaloneFile ? 'vfs' : 'model',
-        mutate: (draft: any) => {
-          const m = isStandaloneFile ? draft.project?.nodes[tabId]?.localModel : draft.model;
-          if (!m) return;
-          createdId = getOrCreateActivityId(m, view.nodes, 'Activity');
-        },
-      }],
+      mutations: [isStandaloneFile
+        ? { store: 'vfs', mutate: (draft) => create(draftFile(draft, tabId)?.localModel) }
+        : { store: 'model', mutate: (draft) => create(draft.model) }],
     });
     if (createdId) useUiStore.getState().openActivityProps(createdId);
   }, []);

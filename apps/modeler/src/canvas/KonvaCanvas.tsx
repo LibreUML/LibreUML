@@ -790,7 +790,7 @@ export default function KonvaCanvas() {
       const packageName = shape.data.name;
       const newState = !shape.data.collapsed;
 
-      withUndo('vfs', `${newState ? 'Collapse' : 'Expand'}: ${packageName}`, activeTabId ?? '', (draft: any) => {
+      withUndo('vfs', `${newState ? 'Collapse' : 'Expand'}: ${packageName}`, activeTabId ?? '', (draft) => {
         const file = draft.project?.nodes[activeTabId!];
         if (!file || file.type !== 'FILE' || !isDiagramView(file.content)) return;
         const viewNode = file.content.nodes.find((vn: any) => vn.id === packageId);
@@ -998,7 +998,7 @@ export default function KonvaCanvas() {
   const clearCanvas = useCallback(() => {
     if (!activeTabId) return;
     
-    withUndo('vfs', 'Clear Canvas', activeTabId, (draft: any) => {
+    withUndo('vfs', 'Clear Canvas', activeTabId, (draft) => {
       const node = draft.project?.nodes[activeTabId];
       if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
       node.content.nodes = [];

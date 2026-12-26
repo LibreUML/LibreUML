@@ -3,6 +3,7 @@ import { useVFSStore } from '../../store/project-vfs.store';
 import { useModelStore } from '../../store/model.store';
 import { getLocalModel } from '../../store/standaloneModelOps';
 import { undoTransaction, withUndo } from '../../core/undo/undoBridge';
+import type { StoreMutation } from '../../core/undo/types';
 import type {
   DiagramView,
   VFSFile,
@@ -19,6 +20,7 @@ import { transitionRefusal } from '../../store/stateMachineModelOps';
 import { deploymentLineRefusal } from '../../store/deploymentModelOps';
 
 import { deleteArchLine } from '../../features/diagram/hooks/controllers/architectureScenarios';
+import { draftFile } from '../../store/draftFile';
 
 /**
  * Partial visual-style patch for an edge. Only keys present are touched;
@@ -125,9 +127,9 @@ export function useEdgeActions({
           scope: activeTabId,
           mutations: [{
             store: 'vfs',
-            mutate: (draft: any) => {
-              const node = draft.project?.nodes[activeTabId];
-              if (!node || node.type !== 'FILE') return;
+            mutate: (draft) => {
+              const node = draftFile(draft, activeTabId);
+              if (!node) return;
               if (node.localModel?.relations[relationId]) {
                 delete node.localModel.relations[relationId];
                 node.localModel.updatedAt = Date.now();
@@ -145,18 +147,18 @@ export function useEdgeActions({
           scope: 'global',
           mutations: [
             ...(modelHasRelation ? [{
-              store: 'model' as const,
-              mutate: (draft: any) => {
+              store: 'model',
+              mutate: (draft) => {
                 if (!draft.model?.relations[relationId]) return;
                 delete draft.model.relations[relationId];
                 draft.model.updatedAt = Date.now();
               },
-            }] : []),
+            }] satisfies StoreMutation[] : []),
             {
-              store: 'vfs' as const,
-              mutate: (draft: any) => {
-                const node = draft.project?.nodes[activeTabId];
-                if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+              store: 'vfs',
+              mutate: (draft) => {
+                const node = draftFile(draft, activeTabId);
+                if (!node || !isDiagramView(node.content)) return;
                 node.content.edges = node.content.edges.filter((ve: any) => ve.id !== viewEdgeId);
               },
             },
@@ -221,8 +223,8 @@ export function useEdgeActions({
         if (!localM) return;
         const relation = localM.relations[relationId];
         if (!relation) return;
-        withUndo('vfs', 'Reverse Relation', activeTabId, (draft: any) => {
-          const node = draft.project?.nodes[activeTabId];
+        withUndo('vfs', 'Reverse Relation', activeTabId, (draft) => {
+          const node = draftFile(draft, activeTabId);
           if (!node?.localModel?.relations[relationId]) return;
           const rel = node.localModel.relations[relationId];
           const tmp = rel.sourceId;
@@ -233,7 +235,7 @@ export function useEdgeActions({
       } else {
         const ms = useModelStore.getState();
         if (!ms.model?.relations[relationId]) return;
-        withUndo('model', 'Reverse Relation', 'global', (draft: any) => {
+        withUndo('model', 'Reverse Relation', 'global', (draft) => {
           if (!draft.model?.relations[relationId]) return;
           const rel = draft.model.relations[relationId];
           const tmp = rel.sourceId;
@@ -273,20 +275,21 @@ export function useEdgeActions({
 
       if (isStandalone) {
         if (!getLocalModel(activeTabId)?.relations[relationId]) return;
-        withUndo('vfs', 'Set Navigability', activeTabId, (draft: any) => {
-          const node = draft.project?.nodes[activeTabId];
-          const rel = node?.localModel?.relations[relationId];
-          if (!rel) return;
+        withUndo('vfs', 'Set Navigability', activeTabId, (draft) => {
+          const own = draftFile(draft, activeTabId)?.localModel;
+          const rel = own?.relations[relationId];
+          if (!own || !rel) return;
           applyToRelation(rel);
-          node.localModel.updatedAt = Date.now();
+          own.updatedAt = Date.now();
         });
       } else {
         if (!useModelStore.getState().model?.relations[relationId]) return;
-        withUndo('model', 'Set Navigability', 'global', (draft: any) => {
-          const rel = draft.model?.relations[relationId];
-          if (!rel) return;
+        withUndo('model', 'Set Navigability', 'global', (draft) => {
+          const model = draft.model;
+          const rel = model?.relations[relationId];
+          if (!model || !rel) return;
           applyToRelation(rel);
-          draft.model.updatedAt = Date.now();
+          model.updatedAt = Date.now();
         });
       }
     },
@@ -400,13 +403,14 @@ export function useEdgeActions({
       if (isStandalone) {
         const rel = getLocalModel(activeTabId)?.relations[relationId];
         if (!rel || !guardSelfLoop(rel)) return false;
-        withUndo('vfs', 'Reconnect Relation', activeTabId, (draft: any) => {
-          const node = draft.project?.nodes[activeTabId];
-          const r = node?.localModel?.relations[relationId];
-          if (!r) return;
+        withUndo('vfs', 'Reconnect Relation', activeTabId, (draft) => {
+          const node = draftFile(draft, activeTabId);
+          const own = node?.localModel;
+          const r = own?.relations[relationId];
+          if (!node || !own || !r) return;
           if (end === 'source') r.sourceId = newElementId;
           else r.targetId = newElementId;
-          node.localModel.updatedAt = Date.now();
+          own.updatedAt = Date.now();
           if (isDiagramView(node.content)) {
             const ve = node.content.edges.find((e: any) => e.id === viewEdgeId);
             if (ve) clearAnchoring(ve);
@@ -423,19 +427,20 @@ export function useEdgeActions({
         mutations: [
           {
             store: 'model',
-            mutate: (draft: any) => {
-              const r = draft.model?.relations[relationId];
-              if (!r) return;
+            mutate: (draft) => {
+              const model = draft.model;
+              const r = model?.relations[relationId];
+              if (!model || !r) return;
               if (end === 'source') r.sourceId = newElementId;
               else r.targetId = newElementId;
-              draft.model.updatedAt = Date.now();
+              model.updatedAt = Date.now();
             },
           },
           {
             store: 'vfs',
-            mutate: (draft: any) => {
-              const node = draft.project?.nodes[activeTabId];
-              if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+            mutate: (draft) => {
+              const node = draftFile(draft, activeTabId);
+              if (!node || !isDiagramView(node.content)) return;
               const ve = node.content.edges.find((e: any) => e.id === viewEdgeId);
               if (ve) clearAnchoring(ve);
             },
@@ -463,9 +468,9 @@ export function useEdgeActions({
       },
     ) => {
       if (!activeTabId) return;
-      withUndo('vfs', 'Update Edge Properties', activeTabId, (draft: any) => {
-        const node = draft.project?.nodes[activeTabId];
-        if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+      withUndo('vfs', 'Update Edge Properties', activeTabId, (draft) => {
+        const node = draftFile(draft, activeTabId);
+        if (!node || !isDiagramView(node.content)) return;
         const idx = node.content.edges.findIndex((ve: any) => ve.id === viewEdgeId);
         if (idx === -1) return;
         node.content.edges[idx] = { ...node.content.edges[idx], ...props };
@@ -477,9 +482,9 @@ export function useEdgeActions({
   const updateEdgeWaypoints = useCallback(
     (viewEdgeId: string, waypoints: { x: number; y: number }[]) => {
       if (!activeTabId) return;
-      withUndo('vfs', 'Edit Edge Waypoints', activeTabId, (draft: any) => {
-        const node = draft.project?.nodes[activeTabId];
-        if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+      withUndo('vfs', 'Edit Edge Waypoints', activeTabId, (draft) => {
+        const node = draftFile(draft, activeTabId);
+        if (!node || !isDiagramView(node.content)) return;
         const idx = node.content.edges.findIndex((ve: any) => ve.id === viewEdgeId);
         if (idx === -1) return;
         node.content.edges[idx] = { ...node.content.edges[idx], waypoints };
@@ -491,9 +496,9 @@ export function useEdgeActions({
   const updateEdgeRoutingMode = useCallback(
     (viewEdgeId: string, routingMode: EdgeRoutingMode) => {
       if (!activeTabId) return;
-      withUndo('vfs', 'Change Edge Routing', activeTabId, (draft: any) => {
-        const node = draft.project?.nodes[activeTabId];
-        if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+      withUndo('vfs', 'Change Edge Routing', activeTabId, (draft) => {
+        const node = draftFile(draft, activeTabId);
+        if (!node || !isDiagramView(node.content)) return;
         const idx = node.content.edges.findIndex((ve: any) => ve.id === viewEdgeId);
         if (idx === -1) return;
         node.content.edges[idx] = { ...node.content.edges[idx], routingMode };
@@ -518,14 +523,14 @@ export function useEdgeActions({
       const { relationId } = viewEdge;
 
       if (isStandalone) {
-        withUndo('vfs', 'Change Relation Kind', activeTabId, (draft: any) => {
-          const node = draft.project?.nodes[activeTabId];
+        withUndo('vfs', 'Change Relation Kind', activeTabId, (draft) => {
+          const node = draftFile(draft, activeTabId);
           if (!node?.localModel?.relations[relationId]) return;
           node.localModel.relations[relationId].kind = kind;
           node.localModel.updatedAt = Date.now();
         });
       } else {
-        withUndo('model', 'Change Relation Kind', 'global', (draft: any) => {
+        withUndo('model', 'Change Relation Kind', 'global', (draft) => {
           if (!draft.model?.relations[relationId]) return;
           draft.model.relations[relationId].kind = kind;
           draft.model.updatedAt = Date.now();
@@ -540,9 +545,9 @@ export function useEdgeActions({
       if (!activeTabId) return;
       // View-only change (style lives on the ViewEdge) → single vfs transaction.
       // Only keys present in the patch are touched; null clears the property.
-      withUndo('vfs', 'Edit Edge Style', activeTabId, (draft: any) => {
-        const node = draft.project?.nodes[activeTabId];
-        if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
+      withUndo('vfs', 'Edit Edge Style', activeTabId, (draft) => {
+        const node = draftFile(draft, activeTabId);
+        if (!node || !isDiagramView(node.content)) return;
         const ve = node.content.edges.find((e: any) => e.id === viewEdgeId);
         if (!ve) return;
         if ('color' in style) {
