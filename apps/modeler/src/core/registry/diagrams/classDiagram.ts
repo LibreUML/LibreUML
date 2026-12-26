@@ -320,8 +320,6 @@ export const classDiagramRegistry: DiagramTypeRegistry = {
     },
   ],
 
-  nodeComponents: {},
-  edgeComponents: {},
 
   validator: classDiagramValidator,
 

@@ -80,8 +80,6 @@ export const deploymentDiagramRegistry: DiagramTypeRegistry = {
     { id: 'export-image', label: 'Export Image', translationKey: 'menubar.export.image', icon: 'ImageIcon', enabled: true },
   ],
 
-  nodeComponents: {},
-  edgeComponents: {},
 
   validator: deploymentDiagramValidator,
 

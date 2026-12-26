@@ -70,8 +70,6 @@ export const architectureDiagramRegistry: DiagramTypeRegistry = {
     },
   ],
 
-  nodeComponents: {},
-  edgeComponents: {},
 
   validator: architectureDiagramValidator,
 

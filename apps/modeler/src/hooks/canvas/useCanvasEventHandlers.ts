@@ -199,7 +199,7 @@ export function useCanvasEventHandlers({
               }
               if (isDiagramView(node.content)) {
                 const removeIds = new Set(removeChanges.map((c) => c.id));
-                node.content.edges = node.content.edges.filter((ve: any) => !removeIds.has(ve.id));
+                node.content.edges = node.content.edges.filter((ve) => !removeIds.has(ve.id));
               }
             },
           }],
@@ -227,7 +227,7 @@ export function useCanvasEventHandlers({
                 const node = draft.project?.nodes[activeTabId];
                 if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
                 const removeIds = new Set(removeChanges.map((c) => c.id));
-                node.content.edges = node.content.edges.filter((ve: any) => !removeIds.has(ve.id));
+                node.content.edges = node.content.edges.filter((ve) => !removeIds.has(ve.id));
               },
             },
           ],

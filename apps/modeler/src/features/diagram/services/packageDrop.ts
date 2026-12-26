@@ -35,7 +35,7 @@ function getParentContent(
     ...Object.values(model.classes),
     ...Object.values(model.interfaces),
     ...Object.values(model.enums),
-  ].filter((el: any) => el.packageName === parentPath).length;
+  ].filter((el) => el.packageName === parentPath).length;
 
   const allPkgPaths = new Set([
     ...Object.values(model.packages).map((p) => p.name),

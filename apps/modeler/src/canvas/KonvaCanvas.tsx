@@ -793,7 +793,7 @@ export default function KonvaCanvas() {
       withUndo('vfs', `${newState ? 'Collapse' : 'Expand'}: ${packageName}`, activeTabId ?? '', (draft) => {
         const file = draft.project?.nodes[activeTabId!];
         if (!file || file.type !== 'FILE' || !isDiagramView(file.content)) return;
-        const viewNode = file.content.nodes.find((vn: any) => vn.id === packageId);
+        const viewNode = file.content.nodes.find((vn) => vn.id === packageId);
         if (viewNode) viewNode.collapsed = newState;
       });
     },

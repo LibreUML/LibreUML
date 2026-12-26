@@ -9,6 +9,7 @@ import { undoTransaction } from '../../../core/undo/undoBridge';
 import type { ActivityNodeKind, IRActivityNode, ViewNode } from '../../../core/domain/vfs/vfs.types';
 import { isDiagramView } from '../hooks/useVFSCanvasController';
 import { draftFile } from '../../../store/draftFile';
+import type { SemanticModel } from '../../../core/domain/vfs/vfs.types';
 
 export interface OwnedActivityNodeInput {
   fileId: string;
@@ -27,7 +28,7 @@ export function addOwnedActivityNode({
   const nodeId = crypto.randomUUID();
   const viewNode: ViewNode = { id: crypto.randomUUID(), elementId: nodeId, ...position };
 
-  const create = (model: any) => {
+  const create = (model: SemanticModel) => {
     const activityId = getOrCreateActivityId(model, viewNodes, 'Activity');
     applyCreateActivityNode(model, nodeId, { activityType, activityId, name: '', ...owner });
   };

@@ -226,7 +226,7 @@ export default function VfsEdgeActionModal() {
               node.localModel.updatedAt = Date.now();
             }
             if (isDiagramView(node.content)) {
-              node.content.edges = node.content.edges.filter((ve: any) => ve.id !== viewEdgeId);
+              node.content.edges = node.content.edges.filter((ve) => ve.id !== viewEdgeId);
             }
           },
         }],
@@ -249,7 +249,7 @@ export default function VfsEdgeActionModal() {
             mutate: (draft) => {
               const node = draft.project?.nodes[activeTabId];
               if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
-              node.content.edges = node.content.edges.filter((ve: any) => ve.id !== viewEdgeId);
+              node.content.edges = node.content.edges.filter((ve) => ve.id !== viewEdgeId);
             },
           },
         ],

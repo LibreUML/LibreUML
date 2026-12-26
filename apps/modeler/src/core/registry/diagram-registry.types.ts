@@ -99,8 +99,6 @@ export interface DiagramTypeRegistry {
   // Vestigial slot kept for parity with the old per-diagram routing; the Konva
   // renderer dispatches through ShapeRouter today and these maps are populated
   // with `{}` everywhere.
-  nodeComponents: Record<string, React.ComponentType<any>>;
-  edgeComponents: Record<string, React.ComponentType<any>>;
   
   // Validation rules
   validator: DiagramValidator;

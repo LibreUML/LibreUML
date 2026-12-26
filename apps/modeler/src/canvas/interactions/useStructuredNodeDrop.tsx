@@ -34,6 +34,7 @@ import { applyUpdateActivityNode } from '../../store/activityModelOps';
 import { useVFSStore } from '../../store/project-vfs.store';
 import type { SemanticModel } from '../../core/domain/vfs/vfs.types';
 import { draftFile } from '../../store/draftFile';
+import type { VFSFile } from '../../core/domain/vfs/vfs.types';
 
 export interface UseStructuredNodeDropOptions {
   shapes: ShapeDescriptor[];
@@ -114,11 +115,11 @@ export function useStructuredNodeDrop({
               const file = draftFile(draft, activeTabId);
               if (!file || !isDiagramView(file.content) || !file.localModel) return;
               reparentViewNodeCoords(file.content.nodes, droppedNodeId, targetContainerId);
-              const droppedVN = file.content.nodes.find((vn: any) => vn.id === droppedNodeId);
+              const droppedVN = file.content.nodes.find((vn) => vn.id === droppedNodeId);
               if (!droppedVN) return;
               const lm = file.localModel as SemanticModel;
               const targetVN = targetContainerId
-                ? file.content.nodes.find((vn: any) => vn.id === targetContainerId)
+                ? file.content.nodes.find((vn) => vn.id === targetContainerId)
                 : null;
               applyUpdateActivityNode(lm, droppedVN.elementId, {
                 containerId: targetVN?.elementId,
@@ -145,12 +146,12 @@ export function useStructuredNodeDrop({
               mutate: (draft) => {
                 if (!draft.model) return;
                 const vfsProject = useVFSStore.getState().project;
-                const file = vfsProject?.nodes[activeTabId] as any;
+                const file = vfsProject?.nodes[activeTabId] as VFSFile | undefined;
                 if (!file || !isDiagramView(file.content)) return;
-                const droppedVN = file.content.nodes.find((vn: any) => vn.id === droppedNodeId);
+                const droppedVN = file.content.nodes.find((vn) => vn.id === droppedNodeId);
                 if (!droppedVN) return;
                 const targetVN = targetContainerId
-                  ? file.content.nodes.find((vn: any) => vn.id === targetContainerId)
+                  ? file.content.nodes.find((vn) => vn.id === targetContainerId)
                   : null;
                 applyUpdateActivityNode(draft.model, droppedVN.elementId, {
                   containerId: targetVN?.elementId,

@@ -33,6 +33,7 @@ import { applyUpdateActivityNode } from '../../store/activityModelOps';
 import { useVFSStore } from '../../store/project-vfs.store';
 import type { SemanticModel } from '../../core/domain/vfs/vfs.types';
 import { draftFile } from '../../store/draftFile';
+import type { VFSFile } from '../../core/domain/vfs/vfs.types';
 
 export interface UsePartitionDropOptions {
   shapes: ShapeDescriptor[];
@@ -81,11 +82,11 @@ export function usePartitionDrop({
               const file = draftFile(draft, activeTabId);
               if (!file || !isDiagramView(file.content) || !file.localModel) return;
               reparentViewNodeCoords(file.content.nodes, droppedNodeId, targetPartitionId);
-              const droppedVN = file.content.nodes.find((vn: any) => vn.id === droppedNodeId);
+              const droppedVN = file.content.nodes.find((vn) => vn.id === droppedNodeId);
               if (!droppedVN) return;
               const lm = file.localModel as SemanticModel;
               const targetVN = targetPartitionId
-                ? file.content.nodes.find((vn: any) => vn.id === targetPartitionId)
+                ? file.content.nodes.find((vn) => vn.id === targetPartitionId)
                 : null;
               applyUpdateActivityNode(lm, droppedVN.elementId, {
                 partitionId: targetVN?.elementId,
@@ -112,12 +113,12 @@ export function usePartitionDrop({
               mutate: (draft) => {
                 if (!draft.model) return;
                 const vfsProject = useVFSStore.getState().project;
-                const file = vfsProject?.nodes[activeTabId] as any;
+                const file = vfsProject?.nodes[activeTabId] as VFSFile | undefined;
                 if (!file || !isDiagramView(file.content)) return;
-                const droppedVN = file.content.nodes.find((vn: any) => vn.id === droppedNodeId);
+                const droppedVN = file.content.nodes.find((vn) => vn.id === droppedNodeId);
                 if (!droppedVN) return;
                 const targetVN = targetPartitionId
-                  ? file.content.nodes.find((vn: any) => vn.id === targetPartitionId)
+                  ? file.content.nodes.find((vn) => vn.id === targetPartitionId)
                   : null;
                 applyUpdateActivityNode(draft.model, droppedVN.elementId, {
                   partitionId: targetVN?.elementId,

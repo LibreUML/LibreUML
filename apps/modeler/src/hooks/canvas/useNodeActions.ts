@@ -224,7 +224,7 @@ export function useNodeActions({
               if (isDiagramView(node.content)) {
                 node.content.nodes = node.content.nodes.filter((vn: ViewNode) => !removedElementIds.has(vn.elementId));
                 node.content.edges = node.content.edges.filter(
-                  (ve: any) => !!lm.relations[ve.relationId],
+                  (ve) => !!lm.relations[ve.relationId],
                 );
               }
             },
@@ -316,19 +316,18 @@ export function useNodeActions({
                   Object.keys(projectSnapshot.nodes).flatMap((nid) => {
                     const n = projectSnapshot.nodes[nid];
                     if (n.type !== 'FILE' || !isDiagramView((n as VFSFile).content)) return [];
-                    return ((n as VFSFile).content as DiagramView).edges.map((e: any) => e.relationId);
+                    return ((n as VFSFile).content as DiagramView).edges.map((e) => e.relationId);
                   }),
                 );
-                for (const [nid, node] of Object.entries(draft.project.nodes) as [string, any][]) {
+                for (const node of Object.values(draft.project.nodes)) {
                   if (node.type !== 'FILE' || !isDiagramView(node.content)) continue;
                   const hasEl = node.content.nodes.some((vn: ViewNode) => removedElementIds.has(vn.elementId));
                   if (!hasEl) continue;
                   node.content.nodes = node.content.nodes.filter((vn: ViewNode) => !removedElementIds.has(vn.elementId));
                   node.content.edges = node.content.edges.filter(
-                    (ve: any) =>
+                    (ve) =>
                       !remainingRelIds.has(ve.relationId) ? false : !erDeadRelationIds.has(ve.relationId),
                   );
-                  void nid;
                 }
               },
             },
@@ -413,7 +412,7 @@ export function useNodeActions({
                   lm.domainAttributes[nid] = { ...a, id: nid };
                   newAttrIds.push(nid);
                 }
-                const existingNames = Object.values(lm.domainEntities ?? {}).map((e: any) => e.name);
+                const existingNames = Object.values(lm.domainEntities ?? {}).map((e) => e.name);
                 const newName = getNextName(existingNames, domainEntity.name);
                 lm.domainEntities = lm.domainEntities ?? {};
                 lm.domainEntities[newElementId] = { ...domainEntity, id: newElementId, name: newName, attributeIds: newAttrIds };
@@ -432,7 +431,7 @@ export function useNodeActions({
                   const nid = crypto.randomUUID();
                   newOps.push({ ...o, id: nid }); newOpIds.push(nid);
                 }
-                const existingNames = Object.values(lm.classes).map((c: any) => c.name);
+                const existingNames = Object.values(lm.classes).map((c) => c.name);
                 const newName = getNextName(existingNames, cls.name);
                 lm.classes[newElementId] = { ...cls, id: newElementId, name: newName, attributeIds: newAttrIds, operationIds: newOpIds };
                 newAttrs.forEach((a) => { lm.attributes[a.id] = a; });
@@ -445,12 +444,12 @@ export function useNodeActions({
                   const nid = crypto.randomUUID();
                   newOps.push({ ...o, id: nid }); newOpIds.push(nid);
                 }
-                const existingNames = Object.values(lm.interfaces).map((i: any) => i.name);
+                const existingNames = Object.values(lm.interfaces).map((i) => i.name);
                 const newName = getNextName(existingNames, iface.name);
                 lm.interfaces[newElementId] = { ...iface, id: newElementId, name: newName, operationIds: newOpIds };
                 newOps.forEach((o) => { lm.operations[o.id] = o; });
               } else if (enm) {
-                const existingNames = Object.values(lm.enums).map((e: any) => e.name);
+                const existingNames = Object.values(lm.enums).map((e) => e.name);
                 const newName = getNextName(existingNames, enm.name);
                 lm.enums[newElementId] = { ...enm, id: newElementId, name: newName };
               } else if (vertex) {
@@ -508,7 +507,7 @@ export function useNodeActions({
                     const a = m.domainAttributes?.[id];
                     if (a) { m.domainAttributes = m.domainAttributes ?? {}; m.domainAttributes[domainAttrMap.get(id)!] = { ...a, id: domainAttrMap.get(id)! }; }
                   });
-                  const existingNames = Object.values(m.domainEntities ?? {}).map((e: any) => e.name);
+                  const existingNames = Object.values(m.domainEntities ?? {}).map((e) => e.name);
                   const newName = getNextName(existingNames, domainEntity.name);
                   m.domainEntities = m.domainEntities ?? {};
                   m.domainEntities[newElementId] = { ...domainEntity, id: newElementId, name: newName, attributeIds: newAttrIds };
@@ -521,7 +520,7 @@ export function useNodeActions({
                   cls.operationIds.forEach((id: string) => {
                     const o = m.operations[id]; if (o) m.operations[opMap.get(id)!] = { ...o, id: opMap.get(id)! };
                   });
-                  const existingNames = Object.values(m.classes).map((c: any) => c.name);
+                  const existingNames = Object.values(m.classes).map((c) => c.name);
                   const newName = getNextName(existingNames, cls.name);
                   m.classes[newElementId] = { ...cls, id: newElementId, name: newName, attributeIds: newAttrIds, operationIds: newOpIds };
                 } else if (iface) {
@@ -529,11 +528,11 @@ export function useNodeActions({
                   iface.operationIds.forEach((id: string) => {
                     const o = m.operations[id]; if (o) m.operations[opMap.get(id)!] = { ...o, id: opMap.get(id)! };
                   });
-                  const existingNames = Object.values(m.interfaces).map((i: any) => i.name);
+                  const existingNames = Object.values(m.interfaces).map((i) => i.name);
                   const newName = getNextName(existingNames, iface.name);
                   m.interfaces[newElementId] = { ...iface, id: newElementId, name: newName, operationIds: newOpIds };
                 } else if (enm) {
-                  const existingNames = Object.values(m.enums).map((e: any) => e.name);
+                  const existingNames = Object.values(m.enums).map((e) => e.name);
                   const newName = getNextName(existingNames, enm.name);
                   m.enums[newElementId] = { ...enm, id: newElementId, name: newName };
                 } else if (vertex) {

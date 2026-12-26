@@ -69,7 +69,7 @@ export default function GridPattern({
       }
 
       // lines / grid — native canvas for pixel-perfect 1px strokes
-      const native = (ctx as any)._context as CanvasRenderingContext2D;
+      const native = (ctx as unknown as { _context: CanvasRenderingContext2D })._context;
       native.save();
       native.strokeStyle = color;
 

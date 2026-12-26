@@ -16,6 +16,7 @@ import { useModelStore } from '../../store/model.store';
 import type { ViewNode, SemanticModel } from '../../core/domain/vfs/vfs.types';
 import PackageDropPicker, { type PackageCandidate } from '../overlays/PackageDropPicker';
 import { draftFile } from '../../store/draftFile';
+import type { VFSFile } from '../../core/domain/vfs/vfs.types';
 
 const AMBIGUOUS_THRESHOLD = 50;
 
@@ -228,7 +229,7 @@ export function usePackageDrop({
       let effectivePkgPath: string | undefined;
       if (!isPackageDrop && !targetIsBoundary && !targetIsModule) {
         const vfsProject = useVFSStore.getState().project;
-        const file = vfsProject?.nodes[activeTabId] as any;
+        const file = vfsProject?.nodes[activeTabId] as VFSFile | undefined;
         if (file && isDiagramView(file.content)) {
           const model = isStandalone
             ? file.localModel
@@ -269,7 +270,7 @@ export function usePackageDrop({
               // Sync semantic membership in localModel: packageName (dotted path),
               // packageId (stable key) and the IRPackage reverse index.
               if (!isPackageDrop && file.localModel) {
-                const droppedVN = file.content.nodes.find((vn: any) => vn.id === droppedNodeId);
+                const droppedVN = file.content.nodes.find((vn) => vn.id === droppedNodeId);
                 if (droppedVN) {
                   const lm = file.localModel as SemanticModel;
                   const el = lm.classes?.[droppedVN.elementId]
@@ -308,9 +309,9 @@ export function usePackageDrop({
             mutate: (draft) => {
               if (!draft.model) return;
               const vfsProject = useVFSStore.getState().project;
-              const file = vfsProject?.nodes[activeTabId] as any;
+              const file = vfsProject?.nodes[activeTabId] as VFSFile | undefined;
               if (!file || !isDiagramView(file.content)) return;
-              const droppedVN = file.content.nodes.find((vn: any) => vn.id === droppedNodeId);
+              const droppedVN = file.content.nodes.find((vn) => vn.id === droppedNodeId);
               if (!droppedVN) return;
               const model = draft.model as SemanticModel;
               const el = model.classes[droppedVN.elementId]

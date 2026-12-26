@@ -97,7 +97,7 @@ export function deletePackage({
             if (deleteClasses) {
               const deletedIds = new Set(affected.map((el) => el.id));
               file.content.nodes = file.content.nodes.filter((vn: ViewNode) => !deletedIds.has(vn.elementId));
-              file.content.edges = file.content.edges.filter((ve: any) => !deletedRelationIds.has(ve.relationId));
+              file.content.edges = file.content.edges.filter((ve) => !deletedRelationIds.has(ve.relationId));
             }
           }
         },
@@ -145,7 +145,7 @@ export function deletePackage({
           mutate: (draft) => {
             if (!draft.project) return;
             const deletedElementIds = new Set(deleteClasses ? affected.map((el) => el.id) : []);
-            for (const fileNode of Object.values(draft.project.nodes as Record<string, any>)) {
+            for (const fileNode of Object.values(draft.project.nodes)) {
               if (fileNode.type !== 'FILE' || !isDiagramView(fileNode.content)) continue;
               const pkgVN = fileNode.content.nodes.find((vn: ViewNode) => vn.elementId === packageId);
               if (pkgVN) {
@@ -160,7 +160,7 @@ export function deletePackage({
                   (vn: ViewNode) => !deletedElementIds.has(vn.elementId)
                 );
                 fileNode.content.edges = fileNode.content.edges.filter(
-                  (ve: any) => !deletedRelationIds.has(ve.relationId)
+                  (ve) => !deletedRelationIds.has(ve.relationId)
                 );
               }
             }

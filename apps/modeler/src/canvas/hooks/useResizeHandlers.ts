@@ -87,7 +87,7 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
       withUndo('vfs', 'Resize Note', activeTabId, (draft) => {
         const file = draftFile(draft, activeTabId);
         if (!file || !isDiagramView(file.content)) return;
-        const viewNode = file.content.nodes.find((vn: any) => vn.id === shapeId);
+        const viewNode = file.content.nodes.find((vn) => vn.id === shapeId);
         if (viewNode) {
           viewNode.width = w;
           viewNode.height = h;
@@ -200,7 +200,7 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
       withUndo('vfs', 'Resize Lane', activeTabId, (draft) => {
         const file = draftFile(draft, activeTabId);
         if (!file || !isDiagramView(file.content)) return;
-        const vn = file.content.nodes.find((n: any) => n.id === partitionId);
+        const vn = file.content.nodes.find((n) => n.id === partitionId);
         if (!vn) return;
         vn.width = newWidth;
         relayoutPartitionViewNodes(file.content.nodes, partitionsById);

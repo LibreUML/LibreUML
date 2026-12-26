@@ -225,8 +225,6 @@ export const sequenceDiagramRegistry: DiagramTypeRegistry = {
     },
   ],
 
-  nodeComponents: {},
-  edgeComponents: {},
 
   validator: sequenceDiagramValidator,
 

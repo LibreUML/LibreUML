@@ -37,7 +37,7 @@ export class JavaGeneratorService {
       const literals = ('literals' in node) ? node.literals : [];
       parts.push(this.buildEnumLiterals(literals));
 
-      const methods: ClassMethod[] = ('methods' in node) ? (node as any).methods as ClassMethod[] : [];
+      const methods: ClassMethod[] = ('methods' in node) ? (node as unknown as { methods: ClassMethod[] }).methods : [];
       if (methods.length > 0) {
         parts.push("");
         parts.push(this.buildMethods(methods, false, className));

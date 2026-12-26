@@ -2919,7 +2919,6 @@
     "confirmOverwriteWorkspace": "Abrir otro proyecto sustituirá tu espacio de trabajo actual.\n\nLos cambios sin guardar se perderán.\n\n¿Quieres continuar?",
     "importFailed": "No se pudo importar:\n\n{{message}}",
     "importFailedUnexpected": "No se pudo importar: ocurrió un error inesperado.",
-    "fileCorrupt": "El archivo está dañado o no es válido.",
     "fileAssociationDone": "¡Asociación de archivos configurada!",
     "errorWithMessage": "Error: {{message}}",
     "desktopOnly": "Solo está disponible en la aplicación de escritorio",

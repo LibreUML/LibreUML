@@ -2919,7 +2919,6 @@
     "confirmOverwriteWorkspace": "Opening a new project will overwrite your current workspace.\n\nAny unsaved changes will be lost.\n\nDo you want to continue?",
     "importFailed": "Import failed:\n\n{{message}}",
     "importFailedUnexpected": "Import failed: an unexpected error occurred.",
-    "fileCorrupt": "File is corrupt or invalid.",
     "fileAssociationDone": "File association configured!",
     "errorWithMessage": "Error: {{message}}",
     "desktopOnly": "Only available in Desktop App",

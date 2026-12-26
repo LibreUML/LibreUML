@@ -44,7 +44,7 @@ export function placePackage({
           mutate: (draft) => {
             const node = draftFile(draft, activeTabId);
             if (!node || !isDiagramView(node.content)) return;
-            if (node.content.nodes.some((vn: any) => vn.elementId === existingPkg.id)) return;
+            if (node.content.nodes.some((vn) => vn.elementId === existingPkg.id)) return;
             node.content.nodes.push({
               id: newViewNodeId, elementId: existingPkg.id,
               x: position.x, y: position.y, collapsed: false, parentPackageId: parentViewNodeId,
@@ -388,7 +388,7 @@ export function placePackageHierarchy({ activeTabId, parentPath, position, isSta
           }
           file.localModel.updatedAt = Date.now();
           if (!isDiagramView(file.content)) return;
-          const existingEls = new Set(file.content.nodes.map((vn: any) => vn.elementId));
+          const existingEls = new Set(file.content.nodes.map((vn) => vn.elementId));
           for (const vn of buildViewNodes()) {
             if (existingEls.has(vn.elementId)) continue;
             file.content.nodes.push(vn);
@@ -449,7 +449,7 @@ export function placePackageHierarchy({ activeTabId, parentPath, position, isSta
           mutate: (draft) => {
             const node = draftFile(draft, activeTabId);
             if (!node || !isDiagramView(node.content)) return;
-            const existingEls = new Set(node.content.nodes.map((vn: any) => vn.elementId));
+            const existingEls = new Set(node.content.nodes.map((vn) => vn.elementId));
             for (const vn of buildViewNodes()) {
               if (existingEls.has(vn.elementId)) continue;
               node.content.nodes.push(vn);

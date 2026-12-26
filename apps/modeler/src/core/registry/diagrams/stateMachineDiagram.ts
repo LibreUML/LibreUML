@@ -87,8 +87,6 @@ export const stateMachineDiagramRegistry: DiagramTypeRegistry = {
     { id: 'export-xmi', label: 'Export XMI', translationKey: 'menubar.export.xmi', icon: 'FileCode2', enabled: true },
   ],
 
-  nodeComponents: {},
-  edgeComponents: {},
 
   validator: stateMachineDiagramValidator,
 

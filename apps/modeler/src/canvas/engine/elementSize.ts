@@ -1,8 +1,9 @@
-import type { SemanticModel } from '../../core/domain/vfs/vfs.types';
+import type { IRClass, IREnum, IRInterface, SemanticModel } from '../../core/domain/vfs/vfs.types';
 import type { NodeSection, NodeViewModel } from '../../adapters/view-models/node.view-model';
 import { getClassShapeSize } from '../shapes/ClassShape';
 
 export type ElementKind = 'CLASS' | 'ABSTRACT_CLASS' | 'INTERFACE' | 'ENUM';
+type Classifier = IRClass | IRInterface | IREnum;
 
 /** UML visibility symbol — mirrors classDiagramNodes.irVisSymbol. */
 function visSymbol(v: string | undefined): string {
@@ -19,32 +20,32 @@ function visSymbol(v: string | undefined): string {
  * canvas does (see classDiagramNodes.buildSections), so measured sizes match
  * what the user will actually see.
  */
-function buildSections(model: SemanticModel, element: any, kind: ElementKind): NodeSection[] {
+function buildSections(model: SemanticModel, element: Classifier, kind: ElementKind): NodeSection[] {
   if (kind === 'ENUM') {
     return [{
       id: 'literals',
-      items: (element.literals ?? []).map((lit: any, i: number) => ({
+      items: ((element as IREnum).literals ?? []).map((lit, i) => ({
         id: `${element.id}-lit-${i}`,
         text: lit.name,
       })),
     }];
   }
 
-  const attrs = (element.attributeIds ?? []).map((id: string) => model.attributes[id]).filter(Boolean);
-  const ops = (element.operationIds ?? []).map((id: string) => model.operations[id]).filter(Boolean);
+  const attrs = ((element as IRClass).attributeIds ?? []).map((id) => model.attributes[id]).filter(Boolean);
+  const ops = ((element as IRClass).operationIds ?? []).map((id) => model.operations[id]).filter(Boolean);
 
   return [
     {
       id: 'attributes',
-      items: attrs.map((a: any) => ({
+      items: attrs.map((a) => ({
         id: a.id,
         text: `${visSymbol(a.visibility)}${a.name}: ${a.type}${a.multiplicity === '*' || a.multiplicity === '0..*' ? '[]' : ''}`,
       })),
     },
     {
       id: 'operations',
-      items: ops.map((o: any) => {
-        const paramsStr = (o.parameters ?? []).map((p: any) => `${p.name}: ${p.type}`).join(', ');
+      items: ops.map((o) => {
+        const paramsStr = (o.parameters ?? []).map((p) => `${p.name}: ${p.type}`).join(', ');
         const isConstructor = o.name === element.name;
         const text = isConstructor
           ? `${visSymbol(o.visibility)}${o.name}(${paramsStr})`
@@ -63,7 +64,7 @@ function buildSections(model: SemanticModel, element: any, kind: ElementKind): N
  */
 export function measureElementSize(
   model: SemanticModel,
-  element: { id: string; name: string },
+  element: Classifier,
   kind: ElementKind,
 ): { width: number; height: number } {
   const stereotype =

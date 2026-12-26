@@ -8,6 +8,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRUseCase, UseCaseFlowStep, UseCaseAltFlow } from '../../../../core/domain/vfs/vfs.types';
+import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -81,7 +82,7 @@ export default function UseCaseSpecModal() {
   const isStandalone = !!(
     activeTabId &&
     project?.nodes[activeTabId] &&
-    (project.nodes[activeTabId] as any).standalone === true
+    (project.nodes[activeTabId] as VFSFile).standalone === true
   );
 
   // ── Load UC from model ──────────────────────────────────────────────────────

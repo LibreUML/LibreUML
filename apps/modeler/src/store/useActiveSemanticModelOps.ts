@@ -2,6 +2,7 @@ import { useWorkspaceStore } from './workspace.store';
 import { useVFSStore } from './project-vfs.store';
 import { useModelStore } from './model.store';
 import { standaloneModelOps, getLocalModel } from './standaloneModelOps';
+import type { VFSFile } from '../core/domain/vfs/vfs.types';
 
 export function useActiveSemanticModelOps() {
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
@@ -9,7 +10,7 @@ export function useActiveSemanticModelOps() {
   const isStandalone = !!(
     activeTabId &&
     project?.nodes[activeTabId] &&
-    (project.nodes[activeTabId] as any).standalone === true
+    (project.nodes[activeTabId] as VFSFile).standalone === true
   );
 
   function getModel() {

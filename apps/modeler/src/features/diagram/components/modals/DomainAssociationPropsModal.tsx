@@ -99,11 +99,11 @@ export default function DomainAssociationPropsModal() {
     if (activeTabId) {
       const project = useVFSStore.getState().project;
       const file = project?.nodes[activeTabId];
-      if (file?.type === 'FILE' && isDiagramView((file as any).content)) {
-        const content = (file as any).content;
+      if (file?.type === 'FILE' && isDiagramView(file.content)) {
+        const content = file.content;
         useVFSStore.getState().updateFileContent(activeTabId, {
           ...content,
-          edges: content.edges.filter((e: any) => e.relationId !== editingId),
+          edges: content.edges.filter((e) => e.relationId !== editingId),
         });
       }
     }

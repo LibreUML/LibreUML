@@ -8,6 +8,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRActor } from '../../../../core/domain/vfs/vfs.types';
+import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
 
 export default function ActorPropsModal() {
   const { t } = useTranslation();
@@ -17,7 +18,7 @@ export default function ActorPropsModal() {
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
   const project = useVFSStore((s) => s.project);
   const isStandalone = !!(
-    activeTabId && project?.nodes[activeTabId] && (project.nodes[activeTabId] as any).standalone === true
+    activeTabId && project?.nodes[activeTabId] && (project.nodes[activeTabId] as VFSFile).standalone === true
   );
 
   const getActor = (): IRActor | null => {

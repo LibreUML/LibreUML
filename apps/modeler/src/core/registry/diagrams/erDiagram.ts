@@ -105,8 +105,6 @@ export const erDiagramRegistry: DiagramTypeRegistry = {
     },
   ],
 
-  nodeComponents: {},
-  edgeComponents: {},
 
   validator: erDiagramValidator,
 

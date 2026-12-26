@@ -182,8 +182,6 @@ export const activityDiagramRegistry: DiagramTypeRegistry = {
     },
   ],
 
-  nodeComponents: {},
-  edgeComponents: {},
 
   validator: activityDiagramValidator,
 

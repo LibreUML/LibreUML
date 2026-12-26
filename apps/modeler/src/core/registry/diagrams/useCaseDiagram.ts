@@ -206,8 +206,6 @@ export const useCaseDiagramRegistry: DiagramTypeRegistry = {
     },
   ],
 
-  nodeComponents: {},
-  edgeComponents: {},
 
   validator: useCaseDiagramValidator,
 

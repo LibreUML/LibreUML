@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { commitContainerResize } from '../containerResize';
+import { draftView } from '../../../store/draftFile';
 
 const TAB = 'diagram-1';
 const SB = 'vn-boundary';
 
-function draft() {
+type Draft = Parameters<typeof commitContainerResize>[0];
+
+function draft(): Draft {
   return {
     project: {
       nodes: {
@@ -22,11 +25,10 @@ function draft() {
         },
       },
     },
-  };
+  } as unknown as Draft;
 }
 
-const nodeById = (d: ReturnType<typeof draft>, id: string) =>
-  (d.project.nodes[TAB].content.nodes as any[]).find((n) => n.id === id);
+const nodeById = (d: Draft, id: string) => draftView(d, TAB)!.nodes.find((n) => n.id === id)!;
 
 describe('commitContainerResize', () => {
   it('writes width/height and leaves the origin alone for a bottom-right resize', () => {
@@ -74,7 +76,7 @@ describe('commitContainerResize', () => {
 
   it('is a no-op when the tab is not a diagram file', () => {
     const d = draft();
-    (d.project.nodes as any)[TAB].type = 'FOLDER';
+    (d.project!.nodes[TAB] as { type: string }).type = 'FOLDER';
     const before = JSON.stringify(d);
     commitContainerResize(d, TAB, SB, 500, 370, 0, 0);
     expect(JSON.stringify(d)).toBe(before);

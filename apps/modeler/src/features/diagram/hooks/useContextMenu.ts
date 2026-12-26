@@ -14,7 +14,6 @@ type MenuState = {
 export interface ContextElement {
   id: string;
   type?: string;
-  data?: any;
 }
 
 export function useContextMenu() {

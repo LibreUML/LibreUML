@@ -21,6 +21,8 @@ import { deploymentLineRefusal } from '../../store/deploymentModelOps';
 
 import { deleteArchLine } from '../../features/diagram/hooks/controllers/architectureScenarios';
 import { draftFile } from '../../store/draftFile';
+import type { IRRelation } from '../../core/domain/vfs/vfs.types';
+import type { ViewEdge } from '../../core/domain/vfs/vfs.types';
 
 /**
  * Partial visual-style patch for an edge. Only keys present are touched;
@@ -135,7 +137,7 @@ export function useEdgeActions({
                 node.localModel.updatedAt = Date.now();
               }
               if (isDiagramView(node.content)) {
-                node.content.edges = node.content.edges.filter((ve: any) => ve.id !== viewEdgeId);
+                node.content.edges = node.content.edges.filter((ve) => ve.id !== viewEdgeId);
               }
             },
           }],
@@ -159,7 +161,7 @@ export function useEdgeActions({
               mutate: (draft) => {
                 const node = draftFile(draft, activeTabId);
                 if (!node || !isDiagramView(node.content)) return;
-                node.content.edges = node.content.edges.filter((ve: any) => ve.id !== viewEdgeId);
+                node.content.edges = node.content.edges.filter((ve) => ve.id !== viewEdgeId);
               },
             },
           ],
@@ -264,7 +266,7 @@ export function useEdgeActions({
 
       // Ensures the target end object exists (with its elementId) before writing
       // isNavigable; undefined clears the flag back to "unspecified".
-      const applyToRelation = (rel: any) => {
+      const applyToRelation = (rel: IRRelation | undefined) => {
         if (!rel) return;
         const endKey = end === 'source' ? 'sourceEnd' : 'targetEnd';
         const elementId = end === 'source' ? rel.sourceId : rel.targetId;
@@ -392,7 +394,7 @@ export function useEdgeActions({
 
       // Clears any anchoring (locked handles + free P4 anchors) so the re-linked
       // edge floats to the new node.
-      const clearAnchoring = (ve: any) => {
+      const clearAnchoring = (ve: ViewEdge) => {
         delete ve.anchorLocked;
         delete ve.sourceHandle;
         delete ve.targetHandle;
@@ -412,7 +414,7 @@ export function useEdgeActions({
           else r.targetId = newElementId;
           own.updatedAt = Date.now();
           if (isDiagramView(node.content)) {
-            const ve = node.content.edges.find((e: any) => e.id === viewEdgeId);
+            const ve = node.content.edges.find((e) => e.id === viewEdgeId);
             if (ve) clearAnchoring(ve);
           }
         });
@@ -441,7 +443,7 @@ export function useEdgeActions({
             mutate: (draft) => {
               const node = draftFile(draft, activeTabId);
               if (!node || !isDiagramView(node.content)) return;
-              const ve = node.content.edges.find((e: any) => e.id === viewEdgeId);
+              const ve = node.content.edges.find((e) => e.id === viewEdgeId);
               if (ve) clearAnchoring(ve);
             },
           },
@@ -471,7 +473,7 @@ export function useEdgeActions({
       withUndo('vfs', 'Update Edge Properties', activeTabId, (draft) => {
         const node = draftFile(draft, activeTabId);
         if (!node || !isDiagramView(node.content)) return;
-        const idx = node.content.edges.findIndex((ve: any) => ve.id === viewEdgeId);
+        const idx = node.content.edges.findIndex((ve) => ve.id === viewEdgeId);
         if (idx === -1) return;
         node.content.edges[idx] = { ...node.content.edges[idx], ...props };
       });
@@ -485,7 +487,7 @@ export function useEdgeActions({
       withUndo('vfs', 'Edit Edge Waypoints', activeTabId, (draft) => {
         const node = draftFile(draft, activeTabId);
         if (!node || !isDiagramView(node.content)) return;
-        const idx = node.content.edges.findIndex((ve: any) => ve.id === viewEdgeId);
+        const idx = node.content.edges.findIndex((ve) => ve.id === viewEdgeId);
         if (idx === -1) return;
         node.content.edges[idx] = { ...node.content.edges[idx], waypoints };
       });
@@ -499,7 +501,7 @@ export function useEdgeActions({
       withUndo('vfs', 'Change Edge Routing', activeTabId, (draft) => {
         const node = draftFile(draft, activeTabId);
         if (!node || !isDiagramView(node.content)) return;
-        const idx = node.content.edges.findIndex((ve: any) => ve.id === viewEdgeId);
+        const idx = node.content.edges.findIndex((ve) => ve.id === viewEdgeId);
         if (idx === -1) return;
         node.content.edges[idx] = { ...node.content.edges[idx], routingMode };
       });
@@ -548,7 +550,7 @@ export function useEdgeActions({
       withUndo('vfs', 'Edit Edge Style', activeTabId, (draft) => {
         const node = draftFile(draft, activeTabId);
         if (!node || !isDiagramView(node.content)) return;
-        const ve = node.content.edges.find((e: any) => e.id === viewEdgeId);
+        const ve = node.content.edges.find((e) => e.id === viewEdgeId);
         if (!ve) return;
         if ('color' in style) {
           if (style.color == null) delete ve.color;

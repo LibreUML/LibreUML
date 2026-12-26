@@ -50,7 +50,7 @@ function controlNodeDropConfig(activityType: ActivityNodeKind): DropConfig {
 
 /** A state gets the next free name; pseudostates have none, their glyph says what they are. */
 function stateVertexDropConfig(vertexType: StateVertexKind): DropConfig {
-  const apply = (m: any, id: string, name: string, existingViewNodes: readonly { elementId: string }[] = []) => {
+  const apply = (m: SemanticModel, id: string, name: string, existingViewNodes: readonly { elementId: string }[] = []) => {
     const stateMachineId = getOrCreateStateMachineId(m, existingViewNodes, 'State Machine');
     applyCreateStateVertex(m, id, { vertexType, stateMachineId, name });
   };
@@ -80,7 +80,7 @@ function deploymentNodeDropConfig(nodeType: DeploymentNodeKind, baseName: string
  */
 function archDropConfig(toolId: string): DropConfig {
   const tool = ARCH_TOOLS[toolId];
-  const apply = (m: any, id: string, name: string, view?: DiagramView) => {
+  const apply = (m: SemanticModel, id: string, name: string, view?: DiagramView) => {
     // The level decides where it goes; a type the level cannot create is refused here.
     const parentId = archParentFor(view, toolId);
     if (parentId === undefined) return;
@@ -110,13 +110,13 @@ export interface DropConfig {
    * instead of guessing (§ getOrCreateActivityId in activityModelOps.ts).
    */
   applyToModelDraft: (
-    modelDraft: any, id: string, name: string, isExternal?: boolean,
+    modelDraft: SemanticModel, id: string, name: string, isExternal?: boolean,
     existingViewNodes?: readonly { elementId: string }[],
     /** The diagram being dropped on — architecture diagrams need its level and scope. */
     view?: DiagramView,
   ) => void;
   applyToLocalModelDraft: (
-    lm: any, id: string, name: string,
+    lm: SemanticModel, id: string, name: string,
     existingViewNodes?: readonly { elementId: string }[],
     view?: DiagramView,
   ) => void;

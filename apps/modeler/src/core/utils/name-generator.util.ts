@@ -19,7 +19,7 @@ export function getNextDefaultName(nodes: DomainNode[], type: string): string {
   let maxNumber = 0;
   
   for (const node of nodes) {
-    const nodeName = (node as any).name;
+    const nodeName = (node as { name?: unknown }).name;
     if (typeof nodeName === 'string') {
       const match = nodeName.match(pattern);
       if (match) {

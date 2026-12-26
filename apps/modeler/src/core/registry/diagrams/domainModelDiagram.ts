@@ -144,8 +144,6 @@ export const domainModelDiagramRegistry: DiagramTypeRegistry = {
     },
   ],
 
-  nodeComponents: {},
-  edgeComponents: {},
 
   validator: domainModelDiagramValidator,
 

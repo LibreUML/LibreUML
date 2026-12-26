@@ -3,6 +3,7 @@ import { X, Check, Wand2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useModelStore } from "../../../../store/model.store";
 import type { IROperation } from "../../../../core/domain/vfs/vfs.types";
+import type { IRAttribute } from '../../../../core/domain/vfs/vfs.types';
 
 interface MethodGeneratorModalProps {
   isOpen: boolean;
@@ -152,8 +153,8 @@ export default function MethodGeneratorModal({ isOpen, nodeId, onClose }: Method
     const newOps = newMethods.map(domainMethodToIROperation);
     const existingAttrs = irClass.attributeIds
       .map((id) => model.attributes[id])
-      .filter(Boolean);
-    useModelStore.getState().setElementMembers(nodeId, existingAttrs as any, [...existingOps, ...newOps]);
+      .filter(Boolean) as IRAttribute[];
+    useModelStore.getState().setElementMembers(nodeId, existingAttrs, [...existingOps, ...newOps]);
   };
 
   const handleGenerateGettersSetters = () => {
