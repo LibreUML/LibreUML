@@ -863,7 +863,7 @@ export const useDiagramMenus = ({
           const lifelineId = getElementId(nodeId);
           if (lifelineId) {
             baseOptions.push({
-              label: t("contextMenu.node.decomposeLifeline"),
+              label: t("contextMenu.node.lifelineProperties"),
               onClick: () => useUiStore.getState().openLifelineProps(lifelineId),
             });
           }

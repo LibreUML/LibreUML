@@ -317,7 +317,8 @@
       "editParameterNode": "Edit Parameter…",
       "addReply": "Add Reply",
       "stateProperties": "Properties…",
-      "deploymentProperties": "Properties"
+      "deploymentProperties": "Properties",
+      "lifelineProperties": "Properties…"
     },
     "edge": {
       "reverse": "Reverse Direction ⇄",
@@ -2975,5 +2976,13 @@
   "problems": {
     "actorNamesake": "Actor “{{name}}” and class “{{name}}” share a name but are not linked.",
     "linkActor": "Link"
+  },
+  "lifeline": {
+    "properties": "Lifeline properties",
+    "represents": {
+      "label": "Represents",
+      "none": "Nothing in the model",
+      "create": "+ Create class “{{name}}”"
+    }
   }
 }

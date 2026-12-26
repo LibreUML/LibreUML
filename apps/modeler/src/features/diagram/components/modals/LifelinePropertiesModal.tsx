@@ -10,9 +10,12 @@ import type { IRLifeline, VFSFile } from '../../../../core/domain/vfs/vfs.types'
 import { useTranslation } from 'react-i18next';
 import { useResetOn } from '../../../../hooks/useResetOn';
 
+/** The value that asks for a new class named after the lifeline. */
+const NEW_CLASS = '__new__';
+
 /**
- * Lifeline properties — currently scoped to UML 2.5 §17.4 decomposition (C5):
- * point the lifeline at a sub-interaction so it can be navigated to.
+ * Lifeline properties: what it represents, and the sub-interaction it can be
+ * opened as (UML 2.5 §17.4 decomposition).
  */
 export default function LifelinePropertiesModal() {
   const { t } = useTranslation();
@@ -53,17 +56,34 @@ export default function LifelinePropertiesModal() {
   const [decomposedAs, setDecomposedAs] = useState('');
   const [decomposedName, setDecomposedName] = useState('');
 
+  const [subject, setSubject] = useState('');
+
   useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const ll = getLifeline();
     if (!ll) return;
     setDecomposedAs(ll.decomposedAs ?? '');
     setDecomposedName(ll.decomposedName ?? '');
+    setSubject(ll.represents ?? '');
   });
 
   if (!isOpen) return null;
   const ll = getLifeline();
   if (!ll) return null;
+
+  const model = getModel();
+  const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
+  const subjects = model
+    ? [
+        ...Object.values(model.classes).sort(byName).map((c) => ({ id: c.id, label: c.name })),
+        ...Object.values(model.interfaces).sort(byName).map((i) => ({ id: i.id, label: `«interface» ${i.name}` })),
+        ...Object.values(model.actors ?? {}).sort(byName).map((a) => ({ id: a.id, label: `«actor» ${a.name}` })),
+      ]
+    : [];
+  // A class can be made from a lifeline once it has a name of its own.
+  const ownName = (ll.alias || ll.name || '').trim();
+  const canCreate = !ll.represents && !!ownName && !/^(Lifeline|Actor)( \d+)?$/.test(ownName) &&
+    !Object.values(model?.classes ?? {}).some((c) => c.name.toLocaleLowerCase() === ownName.toLocaleLowerCase());
 
   const handlePickTarget = (id: string) => {
     setDecomposedAs(id);
@@ -77,11 +97,8 @@ export default function LifelinePropertiesModal() {
       decomposedAs: decomposedAs || undefined,
       decomposedName: decomposedAs ? decomposedName.trim() || undefined : undefined,
     };
-    if (isStandalone && activeTabId) {
-      standaloneModelOps(activeTabId).updateLifeline(editingId, patch);
-    } else {
-      useModelStore.getState().updateLifeline(editingId, patch);
-    }
+    const ops = isStandalone && activeTabId ? standaloneModelOps(activeTabId) : useModelStore.getState();
+    ops.setLifelineSubject(editingId, subject === NEW_CLASS ? { newClass: ownName } : subject || undefined, patch);
     closeModals();
   };
 
@@ -101,8 +118,7 @@ export default function LifelinePropertiesModal() {
         {/* Header */}
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <div>
-            <p className="text-xs text-[#475569] font-mono italic">decomposedAs</p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('ui.decomposeLifeline')}</h2>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('lifeline.properties')}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -113,6 +129,23 @@ export default function LifelinePropertiesModal() {
         </div>
 
         <div className="px-4 py-4 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('lifeline.represents.label')}</label>
+            <select
+              aria-label={t('lifeline.represents.label')}
+              className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
+                         text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+            >
+              <option value="">{t('lifeline.represents.none')}</option>
+              {subjects.map((s) => (
+                <option key={s.id} value={s.id}>{s.label}</option>
+              ))}
+              {canCreate && <option value={NEW_CLASS}>{t('lifeline.represents.create', { name: ownName })}</option>}
+            </select>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-[#94a3b8] mb-1">
               {t('ui.subInteraction')}

@@ -317,7 +317,8 @@
       "editParameterNode": "Editar Parámetro…",
       "addReply": "Agregar respuesta",
       "stateProperties": "Propiedades…",
-      "deploymentProperties": "Propiedades"
+      "deploymentProperties": "Propiedades",
+      "lifelineProperties": "Propiedades…"
     },
     "edge": {
       "reverse": "Invertir Dirección ⇄",
@@ -2975,5 +2976,13 @@
   "problems": {
     "actorNamesake": "El actor «{{name}}» y la clase «{{name}}» se llaman igual pero no están vinculados.",
     "linkActor": "Vincular"
+  },
+  "lifeline": {
+    "properties": "Propiedades de la línea de vida",
+    "represents": {
+      "label": "Representa a",
+      "none": "Nada del modelo",
+      "create": "+ Crear clase «{{name}}»"
+    }
   }
 }

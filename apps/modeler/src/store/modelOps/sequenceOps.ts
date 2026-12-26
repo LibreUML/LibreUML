@@ -13,6 +13,7 @@ import {
   cascadeDeleteMessage,
 } from './sequenceRules';
 import { unlinkedCalls } from './operationLink';
+import { applyLifelineSubject } from './lifelineSubject';
 
 export function sequenceOps({ commit, read }: OpsContext) {
   const lifelineName = (id: string) => read()?.lifelines?.[id]?.name ?? id;
@@ -33,6 +34,28 @@ export function sequenceOps({ commit, read }: OpsContext) {
       commit(`Update Lifeline: ${lifelineName(id)}`, (model) => {
         if (!model.lifelines?.[id]) return;
         model.lifelines[id] = { ...model.lifelines[id], ...patch };
+        touch(model);
+      });
+    },
+
+    /** `subject` is a class, interface or actor id, nothing, or a new class by that name. One step. */
+    setLifelineSubject: (
+      id: string,
+      subject: string | undefined | { newClass: string },
+      patch: Partial<IRLifeline> = {},
+    ) => {
+      commit(`Update Lifeline: ${lifelineName(id)}`, (model) => {
+        const lifeline = model.lifelines?.[id];
+        if (!lifeline) return;
+        Object.assign(lifeline, patch);
+        let subjectId = typeof subject === 'string' ? subject : undefined;
+        if (typeof subject === 'object') {
+          subjectId = newId();
+          model.classes[subjectId] = {
+            id: subjectId, kind: 'CLASS', name: subject.newClass, attributeIds: [], operationIds: [],
+          };
+        }
+        applyLifelineSubject(model, id, subjectId);
         touch(model);
       });
     },
