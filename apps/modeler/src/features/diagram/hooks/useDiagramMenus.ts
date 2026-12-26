@@ -8,9 +8,10 @@ import { standaloneModelOps, getLocalModel, ensureLocalModel } from "../../../st
 import { isDiagramView } from "./useVFSCanvasController";
 import { addErSpecialization, centerErRelationship, addErAttribute } from "./controllers/erCommands";
 import { architectureMenuOptions } from "./architectureMenus";
-import { getNextVFSName } from '../../../canvas/hooks/dropConfig';
+import { createModelElement, type CreatableKind } from '../services/createElement';
+import { addOwnedActivityNode } from '../services/addOwnedActivityNode';
 import { undoTransaction } from "../../../core/undo/undoBridge";
-import { getOrCreateActivityId, applyCreateActivityNode } from "../../../store/activityModelOps";
+import { getOrCreateActivityId } from "../../../store/activityModelOps";
 import { SB_DEFAULT_W, SB_DEFAULT_H } from "../../../canvas/shapes/SystemBoundaryShape";
 import { SN_DEFAULT_W } from "../../../canvas/shapes/StructuredNodeShape";
 import { UCM_DEFAULT_W, UCM_DEFAULT_H } from "../../../canvas/shapes/UCModuleShape";
@@ -95,7 +96,7 @@ export const useDiagramMenus = ({
   // ── VFS node creation for pane context menu ─────────────────────────────────
 
   const addVFSNode = useCallback(
-    (kind: 'CLASS' | 'ABSTRACT_CLASS' | 'INTERFACE' | 'ENUM' | 'NOTE' | 'ACTOR' | 'USE_CASE' | 'SYSTEM_BOUNDARY' | 'UC_MODULE' | 'DOMAIN_ENTITY' | 'ER_ENTITY' | 'ER_RELATIONSHIP', position: { x: number; y: number }) => {
+    (kind: CreatableKind | 'NOTE', position: { x: number; y: number }) => {
       const tabId = useWorkspaceStore.getState().activeTabId;
       if (!tabId) return;
 
@@ -110,155 +111,17 @@ export const useDiagramMenus = ({
       const isStandaloneFile = (fileNode as VFSFile).standalone === true;
       let semanticId = '';
 
-      if (kind === 'NOTE') {
-        // Notes have no semantic backing
-      } else if (isStandaloneFile) {
-        ensureLocalModel(tabId);
-        const localM = getLocalModel(tabId);
-        if (!localM) return;
-        const ops = standaloneModelOps(tabId);
-        switch (kind) {
-          case 'CLASS':
-            semanticId = ops.createClass({ name: getNextVFSName(Object.values(localM.classes).filter(c => !c.isAbstract).map(c => c.name), 'Class'), attributeIds: [], operationIds: [] });
-            break;
-          case 'ABSTRACT_CLASS':
-            semanticId = ops.createAbstractClass({ name: getNextVFSName(Object.values(localM.classes).filter(c => !!c.isAbstract).map(c => c.name), 'Abstract'), attributeIds: [], operationIds: [] });
-            break;
-          case 'INTERFACE':
-            semanticId = ops.createInterface({ name: getNextVFSName(Object.values(localM.interfaces).map(i => i.name), 'Interface'), operationIds: [] });
-            break;
-          case 'ENUM':
-            semanticId = ops.createEnum({ name: getNextVFSName(Object.values(localM.enums).map(e => e.name), 'Enum'), literals: [] });
-            break;
-          case 'ACTOR': {
-            const newId = crypto.randomUUID();
-            const name = getNextVFSName(Object.values(localM.actors ?? {}).map(a => a.name), 'Actor');
-            undoTransaction({ label: `Create Actor: ${name}`, scope: tabId, mutations: [{ store: 'vfs', mutate: (draft: any) => {
-              const n = draft.project?.nodes[tabId]; if (!n || n.type !== 'FILE') return;
-              n.localModel.actors = n.localModel.actors ?? {};
-              n.localModel.actors[newId] = { id: newId, name, kind: 'ACTOR' };
-              n.localModel.updatedAt = Date.now();
-            }}] });
-            semanticId = newId; break;
-          }
-          case 'USE_CASE': {
-            const newId = crypto.randomUUID();
-            const name = getNextVFSName(Object.values(localM.useCases ?? {}).map(uc => uc.name), 'UseCase');
-            undoTransaction({ label: `Create UseCase: ${name}`, scope: tabId, mutations: [{ store: 'vfs', mutate: (draft: any) => {
-              const n = draft.project?.nodes[tabId]; if (!n || n.type !== 'FILE') return;
-              n.localModel.useCases = n.localModel.useCases ?? {};
-              n.localModel.useCases[newId] = { id: newId, name, kind: 'USECASE', extensionPoints: [] };
-              n.localModel.updatedAt = Date.now();
-            }}] });
-            semanticId = newId; break;
-          }
-          case 'SYSTEM_BOUNDARY': {
-            const newId = crypto.randomUUID();
-            const name = getNextVFSName(Object.values(localM.systemBoundaries ?? {}).map(sb => sb.name), 'System');
-            undoTransaction({ label: `Create System: ${name}`, scope: tabId, mutations: [{ store: 'vfs', mutate: (draft: any) => {
-              const n = draft.project?.nodes[tabId]; if (!n || n.type !== 'FILE') return;
-              n.localModel.systemBoundaries = n.localModel.systemBoundaries ?? {};
-              n.localModel.systemBoundaries[newId] = { id: newId, name, kind: 'SYSTEM_BOUNDARY' };
-              n.localModel.updatedAt = Date.now();
-            }}] });
-            semanticId = newId; break;
-          }
-          case 'UC_MODULE': {
-            const newId = crypto.randomUUID();
-            const name = getNextVFSName(Object.values(localM.ucModules ?? {}).map(m => m.name), 'Module');
-            undoTransaction({ label: `Create Module: ${name}`, scope: tabId, mutations: [{ store: 'vfs', mutate: (draft: any) => {
-              const n = draft.project?.nodes[tabId]; if (!n || n.type !== 'FILE') return;
-              n.localModel.ucModules = n.localModel.ucModules ?? {};
-              n.localModel.ucModules[newId] = { id: newId, name, kind: 'UC_MODULE' };
-              n.localModel.updatedAt = Date.now();
-            }}] });
-            semanticId = newId; break;
-          }
-          case 'DOMAIN_ENTITY': {
-            const ops = standaloneModelOps(tabId);
-            semanticId = ops.createDomainEntity({ name: getNextVFSName(Object.values(localM.domainEntities ?? {}).map(e => e.name), 'Entity'), attributeIds: [] });
-            break;
-          }
-          case 'ER_ENTITY':
-            semanticId = standaloneModelOps(tabId).createErEntity({ name: getNextVFSName(Object.values(localM.erEntities ?? {}).map(e => e.name), 'Entity') });
-            break;
-          case 'ER_RELATIONSHIP':
-            semanticId = standaloneModelOps(tabId).createErRelationship({ name: getNextVFSName(Object.values(localM.erRelationships ?? {}).map(r => r.name), 'Relationship') });
-            break;
+      // Notes have no semantic backing
+      if (kind !== 'NOTE') {
+        if (isStandaloneFile) {
+          ensureLocalModel(tabId);
+        } else if (!useModelStore.getState().model) {
+          useModelStore.getState().initModel(freshProject.domainModelId ?? crypto.randomUUID());
         }
-      } else {
-        const ms = useModelStore.getState();
-        if (!ms.model) ms.initModel(freshProject.domainModelId ?? crypto.randomUUID());
-        const model = useModelStore.getState().model!;
-        const isExternalFile = !!(fileNode as VFSFile).isExternal;
-        switch (kind) {
-          case 'CLASS':
-            semanticId = ms.createClass({ name: getNextVFSName(Object.values(model.classes).filter(c => !c.isAbstract).map(c => c.name), 'Class'), attributeIds: [], operationIds: [], ...(isExternalFile ? { isExternal: true } : {}) });
-            break;
-          case 'ABSTRACT_CLASS':
-            semanticId = ms.createAbstractClass({ name: getNextVFSName(Object.values(model.classes).filter(c => !!c.isAbstract).map(c => c.name), 'Abstract'), attributeIds: [], operationIds: [], ...(isExternalFile ? { isExternal: true } : {}) });
-            break;
-          case 'INTERFACE':
-            semanticId = ms.createInterface({ name: getNextVFSName(Object.values(model.interfaces).map(i => i.name), 'Interface'), operationIds: [], ...(isExternalFile ? { isExternal: true } : {}) });
-            break;
-          case 'ENUM':
-            semanticId = ms.createEnum({ name: getNextVFSName(Object.values(model.enums).map(e => e.name), 'Enum'), literals: [], ...(isExternalFile ? { isExternal: true } : {}) });
-            break;
-          case 'ACTOR': {
-            const newId = crypto.randomUUID();
-            const name = getNextVFSName(Object.values(model.actors ?? {}).map(a => a.name), 'Actor');
-            undoTransaction({ label: `Create Actor: ${name}`, scope: 'global', mutations: [{ store: 'model', mutate: (draft: any) => {
-              if (!draft.model) return;
-              draft.model.actors = draft.model.actors ?? {};
-              draft.model.actors[newId] = { id: newId, name, kind: 'ACTOR' };
-              draft.model.updatedAt = Date.now();
-            }}] });
-            semanticId = newId; break;
-          }
-          case 'USE_CASE': {
-            const newId = crypto.randomUUID();
-            const name = getNextVFSName(Object.values(model.useCases ?? {}).map(uc => uc.name), 'UseCase');
-            undoTransaction({ label: `Create UseCase: ${name}`, scope: 'global', mutations: [{ store: 'model', mutate: (draft: any) => {
-              if (!draft.model) return;
-              draft.model.useCases = draft.model.useCases ?? {};
-              draft.model.useCases[newId] = { id: newId, name, kind: 'USECASE', extensionPoints: [] };
-              draft.model.updatedAt = Date.now();
-            }}] });
-            semanticId = newId; break;
-          }
-          case 'SYSTEM_BOUNDARY': {
-            const newId = crypto.randomUUID();
-            const name = getNextVFSName(Object.values(model.systemBoundaries ?? {}).map(sb => sb.name), 'System');
-            undoTransaction({ label: `Create System: ${name}`, scope: 'global', mutations: [{ store: 'model', mutate: (draft: any) => {
-              if (!draft.model) return;
-              draft.model.systemBoundaries = draft.model.systemBoundaries ?? {};
-              draft.model.systemBoundaries[newId] = { id: newId, name, kind: 'SYSTEM_BOUNDARY' };
-              draft.model.updatedAt = Date.now();
-            }}] });
-            semanticId = newId; break;
-          }
-          case 'UC_MODULE': {
-            const newId = crypto.randomUUID();
-            const name = getNextVFSName(Object.values(model.ucModules ?? {}).map(m => m.name), 'Module');
-            undoTransaction({ label: `Create Module: ${name}`, scope: 'global', mutations: [{ store: 'model', mutate: (draft: any) => {
-              if (!draft.model) return;
-              draft.model.ucModules = draft.model.ucModules ?? {};
-              draft.model.ucModules[newId] = { id: newId, name, kind: 'UC_MODULE' };
-              draft.model.updatedAt = Date.now();
-            }}] });
-            semanticId = newId; break;
-          }
-          case 'DOMAIN_ENTITY': {
-            semanticId = ms.createDomainEntity({ name: getNextVFSName(Object.values(model.domainEntities ?? {}).map(e => e.name), 'Entity'), attributeIds: [] });
-            break;
-          }
-          case 'ER_ENTITY':
-            semanticId = ms.createErEntity({ name: getNextVFSName(Object.values(model.erEntities ?? {}).map(e => e.name), 'Entity'), ...(isExternalFile ? { isExternal: true } : {}) });
-            break;
-          case 'ER_RELATIONSHIP':
-            semanticId = ms.createErRelationship({ name: getNextVFSName(Object.values(model.erRelationships ?? {}).map(r => r.name), 'Relationship'), ...(isExternalFile ? { isExternal: true } : {}) });
-            break;
-        }
+        const model = isStandaloneFile ? getLocalModel(tabId) : useModelStore.getState().model;
+        if (!model) return;
+        const ops = isStandaloneFile ? standaloneModelOps(tabId) : useModelStore.getState();
+        semanticId = createModelElement(kind, ops, model, !isStandaloneFile && !!(fileNode as VFSFile).isExternal);
       }
 
       const viewNode: ViewNode = {
@@ -370,59 +233,15 @@ export const useDiagramMenus = ({
         y: ownerViewNode.y + siblingCount * 26,
       };
 
-      const pinId = crypto.randomUUID();
-      const viewNode: ViewNode = { id: crypto.randomUUID(), elementId: pinId, ...position };
-      const label = pinKind === 'INPUT_PIN' ? 'Add Input Pin' : 'Add Output Pin';
-
-      if (isStandaloneFile) {
-        undoTransaction({
-          label,
-          scope: tabId,
-          mutations: [{
-            store: 'vfs',
-            mutate: (draft: any) => {
-              const file = draft.project?.nodes[tabId];
-              if (!file || !isDiagramView(file.content) || !file.localModel) return;
-              const activityId = getOrCreateActivityId(file.localModel, file.content.nodes, 'Activity');
-              applyCreateActivityNode(file.localModel, pinId, {
-                activityType: pinKind,
-                activityId,
-                name: '',
-                ownerActionId,
-              });
-              file.content.nodes = [...file.content.nodes, viewNode];
-            },
-          }],
-        });
-      } else {
-        undoTransaction({
-          label,
-          scope: 'global',
-          mutations: [
-            {
-              store: 'model',
-              mutate: (draft: any) => {
-                if (!draft.model) return;
-                const activityId = getOrCreateActivityId(draft.model, currentView.nodes, 'Activity');
-                applyCreateActivityNode(draft.model, pinId, {
-                  activityType: pinKind,
-                  activityId,
-                  name: '',
-                  ownerActionId,
-                });
-              },
-            },
-            {
-              store: 'vfs',
-              mutate: (draft: any) => {
-                const file = draft.project?.nodes[tabId];
-                if (!file || !isDiagramView(file.content)) return;
-                file.content.nodes = [...file.content.nodes, viewNode];
-              },
-            },
-          ],
-        });
-      }
+      const pinId = addOwnedActivityNode({
+        fileId: tabId,
+        isStandalone: isStandaloneFile,
+        label: pinKind === 'INPUT_PIN' ? 'Add Input Pin' : 'Add Output Pin',
+        activityType: pinKind,
+        owner: { ownerActionId },
+        position,
+        viewNodes: currentView.nodes,
+      });
 
       // Open the parameter picker immediately, same as state invariant opens
       // its editor right after creation.
@@ -473,59 +292,15 @@ export const useDiagramMenus = ({
         y: ownerViewNode.y + siblingCount * 26,
       };
 
-      const nodeId = crypto.randomUUID();
-      const viewNode: ViewNode = { id: crypto.randomUUID(), elementId: nodeId, ...position };
-      const label = expansionKind === 'INPUT_EXPANSION_NODE' ? 'Add Input Expansion Node' : 'Add Output Expansion Node';
-
-      if (isStandaloneFile) {
-        undoTransaction({
-          label,
-          scope: tabId,
-          mutations: [{
-            store: 'vfs',
-            mutate: (draft: any) => {
-              const file = draft.project?.nodes[tabId];
-              if (!file || !isDiagramView(file.content) || !file.localModel) return;
-              const activityId = getOrCreateActivityId(file.localModel, file.content.nodes, 'Activity');
-              applyCreateActivityNode(file.localModel, nodeId, {
-                activityType: expansionKind,
-                activityId,
-                name: '',
-                ownerRegionId,
-              });
-              file.content.nodes = [...file.content.nodes, viewNode];
-            },
-          }],
-        });
-      } else {
-        undoTransaction({
-          label,
-          scope: 'global',
-          mutations: [
-            {
-              store: 'model',
-              mutate: (draft: any) => {
-                if (!draft.model) return;
-                const activityId = getOrCreateActivityId(draft.model, currentView.nodes, 'Activity');
-                applyCreateActivityNode(draft.model, nodeId, {
-                  activityType: expansionKind,
-                  activityId,
-                  name: '',
-                  ownerRegionId,
-                });
-              },
-            },
-            {
-              store: 'vfs',
-              mutate: (draft: any) => {
-                const file = draft.project?.nodes[tabId];
-                if (!file || !isDiagramView(file.content)) return;
-                file.content.nodes = [...file.content.nodes, viewNode];
-              },
-            },
-          ],
-        });
-      }
+      const nodeId = addOwnedActivityNode({
+        fileId: tabId,
+        isStandalone: isStandaloneFile,
+        label: expansionKind === 'INPUT_EXPANSION_NODE' ? 'Add Input Expansion Node' : 'Add Output Expansion Node',
+        activityType: expansionKind,
+        owner: { ownerRegionId },
+        position,
+        viewNodes: currentView.nodes,
+      });
 
       // Open the classifier picker immediately, same as the pin above opens
       // its own parameter picker right after creation.
