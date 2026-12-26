@@ -1,24 +1,15 @@
 import { Group, Circle, Line, Rect, Text } from 'react-konva';
 import type { PseudostateViewModel } from '../../adapters/view-models/node.view-model';
 import { nodeGroupProps, type NodeShapeProps } from './nodeGroupProps';
+import { pseudostateSize } from '../engine/stateSizes';
 
 const FILLED = '#fef3c7';
 const BORDER = '#f59e0b';
 const SELECTED = '#22d3ee';
 
-const DOT = 24;
-const JUNCTION = 16;
-const BAR = { width: 80, height: 8 };
-
-export function getPseudostateShapeSize(vm: PseudostateViewModel): { width: number; height: number } {
-  if (vm.vertexType === 'FORK' || vm.vertexType === 'JOIN') return BAR;
-  const side = vm.vertexType === 'JUNCTION' ? JUNCTION : vm.vertexType === 'CHOICE' ? 32 : DOT;
-  return { width: side, height: side };
-}
-
 /** The pseudostates of UML 2.5 §14.2: the glyph says what each one is, so none carries a label. */
 export default function PseudostateShape({ viewModel: vm, ...props }: NodeShapeProps<PseudostateViewModel>) {
-  const { width: W, height: H } = getPseudostateShapeSize(vm);
+  const { width: W, height: H } = pseudostateSize(vm.vertexType);
   const cx = W / 2;
   const cy = H / 2;
   const r = Math.min(W, H) / 2 - 1;

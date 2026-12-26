@@ -153,6 +153,16 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
     [activeTabId],
   );
 
+  const handleStateResizeEnd = useCallback(
+    (shapeId: string, newWidth: number, newHeight: number) => {
+      if (!activeTabId) return;
+      withUndo('vfs', 'Resize State', activeTabId, (draft: any) => {
+        commitContainerResize(draft, activeTabId, shapeId, Math.round(newWidth), Math.round(newHeight), 0, 0);
+      });
+    },
+    [activeTabId],
+  );
+
   const handleUCModuleResizeEnd = useCallback(
     (shapeId: string, newWidth: number, newHeight: number, dx = 0, dy = 0) => {
       if (!activeTabId) return;
@@ -210,6 +220,7 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
       activityPartition: handlePartitionResizeEnd,
       activityStructured: handleStructuredNodeResizeEnd,
       systemBoundary: handleSystemBoundaryResizeEnd,
+      state: handleStateResizeEnd,
     }),
     [
       handleFragmentResizeEnd,
@@ -222,6 +233,7 @@ export function useResizeHandlers({ shapes, activeTabId, activeModel, isStandalo
       handlePartitionResizeEnd,
       handleStructuredNodeResizeEnd,
       handleSystemBoundaryResizeEnd,
+      handleStateResizeEnd,
     ],
   );
 

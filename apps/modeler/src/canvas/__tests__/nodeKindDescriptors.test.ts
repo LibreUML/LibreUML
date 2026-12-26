@@ -286,7 +286,7 @@ describe('node kind behaviour matrix', () => {
     erAttribute: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     erSpecialization: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     archElement: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
-    state: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
+    state: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'state' },
     pseudostate: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
   };
 

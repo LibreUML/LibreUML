@@ -96,6 +96,7 @@ import { isArchElementViewModel,
   isMessageViewModel,
   isActivityActionViewModel,
   isStateViewModel,
+  isPseudostateViewModel,
   isActivityPartitionViewModel,
   isActivityObjectNodeViewModel,
   isActivityPinViewModel,
@@ -733,6 +734,11 @@ export default function KonvaCanvas() {
       let foundPackage: string | null = null;
       let maxDepth = -1;
       let foundBoundary: string | null = null;
+      // A state or pseudostate would go inside the smallest state under it.
+      const dragged = shapes.find((s) => s.id === nodeId)?.data;
+      const nestsInStates = !!dragged && (isStateViewModel(dragged) || isPseudostateViewModel(dragged));
+      let foundState: string | null = null;
+      let smallest = Infinity;
 
       for (const shape of shapes) {
         if (excludeIds.has(shape.id)) continue;
@@ -750,11 +756,14 @@ export default function KonvaCanvas() {
           }
         } else if (isSystemBoundaryViewModel(shape.data) || isUCModuleViewModel(shape.data)) {
           foundBoundary = shape.id;
+        } else if (nestsInStates && isStateViewModel(shape.data) && width * height < smallest) {
+          smallest = width * height;
+          foundState = shape.id;
         }
       }
 
       // Packages take priority over system boundaries
-      const foundContainer = foundPackage ?? foundBoundary;
+      const foundContainer = foundPackage ?? foundBoundary ?? foundState;
       if (foundContainer !== hoveredPackageId) {
         setHoveredPackageId(foundContainer);
         setIsHoverValid(!excludeIds.has(foundContainer ?? ''));
@@ -1171,6 +1180,8 @@ export default function KonvaCanvas() {
     [shapes],
   );
 
+  const hasComposites = shapes.some((s) => isStateViewModel(s.data) && !!s.data.composite);
+
   const contextMenuOptions = useMemo(
     () => (menu ? getMenuOptions(menu) : []),
     [menu, getMenuOptions],
@@ -1486,6 +1497,29 @@ export default function KonvaCanvas() {
             handleToggleCollapse={handleToggleCollapse}
             handlePackageResizeEnd={handlePackageResizeEnd}
           />
+
+          {hasComposites && (
+          <NodeLayer
+            composites
+            shapes={shapes} sortedShapes={sortedShapes} positionOverrides={positionOverrides} visibleNodeIds={visibleNodeIds} boundsMap={boundsMap} selectedIds={selectedIds}
+            connectionDraw={connectionDraw}
+            guardedDragStart={guardedDragStart}
+            handleDragMove={handleDragMove}
+            onNodeClick={onNodeClick}
+            handleNodeContextMenu={handleNodeContextMenu}
+            archDecor={archDecor}
+            stageRef={stageRef}
+            editorHandlers={editorHandlers}
+            dragEndHandlers={dragEndHandlers}
+            resizeHandlers={resizeHandlers}
+            dismissUcHover={dismissUcHover}
+            handleUseCaseMouseEnter={handleUseCaseMouseEnter}
+            handleUseCaseMouseLeave={handleUseCaseMouseLeave}
+            handleLifelineTimelineReset={handleLifelineTimelineReset}
+            hoveredPackageId={hoveredPackageId}
+            hoveredStructuredId={hoveredStructuredId}
+          />
+          )}
 
           <EdgeLines
             edgeRenderData={edgeRenderData}

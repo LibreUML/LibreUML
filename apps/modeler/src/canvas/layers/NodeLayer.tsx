@@ -9,7 +9,7 @@ import { getNodeKind } from '../../adapters/view-models/node-kind';
 import { ArchLegendShape } from '../shapes/ArchLegendShape';
 import { isArchFrame } from '../shapes/archNesting';
 import { isInsideCollapsedPackage } from '../shapes/collapsedPackages';
-import { isActivityPartitionViewModel, isPackageViewModel, isUseCaseViewModel, type AnyNodeViewModel } from '../../adapters/view-models/node.view-model';
+import { isActivityPartitionViewModel, isPackageViewModel, isStateViewModel, isUseCaseViewModel, type AnyNodeViewModel } from '../../adapters/view-models/node.view-model';
 import type { LayerGeometry, NodeInteraction } from './layerGeometry';
 
 interface NodeLayerProps extends LayerGeometry, Omit<NodeInteraction, 'handleDragEnd'> {
@@ -24,15 +24,18 @@ interface NodeLayerProps extends LayerGeometry, Omit<NodeInteraction, 'handleDra
   handleLifelineTimelineReset: NodeShapeRenderProps['onResetTimeline'];
   hoveredPackageId: string | null;
   hoveredStructuredId: string | null;
+  /** Draw the composite states, which sit behind the transitions between what they hold. */
+  composites?: boolean;
 }
 
 export default function NodeLayer({
-  shapes, sortedShapes, positionOverrides, visibleNodeIds, selectedIds, connectionDraw, guardedDragStart, handleDragMove, onNodeClick, handleNodeContextMenu, archDecor, stageRef, editorHandlers, dragEndHandlers, resizeHandlers, dismissUcHover, handleUseCaseMouseEnter, handleUseCaseMouseLeave, handleLifelineTimelineReset, hoveredPackageId, hoveredStructuredId,
+  shapes, sortedShapes, positionOverrides, visibleNodeIds, selectedIds, connectionDraw, guardedDragStart, handleDragMove, onNodeClick, handleNodeContextMenu, archDecor, stageRef, editorHandlers, dragEndHandlers, resizeHandlers, dismissUcHover, handleUseCaseMouseEnter, handleUseCaseMouseLeave, handleLifelineTimelineReset, hoveredPackageId, hoveredStructuredId, composites = false,
 }: NodeLayerProps) {
   return (
-    <Layer name="nodes">
+    <Layer name={composites ? 'composites' : 'nodes'}>
       {sortedShapes
         .filter((shape) => !isPackageViewModel(shape.data) && !isActivityPartitionViewModel(shape.data) && !isArchFrame(shape))
+        .filter((shape) => (isStateViewModel(shape.data) && !!shape.data.composite) === composites)
         .map((shape) => {
           const pos = positionOverrides.get(shape.id) ?? { x: shape.x, y: shape.y };
           const vm = shape.data;
@@ -108,7 +111,7 @@ export default function NodeLayer({
             isDropTarget: hoveredPackageId === shape.id || hoveredStructuredId === shape.id,
           });
         })}
-      {archDecor && <ArchLegendShape {...archDecor.legend} />}
+      {!composites && archDecor && <ArchLegendShape {...archDecor.legend} />}
     </Layer>
   );
 }

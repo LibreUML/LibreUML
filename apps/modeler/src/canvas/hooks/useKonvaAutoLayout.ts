@@ -15,6 +15,7 @@ import { useToastStore } from '../../store/toast.store';
 import { useViewportControlStore } from '../store/viewportControlStore';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
 import { withUndo } from '../../core/undo/undoBridge';
+import { stateBoxes } from '../../features/diagram/hooks/controllers/stateNesting';
 import type { VFSFile, RelationKind } from '../../core/domain/vfs/vfs.types';
 
 const NODE_WIDTH = 180;
@@ -43,7 +44,6 @@ export function useKonvaAutoLayout() {
     if (!isDiagramView(content)) return;
 
     const view = content;
-    // A standalone file lays out by its own model's lines, not the project's.
     const file = fileNode as VFSFile;
     const model = file.standalone ? file.localModel : useModelStore.getState().model;
     if (!model) return;
@@ -63,12 +63,22 @@ export function useKonvaAutoLayout() {
 
       // ER attribute ovals are children positioned relative to their owner: they
       // travel rigidly with it, so dagre must not place them.
+      // So does everything inside a composite state.
       const isErFile = fileNode.diagramType === 'ER_DIAGRAM';
-      const laidOut = (vn: { parentPackageId?: string | null }) => !(isErFile && vn.parentPackageId);
+      const states = fileNode.diagramType === 'STATE_MACHINE_DIAGRAM' ? stateBoxes(view.nodes, model) : null;
+      const laidOut = (vn: { parentPackageId?: string | null }) => !((isErFile || states) && vn.parentPackageId);
+      const sizeOf = (id: string) => states?.get(id) ?? { width: NODE_WIDTH, height: NODE_HEIGHT };
+      /** A line to something nested counts for the composite that is being placed. */
+      const placedFor = (id: string) => {
+        let at = id;
+        for (let holder = states?.has(at) ? view.nodes.find((n) => n.id === at)?.parentPackageId : null; holder;
+          holder = view.nodes.find((n) => n.id === at)?.parentPackageId) at = holder;
+        return at;
+      };
 
       for (const vn of view.nodes) {
         if (!laidOut(vn)) continue;
-        g.setNode(vn.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
+        g.setNode(vn.id, { width: sizeOf(vn.id).width, height: sizeOf(vn.id).height });
       }
 
       const elementToViewNode = new Map<string, string>();
@@ -80,9 +90,12 @@ export function useKonvaAutoLayout() {
         if (ve.anchorLocked) continue;
         const rel = model.relations[ve.relationId];
         if (!rel) continue;
-        const srcVN = elementToViewNode.get(rel.sourceId);
-        const tgtVN = elementToViewNode.get(rel.targetId);
-        if (!srcVN || !tgtVN || srcVN === tgtVN) continue;
+        const from = elementToViewNode.get(rel.sourceId);
+        const to = elementToViewNode.get(rel.targetId);
+        if (!from || !to) continue;
+        const srcVN = placedFor(from);
+        const tgtVN = placedFor(to);
+        if (srcVN === tgtVN) continue;
 
         if (REVERSED_KINDS.has(rel.kind)) {
           g.setEdge(tgtVN, srcVN);
@@ -98,8 +111,8 @@ export function useKonvaAutoLayout() {
         const dn = g.node(vn.id);
         return {
           ...vn,
-          x: dn.x - NODE_WIDTH / 2,
-          y: dn.y - NODE_HEIGHT / 2,
+          x: dn.x - sizeOf(vn.id).width / 2,
+          y: dn.y - sizeOf(vn.id).height / 2,
         };
       });
 

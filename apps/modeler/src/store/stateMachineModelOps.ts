@@ -127,6 +127,15 @@ export function applySetStateParent(model: SemanticModel, id: string, parentStat
   model.updatedAt = Date.now();
 }
 
+/** A vertex just created on a state: it joins that state's machine, inside it. */
+export function applyStateBornInside(model: SemanticModel, id: string, parentStateId: string): void {
+  const vertex = model.stateVertices?.[id];
+  const parent = model.stateVertices?.[parentStateId];
+  if (!vertex || !parent) return;
+  vertex.stateMachineId = parent.stateMachineId;
+  applySetStateParent(model, id, parentStateId);
+}
+
 /** The life cycle of a deleted classifier stays; it just no longer names it. */
 export function clearStateMachineContextRefs(model: SemanticModel, deletedClassifierId: string): void {
   for (const machine of Object.values(model.stateMachines ?? {})) {

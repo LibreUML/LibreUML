@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import i18n from '../../../i18n/config';
 import { stateMachineDiagramValidator as validator } from '../state-machine-diagram.validator';
 import { formatTransitionLabel } from '../../../canvas/edges/transitionLabel';
-import { stateBehaviourLines } from '../../../features/diagram/hooks/controllers/stateMachineDiagramNodes';
+import { stateBehaviourLines } from '../../../features/diagram/hooks/controllers/stateNesting';
 import type { IRStateVertex, SemanticModel, StateVertexKind } from '../../domain/vfs/vfs.types';
 import type { DomainNode } from '../../domain/models/nodes';
 

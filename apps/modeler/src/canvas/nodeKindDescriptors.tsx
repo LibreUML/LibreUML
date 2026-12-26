@@ -22,8 +22,10 @@ import CoregionShape, { getCoregionShapeSize } from './shapes/CoregionShape';
 import ContinuationShape, { getContinuationShapeSize } from './shapes/ContinuationShape';
 import ActionShape, { getActionShapeSize } from './shapes/ActionShape';
 import ControlNodeShape, { getControlNodeShapeSize } from './shapes/ControlNodeShape';
-import StateShape, { getStateShapeSize } from './shapes/StateShape';
-import PseudostateShape, { getPseudostateShapeSize } from './shapes/PseudostateShape';
+import StateShape from './shapes/StateShape';
+import PseudostateShape from './shapes/PseudostateShape';
+import type { PseudostateViewModel, StateViewModel } from '../adapters/view-models/node.view-model';
+import { pseudostateSize, stateSize } from './engine/stateSizes';
 import DecisionShape, { getDecisionShapeSize } from './shapes/DecisionShape';
 import ForkJoinShape, { getForkJoinShapeSize } from './shapes/ForkJoinShape';
 import ObjectNodeShape, { getObjectNodeShapeSize } from './shapes/ObjectNodeShape';
@@ -102,6 +104,8 @@ export type NodeResize =
   | 'activityPartition'
   /** A structured node's own min size (v1.1) — smaller than a system boundary's. */
   | 'activityStructured'
+  /** A state: only its right and bottom edges move, never below what it holds. */
+  | 'state'
   /** The historical default for every kind without one of its own. */
   | 'systemBoundary';
 
@@ -453,10 +457,12 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
   // ── Activity diagrams (A2) ────────────────────────────────────────────────
 
   state: describe({
-    size: getStateShapeSize,
-    render: (vm, { key, common }) => <StateShape key={key} viewModel={vm} {...common} />,
+    size: (vm: StateViewModel) => stateSize(vm),
+    render: (vm, { key, common, onResizeEnd, isDropTarget }) => (
+      <StateShape key={key} viewModel={vm} {...common} onResizeEnd={onResizeEnd} isDropTarget={isDropTarget} />
+    ),
     editor: 'inlineRename',
-    resize: 'systemBoundary',
+    resize: 'state',
     draggable: true,
     dragAxis: 'free',
     dragEnd: 'node',
@@ -464,7 +470,7 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
   }),
 
   pseudostate: describe({
-    size: getPseudostateShapeSize,
+    size: (vm: PseudostateViewModel) => pseudostateSize(vm.vertexType),
     render: (vm, { key, common }) => <PseudostateShape key={key} viewModel={vm} {...common} />,
     // The glyph says what it is: there is nothing to edit.
     editor: 'none',

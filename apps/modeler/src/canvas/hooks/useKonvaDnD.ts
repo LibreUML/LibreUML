@@ -18,6 +18,8 @@ import { getLocalModel } from '../../store/standaloneModelOps';
 import { DRAG_TYPE_ARCH } from './dragTypes';
 import { ARCH_TOOLS, createArchElement, isNestedArchView, placeArchElement } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
+import { planStateCreation, planStateReturn } from '../../features/diagram/hooks/controllers/stateNesting';
+import { applyStateBornInside } from '../../store/stateMachineModelOps';
 import { getAbsolutePosition } from '../../features/diagram/hooks/controllers/sharedNodeBuilders';
 import { undoTransaction, withUndo } from '../../core/undo/undoBridge';
 import type { DiagramView, ViewNode, VFSFile, SemanticModel } from '../../core/domain/vfs/vfs.types';
@@ -490,6 +492,13 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         elementId: newElementId,
         name: sourceModel && !dropConfig.isVisualOnly ? dropConfig.getNextName(sourceModel) : 'Note',
       });
+      // A vertex created on a state is born inside it.
+      const holder = (freshFileNode as VFSFile).diagramType === 'STATE_MACHINE_DIAGRAM' && !dropConfig.isVisualOnly && sourceModel
+        ? planStateCreation(existingViewNodes, sourceModel, point, effectivePosition)
+        : null;
+      const placed = holder
+        ? { x: holder.x, y: holder.y, parentPackageId: holder.parentViewId }
+        : { x: effectivePosition.x, y: effectivePosition.y };
 
       if (isStandaloneFile) {
         const currentLocalModel = getLocalModel(activeTabId);
@@ -517,12 +526,13 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
                   };
                 }
                 dropConfig.applyToLocalModelDraft(node.localModel, newElementId, elementName, existingViewNodes, freshContent);
+                if (holder) applyStateBornInside(node.localModel, newElementId, holder.parentElementId);
               }
               if (isDiagramView(node.content)) {
                 node.content.nodes.push({
                   id: newViewNodeId,
                   elementId: dropConfig.isVisualOnly ? '' : newElementId,
-                  x: effectivePosition.x, y: effectivePosition.y,
+                  ...placed,
                   ...(dropConfig.initialDimensions ?? {}),
                 });
               }
@@ -564,6 +574,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
                   dropConfig.applyToModelDraft(
                     draft.model, newElementId, elementName, isExternalFile || undefined, existingViewNodes, freshContent,
                   );
+                  if (holder) applyStateBornInside(draft.model, newElementId, holder.parentElementId);
                 },
               },
               {
@@ -574,7 +585,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
                   node.content.nodes.push({
                     id: newViewNodeId,
                     elementId: newElementId,
-                    x: effectivePosition.x, y: effectivePosition.y,
+                    ...placed,
                     ...(dropConfig.initialDimensions ?? {}),
                   });
                 },
@@ -666,6 +677,16 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         const fnode = useVFSStore.getState().project?.nodes[activeTabId ?? ''];
         const isStandaloneFile = fnode?.type === 'FILE' && (fnode as VFSFile).standalone === true;
         if (tryPackageRestore(existingElementId, position, isStandaloneFile)) return;
+
+        // A state's vertex goes back inside it when the diagram shows that state.
+        const model = isStandaloneFile ? getLocalModel(activeTabId!) : useModelStore.getState().model;
+        const home = fnode?.type === 'FILE' && isDiagramView((fnode as VFSFile).content) && model
+          ? planStateReturn(((fnode as VFSFile).content as DiagramView).nodes, model, existingElementId, position)
+          : null;
+        if (home) {
+          addElementToDiagram(existingElementId, { x: home.x, y: home.y }, undefined, home.parentViewId);
+          return;
+        }
 
         addElementToDiagram(existingElementId, position);
         return;

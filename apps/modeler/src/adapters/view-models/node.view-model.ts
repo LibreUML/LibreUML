@@ -469,8 +469,13 @@ export interface StateViewModel {
   label: string;
   /** Already worded, e.g. 'entry / lock()'. */
   behaviours: string[];
+  /** As drawn: the size the user gave it, or what it needs when that is more. */
   manualWidth?: number;
   manualHeight?: number;
+  minWidth?: number;
+  minHeight?: number;
+  /** It has states drawn inside. */
+  composite?: boolean;
   colorOverride?: string;
   borderWidthOverride?: number;
   borderStyleOverride?: 'solid' | 'dashed' | 'dotted';

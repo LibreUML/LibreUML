@@ -555,7 +555,11 @@ function buildStateProject(spec: E2EStateSpec): { project: LibreUMLProject; mode
   }
   const content = {
     diagramId: FILE_ID,
-    nodes: spec.vertices.map((v) => ({ id: v.vnId, elementId: v.id, x: v.x, y: v.y })),
+    // A nested vertex is placed relative to the state that holds it.
+    nodes: spec.vertices.map((v) => ({
+      id: v.vnId, elementId: v.id, x: v.x, y: v.y,
+      ...(v.parentStateId ? { parentPackageId: spec.vertices.find((p) => p.id === v.parentStateId)?.vnId } : {}),
+    })),
     edges: (spec.transitions ?? []).map((t) => ({ id: `ve-${t.id}`, relationId: t.id, waypoints: [] })),
   } as unknown as DiagramView;
   const isStandalone = spec.standalone !== false;

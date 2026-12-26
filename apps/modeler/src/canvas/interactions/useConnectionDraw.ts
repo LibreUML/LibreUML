@@ -77,6 +77,8 @@ import { TOOL_TO_RELATION_KIND } from './relationKinds';
 
 /** Cursor must be within this radius (world px) of an anchor to activate connection mode. */
 const ANCHOR_DETECT_R = 16;
+/** A composite state is moved by its name, which sits close under its top mark: its marks reach less. */
+const HOLDER_DETECT_R = 8;
 /** Cursor must be within this padding (world px) of a node's bounding box to show anchors. */
 const NODE_HOVER_PAD = 20;
 
@@ -281,6 +283,7 @@ export function findNearest(
   excludeNodeId?: string,
   skipIds?: Set<string>,
   lineTops?: Map<string, number>,
+  holderIds?: ReadonlySet<string>,
 ): SnappedDot | null {
   let best: SnappedDot | null = null;
   for (const [nodeId, bounds] of boundsMap.entries()) {
@@ -294,7 +297,8 @@ export function findNearest(
     }
     for (const dot of getAnchorDots(nodeId, bounds)) {
       const d = Math.hypot(pos.x - dot.x, pos.y - dot.y);
-      if (d <= radius && (!best || d < best.dist)) {
+      const reach = holderIds?.has(nodeId) ? Math.min(radius, HOLDER_DETECT_R) : radius;
+      if (d <= reach && (!best || d < best.dist)) {
         best = { nodeId, x: dot.x, y: dot.y, dist: d };
       }
     }
@@ -492,6 +496,12 @@ export function useConnectionDraw({
     () => new Set(nodes.filter((n) => nodeUsesFreeBorderAnchors(n.data)).map((n) => n.id)),
     [nodes],
   );
+  /** Composite states, whose marks reach less. */
+  const holderIdsRef = useRef<Set<string>>(new Set());
+  holderIdsRef.current = useMemo(
+    () => new Set(nodes.filter((n) => isStateViewModel(n.data) && n.data.composite).map((n) => n.id)),
+    [nodes],
+  );
   /** Where each lifeline's line starts, measured from the top of its node. */
   const lineTopsRef = useRef<Map<string, number>>(new Map());
   lineTopsRef.current = useMemo(
@@ -672,7 +682,7 @@ export function useConnectionDraw({
         }
       } else {
         // ── Hover mode: update nearAnchorRef + visible anchor affordance ──
-        const near = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, nonConnectableIdsRef.current, lineTopsRef.current);
+        const near = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, nonConnectableIdsRef.current, lineTopsRef.current, holderIdsRef.current);
         nearAnchorRef.current = !!near;
 
         // Only update the hovered-node overlay when the hovered node changes.
@@ -701,7 +711,7 @@ export function useConnectionDraw({
 
       // Looked up here and not taken from the last mouse move: a finger, or a
       // cursor that has not moved since the diagram changed, sends none.
-      const nearest = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, nonConnectableIdsRef.current, lineTopsRef.current);
+      const nearest = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, nonConnectableIdsRef.current, lineTopsRef.current, holderIdsRef.current);
       nearAnchorRef.current = !!nearest;
       if (!nearest) return;
 

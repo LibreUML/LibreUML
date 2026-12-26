@@ -35,6 +35,8 @@ import {
 } from './sequenceMessageHelpers';
 import { deleteArchLine, drawStep } from '../../features/diagram/hooks/controllers/architectureScenarios';
 import { canRelateArch, moveNestedNodes } from '../../features/diagram/hooks/controllers/architectureDiagram';
+import { moveStates } from '../../features/diagram/actions/moveStates';
+import { withDescendants } from '../../features/diagram/hooks/controllers/stateNesting';
 
 
 export interface UseCanvasEventHandlersParams {
@@ -63,10 +65,11 @@ export function useCanvasEventHandlers({
       if (!isDiagramView((fileNode as VFSFile).content)) return;
 
       // Where boxes sit inside one another, a drag may also change what holds what.
+      const positions = new Map(changes.flatMap((c) => (c.type === 'position' ? [[c.id, c.position] as const] : [])));
       if ((fileNode as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM') {
-        const positions = new Map(changes.flatMap((c) => (c.type === 'position' ? [[c.id, c.position] as const] : [])));
         if (positions.size > 0 && moveNestedNodes(activeTabId, positions)) return;
       }
+      if (positions.size > 0 && moveStates(activeTabId, positions)) return;
 
       const currentView = (fileNode as VFSFile).content as DiagramView;
       let updatedViewNodes = currentView.nodes;
@@ -108,18 +111,23 @@ export function useCanvasEventHandlers({
           });
           hasPosition = true;
         } else if (change.type === 'remove') {
-          const removedVN = currentView.nodes.find((vn) => vn.id === change.id);
-          if (removedVN) {
+          // What is drawn inside a composite state leaves the diagram with it.
+          const gone = (fileNode as VFSFile).diagramType === 'STATE_MACHINE_DIAGRAM'
+            ? withDescendants(currentView.nodes, [change.id])
+            : new Set([change.id]);
+          const removed = currentView.nodes.filter((vn) => gone.has(vn.id));
+          if (removed.length > 0) {
             updatedViewNodes = updatedViewNodes
-              .filter((vn) => vn.id !== change.id)
+              .filter((vn) => !gone.has(vn.id))
               .map((vn) => vn.parentPackageId === change.id ? { ...vn, parentPackageId: null } : vn);
-            if (removedVN.elementId) {
+            const elementIds = new Set(removed.map((vn) => vn.elementId).filter(Boolean));
+            if (elementIds.size > 0) {
               const activeModel = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
               if (activeModel) {
                 updatedViewEdges = updatedViewEdges.filter((ve) => {
                   const rel = activeModel.relations[ve.relationId];
                   if (!rel) return false;
-                  return rel.sourceId !== removedVN.elementId && rel.targetId !== removedVN.elementId;
+                  return !elementIds.has(rel.sourceId) && !elementIds.has(rel.targetId);
                 });
               }
             }

@@ -9,18 +9,7 @@ import {
   makeNoteNode,
   type NodeBuilderContext,
 } from './sharedNodeBuilders';
-
-/** The lines under a state's name (UML 2.5 §14.2.4). The keywords are part of the notation. */
-export function stateBehaviourLines(vertex: IRStateVertex): string[] {
-  const lines: string[] = [];
-  const add = (keyword: string, behaviour: string | undefined) => {
-    if (behaviour?.trim()) lines.push(`${keyword} / ${behaviour.trim()}`);
-  };
-  add('entry', vertex.entry);
-  add('do', vertex.doActivity);
-  add('exit', vertex.exit);
-  return lines;
-}
+import { stateBehaviourLines, stateBoxes } from './stateNesting';
 
 export function buildStateMachineDiagramNodes(ctx: NodeBuilderContext) {
   const { diagramView, model, isStandalone, activeTabId, handleNoteUpdate } = ctx;
@@ -35,7 +24,11 @@ export function buildStateMachineDiagramNodes(ctx: NodeBuilderContext) {
     domainId: vn.elementId,
   });
 
-  return diagramView.nodes.flatMap((vn): unknown[] => {
+  const boxes = stateBoxes(diagramView.nodes, model);
+  // What holds comes before what it holds, so that it is drawn behind.
+  const outsideIn = [...diagramView.nodes].sort((a, b) => (boxes.get(a.id)?.depth ?? 0) - (boxes.get(b.id)?.depth ?? 0));
+
+  return outsideIn.flatMap((vn): unknown[] => {
     const { element, kind } = resolveSemanticElement(model, vn.elementId);
     if (kind === 'NOTE') return [makeNoteNode(vn, handleNoteUpdate, diagramView.nodes)];
     // UNKNOWN is dropped: the Problems panel reports orphan elements.
@@ -61,8 +54,11 @@ export function buildStateMachineDiagramNodes(ctx: NodeBuilderContext) {
       domainId: vn.elementId,
       label: vertex.name,
       behaviours: stateBehaviourLines(vertex),
-      manualWidth: vn.width,
-      manualHeight: vn.height,
+      manualWidth: boxes.get(vn.id)!.width,
+      manualHeight: boxes.get(vn.id)!.height,
+      minWidth: boxes.get(vn.id)!.minWidth,
+      minHeight: boxes.get(vn.id)!.minHeight,
+      composite: boxes.get(vn.id)!.holds,
       colorOverride: vn.color,
       borderWidthOverride: vn.borderWidth,
       borderStyleOverride: vn.borderStyle,

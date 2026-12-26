@@ -16,6 +16,7 @@ import {
 } from '../../store/activityModelOps';
 import { applyDeleteErElement, erDeleteCascadeIds } from '../../store/erModelOps';
 import { applyDeleteStateVertex, applyDuplicateStateVertex, stateVertexSubtree } from '../../store/stateMachineModelOps';
+import { withDescendants } from '../../features/diagram/hooks/controllers/stateNesting';
 import { undoTransaction, withUndo } from '../../core/undo/undoBridge';
 import type {
   DiagramView,
@@ -106,13 +107,19 @@ export function useNodeActions({
 
       const activeModel = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
 
-      const updatedNodes = currentView.nodes.filter((vn) => vn.id !== viewNodeId);
+      // What is drawn inside a composite state leaves the diagram with it.
+      const gone = (fileNode as VFSFile).diagramType === 'STATE_MACHINE_DIAGRAM'
+        ? withDescendants(currentView.nodes, [viewNodeId])
+        : new Set([viewNodeId]);
+      const elementIds = new Set(currentView.nodes.filter((vn) => gone.has(vn.id)).map((vn) => vn.elementId).filter(Boolean));
+
+      const updatedNodes = currentView.nodes.filter((vn) => !gone.has(vn.id));
       let updatedEdges = currentView.edges;
-      if (removedVN.elementId && activeModel) {
+      if (elementIds.size > 0 && activeModel) {
         updatedEdges = currentView.edges.filter((ve) => {
           const relation = activeModel.relations[ve.relationId];
           if (!relation) return false;
-          return relation.sourceId !== removedVN.elementId && relation.targetId !== removedVN.elementId;
+          return !elementIds.has(relation.sourceId) && !elementIds.has(relation.targetId);
         });
       }
 
@@ -444,7 +451,8 @@ export function useNodeActions({
               lm.updatedAt = Date.now();
 
               if (isDiagramView(node.content)) {
-                node.content.nodes.push({ id: newViewNodeId, elementId: newElementId, x: sourceVN.x + 50, y: sourceVN.y + 50 });
+                // A copy of a nested state stays where the original is: inside its holder.
+                node.content.nodes.push({ id: newViewNodeId, elementId: newElementId, x: sourceVN.x + 50, y: sourceVN.y + 50, ...(vertex && sourceVN.parentPackageId && { parentPackageId: sourceVN.parentPackageId }) });
               }
             },
           }],
@@ -526,7 +534,8 @@ export function useNodeActions({
               mutate: (draft: any) => {
                 const node = draft.project?.nodes[activeTabId];
                 if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
-                node.content.nodes.push({ id: newViewNodeId, elementId: newElementId, x: sourceVN.x + 50, y: sourceVN.y + 50 });
+                // A copy of a nested state stays where the original is: inside its holder.
+                node.content.nodes.push({ id: newViewNodeId, elementId: newElementId, x: sourceVN.x + 50, y: sourceVN.y + 50, ...(vertex && sourceVN.parentPackageId && { parentPackageId: sourceVN.parentPackageId }) });
               },
             },
           ],
