@@ -1502,6 +1502,22 @@
         "example": "Compra: nodo inicial → `Validar carrito` → decisión [hay stock] / [sin stock] → `Cobrar tarjeta` → fork hacia `Enviar recibo` y `Preparar envío` → join → nodo final.",
         "iso_rules": "ISO 19505: todo fork debe tener su join, una decisión necesita al menos dos flujos de salida y un merge o join necesita al menos dos de entrada.",
         "image_alt": "Diagrama de Actividad UML"
+      },
+      "state_machine_diagram": {
+        "title": "Diagrama de Máquina de Estados",
+        "definition": "Modela los estados por los que pasa un objeto durante su vida y qué lo hace cambiar de uno a otro.",
+        "when": "Cuando un elemento se comporta distinto según en qué situación está: un pedido, una sesión, una conexión.",
+        "example": "Pedido: inicial → `Abierto` → `pagar [total > 0] / registrar()` → `Pagado` → final.",
+        "iso_rules": "UML 2.5 §14: nada sale de un estado final y nada entra en el pseudoestado inicial; una región tiene como mucho un inicial.",
+        "image_alt": "Diagrama de Máquina de Estados UML"
+      },
+      "deployment_diagram": {
+        "title": "Diagrama de Despliegue",
+        "definition": "Muestra en qué máquinas y entornos corre el software y cómo se comunican entre sí.",
+        "when": "Para explicar dónde se instala cada parte: servidores, contenedores, bases de datos, dispositivos.",
+        "example": "`«device» Servidor` contiene `«executionEnvironment» Java 21`, que contiene el artefacto `tienda.war`; una ruta de comunicación lo une con la base de datos.",
+        "iso_rules": "UML 2.5 §19: los artefactos se despliegan en nodos; un componente llega a un nodo a través del artefacto que lo manifiesta.",
+        "image_alt": "Diagrama de Despliegue UML"
       }
     },
     "features": {
@@ -1624,6 +1640,32 @@
           "Abre el panel de Problemas para revisar advertencias de estructura y exporta a XMI si lo necesitas"
         ],
         "tip": "Haz doble clic en un flujo seleccionado para editar su guarda. Pines, bucles, regiones y nodos de parámetro están en la paleta y el menú contextual."
+      },
+      "state_machine_diagram": {
+        "title": "Usar Máquinas de Estados",
+        "description": "Dibuja estados con sus comportamientos, pseudoestados y transiciones con evento, guarda y efecto.",
+        "how_to": [
+          "Crea un archivo y elige 'State Machine'",
+          "Arrastra el inicial, los estados y el final desde la paleta y únelos con transiciones (tecla T)",
+          "Haz doble clic en un estado para renombrarlo y en una transición para escribir evento, guarda y efecto",
+          "Clic derecho en un estado → Propiedades para entry, do y exit",
+          "Suelta un estado dentro de otro para hacerlo compuesto",
+          "Revisa el panel de Problemas y exporta a XMI si lo necesitas"
+        ],
+        "tip": "Un estado compuesto mide lo que contiene; agrándalo desde el borde derecho, el inferior o la esquina."
+      },
+      "deployment_diagram": {
+        "title": "Usar Diagramas de Despliegue",
+        "description": "Nodos, artefactos y componentes, unos dentro de otros, con rutas de comunicación, «deploy» y «manifest».",
+        "how_to": [
+          "Crea un archivo y elige 'Deployment'",
+          "Arrastra nodos («device», «executionEnvironment» o genérico) y artefactos desde la paleta",
+          "Suelta un artefacto o un nodo dentro de otro nodo: así queda desplegado en él",
+          "Une nodos con la ruta de comunicación; usa «deploy» (tecla P) para lo que dibujes fuera del nodo",
+          "Añade componentes y únelos desde el artefacto con «manifest» (tecla M)",
+          "Clic derecho → Propiedades para el estereotipo del nodo o el nombre de fichero del artefacto; exporta a XMI"
+        ],
+        "tip": "El panel de Problemas avisa de artefactos que no están en ningún nodo y de componentes que ningún artefacto manifiesta."
       }
     }
   },

@@ -1502,6 +1502,22 @@
         "example": "Checkout: Initial node → `Validate cart` → decision [stock available] / [no stock] → `Charge card` → fork into `Send receipt` and `Prepare shipment` → join → Final node.",
         "iso_rules": "ISO 19505: a fork must be matched by a join, a decision needs at least two outgoing flows, and a merge or join needs at least two incoming flows.",
         "image_alt": "UML Activity diagram"
+      },
+      "state_machine_diagram": {
+        "title": "State Machine Diagram",
+        "definition": "Models the states an object goes through during its life and what makes it move from one to another.",
+        "when": "When an element behaves differently depending on its situation: an order, a session, a connection.",
+        "example": "Order: initial → `Open` → `pay [total > 0] / log()` → `Paid` → final.",
+        "iso_rules": "UML 2.5 §14: nothing leaves a final state and nothing enters the initial pseudostate; a region has at most one initial.",
+        "image_alt": "UML State Machine Diagram"
+      },
+      "deployment_diagram": {
+        "title": "Deployment Diagram",
+        "definition": "Shows which machines and environments the software runs on and how they talk to each other.",
+        "when": "To explain where each part is installed: servers, containers, databases, devices.",
+        "example": "`«device» Server` holds `«executionEnvironment» Java 21`, which holds the artifact `shop.war`; a communication path joins it to the database.",
+        "iso_rules": "UML 2.5 §19: artifacts are deployed on nodes; a component reaches a node through the artifact that manifests it.",
+        "image_alt": "UML Deployment Diagram"
       }
     },
     "features": {
@@ -1624,6 +1640,32 @@
           "Open the Problems panel to review structure warnings, then export to XMI if needed"
         ],
         "tip": "Double-click a selected flow to edit its guard. Pins, loops, regions and parameter nodes are available from the palette and the right-click menu."
+      },
+      "state_machine_diagram": {
+        "title": "Using State Machines",
+        "description": "Draw states with their behaviours, pseudostates and transitions with a trigger, guard and effect.",
+        "how_to": [
+          "Create a file and pick 'State Machine'",
+          "Drag the initial node, states and final state from the palette and join them with transitions (T key)",
+          "Double-click a state to rename it, and a transition to write its trigger, guard and effect",
+          "Right-click a state → Properties for entry, do and exit",
+          "Drop a state inside another to make it composite",
+          "Check the Problems panel and export to XMI if you need it"
+        ],
+        "tip": "A composite state is as big as what it holds; enlarge it from its right edge, bottom edge or corner."
+      },
+      "deployment_diagram": {
+        "title": "Using Deployment Diagrams",
+        "description": "Nodes, artifacts and components, one inside another, with communication paths, «deploy» and «manifest».",
+        "how_to": [
+          "Create a file and pick 'Deployment'",
+          "Drag nodes («device», «executionEnvironment» or generic) and artifacts from the palette",
+          "Drop an artifact or a node inside another node: that deploys it there",
+          "Join nodes with a communication path; use «deploy» (P key) for what you draw outside the node",
+          "Add components and join them from the artifact with «manifest» (M key)",
+          "Right-click → Properties for a node's stereotype or an artifact's file name; export to XMI"
+        ],
+        "tip": "The Problems panel warns about artifacts on no node and components that no artifact manifests."
       }
     }
   },

@@ -100,6 +100,22 @@ export const wikiData: WikiArticle[] = [
     i18nKey: "wiki.concepts.activity_diagram",
     relatedIds: ["feat_activity_diagram"],
   },
+  {
+    id: "concept_state_machine_diagram",
+    category: "uml_concepts",
+    subcategory: "diagrams",
+    imagePlaceholder: "placeholder-uml-state-machine",
+    i18nKey: "wiki.concepts.state_machine_diagram",
+    relatedIds: ["feat_state_machine_diagram"],
+  },
+  {
+    id: "concept_deployment_diagram",
+    category: "uml_concepts",
+    subcategory: "diagrams",
+    imagePlaceholder: "placeholder-uml-deployment",
+    i18nKey: "wiki.concepts.deployment_diagram",
+    relatedIds: ["feat_deployment_diagram"],
+  },
 
   // ── UML CONCEPTS: Annotations ─────────────────────────────────────────────
   {
@@ -173,6 +189,22 @@ export const wikiData: WikiArticle[] = [
     imagePlaceholder: "placeholder-activity-diagram",
     i18nKey: "wiki.features.activity_diagram",
     relatedIds: ["concept_activity_diagram", "feat_export_xmi"],
+  },
+  {
+    id: "feat_state_machine_diagram",
+    category: "tool_features",
+    subcategory: "diagrams",
+    imagePlaceholder: "placeholder-state-machine-diagram",
+    i18nKey: "wiki.features.state_machine_diagram",
+    relatedIds: ["concept_state_machine_diagram", "feat_export_xmi"],
+  },
+  {
+    id: "feat_deployment_diagram",
+    category: "tool_features",
+    subcategory: "diagrams",
+    imagePlaceholder: "placeholder-deployment-diagram",
+    i18nKey: "wiki.features.deployment_diagram",
+    relatedIds: ["concept_deployment_diagram", "feat_export_xmi"],
   },
 
   // ── TOOL FEATURES: File Management ───────────────────────────────────────
