@@ -1,5 +1,4 @@
 import { useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback } from 'react';
-import { clearArchTraces } from '../store/archTraceOps';
 import { Stage, Layer, Line, Circle, Rect, Text } from 'react-konva';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
@@ -14,15 +13,11 @@ import { useKonvaCanvasController } from './hooks/useKonvaCanvasController';
 import { useKonvaDnD } from './hooks/useKonvaDnD';
 import PackageShape, { getPackageShapeSize } from './shapes/PackageShape';
 import PartitionShape from './shapes/PartitionShape';
-import { SB_MIN_W, SB_MIN_H } from './shapes/SystemBoundaryShape';
-import { SN_MIN_W, SN_MIN_H } from './shapes/StructuredNodeShape';
-import { UCM_MIN_W, UCM_MIN_H } from './shapes/UCModuleShape';
 import { getShapeSize, renderShape, type NodeShapeRenderProps } from './ShapeRouter';
 import {
   NODE_KIND_DESCRIPTORS,
   type NodeDragEnd,
   type NodeEditor,
-  type NodeResize,
 } from './nodeKindDescriptors';
 import { getNodeKind } from '../adapters/view-models/node-kind';
 
@@ -44,9 +39,8 @@ import { useRelationShortcuts } from './interactions/useRelationShortcuts';
 import { usePackageDrop } from './interactions/usePackageDrop';
 import { usePartitionDrop } from './interactions/usePartitionDrop';
 import { useStructuredNodeDrop } from './interactions/useStructuredNodeDrop';
-import { commitContainerResize } from './interactions/containerResize';
-import { relayoutPartitionViewNodes, layoutPartitionsHeight, DEFAULT_PARTITION_WIDTH, MIN_PARTITION_HEIGHT } from './engine/partitionLayout';
-import { withUndo, undoTransaction } from '../core/undo/undoBridge';
+import { layoutPartitionsHeight, DEFAULT_PARTITION_WIDTH, MIN_PARTITION_HEIGHT } from './engine/partitionLayout';
+import { withUndo } from '../core/undo/undoBridge';
 import { isDiagramView } from '../features/diagram/hooks/useVFSCanvasController';
 import CanvasOverlay from './CanvasOverlay';
 import { worldToScreen } from './engine/projection';
@@ -107,6 +101,8 @@ import { useDiagramMenus } from '../features/diagram/hooks/useDiagramMenus';
 import { useVFSCanvasController } from '../features/diagram/hooks/useVFSCanvasController';
 import { useSelectionToolbar } from './hooks/useSelectionToolbar';
 import { useInlinePanels } from './hooks/useInlinePanels';
+import { deletePackage } from '../features/diagram/services/deletePackage';
+import { useResizeHandlers } from './hooks/useResizeHandlers';
 import { INLINE_PANEL_KINDS } from './inlinePanelKinds';
 import { useUiStore } from '../store/uiStore';
 import { useModelStore } from '../store/model.store';
@@ -116,7 +112,6 @@ import { useStageStore } from './store/stageStore';
 import MiniMap from './overlays/MiniMap';
 import CullingWarningModal from './overlays/CullingWarningModal';
 import type { KonvaNodeChange, KonvaEdgeChange } from './types/canvas.types';
-import type { ViewNode } from '../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
 import { ArchLegendShape } from './shapes/ArchLegendShape';
 import { archLegendRows } from './shapes/archLegend';
@@ -953,88 +948,6 @@ export default function KonvaCanvas() {
     [shapes, vfsController.isStandalone, vfsController.localModel, activeTabId],
   );
 
-  // ── Activation bars ───────────────────────────────────────────────────────
-  // Geometry is fully system-managed (anchored to the lifeline, derived height),
-  // so activations are neither draggable nor resizable. `activationOps` is the
-  // shared store accessor reused by the lifeline-timeline handlers below.
-  const activationOps = useCallback(() =>
-    vfsController.isStandalone && activeTabId
-      ? standaloneModelOps(activeTabId)
-      : useModelStore.getState(),
-    [vfsController.isStandalone, activeTabId],
-  );
-
-  // ── Lifeline timeline: manual vertical length (G-c) ───────────────────────
-  // Dragging the foot handle pins manualTimelineLength; double-clicking it clears
-  // the override so the timeline goes back to its derived length.
-  const handleLifelineTimelineResizeEnd = useCallback(
-    (id: string, _width: number, newLength: number) => {
-      const shapeEntry = shapes.find((s) => s.id === id);
-      if (!shapeEntry || !isLifelineViewModel(shapeEntry.data)) return;
-      activationOps().updateLifeline(shapeEntry.data.domainId, {
-        manualTimelineLength: Math.max(20, Math.round(newLength)),
-      });
-    },
-    [shapes, activationOps],
-  );
-
-  const handleLifelineTimelineReset = useCallback(
-    (id: string) => {
-      const shapeEntry = shapes.find((s) => s.id === id);
-      if (!shapeEntry || !isLifelineViewModel(shapeEntry.data)) return;
-      if (!shapeEntry.data.isManualTimeline) return;
-      activationOps().updateLifeline(shapeEntry.data.domainId, {
-        manualTimelineLength: undefined,
-      });
-    },
-    [shapes, activationOps],
-  );
-
-  // ── Interaction-use (ref): manual width/height (G-d) ──────────────────────
-  const handleInteractionUseResizeEnd = useCallback(
-    (id: string, newWidth: number, newHeight: number) => {
-      const shapeEntry = shapes.find((s) => s.id === id);
-      if (!shapeEntry || !isInteractionUseViewModel(shapeEntry.data)) return;
-      activationOps().updateInteractionUse(shapeEntry.data.domainId, {
-        manualWidth: Math.max(40, Math.round(newWidth)),
-        manualHeight: Math.max(24, Math.round(newHeight)),
-      });
-    },
-    [shapes, activationOps],
-  );
-
-  // ── Note: manual width/height persisted on the ViewNode (G-d) ─────────────
-  const handleNoteResizeEnd = useCallback(
-    (shapeId: string, newWidth: number, newHeight: number) => {
-      if (!activeTabId) return;
-      const w = Math.max(120, Math.round(newWidth));
-      const h = Math.max(60, Math.round(newHeight));
-      withUndo('vfs', 'Resize Note', activeTabId, (draft: any) => {
-        const file = draft.project?.nodes[activeTabId];
-        if (!file || file.type !== 'FILE' || !isDiagramView(file.content)) return;
-        const viewNode = file.content.nodes.find((vn: any) => vn.id === shapeId);
-        if (viewNode) {
-          viewNode.width = w;
-          viewNode.height = h;
-        }
-      });
-    },
-    [activeTabId],
-  );
-
-  // ── State invariant: manual width/height (G-d) ────────────────────────────
-  const handleStateInvariantResizeEnd = useCallback(
-    (id: string, newWidth: number, newHeight: number) => {
-      const shapeEntry = shapes.find((s) => s.id === id);
-      if (!shapeEntry || !isStateInvariantViewModel(shapeEntry.data)) return;
-      activationOps().updateStateInvariant(shapeEntry.data.domainId, {
-        manualWidth: Math.max(40, Math.round(newWidth)),
-        manualHeight: Math.max(18, Math.round(newHeight)),
-      });
-    },
-    [shapes, activationOps],
-  );
-
   // ── Combined fragments: movable + resizable container (G-a/G-b) ──────────
   // Dragging the box vertically pins manualTop and shifts every contained
   // message (manualY) by the same delta so the contents follow the container.
@@ -1072,22 +985,6 @@ export default function KonvaCanvas() {
     [shapes, vfsController.isStandalone, vfsController.localModel, activeTabId],
   );
 
-  const handleFragmentResizeEnd = useCallback(
-    (id: string, newWidth: number, newHeight: number) => {
-      const shapeEntry = shapes.find((s) => s.id === id);
-      if (!shapeEntry || !isFragmentViewModel(shapeEntry.data)) return;
-      const vm = shapeEntry.data;
-      const ops = vfsController.isStandalone && activeTabId ? standaloneModelOps(activeTabId) : useModelStore.getState();
-      ops.updateFragment(vm.domainId, {
-        manualLeft: Math.round(shapeEntry.x),
-        manualTop: Math.round(shapeEntry.y),
-        manualWidth: Math.max(60, Math.round(newWidth)),
-        manualHeight: Math.max(36, Math.round(newHeight)),
-      });
-    },
-    [shapes, vfsController.isStandalone, activeTabId],
-  );
-
   const handleToggleCollapse = useCallback(
     (packageId: string) => {
       const shape = shapes.find((s) => s.id === packageId);
@@ -1104,58 +1001,6 @@ export default function KonvaCanvas() {
       });
     },
     [shapes, activeTabId],
-  );
-
-  const handlePackageResizeEnd = useCallback(
-    (packageId: string, newWidth: number, newHeight: number, dx = 0, dy = 0) => {
-      const shape = shapes.find((s) => s.id === packageId);
-      if (!shape || !isPackageViewModel(shape.data)) return;
-      const packageName = shape.data.name;
-      withUndo('vfs', `Resize: ${packageName}`, activeTabId ?? '', (draft: any) => {
-        commitContainerResize(
-          draft, activeTabId!, packageId,
-          newWidth, newHeight, Math.round(dx), Math.round(dy),
-        );
-      });
-    },
-    [shapes, activeTabId],
-  );
-
-  const handleSystemBoundaryResizeEnd = useCallback(
-    (shapeId: string, newWidth: number, newHeight: number, dx = 0, dy = 0) => {
-      if (!activeTabId) return;
-      // Enforce minimum size here too, as a safety net
-      const w = Math.max(SB_MIN_W, Math.round(newWidth));
-      const h = Math.max(SB_MIN_H, Math.round(newHeight));
-      withUndo('vfs', 'Resize System Boundary', activeTabId, (draft: any) => {
-        commitContainerResize(draft, activeTabId, shapeId, w, h, Math.round(dx), Math.round(dy));
-      });
-    },
-    [activeTabId],
-  );
-
-  const handleUCModuleResizeEnd = useCallback(
-    (shapeId: string, newWidth: number, newHeight: number, dx = 0, dy = 0) => {
-      if (!activeTabId) return;
-      const w = Math.max(UCM_MIN_W, Math.round(newWidth));
-      const h = Math.max(UCM_MIN_H, Math.round(newHeight));
-      withUndo('vfs', 'Resize Module', activeTabId, (draft: any) => {
-        commitContainerResize(draft, activeTabId, shapeId, w, h, Math.round(dx), Math.round(dy));
-      });
-    },
-    [activeTabId],
-  );
-
-  const handleStructuredNodeResizeEnd = useCallback(
-    (shapeId: string, newWidth: number, newHeight: number, dx = 0, dy = 0) => {
-      if (!activeTabId) return;
-      const w = Math.max(SN_MIN_W, Math.round(newWidth));
-      const h = Math.max(SN_MIN_H, Math.round(newHeight));
-      withUndo('vfs', 'Resize Structured Node', activeTabId, (draft: any) => {
-        commitContainerResize(draft, activeTabId, shapeId, w, h, Math.round(dx), Math.round(dy));
-      });
-    },
-    [activeTabId],
   );
 
   const handleDeleteNodes = useCallback(
@@ -1421,26 +1266,8 @@ export default function KonvaCanvas() {
     return { activityId, useCaseName, useCaseId: activity.realizesUseCaseId };
   }, [vfsController.vfsFile?.diagramType, vfsController.diagramView, activeModel]);
 
-  const handlePartitionResizeEnd = useCallback(
-    (partitionId: string, newWidth: number) => {
-      if (!activeTabId) return;
-      // Width is the only thing a lane resize changes on the model side — index
-      // (and therefore order) is untouched, so this is a single 'vfs' mutation.
-      const partitionsById: Record<string, { index: number }> = {};
-      for (const p of Object.values(activeModel?.activityPartitions ?? {})) {
-        partitionsById[p.id] = { index: p.index };
-      }
-      withUndo('vfs', 'Resize Lane', activeTabId, (draft: any) => {
-        const file = draft.project?.nodes[activeTabId];
-        if (!file || !isDiagramView(file.content)) return;
-        const vn = file.content.nodes.find((n: any) => n.id === partitionId);
-        if (!vn) return;
-        vn.width = newWidth;
-        relayoutPartitionViewNodes(file.content.nodes, partitionsById);
-      });
-    },
-    [activeTabId, activeModel],
-  );
+  const { resizeHandlers, handlePackageResizeEnd, handlePartitionResizeEnd, handleLifelineTimelineReset } =
+    useResizeHandlers({ shapes, activeTabId, activeModel, isStandalone: vfsController.isStandalone });
 
   const handlePartitionDblClick = useCallback(
     (shapeId: string) => {
@@ -1695,150 +1522,16 @@ export default function KonvaCanvas() {
   );
 
   const deletePackageFromModel = useCallback((packageId: string, packageName: string, deleteClasses: boolean) => {
-    const activeModel = vfsController.isStandalone ? vfsController.localModel : useModelStore.getState().model;
-    if (!activeModel || !activeTabId) return;
-
-    const allEls = [
-      ...Object.values(activeModel.classes),
-      ...Object.values(activeModel.interfaces),
-      ...Object.values(activeModel.enums),
-    ];
-    const affected = allEls.filter(
-      (el) => el.packageName === packageName || el.packageName?.startsWith(`${packageName}.`)
-    );
-
-    const deletedRelationIds = new Set<string>();
-    if (deleteClasses && activeModel.relations) {
-      const affectedIds = new Set(affected.map((el) => el.id));
-      for (const [rid, rel] of Object.entries(activeModel.relations)) {
-        if (affectedIds.has(rel.sourceId) || affectedIds.has(rel.targetId)) {
-          deletedRelationIds.add(rid);
-        }
-      }
-    }
-
-    if (vfsController.isStandalone) {
-      undoTransaction({
-        label: `Delete Package: ${packageName}`,
-        scope: activeTabId,
-        mutations: [{
-          store: 'vfs',
-          mutate: (draft: any) => {
-            const file = draft.project?.nodes[activeTabId];
-            if (!file || file.type !== 'FILE') return;
-
-            if (file.localModel) {
-              delete file.localModel.packages[packageId];
-              if (file.localModel.packageNames) {
-                file.localModel.packageNames = file.localModel.packageNames.filter(
-                  (n: string) => n !== packageName && !n.startsWith(`${packageName}.`)
-                );
-              }
-              if (deleteClasses) {
-                affected.forEach((el) => {
-                  delete file.localModel.classes?.[el.id];
-                  delete file.localModel.interfaces?.[el.id];
-                  delete file.localModel.enums?.[el.id];
-                  clearArchTraces(file.localModel, el.id);
-                });
-                for (const rid of deletedRelationIds) {
-                  if (file.localModel.relations) delete file.localModel.relations[rid];
-                }
-              } else {
-                affected.forEach((el) => {
-                  const rec = file.localModel.classes?.[el.id]
-                    ?? file.localModel.interfaces?.[el.id]
-                    ?? file.localModel.enums?.[el.id];
-                  if (rec) { rec.packageName = undefined; rec.packageId = undefined; }
-                });
-              }
-              file.localModel.updatedAt = Date.now();
-            }
-
-            if (isDiagramView(file.content)) {
-              const pkgVN = file.content.nodes.find((vn: ViewNode) => vn.elementId === packageId);
-              if (pkgVN) {
-                file.content.nodes = file.content.nodes
-                  .map((vn: ViewNode) =>
-                    vn.parentPackageId === pkgVN.id ? { ...vn, parentPackageId: null } : vn
-                  )
-                  .filter((vn: ViewNode) => vn.elementId !== packageId);
-              }
-              if (deleteClasses) {
-                const deletedIds = new Set(affected.map((el) => el.id));
-                file.content.nodes = file.content.nodes.filter((vn: ViewNode) => !deletedIds.has(vn.elementId));
-                file.content.edges = file.content.edges.filter((ve: any) => !deletedRelationIds.has(ve.relationId));
-              }
-            }
-          },
-        }],
-      });
-    } else {
-      undoTransaction({
-        label: `Delete Package: ${packageName}`,
-        scope: 'global',
-        mutations: [
-          {
-            store: 'model',
-            mutate: (draft: any) => {
-              if (!draft.model) return;
-              delete draft.model.packages[packageId];
-              if (draft.model.packageNames) {
-                draft.model.packageNames = draft.model.packageNames.filter(
-                  (n: string) => n !== packageName && !n.startsWith(`${packageName}.`)
-                );
-              }
-              if (deleteClasses) {
-                affected.forEach((el) => {
-                  delete draft.model.classes[el.id];
-                  delete draft.model.interfaces[el.id];
-                  delete draft.model.enums[el.id];
-                  clearArchTraces(draft.model, el.id);
-                });
-                for (const rid of deletedRelationIds) {
-                  delete draft.model.relations[rid];
-                }
-              } else {
-                affected.forEach((el) => {
-                  const rec = draft.model.classes[el.id]
-                    ?? draft.model.interfaces[el.id]
-                    ?? draft.model.enums[el.id];
-                  if (rec) { rec.packageName = undefined; rec.packageId = undefined; }
-                });
-              }
-              draft.model.updatedAt = Date.now();
-            },
-          },
-          {
-            store: 'vfs',
-            mutate: (draft: any) => {
-              if (!draft.project) return;
-              const deletedElementIds = new Set(deleteClasses ? affected.map((el) => el.id) : []);
-              for (const fileNode of Object.values(draft.project.nodes as Record<string, any>)) {
-                if (fileNode.type !== 'FILE' || !isDiagramView(fileNode.content)) continue;
-                const pkgVN = fileNode.content.nodes.find((vn: ViewNode) => vn.elementId === packageId);
-                if (pkgVN) {
-                  fileNode.content.nodes = fileNode.content.nodes
-                    .map((vn: ViewNode) =>
-                      vn.parentPackageId === pkgVN.id ? { ...vn, parentPackageId: null } : vn
-                    )
-                    .filter((vn: ViewNode) => vn.elementId !== packageId);
-                }
-                if (deleteClasses && deletedElementIds.size > 0) {
-                  fileNode.content.nodes = fileNode.content.nodes.filter(
-                    (vn: ViewNode) => !deletedElementIds.has(vn.elementId)
-                  );
-                  fileNode.content.edges = fileNode.content.edges.filter(
-                    (ve: any) => !deletedRelationIds.has(ve.relationId)
-                  );
-                }
-              }
-            },
-          },
-        ],
-      });
-    }
-    useToastStore.getState().show(i18n.t('toast.packageDeleted', { name: packageName }));
+    if (!activeTabId) return;
+    const deleted = deletePackage({
+      fileId: activeTabId,
+      isStandalone: vfsController.isStandalone,
+      localModel: vfsController.localModel,
+      packageId,
+      packageName,
+      deleteClasses,
+    });
+    if (deleted) useToastStore.getState().show(i18n.t('toast.packageDeleted', { name: packageName }));
   }, [vfsController, activeTabId]);
 
   const clearCanvas = useCallback(() => {
@@ -2364,33 +2057,6 @@ export default function KonvaCanvas() {
    * uses; these tables bind those names to the closures, which can only live
    * here. Built once per render rather than per node.
    */
-  const resizeHandlers = useMemo<Record<NodeResize, NodeShapeRenderProps['onResizeEnd']>>(
-    () => ({
-      fragment: handleFragmentResizeEnd,
-      lifelineTimeline: handleLifelineTimelineResizeEnd,
-      interactionUse: handleInteractionUseResizeEnd,
-      stateInvariant: handleStateInvariantResizeEnd,
-      note: handleNoteResizeEnd,
-      ucModule: handleUCModuleResizeEnd,
-      package: handlePackageResizeEnd,
-      activityPartition: handlePartitionResizeEnd,
-      activityStructured: handleStructuredNodeResizeEnd,
-      systemBoundary: handleSystemBoundaryResizeEnd,
-    }),
-    [
-      handleFragmentResizeEnd,
-      handleLifelineTimelineResizeEnd,
-      handleInteractionUseResizeEnd,
-      handleStateInvariantResizeEnd,
-      handleNoteResizeEnd,
-      handleUCModuleResizeEnd,
-      handlePackageResizeEnd,
-      handlePartitionResizeEnd,
-      handleStructuredNodeResizeEnd,
-      handleSystemBoundaryResizeEnd,
-    ],
-  );
-
   const editorHandlers = useMemo<
     Record<
       NodeEditor,
