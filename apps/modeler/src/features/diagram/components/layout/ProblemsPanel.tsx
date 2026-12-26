@@ -109,6 +109,18 @@ export default function ProblemsPanel() {
                 >
                   <Icon className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${SEVERITY_COLOR[p.severity]}`} />
                   <span className="text-xs text-[#cbd5e1] flex-1 leading-relaxed">{p.message}</span>
+                  {p.dismiss && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        p.dismiss!.run();
+                      }}
+                      className="shrink-0 px-2 py-0.5 rounded text-[11px] font-medium text-[#94a3b8] border border-[#2a3358] hover:bg-[#1e2738] transition-colors opacity-80 group-hover:opacity-100"
+                    >
+                      {p.dismiss.label}
+                    </button>
+                  )}
                   {p.fix && (
                     <button
                       type="button"

@@ -1793,13 +1793,7 @@
       "description": "(nombre en itálica)"
     },
     "description": "Descripción",
-    "description.placeholder": "Describe el rol del actor en el sistema…",
-    "class": {
-      "label": "Clase que lo representa",
-      "none": "Ninguna",
-      "create": "+ Crear clase «{{name}}»",
-      "hint": "Mientras se llamen igual, renombrar uno renombra el otro."
-    }
+    "description.placeholder": "Describe el rol del actor en el sistema…"
   },
   "extend": {
     "title": "Propiedades de «extend»",
@@ -2975,7 +2969,9 @@
   },
   "problems": {
     "actorNamesake": "El actor «{{name}}» y la clase «{{name}}» se llaman igual pero no están vinculados.",
-    "linkActor": "Vincular"
+    "entityNamesake": "La entidad de dominio «{{name}}» y la clase «{{name}}» se llaman igual pero no están vinculadas.",
+    "link": "Vincular",
+    "notTheSame": "No son lo mismo"
   },
   "lifeline": {
     "properties": "Propiedades de la línea de vida",
@@ -2984,5 +2980,11 @@
       "none": "Nada del modelo",
       "create": "+ Crear clase «{{name}}»"
     }
+  },
+  "classLink": {
+    "label": "Clase que lo representa",
+    "none": "Ninguna",
+    "create": "+ Crear clase «{{name}}»",
+    "hint": "Mientras se llamen igual, renombrar uno renombra el otro."
   }
 }

@@ -24,6 +24,7 @@ import type {
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
 import { applyDuplicateSimpleElement, canDuplicateElement } from '../../store/duplicateSimpleElement';
 import { draftFile } from '../../store/draftFile';
+import { withoutClassLink } from '../../store/modelOps/classLink';
 
 /**
  * Partial visual-style patch applied to view nodes. Only the keys present
@@ -217,7 +218,7 @@ export function useNodeActions({
                 const existingNames = Object.values(lm.domainEntities ?? {}).map((e) => e.name);
                 const newName = getNextName(existingNames, domainEntity.name);
                 lm.domainEntities = lm.domainEntities ?? {};
-                lm.domainEntities[newElementId] = { ...domainEntity, id: newElementId, name: newName, attributeIds: newAttrIds };
+                lm.domainEntities[newElementId] = { ...withoutClassLink(domainEntity), id: newElementId, name: newName, attributeIds: newAttrIds };
               } else if (cls) {
                 const newAttrIds: string[] = [];
                 const newAttrs: IRAttribute[] = [];
@@ -312,7 +313,7 @@ export function useNodeActions({
                   const existingNames = Object.values(m.domainEntities ?? {}).map((e) => e.name);
                   const newName = getNextName(existingNames, domainEntity.name);
                   m.domainEntities = m.domainEntities ?? {};
-                  m.domainEntities[newElementId] = { ...domainEntity, id: newElementId, name: newName, attributeIds: newAttrIds };
+                  m.domainEntities[newElementId] = { ...withoutClassLink(domainEntity), id: newElementId, name: newName, attributeIds: newAttrIds };
                 } else if (cls) {
                   const newAttrIds = cls.attributeIds.map((id: string) => attrMap.get(id)!);
                   const newOpIds = cls.operationIds.map((id: string) => opMap.get(id)!);

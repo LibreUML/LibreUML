@@ -15,6 +15,8 @@ import { useTranslation } from 'react-i18next';
 import { useDismissOnOutsideClick } from '../../hooks/useDismissOnOutsideClick';
 import { Plus, X, Settings2 } from 'lucide-react';
 import { useModelStore } from '../../store/model.store';
+import { useToastStore } from '../../store/toast.store';
+import ClassLinkSelect, { NEW_CLASS } from '../../features/diagram/components/ClassLinkSelect';
 import { useVFSStore } from '../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../store/workspace.store';
 import { standaloneModelOps, getLocalModel } from '../../store/standaloneModelOps';
@@ -76,6 +78,15 @@ export default function InlineDomainPanel({ elementId, onAdvanced, onClose }: In
     ops.updateDomainEntity(elementId, { name: n });
   };
 
+  const setClass = (value: string) => {
+    if (value !== NEW_CLASS) {
+      ops.updateDomainEntity(elementId, { classId: value || undefined });
+      return;
+    }
+    ops.createClassFor(elementId);
+    useToastStore.getState().show(t('toast.classForActor', { name: entity.name }));
+  };
+
   const fieldCls =
     'bg-surface-secondary border border-surface-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-indigo-500 font-mono';
   const delBtnCls = 'shrink-0 text-text-muted hover:text-red-400 transition-colors';
@@ -126,6 +137,17 @@ export default function InlineDomainPanel({ elementId, onAdvanced, onClose }: In
             <Plus className="w-3.5 h-3.5 text-text-muted shrink-0" />
             <input placeholder={t('inlineDomainPanel.addAttribute')} onKeyDown={onAddKey(addAttr)} onBlur={(e) => { addAttr(e.target.value); e.target.value = ''; }} className={`${fieldCls} flex-1`} />
           </div>
+        </section>
+
+        <section className="border-t border-surface-border/50 pt-3 space-y-1.5">
+          <div className="text-[10px] font-bold text-text-secondary uppercase tracking-wider">{t('classLink.label')}</div>
+          <ClassLinkSelect
+            model={activeModel}
+            name={entity.name}
+            value={entity.classId ?? ''}
+            onChange={setClass}
+            className={`${fieldCls} w-full`}
+          />
         </section>
 
         <div className="border-t border-surface-border/50 pt-3">

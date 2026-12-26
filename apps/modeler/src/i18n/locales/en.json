@@ -1793,13 +1793,7 @@
       "description": "(name in italic)"
     },
     "description": "Description",
-    "description.placeholder": "Describe the actor's role in the system…",
-    "class": {
-      "label": "Represented by class",
-      "none": "None",
-      "create": "+ Create class “{{name}}”",
-      "hint": "While the names match, renaming one renames the other."
-    }
+    "description.placeholder": "Describe the actor's role in the system…"
   },
   "extend": {
     "title": "«extend» Properties",
@@ -2975,7 +2969,9 @@
   },
   "problems": {
     "actorNamesake": "Actor “{{name}}” and class “{{name}}” share a name but are not linked.",
-    "linkActor": "Link"
+    "entityNamesake": "Domain entity “{{name}}” and class “{{name}}” share a name but are not linked.",
+    "link": "Link",
+    "notTheSame": "Not the same"
   },
   "lifeline": {
     "properties": "Lifeline properties",
@@ -2984,5 +2980,11 @@
       "none": "Nothing in the model",
       "create": "+ Create class “{{name}}”"
     }
+  },
+  "classLink": {
+    "label": "Represented by class",
+    "none": "None",
+    "create": "+ Create class “{{name}}”",
+    "hint": "While the names match, renaming one renames the other."
   }
 }

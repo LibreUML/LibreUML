@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { X, Settings2, User, Cog, Timer } from 'lucide-react';
 import { useModelStore } from '../../store/model.store';
 import { useToastStore } from '../../store/toast.store';
-import ActorClassSelect, { NEW_CLASS } from '../../features/diagram/components/ActorClassSelect';
+import ClassLinkSelect, { NEW_CLASS } from '../../features/diagram/components/ClassLinkSelect';
 import { useVFSStore } from '../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../store/workspace.store';
 import { standaloneModelOps } from '../../store/standaloneModelOps';
@@ -61,7 +61,7 @@ export default function InlineActorPanel({ elementId, onAdvanced, onClose }: Inl
       ops.updateActor(elementId, { classId: value || undefined });
       return;
     }
-    ops.createClassForActor(elementId);
+    ops.createClassFor(elementId);
     useToastStore.getState().show(t('toast.classForActor', { name: actor.name }));
   };
 
@@ -118,10 +118,10 @@ export default function InlineActorPanel({ elementId, onAdvanced, onClose }: Inl
         </section>
 
         <section className="border-t border-surface-border/50 pt-3 space-y-1.5">
-          <div className="text-[10px] font-bold text-text-secondary uppercase tracking-wider">{t('actor.class.label')}</div>
-          <ActorClassSelect
+          <div className="text-[10px] font-bold text-text-secondary uppercase tracking-wider">{t('classLink.label')}</div>
+          <ClassLinkSelect
             model={activeModel}
-            actorName={actor.name}
+            name={actor.name}
             value={actor.classId ?? ''}
             onChange={setClass}
             className={`${fieldCls} w-full`}

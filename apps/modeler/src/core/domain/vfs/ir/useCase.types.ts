@@ -8,6 +8,8 @@ export interface IRActor extends IRElement {
   actorType?: 'human' | 'system' | 'timer';
   /** The class that holds what the system keeps about this actor. */
   classId?: string;
+  /** The class that shares its name is a different thing; do not ask again. */
+  notTheNamesake?: boolean;
 }
 
 export interface UseCaseFlowStep {

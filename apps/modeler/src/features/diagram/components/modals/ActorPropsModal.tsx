@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../../../../store/uiStore';
 import { useModelStore } from '../../../../store/model.store';
 import { useToastStore } from '../../../../store/toast.store';
-import ActorClassSelect, { NEW_CLASS } from '../ActorClassSelect';
+import ClassLinkSelect, { NEW_CLASS } from '../ClassLinkSelect';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
@@ -62,7 +62,7 @@ export default function ActorPropsModal() {
     };
     const ops = isStandalone && activeTabId ? standaloneModelOps(activeTabId) : useModelStore.getState();
     if (classId === NEW_CLASS) {
-      ops.createClassForActor(editingId, patch);
+      ops.createClassFor(editingId, patch);
       useToastStore.getState().show(t('toast.classForActor', { name: patch.name }));
     } else {
       ops.updateActor(editingId, { ...patch, classId: classId || undefined });
@@ -134,10 +134,10 @@ export default function ActorPropsModal() {
           {/* Class */}
           {model && (
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wide text-[#60a5fa] mb-1.5">{t('actor.class.label')}</label>
-              <ActorClassSelect
+              <label className="block text-xs font-semibold uppercase tracking-wide text-[#60a5fa] mb-1.5">{t('classLink.label')}</label>
+              <ClassLinkSelect
                 model={model}
-                actorName={name}
+                name={name}
                 value={classId}
                 onChange={setClassId}
                 className="w-full px-2.5 py-1.5 bg-[#0f1419] border border-[#2a3358] rounded text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7C83FF]"

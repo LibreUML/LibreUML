@@ -16,6 +16,7 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useUiStore } from '../../../../store/uiStore';
 import { undoManager } from '../../../../core/undo/instance';
 import { mergeStandaloneModel } from '../../../../utils/mergeStandaloneModel';
+import { withoutClassLink } from '../../../../store/modelOps/classLink';
 import type { SemanticModel } from '../../../../core/domain/vfs/vfs.types';
 
 const actor = (id: string, name: string, classId?: string) => ({ id, kind: 'ACTOR', name, ...(classId ? { classId } : {}) });
@@ -49,7 +50,7 @@ afterEach(cleanup);
 describe('the link between an actor and its class', () => {
   it('creates the class, named and linked, in one step', () => {
     load([actor('a', 'Customer')]);
-    const id = ops().createClassForActor('a')!;
+    const id = ops().createClassFor('a')!;
     expect(model().classes[id].name).toBe('Customer');
     expect(model().actors.a.classId).toBe(id);
     undoManager.undo();
@@ -143,5 +144,60 @@ describe('the Problems panel', () => {
   it('says nothing about different names or an actor already linked', () => {
     load([actor('a', 'Customer', 'o'), actor('b', 'Visitor')], [cls('c', 'Customer'), cls('o', 'Order')]);
     expect(namesakes()).toEqual([]);
+  });
+});
+
+describe('a domain entity and its class', () => {
+  const entity = (id: string, name: string, classId?: string, attributeIds: string[] = []) =>
+    ({ id, kind: 'DOMAIN_ENTITY', name, attributeIds, ...(classId ? { classId } : {}) });
+  const withEntities = (entities: object[], classes: object[] = []) => {
+    load([], classes);
+    useModelStore.setState((s) => ({
+      model: {
+        ...s.model!,
+        domainEntities: Object.fromEntries((entities as { id: string }[]).map((e) => [e.id, e])),
+        domainAttributes: { n: { id: 'n', kind: 'DOMAIN_ATTRIBUTE', name: 'total' } },
+      } as unknown as SemanticModel,
+    }));
+    undoManager.clear();
+  };
+
+  it('gives the class its attributes, and both follow one name', () => {
+    withEntities([entity('e', 'Order', undefined, ['n'])]);
+    const id = ops().createClassFor('e')!;
+    expect(model().classes[id].attributeIds.map((a) => model().attributes[a].name)).toEqual(['total']);
+    expect(model().domainEntities!.e.classId).toBe(id);
+    ops().updateDomainEntity('e', { name: 'Purchase' });
+    expect(model().classes[id].name).toBe('Purchase');
+    ops().updateClass(id, { name: 'Sale' });
+    expect(model().domainEntities!.e.name).toBe('Sale');
+    ops().deleteClass(id);
+    expect(model().domainEntities!.e.classId).toBeUndefined();
+  });
+
+  it('saves the dialog, attributes and new class, as one step', () => {
+    withEntities([entity('e', 'Order')]);
+    ops().saveDomainEntity('e', { name: 'Invoice' }, [{ id: 'm', kind: 'DOMAIN_ATTRIBUTE', name: 'due' }], true);
+    expect(Object.values(model().classes).map((c) => c.name)).toEqual(['Invoice']);
+    expect(Object.values(model().attributes).map((a) => a.name)).toEqual(['due']);
+    undoManager.undo();
+    expect([model().classes, model().attributes]).toEqual([{}, {}]);
+    expect(model().domainEntities!.e.name).toBe('Order');
+    expect(undoManager.canUndo()).toBe(false);
+  });
+
+  it('is reported when unlinked, until linked or declared a different thing', () => {
+    const findings = () => renderHook(() => useProjectProblems()).result.current.problems.filter((p) => p.id.startsWith('namesake:'));
+    withEntities([entity('e', 'Order')], [cls('c', 'Order')]);
+    expect(findings()[0].message).toContain('Domain entity');
+    findings()[0].dismiss!.run();
+    expect(model().domainEntities!.e).toMatchObject({ notTheNamesake: true });
+    expect(model().domainEntities!.e.classId).toBeUndefined();
+    expect(findings()).toEqual([]);
+  });
+
+  it('hands no link to its copy', () => {
+    withEntities([entity('e', 'Order', 'c')], [cls('c', 'Order')]);
+    expect(withoutClassLink(model().domainEntities!.e)).not.toHaveProperty('classId');
   });
 });

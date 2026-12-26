@@ -4,6 +4,7 @@
  */
 
 import type { SemanticModel } from '../core/domain/vfs/vfs.types';
+import { withoutClassLink } from './modelOps/classLink';
 
 const SIMPLE = ['actors', 'useCases', 'systemBoundaries', 'activityNodes'] as const;
 
@@ -27,7 +28,7 @@ export function applyDuplicateSimpleElement(
   const all = collectionOf(model, id);
   if (!all) return;
   // Through JSON: the record may be a draft, and the copy must share no list with it.
-  const copy = JSON.parse(JSON.stringify(all[id])) as Named;
+  const copy = withoutClassLink(JSON.parse(JSON.stringify(all[id])) as Named & { classId?: string });
   const name = copy.name ? nextName(Object.values(all).map((e) => e.name), copy.name) : copy.name;
   all[newId] = { ...copy, id: newId, name };
   model.updatedAt = Date.now();

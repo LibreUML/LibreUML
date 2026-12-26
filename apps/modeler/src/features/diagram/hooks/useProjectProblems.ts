@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { validateErModel } from '../../../core/validation/er-diagram.validator';
 import { DEFAULT_ER_NOTATION } from '../../../core/domain/vfs/vfs.types';
 import { erDeleteCascadeIds } from '../../../store/erModelOps';
-import { unlinkedNamesakes } from '../../../store/modelOps/actorClassLink';
+import { unlinkedNamesakes } from '../../../store/modelOps/classLink';
 import { standaloneModelOps } from '../../../store/standaloneModelOps';
 import { resolvedElementToDomainNode, relationToDomainEdge } from './domainNodeAdapter';
 import type { DomainNode } from '../../../core/domain/models/nodes';
@@ -46,6 +46,8 @@ export interface Problem {
   diagramId?: string;
   diagramName?: string;
   fix?: ProblemFix;
+  /** Says the finding is intended, so it is not raised again. */
+  dismiss?: ProblemFix;
   /** Where clicking the row goes, when it is not a diagram. */
   open?: () => void;
 }
@@ -215,22 +217,24 @@ function pushRegistryValidation(
   }
 }
 
-/** An actor and a class called the same, with nothing saying they are the same subject. */
+/** An actor or an entity and a class called the same, with nothing saying whether they are one subject. */
 function namesakeProblems(model: SemanticModel, file?: VFSFile): Problem[] {
-  return unlinkedNamesakes(model).map(({ actorId, classId, name }) => ({
-    id: `namesake:${actorId}`,
-    severity: 'warning',
-    category: 'model',
-    message: i18n.t('problems.actorNamesake', { name }),
-    ...(file ? { diagramId: file.id, diagramName: file.name } : {}),
-    fix: {
-      label: i18n.t('problems.linkActor'),
-      run: () => {
-        const ops = file ? standaloneModelOps(file.id) : useModelStore.getState();
-        ops.updateActor(actorId, { classId });
-      },
-    },
-  }));
+  return unlinkedNamesakes(model).map(({ subjectId, kind, classId, name }) => {
+    const patch = (change: { classId?: string; notTheNamesake?: boolean }) => {
+      const ops = file ? standaloneModelOps(file.id) : useModelStore.getState();
+      if (kind === 'actor') ops.updateActor(subjectId, change);
+      else ops.updateDomainEntity(subjectId, change);
+    };
+    return {
+      id: `namesake:${subjectId}`,
+      severity: 'warning',
+      category: 'model',
+      message: i18n.t(kind === 'actor' ? 'problems.actorNamesake' : 'problems.entityNamesake', { name }),
+      ...(file ? { diagramId: file.id, diagramName: file.name } : {}),
+      fix: { label: i18n.t('problems.link'), run: () => patch({ classId }) },
+      dismiss: { label: i18n.t('problems.notTheSame'), run: () => patch({ notTheNamesake: true }) },
+    };
+  });
 }
 
 /**

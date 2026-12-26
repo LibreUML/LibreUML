@@ -87,4 +87,8 @@ export interface IRDomainAttribute extends Pick<IRElement, 'id' | 'name' | 'docu
 export interface IRDomainEntity extends IRElement {
   kind: 'DOMAIN_ENTITY';
   attributeIds: string[];
+  /** The class that implements this concept. */
+  classId?: string;
+  /** The class that shares its name is a different thing; do not ask again. */
+  notTheNamesake?: boolean;
 }

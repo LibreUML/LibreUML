@@ -1,6 +1,8 @@
 /** Classes, interfaces, enums and their members. */
 import type {
+  IRActor,
   IRAttribute,
+  IRDomainEntity,
   IRClass,
   IREnum,
   IRInterface,
@@ -9,7 +11,7 @@ import type {
 } from '../../core/domain/vfs/vfs.types';
 import { newId, touch, type OpsContext } from './context';
 import { registerPackage } from './packageOps';
-import { followRename } from './actorClassLink';
+import { applyClassFor, classLinkSubject, followRename } from './classLink';
 import { followOperationRename } from './operationLink';
 import { removeElement, unlinkRemoved } from './removeElement';
 
@@ -69,6 +71,22 @@ export function classifierOps({ commit, read }: OpsContext) {
         followRename(model, id, before, model.classes[id].name);
         touch(model);
       });
+    },
+
+    /** A new class for an actor or a domain entity, in one step with `patch` to the element. */
+    createClassFor: (subjectId: string, patch: Partial<IRActor> | Partial<IRDomainEntity> = {}): string | null => {
+      const current = read();
+      const subject = current && classLinkSubject(current, subjectId);
+      if (!subject) return null;
+      const classId = newId();
+      commit(`Create Class: ${patch.name ?? subject.name}`, (model) => {
+        const target = classLinkSubject(model, subjectId);
+        if (!target) return;
+        Object.assign(target, patch);
+        applyClassFor(model, subjectId, classId);
+        touch(model);
+      });
+      return classId;
     },
 
     deleteClass: (id: string) => {

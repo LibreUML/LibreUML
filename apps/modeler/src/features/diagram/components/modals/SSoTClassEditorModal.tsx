@@ -7,7 +7,7 @@ import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useToastStore } from "../../../../store/toast.store";
 import { standaloneModelOps } from "../../../../store/standaloneModelOps";
 import { replaceMembers } from "../../../../store/modelOps/classifierOps";
-import { followRename } from "../../../../store/modelOps/actorClassLink";
+import { followRename } from "../../../../store/modelOps/classLink";
 import { undoTransaction } from "../../../../core/undo/undoBridge";
 import { computeNewRelations } from "../../utils/autoConnect";
 import { isDiagramView } from "../../hooks/useVFSCanvasController";

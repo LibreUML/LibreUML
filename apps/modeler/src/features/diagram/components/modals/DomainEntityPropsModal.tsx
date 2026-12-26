@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useEditingEntity } from '../../../../store/useEditingEntity';
+import { useToastStore } from '../../../../store/toast.store';
+import ClassLinkSelect, { NEW_CLASS } from '../ClassLinkSelect';
 import NameOnlyAttributeList, { type NameOnlyAttr } from '../shared/NameOnlyAttributeList';
 import type { IRDomainEntity, IRDomainAttribute } from '../../../../core/domain/vfs/vfs.types';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +27,9 @@ export default function DomainEntityPropsModal() {
   const [documentation, setDocumentation] = useState('');
   const [attrs, setAttrs] = useState<NameOnlyAttr[]>([]);
 
+  const [classId, setClassId] = useState('');
+  const model = getModel();
+
   useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const entity = getEntity();
@@ -32,6 +37,7 @@ export default function DomainEntityPropsModal() {
     setName(entity.name);
     setDocumentation(entity.documentation ?? '');
     setAttrs(getAttributes(entity).map((a) => ({ id: a.id, name: a.name })));
+    setClassId(entity.classId ?? '');
   });
 
   if (!isOpen) return null;
@@ -44,11 +50,12 @@ export default function DomainEntityPropsModal() {
       .map((a) => ({ id: a.id, kind: 'DOMAIN_ATTRIBUTE' as const, name: a.name.trim() }));
 
     const ops = getOps();
-    ops.updateDomainEntity(editingId, {
+    ops.saveDomainEntity(editingId, {
       name: trimmedName,
       documentation: documentation.trim() || undefined,
-    });
-    ops.setDomainEntityAttributes(editingId, newAttrs);
+      ...(classId === NEW_CLASS ? {} : { classId: classId || undefined }),
+    }, newAttrs, classId === NEW_CLASS);
+    if (classId === NEW_CLASS) useToastStore.getState().show(t('toast.classForActor', { name: trimmedName }));
     closeModals();
   };
 
@@ -95,6 +102,19 @@ export default function DomainEntityPropsModal() {
           </div>
 
           <NameOnlyAttributeList attrs={attrs} onChange={setAttrs} />
+
+          {model && (
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-[#94a3b8] mb-1.5">{t('classLink.label')}</label>
+              <ClassLinkSelect
+                model={model}
+                name={name}
+                value={classId}
+                onChange={setClassId}
+                className="w-full px-2.5 py-1.5 bg-[#0f1419] border border-[#2a3358] rounded text-[#e2e8f0] text-sm focus:outline-none focus:border-[#f59e0b]"
+              />
+            </div>
+          )}
         </div>
 
         <div className="flex justify-end gap-3 px-4 pb-4 shrink-0">
