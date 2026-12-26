@@ -1023,7 +1023,7 @@
     "title": "Delete from Project",
     "message": "This will permanently delete \"{{name}}\" ({{type}}) from the entire project.",
     "allDiagrams": "It will be removed from ALL diagrams, along with any associations, generalizations, or other relations that connect to it.",
-    "cannotUndo": "This action cannot be undone.",
+    "canUndo": "You can undo it with Ctrl+Z.",
     "cancel": "Cancel",
     "deleteFromProject": "Delete from Project",
     "kind": {

@@ -5,10 +5,8 @@ import type {
   IRUCModule,
   IRUseCase,
 } from '../../core/domain/vfs/vfs.types';
-import { clearArchTraces } from '../archTraceOps';
-import { clearRepresentsRef } from '../activityModelOps';
 import { newId, touch, type OpsContext } from './context';
-import { cascadeDeleteRelations } from './relationOps';
+import { removeElement } from './removeElement';
 
 export function actorAndCaseOps({ commit, read }: OpsContext) {
   return {
@@ -88,21 +86,14 @@ export function actorAndCaseOps({ commit, read }: OpsContext) {
     deleteActor: (id: string) => {
       commit(`Delete Actor: ${read()?.actors?.[id]?.name ?? id}`, (model) => {
         if (!model.actors?.[id]) return;
-        delete model.actors[id];
-        cascadeDeleteRelations(model, id);
-        clearArchTraces(model, id);
-        clearRepresentsRef(model, id);
-        touch(model);
+        removeElement(model, id);
       });
     },
 
     deleteUseCase: (id: string) => {
       commit(`Delete Use Case: ${read()?.useCases?.[id]?.name ?? id}`, (model) => {
         if (!model.useCases?.[id]) return;
-        delete model.useCases[id];
-        cascadeDeleteRelations(model, id);
-        clearArchTraces(model, id);
-        touch(model);
+        removeElement(model, id);
       });
     },
   };

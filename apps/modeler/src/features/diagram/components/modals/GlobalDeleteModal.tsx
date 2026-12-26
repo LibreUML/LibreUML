@@ -3,7 +3,6 @@ import { TriangleAlert, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useUiStore } from "../../../../store/uiStore";
 import { useModelStore } from "../../../../store/model.store";
-import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useToastStore } from "../../../../store/toast.store";
 import type {
   IRClass,
@@ -18,7 +17,7 @@ import type {
   IRComponent,
   SemanticModel,
 } from "../../../../core/domain/vfs/vfs.types";
-import { heldElement } from "../../hooks/controllers/boxNesting";
+import { deleteElement } from "../../actions/deleteElement";
 
 // ─── Element resolution (shared with SSoTElementEditorModal) ─────────────────
 
@@ -54,15 +53,6 @@ export default function GlobalDeleteModal() {
   const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const model = useModelStore((s) => s.model);
-  const deleteClass = useModelStore((s) => s.deleteClass);
-  const deleteInterface = useModelStore((s) => s.deleteInterface);
-  const deleteEnum = useModelStore((s) => s.deleteEnum);
-  const deleteActor = useModelStore((s) => s.deleteActor);
-  const deleteUseCase = useModelStore((s) => s.deleteUseCase);
-  const deleteDomainEntity = useModelStore((s) => s.deleteDomainEntity);
-  const deleteStateVertex = useModelStore((s) => s.deleteStateVertex);
-  const deleteDeploymentElement = useModelStore((s) => s.deleteDeploymentElement);
-  const purgeElementFromAllDiagrams = useVFSStore((s) => s.purgeElementFromAllDiagrams);
   const showToast = useToastStore((s) => s.show);
 
   const isOpen = activeModal === "global-delete" && !!editingId;
@@ -81,40 +71,8 @@ export default function GlobalDeleteModal() {
   // ── Cascade deletion ───────────────────────────────────────────────────────
 
   const handleConfirm = () => {
-    const elementName = element.data.name;
-
-    // Step 1: Snapshot all relation IDs that reference this element BEFORE
-    // ModelStore deletes them. The ModelStore's cascadeDeleteRelations runs
-    // inside immer — IDs are gone by the time the setter returns.
-    // A composite state or a node takes what is inside it along.
-    const removedIds = [...(heldElement(model, editingId)?.removed ?? [editingId])];
-    const deletedRelationIds = new Set(
-      Object.values(model.relations)
-        .filter((r) => removedIds.includes(r.sourceId) || removedIds.includes(r.targetId))
-        .map((r) => r.id),
-    );
-
-    // Step 2: Remove the element (and its relations) from ModelStore.
-    const remove = {
-      CLASS: deleteClass,
-      INTERFACE: deleteInterface,
-      ENUM: deleteEnum,
-      ACTOR: deleteActor,
-      USECASE: deleteUseCase,
-      DOMAIN_ENTITY: deleteDomainEntity,
-      STATE: deleteStateVertex,
-      DEPLOYMENT_NODE: deleteDeploymentElement,
-      ARTIFACT: deleteDeploymentElement,
-      COMPONENT: deleteDeploymentElement,
-    };
-    remove[element.kind](editingId);
-
-    // Step 3: Purge every VFS diagram file — remove matching ViewNodes and
-    // ViewEdges so no ghost references remain, even in files not currently open.
-    for (const id of removedIds) purgeElementFromAllDiagrams(id, deletedRelationIds);
-
-    // Step 4: Feedback + close.
-    showToast(t('toast.deletedFromProject', { name: elementName }));
+    const name = deleteElement(editingId);
+    if (name !== null) showToast(t('toast.deletedFromProject', { name }));
     closeModals();
   };
 
@@ -160,7 +118,7 @@ export default function GlobalDeleteModal() {
           <div className="flex items-start gap-2 bg-red-950/30 border border-red-900/40 rounded-lg px-3 py-2.5 mt-1">
             <TriangleAlert className="w-3.5 h-3.5 text-red-400 shrink-0 mt-0.5" />
             <p className="text-xs text-red-300 leading-relaxed">
-              {t('globalDeleteModal.cannotUndo')}
+              {t('globalDeleteModal.canUndo')}
             </p>
           </div>
         </div>

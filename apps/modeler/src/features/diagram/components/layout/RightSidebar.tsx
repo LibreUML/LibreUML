@@ -16,6 +16,7 @@ import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useUiStore } from "../../../../store/uiStore";
 import { useToastStore } from "../../../../store/toast.store";
+import { deleteStandaloneElement } from "../../actions/deleteStandaloneElement";
 import { standaloneModelOps } from "../../../../store/standaloneModelOps";
 import { getNextVFSName } from '../../../../canvas/hooks/dropConfig';
 import { ElementRow, PackageFolder } from "./modelExplorer/ExplorerRows";
@@ -554,23 +555,7 @@ export default function RightSidebar() {
           <button
             className="w-full flex items-center gap-2.5 px-3 py-1.5 text-xs text-red-400 hover:bg-red-950/40 transition-colors"
             onClick={() => {
-              const lm = localModel;
-              if (!lm) { dismissStandaloneCtxMenu(); return; }
-              const id = standaloneCtxMenu.id;
-              const elementName =
-                lm.classes[id]?.name ??
-                lm.interfaces[id]?.name ??
-                lm.enums[id]?.name ??
-                'Element';
-              const ops = standaloneModelOps(activeTabId);
-              const relationIds = new Set(
-                Object.values(lm.relations).filter((r) => r.sourceId === id || r.targetId === id).map((r) => r.id),
-              );
-              useVFSStore.getState().purgeElementFromAllDiagrams(id, relationIds);
-              if (lm.classes[id])         ops.deleteClass(id);
-              else if (lm.interfaces[id]) ops.deleteInterface(id);
-              else if (lm.enums[id])      ops.deleteEnum(id);
-              useToastStore.getState().show(t('toast.deletedStandalone', { name: elementName }));
+              deleteStandaloneElement(activeTabId, standaloneCtxMenu.id);
               dismissStandaloneCtxMenu();
             }}
           >

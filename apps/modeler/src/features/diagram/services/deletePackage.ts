@@ -2,7 +2,7 @@
  * Deletes a package from the model and from the diagrams that draw it, as one
  * undo step. Its classifiers either go with it or stay without a package.
  */
-import { clearArchTraces } from '../../../store/archTraceOps';
+import { removeElement } from '../../../store/modelOps/removeElement';
 import { useModelStore } from '../../../store/model.store';
 import { undoTransaction } from '../../../core/undo/undoBridge';
 import type { SemanticModel, ViewNode } from '../../../core/domain/vfs/vfs.types';
@@ -58,22 +58,14 @@ export function deletePackage({
 
           const local = file.localModel;
           if (local) {
-            if (packageId) delete local.packages[packageId];
+            if (packageId) removeElement(local, packageId);
             if (local.packageNames) {
               local.packageNames = local.packageNames.filter(
                 (n: string) => n !== packageName && !n.startsWith(`${packageName}.`)
               );
             }
             if (deleteClasses) {
-              affected.forEach((el) => {
-                delete local.classes?.[el.id];
-                delete local.interfaces?.[el.id];
-                delete local.enums?.[el.id];
-                clearArchTraces(local, el.id);
-              });
-              for (const rid of deletedRelationIds) {
-                if (local.relations) delete local.relations[rid];
-              }
+              affected.forEach((el) => removeElement(local, el.id));
             } else {
               affected.forEach((el) => {
                 const rec = local.classes?.[el.id]
@@ -113,22 +105,14 @@ export function deletePackage({
           mutate: (draft) => {
             const model = draft.model;
             if (!model) return;
-            if (packageId) delete model.packages[packageId];
+            if (packageId) removeElement(model, packageId);
             if (model.packageNames) {
               model.packageNames = model.packageNames.filter(
                 (n: string) => n !== packageName && !n.startsWith(`${packageName}.`)
               );
             }
             if (deleteClasses) {
-              affected.forEach((el) => {
-                delete model.classes[el.id];
-                delete model.interfaces[el.id];
-                delete model.enums[el.id];
-                clearArchTraces(model, el.id);
-              });
-              for (const rid of deletedRelationIds) {
-                delete model.relations[rid];
-              }
+              affected.forEach((el) => removeElement(model, el.id));
             } else {
               affected.forEach((el) => {
                 const rec = model.classes[el.id]

@@ -21,6 +21,7 @@ import type { DeletePackageState, TreeNode } from "./packageExplorer/types";
 import type { SemanticModel, VFSFile, ViewNode } from "../../../../core/domain/vfs/vfs.types";
 import { irToUmlNodes, resolveIRPackageByPath } from './packageExplorer/explorerModel';
 import { deletePackage as deletePackageFromModel } from '../../services/deletePackage';
+import { deleteElement as deleteElementEverywhere } from '../../actions/deleteElement';
 import { addPackageToCanvas, moveIntoDrawnPackage, renamePackage } from '../../services/explorerPackages';
 
 const EMPTY_VIEW_NODES: ViewNode[] = [];
@@ -298,12 +299,8 @@ export default function PackageExplorer() {
   }, [activeModel, isStandalone, activeTabId, pkgEffectivePaths, showToast]);
 
   const deleteElement = useCallback((elementId: string) => {
-    if (!activeModel) return;
-    const ops = operations();
-    if (activeModel.classes[elementId]) ops.deleteClass(elementId);
-    else if (activeModel.interfaces[elementId]) ops.deleteInterface(elementId);
-    else if (activeModel.enums[elementId]) ops.deleteEnum(elementId);
-  }, [activeModel, operations]);
+    deleteElementEverywhere(elementId, isStandalone && activeTabId ? activeTabId : undefined);
+  }, [isStandalone, activeTabId]);
 
   const renameElement = useCallback((elementId: string, newName: string) => {
     const trimmed = newName.trim();

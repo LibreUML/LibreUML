@@ -1023,7 +1023,7 @@
     "title": "Eliminar del Proyecto",
     "message": "Esto eliminará permanentemente \"{{name}}\" ({{type}}) de todo el proyecto.",
     "allDiagrams": "Se eliminará de TODOS los diagramas, junto con cualquier asociación, generalización u otra relación que lo conecte.",
-    "cannotUndo": "Esta acción no se puede deshacer.",
+    "canUndo": "Puedes deshacerlo con Ctrl+Z.",
     "cancel": "Cancelar",
     "deleteFromProject": "Eliminar del Proyecto",
     "kind": {

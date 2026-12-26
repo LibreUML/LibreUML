@@ -25,52 +25,6 @@ function cascadeDeleteRelations(model: SemanticModel, elementIds: Set<string>) {
   }
 }
 
-// ─── Traceability cascades (ADR-0010) ──────────────────────────────────────
-//
-// All three traces are plain ids, so nothing needs to happen when the target
-// is renamed. What has to happen is cleanup when the target is *deleted* —
-// otherwise the reference dangles and a later lookup resolves to nothing (or
-// worse, to a different element that later reuses the id). Same reasoning as
-// `clearGeneralOrderingsForMessages` in `model.store.ts`, kept here instead
-// because both store surfaces need it (see file header).
-
-/** Clears `callsOperationId` on every action that calls one of the given (deleted) operations. */
-export function clearCallsOperationRefs(model: SemanticModel, deletedOperationIds: Set<string>): void {
-  if (deletedOperationIds.size === 0) return;
-  for (const node of Object.values(model.activityNodes ?? {})) {
-    if (node.callsOperationId && deletedOperationIds.has(node.callsOperationId)) {
-      delete node.callsOperationId;
-    }
-  }
-}
-
-/** Clears `realizesUseCaseId` on every activity that realizes the given (deleted) use case. */
-export function clearRealizesUseCaseRef(model: SemanticModel, deletedUseCaseId: string): void {
-  for (const activity of Object.values(model.activities ?? {})) {
-    if (activity.realizesUseCaseId === deletedUseCaseId) delete activity.realizesUseCaseId;
-  }
-}
-
-/** Clears `representsId` on every lane whose responsible class/actor is the given (deleted) element. */
-export function clearRepresentsRef(model: SemanticModel, deletedElementId: string): void {
-  for (const partition of Object.values(model.activityPartitions ?? {})) {
-    if (partition.representsId === deletedElementId) delete partition.representsId;
-  }
-}
-
-/**
- * Clears `classifierId` on every object node whose classifier is the given
- * (deleted) element (A6, same reasoning as `clearRepresentsRef`). Scoped to
- * `deleteClass`, same as `representsId` — interfaces/enums/data types have
- * no delete-cascade for their own references either; pre-existing gap, not
- * one this trace introduces.
- */
-export function clearObjectNodeClassifierRefs(model: SemanticModel, deletedClassifierId: string): void {
-  for (const node of Object.values(model.activityNodes ?? {})) {
-    if (node.classifierId === deletedClassifierId) delete node.classifierId;
-  }
-}
-
 /**
  * Formats a called operation as `Class::op()` (spec §5) — the visible half of
  * the action→operation trace, next to the modal's own selector labels
@@ -148,7 +102,7 @@ export function getPinParameterCandidates(
  * cascaded: if the owner's operation link changes or the parameter is
  * renamed/removed, this simply stops resolving instead of leaving a stale
  * cascade to maintain (no cascade runs today when an operation's parameters
- * change — same accepted-gap shape as `clearCallsOperationRefs` not reaching
+ * change — same accepted-gap shape as the delete cascade not reaching
  * per-parameter edits).
  */
 export function resolvePinParameterLabel(model: SemanticModel, node: IRActivityNode): string | undefined {

@@ -6,6 +6,7 @@ import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useToastStore } from "../../../../store/toast.store";
 import { standaloneModelOps } from "../../../../store/standaloneModelOps";
+import { replaceMembers } from "../../../../store/modelOps/classifierOps";
 import { undoTransaction } from "../../../../core/undo/undoBridge";
 import { computeNewRelations } from "../../utils/autoConnect";
 import { isDiagramView } from "../../hooks/useVFSCanvasController";
@@ -244,12 +245,7 @@ export default function SSoTClassEditorModal() {
                 if (!cls) return;
                 cls.name = newData.label;
                 if (pkg !== undefined) cls.packageName = pkg;
-                cls.attributeIds.forEach((id: string) => { delete model.attributes[id]; });
-                cls.operationIds.forEach((id: string) => { delete model.operations[id]; });
-                attributes.forEach((a: IRAttribute) => { model.attributes[a.id] = a; });
-                operations.forEach((o: IROperation) => { model.operations[o.id] = o; });
-                cls.attributeIds = attributes.map((a: IRAttribute) => a.id);
-                cls.operationIds = operations.map((o: IROperation) => o.id);
+                replaceMembers(model, cls, attributes, operations);
                 for (const { relationId, kind, targetElementId } of newRelations) {
                   model.relations[relationId] = {
                     id: relationId, kind, sourceId: editingId, targetId: targetElementId,
@@ -285,12 +281,7 @@ export default function SSoTClassEditorModal() {
               if (!iface) return;
               iface.name = newData.label;
               if (pkg !== undefined) iface.packageName = pkg;
-              (iface.attributeIds ?? []).forEach((id: string) => { delete model.attributes[id]; });
-              iface.operationIds.forEach((id: string) => { delete model.operations[id]; });
-              attributes.forEach((a: IRAttribute) => { model.attributes[a.id] = a; });
-              operations.forEach((o: IROperation) => { model.operations[o.id] = o; });
-              iface.attributeIds = attributes.map((a: IRAttribute) => a.id);
-              iface.operationIds = operations.map((o: IROperation) => o.id);
+              replaceMembers(model, iface, attributes, operations);
               model.updatedAt = Date.now();
             },
           }],

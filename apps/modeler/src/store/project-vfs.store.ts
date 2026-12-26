@@ -109,15 +109,6 @@ export interface VFSStoreState {
   updateNode: (nodeId: string, updates: Partial<VFSFile | VFSFolder>) => void;
   updateFileContent: (fileId: string, content: DiagramView | unknown) => void;
   /**
-   * Cascade-removes a deleted semantic element from every diagram in the project.
-   * Called after ModelStore.deleteClass/Interface/Enum to ensure no ghost ViewNodes
-   * or ViewEdges remain in any VFS file.
-   *
-   * @param elementId     - The IR element that was deleted.
-   * @param relationIds   - Set of relation IDs that were cascade-deleted alongside it.
-   */
-  purgeElementFromAllDiagrams: (elementId: string, relationIds: Set<string>) => void;
-  /**
    * Initialises an empty SemanticModel as the localModel for a standalone file.
    * Safe to call multiple times — no-ops if localModel is already present.
    */
@@ -384,56 +375,6 @@ export const useVFSStore = create<VFSStoreState>()(
                   updatedAt: Date.now(),
                 } as VFSNode,
               },
-              updatedAt: Date.now(),
-            },
-          };
-        });
-      },
-
-      purgeElementFromAllDiagrams: (elementId, relationIds) => {
-        set((state) => {
-          if (!state.project) return state;
-
-          let changed = false;
-          const updatedNodes = { ...state.project.nodes };
-
-          Object.entries(state.project.nodes).forEach(([fileId, node]) => {
-            if (node.type !== 'FILE') return;
-            const content = (node as VFSFile).content;
-
-            if (
-              content === null ||
-              typeof content !== 'object' ||
-              !('diagramId' in (content as object)) ||
-              !('nodes' in (content as object)) ||
-              !('edges' in (content as object)) ||
-              !Array.isArray((content as DiagramView).nodes) ||
-              !Array.isArray((content as DiagramView).edges)
-            ) return;
-
-            const view = content as DiagramView;
-            const filteredNodes = view.nodes.filter((vn) => vn.elementId !== elementId);
-            const filteredEdges = view.edges.filter((ve) => !relationIds.has(ve.relationId));
-
-            if (
-              filteredNodes.length !== view.nodes.length ||
-              filteredEdges.length !== view.edges.length
-            ) {
-              changed = true;
-              updatedNodes[fileId] = {
-                ...node,
-                content: { ...view, nodes: filteredNodes, edges: filteredEdges },
-                updatedAt: Date.now(),
-              } as VFSFile;
-            }
-          });
-
-          if (!changed) return state;
-
-          return {
-            project: {
-              ...state.project,
-              nodes: updatedNodes,
               updatedAt: Date.now(),
             },
           };

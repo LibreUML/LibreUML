@@ -136,13 +136,6 @@ export function applyStateBornInside(model: SemanticModel, id: string, parentSta
   applySetStateParent(model, id, parentStateId);
 }
 
-/** The life cycle of a deleted classifier stays; it just no longer names it. */
-export function clearStateMachineContextRefs(model: SemanticModel, deletedClassifierId: string): void {
-  for (const machine of Object.values(model.stateMachines ?? {})) {
-    if (machine.contextClassifierId === deletedClassifierId) delete machine.contextClassifierId;
-  }
-}
-
 /** Pseudostates a transition may never leave, or never reach. */
 const NO_OUTGOING: ReadonlySet<StateVertexKind> = new Set(['FINAL', 'TERMINATE']);
 const NO_INCOMING: ReadonlySet<StateVertexKind> = new Set(['INITIAL']);

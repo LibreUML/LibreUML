@@ -7,22 +7,15 @@ import type {
   IROperation,
   SemanticModel,
 } from '../../core/domain/vfs/vfs.types';
-import { clearArchTraces } from '../archTraceOps';
-import {
-  clearCallsOperationRefs,
-  clearObjectNodeClassifierRefs,
-  clearRepresentsRef,
-} from '../activityModelOps';
-import { clearStateMachineContextRefs } from '../stateMachineModelOps';
 import { newId, touch, type OpsContext } from './context';
 import { registerPackage } from './packageOps';
-import { cascadeDeleteRelations } from './relationOps';
+import { removeElement, unlinkRemoved } from './removeElement';
 
 /**
- * Replaces the members of a class or an interface. An activity action that
- * called an operation which is no longer there loses that link.
+ * Replaces the members of a class or an interface. Whatever called an operation
+ * which is no longer there (a message, an action) loses that link.
  */
-function replaceMembers(
+export function replaceMembers(
   model: SemanticModel,
   owner: IRClass | IRInterface,
   attributes: IRAttribute[],
@@ -36,7 +29,7 @@ function replaceMembers(
   owner.attributeIds = attributes.map((a) => a.id);
   owner.operationIds = operations.map((o) => o.id);
   for (const operation of operations) removed.delete(operation.id);
-  clearCallsOperationRefs(model, removed);
+  unlinkRemoved(model, removed);
 }
 
 export function classifierOps({ commit, read }: OpsContext) {
@@ -71,13 +64,7 @@ export function classifierOps({ commit, read }: OpsContext) {
 
     deleteClass: (id: string) => {
       commit(`Delete Class: ${read()?.classes[id]?.name ?? id}`, (model) => {
-        delete model.classes[id];
-        cascadeDeleteRelations(model, id);
-        clearArchTraces(model, id);
-        clearRepresentsRef(model, id);
-        clearObjectNodeClassifierRefs(model, id);
-        clearStateMachineContextRefs(model, id);
-        touch(model);
+        removeElement(model, id);
       });
     },
 
@@ -101,10 +88,7 @@ export function classifierOps({ commit, read }: OpsContext) {
 
     deleteInterface: (id: string) => {
       commit(`Delete Interface: ${read()?.interfaces[id]?.name ?? id}`, (model) => {
-        delete model.interfaces[id];
-        cascadeDeleteRelations(model, id);
-        clearArchTraces(model, id);
-        touch(model);
+        removeElement(model, id);
       });
     },
 
@@ -128,9 +112,7 @@ export function classifierOps({ commit, read }: OpsContext) {
 
     deleteEnum: (id: string) => {
       commit(`Delete Enum: ${read()?.enums[id]?.name ?? id}`, (model) => {
-        delete model.enums[id];
-        cascadeDeleteRelations(model, id);
-        touch(model);
+        removeElement(model, id);
       });
     },
 

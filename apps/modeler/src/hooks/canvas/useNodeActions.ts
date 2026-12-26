@@ -1,24 +1,16 @@
 import i18n from 'i18next';
 import { useCallback } from 'react';
-import { clearArchTraces } from '../../store/archTraceOps';
 import { useVFSStore } from '../../store/project-vfs.store';
 import { useModelStore } from '../../store/model.store';
 import { useToastStore } from '../../store/toast.store';
 import { useSelectionStore } from '../../store/selection.store';
 import { getLocalModel } from '../../store/standaloneModelOps';
 import { hideFromDiagram, requestDeleteArchElement } from '../../features/diagram/hooks/controllers/architectureDiagram';
-import {
-  clearRealizesUseCaseRef,
-  clearRepresentsRef,
-  applyDeleteActivityNode,
-  applyDeleteActivityPartition,
-  activityNodeDeleteCascadeIds,
-} from '../../store/activityModelOps';
-import { applyDeleteErElement, erDeleteCascadeIds } from '../../store/erModelOps';
+import { deleteElement } from '../../features/diagram/actions/deleteElement';
 import { applyDuplicateStateVertex } from '../../store/stateMachineModelOps';
 import { applyDuplicateDeploymentElement, deploymentElement } from '../../store/deploymentModelOps';
 import { withDescendants } from '../../features/diagram/hooks/controllers/nesting';
-import { boxNestingFor, heldElement } from '../../features/diagram/hooks/controllers/boxNesting';
+import { boxNestingFor } from '../../features/diagram/hooks/controllers/boxNesting';
 import { undoTransaction, withUndo } from '../../core/undo/undoBridge';
 import type {
   DiagramView,
@@ -45,15 +37,6 @@ export interface NodeStylePatch {
   borderStyle?: NodeBorderStyle | null;
   fontFamily?: string | null;
   fontSize?: number | null;
-}
-
-function cascadeDeleteRelations(model: SemanticModel, elementId: string) {
-  for (const rid of Object.keys(model.relations)) {
-    const rel = model.relations[rid];
-    if (rel.sourceId === elementId || rel.targetId === elementId) {
-      delete model.relations[rid];
-    }
-  }
 }
 
 function getNextName(existingNames: string[], baseName: string): string {
@@ -152,191 +135,10 @@ export function useNodeActions({
         return;
       }
 
-      const elementId = removedVN.elementId;
-
-      if (isStandalone) {
-        const localM = getLocalModel(activeTabId);
-        if (!localM) return;
-
-        const elementName =
-          localM.classes[elementId]?.name ??
-          localM.interfaces[elementId]?.name ??
-          localM.enums[elementId]?.name ??
-          localM.packages[elementId]?.name ??
-          localM.actors?.[elementId]?.name ??
-          localM.useCases?.[elementId]?.name ??
-          localM.systemBoundaries?.[elementId]?.name ??
-          localM.ucModules?.[elementId]?.name ??
-          (localM.activityNodes?.[elementId]?.name || localM.activityNodes?.[elementId]?.activityType) ??
-          localM.activityPartitions?.[elementId]?.name ??
-          heldElement(localM, elementId)?.name ??
-          localM.erEntities?.[elementId]?.name ??
-          localM.erRelationships?.[elementId]?.name ??
-          localM.erAttributes?.[elementId]?.name ??
-          localM.erSpecializations?.[elementId]?.name ??
-          'Element';
-
-        // Deleting an activity node can take more than one ViewNode with it
-        // (a pin's owner takes the pin too, A6.2) — computed against the
-        // model as it stands now, before anything below mutates it.
-        const held = heldElement(localM, elementId);
-        const removedElementIds = held
-          ? held.removed
-          : localM.activityNodes?.[elementId]
-          ? activityNodeDeleteCascadeIds(localM, elementId)
-          : erDeleteCascadeIds(localM, elementId).size > 0
-            ? erDeleteCascadeIds(localM, elementId)
-            : new Set([elementId]);
-
-        undoTransaction({
-          label: `Delete: ${elementName}`,
-          scope: activeTabId,
-          mutations: [{
-            store: 'vfs',
-            mutate: (draft) => {
-              const node = draftFile(draft, activeTabId);
-              if (!node) return;
-              const lm = node.localModel;
-              if (!lm) return;
-              if (lm.classes[elementId])                   { delete lm.classes[elementId]; }
-              else if (lm.interfaces[elementId])           { delete lm.interfaces[elementId]; }
-              else if (lm.enums[elementId])                { delete lm.enums[elementId]; }
-              else if (lm.packages[elementId])             { delete lm.packages[elementId]; }
-              else if (lm.actors?.[elementId])             { delete lm.actors![elementId]; }
-              else if (lm.useCases?.[elementId])           { delete lm.useCases![elementId]; }
-              else if (lm.systemBoundaries?.[elementId])   { delete lm.systemBoundaries![elementId]; }
-              else if (lm.ucModules?.[elementId])          { delete lm.ucModules![elementId]; }
-              // Activity nodes/lanes (A1/A3) live in their own collections,
-              // never in the ones above — same gap the pin cascade review
-              // surfaced: this branch never existed, so "Delete from Model"
-              // silently dropped the ViewNode and left the IR node orphaned.
-              else if (lm.activityNodes?.[elementId])      { applyDeleteActivityNode(lm, elementId); }
-              else if (lm.activityPartitions?.[elementId]) { applyDeleteActivityPartition(lm, elementId); }
-              else if (held)                               { held.remove(lm); }
-              else { applyDeleteErElement(lm, elementId); }
-              cascadeDeleteRelations(lm, elementId);
-              // ADR-0010: a deleted class/actor/use case can't stay traced from a
-              // lane or an activity — same reasoning as cascadeDeleteRelations above.
-              clearRepresentsRef(lm, elementId);
-              clearRealizesUseCaseRef(lm, elementId);
-              clearArchTraces(lm, elementId);
-              lm.updatedAt = Date.now();
-              if (isDiagramView(node.content)) {
-                node.content.nodes = node.content.nodes.filter((vn: ViewNode) => !removedElementIds.has(vn.elementId));
-                node.content.edges = node.content.edges.filter(
-                  (ve) => !!lm.relations[ve.relationId],
-                );
-              }
-            },
-          }],
-        });
-
-        useToastStore.getState().show(i18n.t('toast.deletedStandalone', { name: elementName }));
-      } else {
-        const ms = useModelStore.getState();
-        if (!ms.model) return;
-
-        const elementName =
-          ms.model.classes[elementId]?.name ??
-          ms.model.interfaces[elementId]?.name ??
-          ms.model.enums[elementId]?.name ??
-          ms.model.packages[elementId]?.name ??
-          ms.model.actors?.[elementId]?.name ??
-          ms.model.useCases?.[elementId]?.name ??
-          ms.model.systemBoundaries?.[elementId]?.name ??
-          ms.model.ucModules?.[elementId]?.name ??
-          (ms.model.activityNodes?.[elementId]?.name || ms.model.activityNodes?.[elementId]?.activityType) ??
-          ms.model.activityPartitions?.[elementId]?.name ??
-          heldElement(ms.model, elementId)?.name ??
-          ms.model.erEntities?.[elementId]?.name ??
-          ms.model.erRelationships?.[elementId]?.name ??
-          ms.model.erAttributes?.[elementId]?.name ??
-          ms.model.erSpecializations?.[elementId]?.name ??
-          'Element';
-
-        // Same reasoning as the standalone branch above: computed against
-        // the model as it stands now, before the 'model' mutation below runs.
-        const held = heldElement(ms.model, elementId);
-        const removedElementIds = held
-          ? held.removed
-          : ms.model.activityNodes?.[elementId]
-          ? activityNodeDeleteCascadeIds(ms.model, elementId)
-          : erDeleteCascadeIds(ms.model, elementId).size > 0
-            ? erDeleteCascadeIds(ms.model, elementId)
-            : new Set([elementId]);
-
-        const projectSnapshot = currentProject;
-        // ER only: the participations that die with the element. The generic
-        // pruning below keeps stale ViewEdges (the canvas ignores them); for ER
-        // they would linger in every diagram file, so they are dropped here.
-        const erDeadRelationIds = new Set<string>(
-          erDeleteCascadeIds(ms.model, elementId).size > 0
-            ? Object.values(ms.model.relations)
-                .filter((r) => removedElementIds.has(r.sourceId) || removedElementIds.has(r.targetId))
-                .map((r) => r.id)
-            : [],
-        );
-
-        undoTransaction({
-          label: `Delete: ${elementName}`,
-          scope: 'global',
-          mutations: [
-            {
-              store: 'model',
-              mutate: (draft) => {
-                if (!draft.model) return;
-                if (draft.model.classes[elementId])                   { delete draft.model.classes[elementId]; }
-                else if (draft.model.interfaces[elementId])           { delete draft.model.interfaces[elementId]; }
-                else if (draft.model.enums[elementId])                { delete draft.model.enums[elementId]; }
-                else if (draft.model.packages[elementId])             { delete draft.model.packages[elementId]; }
-                else if (draft.model.actors?.[elementId])             { delete draft.model.actors![elementId]; }
-                else if (draft.model.useCases?.[elementId])           { delete draft.model.useCases![elementId]; }
-                else if (draft.model.systemBoundaries?.[elementId])   { delete draft.model.systemBoundaries![elementId]; }
-                else if (draft.model.ucModules?.[elementId])          { delete draft.model.ucModules![elementId]; }
-                // See the standalone branch above: activity nodes/lanes never
-                // had a branch here, so the ViewNode vanished from every
-                // diagram while the IR node stayed behind forever.
-                else if (draft.model.activityNodes?.[elementId])      { applyDeleteActivityNode(draft.model, elementId); }
-                else if (draft.model.activityPartitions?.[elementId]) { applyDeleteActivityPartition(draft.model, elementId); }
-                else if (held)                                        { held.remove(draft.model); }
-                else { applyDeleteErElement(draft.model, elementId); }
-                cascadeDeleteRelations(draft.model, elementId);
-                // ADR-0010: same cascade as the standalone branch above.
-                clearRepresentsRef(draft.model, elementId);
-                clearRealizesUseCaseRef(draft.model, elementId);
-                clearArchTraces(draft.model, elementId);
-                draft.model.updatedAt = Date.now();
-              },
-            },
-            {
-              store: 'vfs',
-              mutate: (draft) => {
-                if (!draft.project) return;
-                const remainingRelIds = new Set(
-                  Object.keys(projectSnapshot.nodes).flatMap((nid) => {
-                    const n = projectSnapshot.nodes[nid];
-                    if (n.type !== 'FILE' || !isDiagramView((n as VFSFile).content)) return [];
-                    return ((n as VFSFile).content as DiagramView).edges.map((e) => e.relationId);
-                  }),
-                );
-                for (const node of Object.values(draft.project.nodes)) {
-                  if (node.type !== 'FILE' || !isDiagramView(node.content)) continue;
-                  const hasEl = node.content.nodes.some((vn: ViewNode) => removedElementIds.has(vn.elementId));
-                  if (!hasEl) continue;
-                  node.content.nodes = node.content.nodes.filter((vn: ViewNode) => !removedElementIds.has(vn.elementId));
-                  node.content.edges = node.content.edges.filter(
-                    (ve) =>
-                      !remainingRelIds.has(ve.relationId) ? false : !erDeadRelationIds.has(ve.relationId),
-                  );
-                }
-              },
-            },
-          ],
-          affectedElementIds: [elementId],
-        });
-
-        useToastStore.getState().show(i18n.t('toast.deletedFromModel', { name: elementName }));
-      }
+      const name = deleteElement(removedVN.elementId, isStandalone ? activeTabId : undefined);
+      if (name === null) return;
+      const message = isStandalone ? 'toast.deletedStandalone' : 'toast.deletedFromModel';
+      useToastStore.getState().show(i18n.t(message, { name }));
     },
     [activeTabId, isStandalone],
   );
