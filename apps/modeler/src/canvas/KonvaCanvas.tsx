@@ -1,5 +1,6 @@
 import { useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback } from 'react';
 import { Stage, Layer, Line, Circle, Rect, Text } from 'react-konva';
+import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import GridPattern from './engine/GridPattern';
 import { useViewport } from './engine/useViewport';
@@ -180,16 +181,6 @@ export default function KonvaCanvas() {
   const isDev = import.meta.env.DEV;
   usePerformanceMonitor(isDev);
 
-  const setStage = useStageStore((s) => s.setStage);
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (stage) {
-      setStage(stage);
-      return () => setStage(null);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [setStage, size.width, size.height]);
-
   const vfsController = useVFSCanvasController();
 
   const {
@@ -249,6 +240,16 @@ export default function KonvaCanvas() {
     stageHeight: size.height,
   });
 
+  const setStage = useStageStore((s) => s.setStage);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (stage) {
+      setStage(stage);
+      return () => setStage(null);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setStage, size.width, size.height]);
+
   /**
    * Konva's hit-testing canvas is a second, separately-drawn canvas that only
    * repaints on its own schedule (`Node._requestDraw` → `Layer.batchDraw`,
@@ -283,17 +284,19 @@ export default function KonvaCanvas() {
     onPanEnd: commitPanPosition,
   });
 
+  // A newly mounted stage starts at the origin: give it the viewport once. After
+  // that every pan and zoom moves it directly.
+  const syncedStageRef = useRef<Konva.Stage | null>(null);
   useEffect(() => {
     const stage = stageRef.current;
-    if (stage) {
-      stage.x(viewport.x);
-      stage.y(viewport.y);
-      stage.scaleX(viewport.scale);
-      stage.scaleY(viewport.scale);
-      stage.batchDraw();
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stageRef.current]);
+    if (!stage || stage === syncedStageRef.current) return;
+    syncedStageRef.current = stage;
+    stage.x(viewport.x);
+    stage.y(viewport.y);
+    stage.scaleX(viewport.scale);
+    stage.scaleY(viewport.scale);
+    stage.batchDraw();
+  });
 
   const canvasNodes = useMemo((): CanvasNode[] =>
     shapes.map((s) => ({ id: s.id, position: { x: s.x, y: s.y }, data: s.data })),
@@ -641,7 +644,10 @@ export default function KonvaCanvas() {
     return map;
   }, [shapes, boundsMap]);
 
-  boundsMapRef.current = boundsMap;
+  // Read by the connection gesture, which runs in events and never during render.
+  useLayoutEffect(() => {
+    boundsMapRef.current = boundsMap;
+  }, [boundsMap]);
 
   const {
     onDragEndWithPackageDetection,
@@ -1232,6 +1238,10 @@ export default function KonvaCanvas() {
     setHoveredEdgeId(null);
   }, []);
 
+  const { isDrawingRef: isDrawingFragmentRef } = fragmentDraw;
+  const { isConnectingRef } = connectionDraw;
+  const { isRightDraggingRef } = rightClickPan;
+
   const handleStageMouseDown = useCallback(
     (e: KonvaEventObject<MouseEvent>) => {
       // While a fragment tool is armed, the box-draw gesture owns left-drag.
@@ -1241,36 +1251,36 @@ export default function KonvaCanvas() {
       }
 
       connectionDraw.stageHandlers.onMouseDown(e);
-      if (connectionDraw.isConnectingRef.current) return;
+      if (isConnectingRef.current) return;
 
       rightClickPan.stageHandlers.onMouseDown(e);
 
-      if (!rightClickPan.isRightDraggingRef.current) {
+      if (!isRightDraggingRef.current) {
         stageHandlers.onMouseDown(e);
       }
     },
-    [fragmentToolArmed, fragmentDraw.stageHandlers, connectionDraw.stageHandlers, connectionDraw.isConnectingRef, rightClickPan, stageHandlers],
+    [fragmentToolArmed, fragmentDraw.stageHandlers, connectionDraw.stageHandlers, isConnectingRef, rightClickPan, stageHandlers, isRightDraggingRef],
   );
 
   const handleStageMouseMove = useCallback(
     (e: KonvaEventObject<MouseEvent>) => {
-      if (fragmentToolArmed && fragmentDraw.isDrawingRef.current) {
+      if (fragmentToolArmed && isDrawingFragmentRef.current) {
         fragmentDraw.stageHandlers.onMouseMove(e);
         return;
       }
-      if (rightClickPan.isRightDraggingRef.current) return;
+      if (isRightDraggingRef.current) return;
 
       connectionDraw.stageHandlers.onMouseMove(e);
-      if (connectionDraw.isConnectingRef.current) return;
+      if (isConnectingRef.current) return;
 
       stageHandlers.onMouseMove(e);
     },
-    [fragmentToolArmed, fragmentDraw.stageHandlers, fragmentDraw.isDrawingRef, connectionDraw.stageHandlers, connectionDraw.isConnectingRef, rightClickPan.isRightDraggingRef, stageHandlers],
+    [fragmentToolArmed, fragmentDraw.stageHandlers, isDrawingFragmentRef, connectionDraw.stageHandlers, isConnectingRef, isRightDraggingRef, stageHandlers],
   );
 
   const handleStageMouseUp = useCallback(
     (e: KonvaEventObject<MouseEvent>) => {
-      if (fragmentDraw.isDrawingRef.current) {
+      if (isDrawingFragmentRef.current) {
         fragmentDraw.stageHandlers.onMouseUp(e);
         return;
       }
@@ -1278,7 +1288,7 @@ export default function KonvaCanvas() {
       rightClickPan.stageHandlers.onMouseUp(e);
       stageHandlers.onMouseUp(e);
     },
-    [fragmentDraw.stageHandlers, fragmentDraw.isDrawingRef, connectionDraw.stageHandlers, rightClickPan, stageHandlers],
+    [fragmentDraw.stageHandlers, isDrawingFragmentRef, connectionDraw.stageHandlers, rightClickPan, stageHandlers],
   );
 
   useEffect(() => {
@@ -1345,7 +1355,7 @@ export default function KonvaCanvas() {
   ]);
 
   const selectionToolbar = useSelectionToolbar({
-    selectedEdgeId, selectedIds, stageRef, viewport, shapes, edges, boundsMap, positionOverrides,
+    selectedEdgeId, selectedIds, viewport, shapes, edges, boundsMap, positionOverrides,
     activeModel, vfsController, openSSoTClassEditor, openVfsEdgeAction, openErEdgeProps, buildAnchorSnapshot,
   });
 
@@ -1519,7 +1529,6 @@ export default function KonvaCanvas() {
             onNodeClick={onNodeClick}
             handleNodeContextMenu={handleNodeContextMenu}
             archDecor={archDecor}
-            stageRef={stageRef}
             editorHandlers={editorHandlers}
             dragEndHandlers={dragEndHandlers}
             resizeHandlers={resizeHandlers}
@@ -1553,7 +1562,6 @@ export default function KonvaCanvas() {
             onNodeClick={onNodeClick}
             handleNodeContextMenu={handleNodeContextMenu}
             archDecor={archDecor}
-            stageRef={stageRef}
             editorHandlers={editorHandlers}
             dragEndHandlers={dragEndHandlers}
             resizeHandlers={resizeHandlers}

@@ -17,6 +17,7 @@ import { listProjects } from "../../../api/projects.api";
 import CloudDiagramPicker from "../../cloud/components/CloudDiagramPicker";
 import type { ProjectSummaryResponse } from "../../../api/types";
 import type { LibreUMLProject } from "../../../core/domain/vfs/vfs.types";
+import { useResetOn } from '../../../hooks/useResetOn';
 
 interface WelcomeScreenProps {
   onOpenProject?: () => void;
@@ -87,9 +88,12 @@ export default function WelcomeScreen({ onOpenProject: _onOpenProject }: Welcome
 
   useThemeSystem();
 
+  useResetOn([isAuthenticated], () => {
+    if (isAuthenticated) setProjectsLoading(true);
+  });
+
   useEffect(() => {
     if (!isAuthenticated) return;
-    setProjectsLoading(true);
     listProjects(0, 4)
       .then((res) => setRecentProjects(res.content))
       .catch(() => setRecentProjects([]))

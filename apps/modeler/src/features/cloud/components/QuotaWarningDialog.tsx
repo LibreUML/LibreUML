@@ -8,6 +8,7 @@ import { AlertTriangle } from 'lucide-react';
 import { classifyQuota } from '../utils/payloadSize';
 import { track } from '../../telemetry/posthog.client';
 import type { QuotaResponse } from '../../../api/types';
+import { useResetOn } from '../../../hooks/useResetOn';
 
 // One dialog per page session — module scope resets on full reload.
 let _warningShownThisSession = false;
@@ -20,13 +21,16 @@ export default function QuotaWarningDialog({ quota }: QuotaWarningDialogProps) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
 
+  const blocked = classifyQuota(quota.used) === 'blocked';
+  useResetOn([blocked], () => {
+    if (blocked && !_warningShownThisSession) setVisible(true);
+  });
+
   useEffect(() => {
-    if (classifyQuota(quota.used) === 'blocked' && !_warningShownThisSession) {
-      _warningShownThisSession = true;
-      setVisible(true);
-      track('quota_warning_shown');
-    }
-  }, [quota.used]);
+    if (!visible || _warningShownThisSession) return;
+    _warningShownThisSession = true;
+    track('quota_warning_shown');
+  }, [visible]);
 
   if (!visible) return null;
 

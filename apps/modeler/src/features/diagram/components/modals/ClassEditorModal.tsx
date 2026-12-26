@@ -69,9 +69,10 @@ function TypeCombobox({
     return [...prefix, ...rest];
   }, [inputValue, options, userHasTyped]);
 
+  useResetOn([value], () => setInputValue(value));
+
   useEffect(() => {
     committedRef.current = value;
-    setInputValue(value);
   }, [value]);
 
   useEffect(() => {

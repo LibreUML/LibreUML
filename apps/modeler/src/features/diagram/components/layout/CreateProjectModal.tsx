@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useVFSStore } from "../../../../store/project-vfs.store";
 import { undoManager } from "../../../../core/undo/instance";
 import type { ProjectKind, LibreUMLProject, VFSFolder, VFSFile } from "../../../../core/domain/vfs/vfs.types";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 interface CreateProjectModalProps {
   isOpen: boolean;
@@ -25,16 +26,18 @@ export default function CreateProjectModal({ isOpen, onClose }: CreateProjectMod
   const inputRef = useRef<HTMLInputElement>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
 
+  useResetOn([isOpen], () => {
+    if (!isOpen) return;
+    setProjectName("");
+    setDescription("");
+    setProjectKind("FREE");
+    setBasePackage("com.example.model");
+    setTemplate("BLANK");
+    setShowKindTooltip(false);
+  });
+
   useEffect(() => {
-    if (isOpen) {
-      inputRef.current?.focus();
-      setProjectName("");
-      setDescription("");
-      setProjectKind("FREE");
-      setBasePackage("com.example.model");
-      setTemplate("BLANK");
-      setShowKindTooltip(false);
-    }
+    if (isOpen) inputRef.current?.focus();
   }, [isOpen]);
 
   // Close tooltip on outside click

@@ -1,7 +1,6 @@
 /** Every shape that is neither a container behind the edges nor a swimlane. */
-import type { ComponentProps, RefObject } from 'react';
+import type { ComponentProps } from 'react';
 import { Layer } from 'react-konva';
-import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { renderShape, type NodeShapeRenderProps } from '../ShapeRouter';
 import { NODE_KIND_DESCRIPTORS, type NodeDragEnd, type NodeEditor, type NodeResize } from '../nodeKindDescriptors';
@@ -11,10 +10,10 @@ import { isArchFrame } from '../shapes/archNesting';
 import { isInsideCollapsedPackage } from '../shapes/collapsedPackages';
 import { isActivityPartitionViewModel, isBoxHolder, isPackageViewModel, isUseCaseViewModel, type AnyNodeViewModel } from '../../adapters/view-models/node.view-model';
 import type { LayerGeometry, NodeInteraction } from './layerGeometry';
+import { lockedAxis } from './lockedAxis';
 
 interface NodeLayerProps extends LayerGeometry, Omit<NodeInteraction, 'handleDragEnd'> {
   archDecor: { legend: ComponentProps<typeof ArchLegendShape> } | null;
-  stageRef: RefObject<Konva.Stage | null>;
   editorHandlers: Record<NodeEditor, ((shapeId: string, vm: AnyNodeViewModel, e: KonvaEventObject<MouseEvent>) => void) | undefined>;
   dragEndHandlers: Record<NodeDragEnd, NodeShapeRenderProps['onDragEnd']>;
   resizeHandlers: Record<NodeResize, NodeShapeRenderProps['onResizeEnd']>;
@@ -29,7 +28,7 @@ interface NodeLayerProps extends LayerGeometry, Omit<NodeInteraction, 'handleDra
 }
 
 export default function NodeLayer({
-  shapes, sortedShapes, positionOverrides, visibleNodeIds, selectedIds, connectionDraw, guardedDragStart, handleDragMove, onNodeClick, handleNodeContextMenu, archDecor, stageRef, editorHandlers, dragEndHandlers, resizeHandlers, dismissUcHover, handleUseCaseMouseEnter, handleUseCaseMouseLeave, handleLifelineTimelineReset, hoveredPackageId, hoveredStructuredId, composites = false,
+  shapes, sortedShapes, positionOverrides, visibleNodeIds, selectedIds, connectionDraw, guardedDragStart, handleDragMove, onNodeClick, handleNodeContextMenu, archDecor, editorHandlers, dragEndHandlers, resizeHandlers, dismissUcHover, handleUseCaseMouseEnter, handleUseCaseMouseLeave, handleLifelineTimelineReset, hoveredPackageId, hoveredStructuredId, composites = false,
 }: NodeLayerProps) {
   return (
     <Layer name={composites ? 'composites' : 'nodes'}>
@@ -82,22 +81,11 @@ export default function NodeLayer({
             onDragStart: isVerticalDrag ? undefined : guardedDragStart,
             onDragMove: isVerticalDrag ? undefined : handleDragMove,
             onDragEnd: dragEndHandlers[descriptor.dragEnd],
+            // The other one may still move: x stays on a vertical drag, y on a horizontal one.
             dragBoundFunc: isVerticalDrag
-              ? (p: { x: number; y: number }) => {
-                  // Pin X in screen space (dragBoundFunc is absolute), else
-                  // a panned/zoomed canvas snaps the glyph on the click.
-                  const stage = stageRef.current;
-                  const scale = stage?.scaleX() ?? 1;
-                  const stageOffX = stage?.x() ?? 0;
-                  return { x: pos.x * scale + stageOffX, y: p.y };
-                }
+              ? lockedAxis('x', pos.x)
               : descriptor.dragAxis === 'horizontal'
-              ? (p: { x: number; y: number }) => {
-                  const stage = stageRef.current;
-                  const scale = stage?.scaleX() ?? 1;
-                  const stageOffY = stage?.y() ?? 0;
-                  return { x: p.x, y: pos.y * scale + stageOffY };
-                }
+              ? lockedAxis('y', pos.y)
               : undefined,
             onNodeClick,
             onDblClick,

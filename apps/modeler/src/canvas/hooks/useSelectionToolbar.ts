@@ -1,6 +1,5 @@
 /** The floating toolbar over the selected node or line. */
-import { useEffect, useMemo, useState, type RefObject } from 'react';
-import type Konva from 'konva';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../../store/uiStore';
 import { useFormatPainterStore } from '../../store/formatPainter.store';
@@ -23,10 +22,10 @@ import {
 import { canShowCode, openComponentCode } from '../../features/diagram/hooks/controllers/architectureCode';
 import { listLinkTargets } from '../../features/decisions/linkTargets';
 import { resolveRoutingMode, type NodeBounds } from '../edges/geometry';
-import { worldToScreen } from '../engine/projection';
 import type { ToolbarAction } from '../overlays/SelectionToolbar';
 import { INLINE_PANEL_KINDS } from '../inlinePanelKinds';
 import type { CanvasElements, CanvasHostActions } from './canvasHookInputs';
+import type { Viewport } from '../engine/useViewport';
 
 /** Preset swatches offered by the format-painter color setter. */
 const NODE_COLOR_SWATCHES = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b'];
@@ -42,8 +41,7 @@ const NODE_FONT_FAMILIES = [
 const NODE_FONT_SIZES = [12, 14, 16, 18];
 
 interface SelectionToolbarInput extends CanvasElements, CanvasHostActions {
-  stageRef: RefObject<Konva.Stage | null>;
-  viewport: unknown;
+  viewport: Viewport;
   boundsMap: Map<string, NodeBounds>;
   positionOverrides: Map<string, { x: number; y: number }>;
   activeModel: SemanticModel | null | undefined;
@@ -51,7 +49,7 @@ interface SelectionToolbarInput extends CanvasElements, CanvasHostActions {
 }
 
 export function useSelectionToolbar({
-  selectedEdgeId, selectedIds, stageRef, viewport, shapes, edges, boundsMap, positionOverrides,
+  selectedEdgeId, selectedIds, viewport, shapes, edges, boundsMap, positionOverrides,
   activeModel, vfsController, openSSoTClassEditor, openVfsEdgeAction, openErEdgeProps, buildAnchorSnapshot,
 }: SelectionToolbarInput) {
   const { t } = useTranslation();
@@ -71,12 +69,11 @@ export function useSelectionToolbar({
     return null;
   }, [selectedEdgeId, selectedIds]);
 
-  const [toolbarPos, setToolbarPos] = useState<{ x: number; y: number } | null>(null);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage || !toolbarTarget) { setToolbarPos(null); return; }
-
+  // The stage has no parent: a world point lands at the viewport's pan and zoom.
+  const toolbarPos = useMemo(() => {
+    if (!toolbarTarget) return null;
+    const onScreen = (x: number, y: number) =>
+      ({ x: x * viewport.scale + viewport.x, y: y * viewport.scale + viewport.y });
     const nodeWorld = (id: string) => {
       const b = boundsMap.get(id);
       if (!b) return null;
@@ -86,16 +83,13 @@ export function useSelectionToolbar({
 
     if (toolbarTarget.type === 'node') {
       const n = nodeWorld(toolbarTarget.id);
-      if (!n) { setToolbarPos(null); return; }
-      setToolbarPos(worldToScreen(stage, { x: n.cx, y: n.top }));
-    } else {
-      const edge = edges.find((e) => e.id === toolbarTarget.id);
-      const s = edge && nodeWorld(edge.sourceId);
-      const tg = edge && nodeWorld(edge.targetId);
-      if (!s || !tg) { setToolbarPos(null); return; }
-      setToolbarPos(worldToScreen(stage, { x: (s.cx + tg.cx) / 2, y: (s.cy + tg.cy) / 2 }));
+      return n ? onScreen(n.cx, n.top) : null;
     }
-  }, [toolbarTarget, viewport, shapes, edges, boundsMap, positionOverrides, stageRef]);
+    const edge = edges.find((e) => e.id === toolbarTarget.id);
+    const s = edge && nodeWorld(edge.sourceId);
+    const tg = edge && nodeWorld(edge.targetId);
+    return s && tg ? onScreen((s.cx + tg.cx) / 2, (s.cy + tg.cy) / 2) : null;
+  }, [toolbarTarget, viewport, edges, boundsMap, positionOverrides]);
 
   const toolbarActions = useMemo<ToolbarAction[]>(() => {
     if (!toolbarTarget) return [];

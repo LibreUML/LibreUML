@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 interface CreatePackageModalProps {
   isOpen: boolean;
@@ -21,13 +22,16 @@ export default function CreatePackageModal({
   const [validationError, setValidationError] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
+  useResetOn([isOpen], () => {
+    if (!isOpen) return;
+    setName("");
+    setValidationError("");
+  });
+
   useEffect(() => {
-    if (isOpen) {
-      setName("");
-      setValidationError("");
-      const raf = requestAnimationFrame(() => inputRef.current?.focus());
-      return () => cancelAnimationFrame(raf);
-    }
+    if (!isOpen) return;
+    const raf = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(raf);
   }, [isOpen]);
 
   if (!isOpen) return null;

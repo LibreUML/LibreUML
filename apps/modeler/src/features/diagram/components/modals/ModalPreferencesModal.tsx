@@ -1,8 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Bell, BellOff, RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSettingsStore } from '../../../../store/settingsStore';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 interface ModalPreferencesModalProps {
   isOpen: boolean;
@@ -33,8 +34,8 @@ export default function ModalPreferencesModal({
   const [closeProjectWarning, setCloseProjectWarning] = useState(true);
   const [autoLayoutWarning, setAutoLayoutWarning] = useState(true);
 
-  // Load localStorage preferences on mount
-  useEffect(() => {
+  // Read the localStorage preferences each time it opens
+  useResetOn([isOpen], () => {
     if (!isOpen) return;
     
     try {
@@ -46,7 +47,7 @@ export default function ModalPreferencesModal({
     } catch (e) {
       console.error('Failed to load modal preferences:', e);
     }
-  }, [isOpen]);
+  });
 
   const modalPreferences: ModalPreference[] = [
     {

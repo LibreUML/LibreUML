@@ -22,27 +22,26 @@ import {
 } from 'lucide-react';
 import { useSyncStore } from '../../store/sync.store';
 import { cloudSyncService } from '../../features/cloud/services/cloudSync.service';
+import { useResetOn } from '../../hooks/useResetOn';
 
 export default function SyncStatusIndicator() {
   const { t } = useTranslation();
   const { syncStatus, storageMode, error } = useSyncStore();
-  const [savedVisible, setSavedVisible] = useState(false);
+  const [savedFaded, setSavedFaded] = useState(false);
+
+  useResetOn([syncStatus], () => setSavedFaded(false));
 
   // Fade out "Saved" badge after 2 s
   useEffect(() => {
-    if (syncStatus === 'saved') {
-      setSavedVisible(true);
-      const timer = setTimeout(() => setSavedVisible(false), 2_000);
-      return () => clearTimeout(timer);
-    } else {
-      setSavedVisible(false);
-    }
+    if (syncStatus !== 'saved') return;
+    const timer = setTimeout(() => setSavedFaded(true), 2_000);
+    return () => clearTimeout(timer);
   }, [syncStatus]);
 
   // Only render for cloud-linked projects
   if (storageMode !== 'cloud') return null;
 
-  if (syncStatus === 'idle' || (syncStatus === 'saved' && !savedVisible)) {
+  if (syncStatus === 'idle' || (syncStatus === 'saved' && savedFaded)) {
     return null;
   }
 
@@ -55,7 +54,7 @@ export default function SyncStatusIndicator() {
     );
   }
 
-  if (syncStatus === 'saved' && savedVisible) {
+  if (syncStatus === 'saved' && !savedFaded) {
     return (
       <div className="flex items-center gap-1.5 text-green-400">
         <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />

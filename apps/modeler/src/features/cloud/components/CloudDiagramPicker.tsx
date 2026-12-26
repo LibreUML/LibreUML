@@ -15,6 +15,7 @@ import { invalidateQuota } from '../hooks/useQuota';
 import type { ProjectSummaryResponse, ProjectFullResponse } from '../../../api/types';
 import type { SemanticModel } from '../../../core/domain/vfs/vfs.types';
 import { reconstructProject } from '../services/reconstructProject';
+import { useResetOn } from '../../../hooks/useResetOn';
 
 // ── Component ──────────────────────────────────────────────────────────────────
 
@@ -36,24 +37,31 @@ export default function CloudDiagramPicker({ isOpen, onClose }: CloudDiagramPick
   const [openingId, setOpeningId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  const fetchPage = useCallback(async (p: number, replace: boolean) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await listProjects(p, 20);
+  /** Reads a page; the caller has already marked the list as loading. */
+  const readPage = useCallback((p: number, replace: boolean) => listProjects(p, 20)
+    .then((result) => {
       setProjects((prev) => replace ? result.content : [...prev, ...result.content]);
       setIsLast(result.isLast);
       setPage(p);
-    } catch {
-      setError(t('cloud.picker.fetchError'));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
+    })
+    .catch(() => setError(t('cloud.picker.fetchError')))
+    .finally(() => setLoading(false)), [t]);
+
+  const fetchPage = (p: number, replace: boolean) => {
+    setLoading(true);
+    setError(null);
+    return readPage(p, replace);
+  };
+
+  useResetOn([isOpen], () => {
+    if (!isOpen) return;
+    setLoading(true);
+    setError(null);
+  });
 
   useEffect(() => {
-    if (isOpen) void fetchPage(0, true);
-  }, [isOpen, fetchPage]);
+    if (isOpen) void readPage(0, true);
+  }, [isOpen, readPage]);
 
   if (!isOpen) return null;
 

@@ -92,6 +92,7 @@ export default function SelectionToolbar({ x, y, actions, placement = 'above' }:
       onClick={(e) => e.stopPropagation()}
     >
       <div
+        role="toolbar"
         className="flex items-center gap-0.5 px-1 py-1 rounded-lg border border-surface-border
                    bg-surface-primary/95 shadow-xl backdrop-blur-sm"
       >

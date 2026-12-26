@@ -17,6 +17,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useResetOn } from '../../hooks/useResetOn';
 import type { RelationKind } from '../../core/domain/vfs/vfs.types';
 
 interface EdgeTooltipProps {
@@ -57,19 +58,18 @@ const RELATION_LABELS: Record<RelationKind, string> = {
 };
 
 export default function EdgeTooltip({ kind, x, y, visible }: EdgeTooltipProps) {
-  const [show, setShow] = useState(false);
+  const [delayPassed, setDelayPassed] = useState(false);
+
+  useResetOn([visible], () => setDelayPassed(false));
 
   // Delay showing tooltip by 500ms to prevent flicker
   useEffect(() => {
-    if (visible) {
-      const timer = setTimeout(() => setShow(true), 500);
-      return () => clearTimeout(timer);
-    } else {
-      setShow(false);
-    }
+    if (!visible) return;
+    const timer = setTimeout(() => setDelayPassed(true), 500);
+    return () => clearTimeout(timer);
   }, [visible]);
 
-  if (!show) return null;
+  if (!visible || !delayPassed) return null;
 
   return (
     <div

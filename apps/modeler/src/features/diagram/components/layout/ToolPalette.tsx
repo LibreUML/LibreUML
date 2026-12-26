@@ -8,7 +8,7 @@ import { edgeConfig } from "../../../../config/theme.config";
 import { useTranslation } from "react-i18next";
 import { getDiagramRegistry, getAllTools } from "../../../../core/registry/diagram-registry";
 import type { ToolConfig } from "../../../../core/registry/diagram-registry.types";
-import { getIconComponent } from "../../../../core/registry/icon-map";
+import RegistryIcon from "../../../../components/shared/RegistryIcon";
 import { useKonvaAutoLayout } from "../../../../canvas/hooks/useKonvaAutoLayout";
 import { DRAG_TYPE_NEW } from "../../../../canvas/hooks/useKonvaDnD";
 import { isDiagramView } from "../../hooks/useVFSCanvasController";
@@ -368,7 +368,6 @@ interface InsertItemProps {
 function InsertItem({ tool, onInsert, armed = false }: InsertItemProps) {
   const [isHovered, setIsHovered] = useState(false);
   const color = tool.color || '#6366F1';
-  const IconComponent = getIconComponent(tool.icon);
   const active = isHovered || armed;
 
   return (
@@ -384,7 +383,7 @@ function InsertItem({ tool, onInsert, armed = false }: InsertItemProps) {
       }}
     >
       <span style={{ color }} className="group-hover:brightness-125 transition-all shrink-0">
-        {IconComponent && <IconComponent className="w-4 h-4" />}
+        <RegistryIcon name={tool.icon} className="w-4 h-4" />
       </span>
       <span
         className="font-mono font-semibold text-sm"
@@ -460,7 +459,6 @@ function DraggableItem({
   const [isHovered, setIsHovered] = useState(false);
 
   // Get icon component dynamically
-  const IconComponent = getIconComponent(icon);
 
   return (
     <div
@@ -480,7 +478,7 @@ function DraggableItem({
           style={{ color: color }}
           className="group-hover:brightness-125 transition-all"
         >
-          {IconComponent && <IconComponent className="w-5 h-5" />}
+          <RegistryIcon name={icon} className="w-5 h-5" />
         </span>
       </div>
 
@@ -525,7 +523,6 @@ function ConnectionItem({
   const [isHovered, setIsHovered] = useState(false);
   
   // Get icon component dynamically
-  const IconComponent = getIconComponent(icon);
   
   // Special handling for filled diamond (composition)
   const isFilled = mode === 'composition';
@@ -558,7 +555,7 @@ function ConnectionItem({
             fontWeight: "bold",
           }}
         >
-          {IconComponent && <IconComponent className={`w-5 h-5 ${isFilled ? 'fill-current' : ''}`} />}
+          <RegistryIcon name={icon} className={`w-5 h-5 ${isFilled ? 'fill-current' : ''}`} />
         </span>
       </div>
 

@@ -97,19 +97,19 @@ export default function NoteShape({
   // Live size while a resize handle is dragged; null = derived/manual size.
   const [live, setLive] = useState<{ w: number; h: number } | null>(null);
   const baseW = vm.manualWidth ?? NOTE_W;
-  const [shapeH, setShapeH] = useState(() => vm.manualHeight ?? estimateNoteHeight(vm.content, vm.title, secFont, titleBarH, baseW));
+  const [fittedH, setFittedH] = useState(() => estimateNoteHeight(vm.content, vm.title, secFont, titleBarH, baseW));
 
   useLayoutEffect(() => {
-    if (vm.manualHeight !== undefined) { setShapeH(vm.manualHeight); return; }
+    if (vm.manualHeight !== undefined) return;
     const textNode = contentRef.current;
     if (!textNode) return;
     const titleH = vm.title !== undefined ? titleBarH : 0;
     const total = titleH + NOTE_V_PAD + textNode.height() + NOTE_V_PAD;
-    setShapeH(Math.max(NOTE_MIN_H, total));
+    setFittedH(Math.max(NOTE_MIN_H, total));
   }, [vm.content, vm.title, titleBarH, vm.manualHeight]);
 
   const W = live?.w ?? baseW;
-  const H = live?.h ?? shapeH;
+  const H = live?.h ?? vm.manualHeight ?? fittedH;
   const titleH = vm.title !== undefined ? titleBarH : 0;
   const contentY = titleH + NOTE_V_PAD;
 

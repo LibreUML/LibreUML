@@ -13,16 +13,18 @@ export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
 
-  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
+  const [result, setResult] = useState<'loading' | 'success' | 'error'>('loading');
+  // A link without a token has nothing to verify.
+  const status = token ? result : 'error';
 
   useThemeSystem();
 
   useEffect(() => {
-    if (!token) { setStatus('error'); return; }
+    if (!token) return;
 
     apiVerifyEmail(token)
-      .then(() => setStatus('success'))
-      .catch(() => setStatus('error'));
+      .then(() => setResult('success'))
+      .catch(() => setResult('error'));
   }, [token]);
 
   return (

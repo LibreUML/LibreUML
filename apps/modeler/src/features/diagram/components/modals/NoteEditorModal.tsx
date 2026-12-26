@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 interface NoteEditorModalProps {
   isOpen: boolean;
@@ -22,12 +23,16 @@ export default function NoteEditorModal({
   const [content, setContent] = useState(initialContent);
   const contentRef = useRef<HTMLTextAreaElement>(null);
 
+  useResetOn([isOpen, initialTitle, initialContent], () => {
+    if (!isOpen) return;
+    setTitle(initialTitle);
+    setContent(initialContent);
+  });
+
   useEffect(() => {
-    if (isOpen) {
-      setTitle(initialTitle);
-      setContent(initialContent);
-      setTimeout(() => contentRef.current?.focus(), 50);
-    }
+    if (!isOpen) return;
+    const timer = setTimeout(() => contentRef.current?.focus(), 50);
+    return () => clearTimeout(timer);
   }, [isOpen, initialTitle, initialContent]);
 
   if (!isOpen) return null;

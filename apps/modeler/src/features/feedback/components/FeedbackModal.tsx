@@ -8,6 +8,7 @@ import { captureCanvasScreenshot, dataUrlToBase64 } from '../utils/captureScreen
 import { useToastStore } from '../../../store/toast.store';
 import { useWorkspaceStore } from '../../../store/workspace.store';
 import { useTelemetry } from '../../telemetry/hooks/useTelemetry';
+import { useResetOn } from '../../../hooks/useResetOn';
 
 interface FeedbackModalProps {
   isOpen: boolean;
@@ -40,15 +41,19 @@ export default function FeedbackModal({ isOpen, onClose }: FeedbackModalProps) {
 
   const didCapture = useRef(false);
 
+  // Reset on close
+  useResetOn([isOpen], () => {
+    if (isOpen) return;
+    setTitle('');
+    setDescription('');
+    setReportType('BUG');
+    setScreenshot(null);
+    setErrors({});
+  });
+
   // Auto-capture on open
   useEffect(() => {
     if (!isOpen) {
-      // Reset on close
-      setTitle('');
-      setDescription('');
-      setReportType('BUG');
-      setScreenshot(null);
-      setErrors({});
       didCapture.current = false;
       return;
     }

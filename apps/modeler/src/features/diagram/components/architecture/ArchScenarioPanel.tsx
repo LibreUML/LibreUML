@@ -16,6 +16,7 @@ import {
   moveScenarioStep,
   removeScenarioStep,
 } from '../../hooks/controllers/architectureScenarios';
+import { useResetOn } from '../../../../hooks/useResetOn';
 
 const FIELD =
   'w-full min-w-0 px-2 py-1 bg-[#0f1419] border border-[#2a3358] rounded text-[#e2e8f0] text-xs focus:outline-none focus:border-[#7C83FF]';
@@ -67,15 +68,19 @@ function Panel({ fileId, model, scenarioId }: { fileId: string; model: SemanticM
   }, []);
 
   // A line double-clicked on the canvas opens the panel on its first step.
+  const stepOfLine = scenario.steps.find((s) => `step:${s.sourceId}>${s.targetId}` === askedLine);
+  useResetOn([askedLine], () => {
+    if (stepOfLine) setOpen(true);
+  });
+
   useEffect(() => {
     if (!askedLine) return;
-    const step = scenario.steps.find((s) => `step:${s.sourceId}>${s.targetId}` === askedLine);
+    const step = stepOfLine;
     clearLine();
     if (!step) return;
-    setOpen(true);
     setFocus(step.id);
     requestAnimationFrame(() => list.current?.querySelector<HTMLInputElement>(`[data-step="${step.id}"] input`)?.focus());
-  }, [askedLine, scenario.steps, clearLine, setFocus]);
+  }, [askedLine, stepOfLine, clearLine, setFocus]);
 
   const arch = archModelOf(model);
   const elements = participants(model, scenario.viewpoint);
