@@ -1,5 +1,6 @@
 /** Lifelines, messages and combined fragments of a sequence diagram. */
 import type {
+  DiagramView,
   IRInteractionFragment,
   IRLifeline,
   IRMessage,
@@ -11,6 +12,7 @@ import {
   cascadeDeleteLifeline,
   cascadeDeleteMessage,
 } from './sequenceRules';
+import { unlinkedCalls } from './operationLink';
 
 export function sequenceOps({ commit, read }: OpsContext) {
   const lifelineName = (id: string) => read()?.lifelines?.[id]?.name ?? id;
@@ -69,6 +71,18 @@ export function sequenceOps({ commit, read }: OpsContext) {
         touch(model);
       });
       return id;
+    },
+
+    /** Points each call that names an operation of its target at that operation, in one step. */
+    linkCalls: (view: DiagramView | null): number => {
+      const current = read();
+      const calls = current ? unlinkedCalls(current, view) : [];
+      if (calls.length === 0) return 0;
+      commit('Link Calls to Operations', (model) => {
+        for (const { messageId, operationId } of calls) model.messages![messageId].operationId = operationId;
+        touch(model);
+      });
+      return calls.length;
     },
 
     updateMessage: (id: string, patch: Partial<IRMessage>) => {

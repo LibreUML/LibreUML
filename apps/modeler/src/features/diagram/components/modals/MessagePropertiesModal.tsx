@@ -126,6 +126,14 @@ export default function MessagePropertiesModal() {
     !message.isLost &&
     message.sourceLifelineId !== message.targetLifelineId;
 
+  // A message with no wording of its own takes the operation's name, and keeps it.
+  const pickOperation = (id: string) => {
+    const nameOf = (operationId: string) => availableOps.find((o) => o.id === operationId)?.name;
+    const next = nameOf(id);
+    if (next && (!name.trim() || name.trim() === nameOf(operationId))) setName(next);
+    setOperationId(id);
+  };
+
   const handleSave = () => {
     if (!editingId) return;
     const patch: Partial<IRMessage> = {
@@ -247,7 +255,7 @@ export default function MessagePropertiesModal() {
                 className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                            text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
                 value={operationId}
-                onChange={(e) => setOperationId(e.target.value)}
+                onChange={(e) => pickOperation(e.target.value)}
               >
                 <option value="">{t('ui.none')}</option>
                 {availableOps.map((op) => (

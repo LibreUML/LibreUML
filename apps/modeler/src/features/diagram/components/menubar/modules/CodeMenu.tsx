@@ -54,12 +54,14 @@ export function CodeMenu() {
     const view = isDiagramView(file.content) ? (file.content as DiagramView) : null;
 
     const plans = deriveOperationStubs(model, view);
+    const ops = isStandalone ? standaloneModelOps(activeTabId) : useModelStore.getState();
+    const count = applyOperationStubs(model, plans, ops.setElementMembers);
+    // Without the link, renaming the operation would leave the message behind.
+    ops.linkCalls(view);
     if (plans.length === 0) {
       useToastStore.getState().show(`ℹ️ ${t('sequenceStubs.noNamedMessages')}`);
       return;
     }
-    const ops = isStandalone ? standaloneModelOps(activeTabId) : useModelStore.getState();
-    const count = applyOperationStubs(model, plans, ops.setElementMembers);
     useToastStore.getState().show(
       `✅ ${t('sequenceStubs.generated', { ops: count, classifiers: plans.length })}`,
     );

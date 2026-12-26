@@ -10,6 +10,7 @@ import type {
 import { newId, touch, type OpsContext } from './context';
 import { registerPackage } from './packageOps';
 import { followRename } from './actorClassLink';
+import { followOperationRename } from './operationLink';
 import { removeElement, unlinkRemoved } from './removeElement';
 
 /**
@@ -23,13 +24,18 @@ export function replaceMembers(
   operations: IROperation[],
 ): void {
   const removed = new Set<string>(owner.operationIds);
+  const names = new Map(owner.operationIds.map((id) => [id, model.operations[id]?.name]));
   for (const id of owner.attributeIds ?? []) delete model.attributes[id];
   for (const id of owner.operationIds) delete model.operations[id];
   for (const attribute of attributes) model.attributes[attribute.id] = attribute;
   for (const operation of operations) model.operations[operation.id] = operation;
   owner.attributeIds = attributes.map((a) => a.id);
   owner.operationIds = operations.map((o) => o.id);
-  for (const operation of operations) removed.delete(operation.id);
+  for (const operation of operations) {
+    removed.delete(operation.id);
+    const before = names.get(operation.id);
+    if (before) followOperationRename(model, operation.id, before, operation.name);
+  }
   unlinkRemoved(model, removed);
 }
 
