@@ -1,42 +1,8 @@
 /** The properties of a state, of a transition and of the machine itself. */
-import { useState, type ComponentType } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useEditingEntity } from '../../../../store/useEditingEntity';
-import type { IRRelation, IRStateMachine, IRStateVertex, SemanticModel } from '../../../../core/domain/vfs/vfs.types';
+import type { IRRelation, IRStateMachine, IRStateVertex } from '../../../../core/domain/vfs/vfs.types';
 import PropsModalShell, { SelectField, TextField } from '../shared/PropsModalShell';
-
-const TITLE = 'w-full bg-transparent text-[#e2e8f0] text-base font-semibold focus:outline-none border-b border-transparent focus:border-[#f59e0b] transition-colors';
-
-type Editing = ReturnType<typeof useEditingEntity<unknown>>;
-
-interface FormProps<T> {
-  element: T;
-  id: string;
-  editing: Editing;
-}
-
-/**
- * Opens `Form` for the element being edited. The form is mounted per element and
- * reads it once, so typing is never overwritten by a change elsewhere.
- */
-function editorFor<T>(
-  modal: string,
-  find: (model: SemanticModel | null | undefined, id: string) => T | null,
-  Form: ComponentType<FormProps<T>>,
-) {
-  return function Editor() {
-    const editing = useEditingEntity<T>(modal, find);
-    const element = editing.isOpen ? editing.getEntity() : null;
-    if (!element || !editing.editingId) return null;
-    return <Form key={editing.editingId} element={element} id={editing.editingId} editing={editing} />;
-  };
-}
-
-function useDraft<D>(initial: () => D) {
-  const [draft, setDraft] = useState(initial);
-  const set = (patch: Partial<D>) => setDraft((d) => ({ ...d, ...patch }));
-  return [draft, set] as const;
-}
+import { TITLE_INPUT, editorFor, useDraft, type FormProps } from '../shared/elementEditor';
 
 function StateForm({ element, id, editing: { closeModals, getOps } }: FormProps<IRStateVertex>) {
   const { t } = useTranslation();
@@ -52,7 +18,7 @@ function StateForm({ element, id, editing: { closeModals, getOps } }: FormProps<
   return (
     <PropsModalShell
       testId="state-props" kicker={t('stateMachine.state.kicker')} onClose={closeModals} onSave={save}
-      title={<input className={TITLE} aria-label={t('stateMachine.state.name')} autoFocus value={draft.name} onChange={(e) => set({ name: e.target.value })} />}
+      title={<input className={TITLE_INPUT} aria-label={t('stateMachine.state.name')} autoFocus value={draft.name} onChange={(e) => set({ name: e.target.value })} />}
     >
       <TextField label={t('stateMachine.state.entry')} placeholder={t('stateMachine.state.entryHint')} value={draft.entry} onChange={(entry) => set({ entry })} />
       <TextField label={t('stateMachine.state.do')} placeholder={t('stateMachine.state.doHint')} value={draft.doActivity} onChange={(doActivity) => set({ doActivity })} />
@@ -107,7 +73,7 @@ function StateMachineForm({ element, id, editing: { closeModals, getOps, getMode
   return (
     <PropsModalShell
       testId="state-machine-props" kicker={t('stateMachine.machine.kicker')} onClose={closeModals} onSave={save}
-      title={<input className={TITLE} aria-label={t('stateMachine.machine.name')} autoFocus value={draft.name} onChange={(e) => set({ name: e.target.value })} />}
+      title={<input className={TITLE_INPUT} aria-label={t('stateMachine.machine.name')} autoFocus value={draft.name} onChange={(e) => set({ name: e.target.value })} />}
     >
       <SelectField
         label={t('stateMachine.machine.context')}

@@ -34,6 +34,8 @@ import type {
   IRActivityPartition,
   IRErEntity,
   IRStateVertex,
+  IRNode,
+  IRArtifact,
   IRErAttribute,
   IRErRelationship,
   IRErSpecialization,
@@ -254,6 +256,20 @@ export function resolvedElementToDomainNode(
         documentation: s.documentation, createdAt: NOW, updatedAt: NOW,
       } as DomainNode;
     }
+    case 'NODE': {
+      const n = element as IRNode;
+      return {
+        id: n.id, type: 'DEPLOYMENT_NODE', name: n.name, nodeType: n.nodeType, parentNodeId: n.parentNodeId,
+        documentation: n.documentation, createdAt: NOW, updatedAt: NOW,
+      } as DomainNode;
+    }
+    case 'ARTIFACT': {
+      const a = element as IRArtifact;
+      return {
+        id: a.id, type: 'ARTIFACT', name: a.name, fileName: a.fileName, parentNodeId: a.parentNodeId,
+        documentation: a.documentation, createdAt: NOW, updatedAt: NOW,
+      } as DomainNode;
+    }
     // PACKAGE / NOTE / UNKNOWN: no validator treats these as a checkable node.
     default:
       return null;
@@ -281,6 +297,7 @@ const PASSTHROUGH_EDGE_KINDS: Partial<Record<DiagramType, Set<string>>> = {
   ACTIVITY_DIAGRAM: new Set(['CONTROL_FLOW', 'OBJECT_FLOW', 'EXCEPTION_HANDLER']),
   ER_DIAGRAM: new Set(['ER_PARTICIPATION', 'ER_ISA_SUPER', 'ER_ISA_SUB']),
   STATE_MACHINE_DIAGRAM: new Set(['TRANSITION']),
+  DEPLOYMENT_DIAGRAM: new Set(['ASSOCIATION', 'DEPLOYMENT', 'DEPENDENCY']),
 };
 
 /**

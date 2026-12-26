@@ -6,7 +6,7 @@ import { useUiStore } from '../../../../../store/uiStore';
 import type { SemanticModel } from '../../../../../core/domain/vfs/vfs.types';
 
 export interface ExplorerKind {
-  id: 'actor' | 'useCase' | 'domainEntity' | 'erEntity' | 'state';
+  id: 'actor' | 'useCase' | 'domainEntity' | 'erEntity' | 'state' | 'deploymentNode' | 'artifact';
   titleKey: string;
   badge: string;
   badgeClass: string;
@@ -46,6 +46,18 @@ export const EXPLORER_KINDS: ExplorerKind[] = [
     id: 'state', titleKey: 'sidebar.kinds.state', badge: 'St', badgeClass: 'bg-orange-500/20 text-orange-400',
     elements: (m) => Object.values(m.stateVertices ?? {}).filter((v) => v.vertexType === 'STATE'),
     edit: (id) => useUiStore.getState().openStateProps(id),
+    deletable: true,
+  },
+  {
+    id: 'deploymentNode', titleKey: 'sidebar.kinds.deploymentNode', badge: 'N', badgeClass: 'bg-sky-500/20 text-sky-400',
+    elements: (m) => Object.values(m.nodes ?? {}),
+    edit: (id) => useUiStore.getState().openDeploymentProps(id),
+    deletable: true,
+  },
+  {
+    id: 'artifact', titleKey: 'sidebar.kinds.artifact', badge: 'Ar', badgeClass: 'bg-indigo-500/20 text-indigo-400',
+    elements: (m) => Object.values(m.artifacts ?? {}),
+    edit: (id) => useUiStore.getState().openDeploymentProps(id),
     deletable: true,
   },
 ];

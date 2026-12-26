@@ -12,6 +12,7 @@ import { standaloneModelOps } from '../../../../store/standaloneModelOps';
 import { undoTransaction } from '../../../../core/undo/undoBridge';
 import { transitionRefusal } from '../../../../store/stateMachineModelOps';
 import { useToastStore } from '../../../../store/toast.store';
+import { deploymentElement, deploymentLineRefusal } from '../../../../store/deploymentModelOps';
 import { isDiagramView } from '../../hooks/useVFSCanvasController';
 import type { VFSFile, RelationKind, SemanticModel } from '../../../../core/domain/vfs/vfs.types';
 import { isValidMultiplicity } from '../../../../core/domain/multiplicity.utils';
@@ -51,6 +52,7 @@ function getElementName(model: SemanticModel, elementId: string): string {
     model.interfaces[elementId]?.name ??
     model.enums[elementId]?.name ??
     model.packages[elementId]?.name ??
+    deploymentElement(model, elementId)?.name ??
     model.activityNodes?.[elementId]?.name ??
     // Pseudostates have no name of their own.
     (model.stateVertices?.[elementId]?.name || model.stateVertices?.[elementId]?.vertexType) ??
@@ -130,9 +132,10 @@ export default function VfsEdgeActionModal() {
          activeModel.useCases?.[relation.sourceId] || activeModel.useCases?.[relation.targetId])
     );
 
-  // A flow or a transition is what it is: only the class kinds can be swapped for one another.
+  // A flow, a transition or a deployment line is what it joins: only the class kinds can be swapped.
   const kindIsFixed =
-    !isPackageRelation && !isUseCaseRelation && !CLASS_RELATION_KINDS.some((k) => k.value === relation.kind);
+    !isPackageRelation && !isUseCaseRelation &&
+    (!CLASS_RELATION_KINDS.some((k) => k.value === relation.kind) || !!deploymentElement(activeModel, relation.sourceId));
 
   const sourceName = getElementName(activeModel, relation.sourceId);
   const targetName = getElementName(activeModel, relation.targetId);
@@ -160,6 +163,12 @@ export default function VfsEdgeActionModal() {
         useToastStore.getState().show(t(`stateMachine.validation.${refusal}`));
         return;
       }
+    }
+
+    const refused = reversed && deploymentLineRefusal(activeModel, relation.targetId, relation.sourceId, relation.kind);
+    if (refused) {
+      useToastStore.getState().show(t(`deployment.validation.${refused}`));
+      return;
     }
 
     const relationPatch = {

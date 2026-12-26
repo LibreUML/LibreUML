@@ -16,6 +16,8 @@ import { retargetArchLine } from '../../features/diagram/hooks/controllers/archi
 import i18n from 'i18next';
 import { checkErIsaLink } from '../../store/erModelOps';
 import { transitionRefusal } from '../../store/stateMachineModelOps';
+import { deploymentLineRefusal } from '../../store/deploymentModelOps';
+
 import { deleteArchLine } from '../../features/diagram/hooks/controllers/architectureScenarios';
 
 /**
@@ -203,6 +205,17 @@ export function useEdgeActions({
         }
       }
 
+      // Likewise «deploy»: only from an artifact to a node.
+      {
+        const model = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+        const relation = model?.relations[relationId];
+        const refusal = relation && deploymentLineRefusal(model!, relation.targetId, relation.sourceId, relation.kind);
+        if (refusal) {
+          useToastStore.getState().show(i18n.t(`deployment.validation.${refusal}`));
+          return;
+        }
+      }
+
       if (isStandalone) {
         const localM = getLocalModel(activeTabId);
         if (!localM) return;
@@ -325,6 +338,21 @@ export function useEdgeActions({
             : transitionRefusal(m, moved.sourceId, newElementId);
           if (refusal) {
             useToastStore.getState().show(i18n.t(`stateMachine.validation.${refusal}`));
+            return false;
+          }
+        }
+      }
+
+      // A deployment line keeps meaning what it meant, or does not move.
+      {
+        const m = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+        const moved = m?.relations[relationId];
+        if (m && moved) {
+          const refusal = end === 'source'
+            ? deploymentLineRefusal(m, newElementId, moved.targetId, moved.kind)
+            : deploymentLineRefusal(m, moved.sourceId, newElementId, moved.kind);
+          if (refusal) {
+            useToastStore.getState().show(i18n.t(`deployment.validation.${refusal}`));
             return false;
           }
         }

@@ -97,6 +97,9 @@ import { isArchElementViewModel,
   isActivityActionViewModel,
   isStateViewModel,
   isPseudostateViewModel,
+  isDeploymentNodeViewModel,
+  isArtifactViewModel,
+  isBoxHolder,
   isActivityPartitionViewModel,
   isActivityObjectNodeViewModel,
   isActivityPinViewModel,
@@ -734,9 +737,10 @@ export default function KonvaCanvas() {
       let foundPackage: string | null = null;
       let maxDepth = -1;
       let foundBoundary: string | null = null;
-      // A state or pseudostate would go inside the smallest state under it.
+      // What can be nested would go inside the smallest box of its diagram under it.
       const dragged = shapes.find((s) => s.id === nodeId)?.data;
       const nestsInStates = !!dragged && (isStateViewModel(dragged) || isPseudostateViewModel(dragged));
+      const nestsInNodes = !!dragged && (isDeploymentNodeViewModel(dragged) || isArtifactViewModel(dragged));
       let foundState: string | null = null;
       let smallest = Infinity;
 
@@ -756,7 +760,8 @@ export default function KonvaCanvas() {
           }
         } else if (isSystemBoundaryViewModel(shape.data) || isUCModuleViewModel(shape.data)) {
           foundBoundary = shape.id;
-        } else if (nestsInStates && isStateViewModel(shape.data) && width * height < smallest) {
+        } else if (((nestsInStates && isStateViewModel(shape.data)) || (nestsInNodes && isDeploymentNodeViewModel(shape.data)))
+          && width * height < smallest) {
           smallest = width * height;
           foundState = shape.id;
         }
@@ -1006,7 +1011,7 @@ export default function KonvaCanvas() {
   const { getMenuOptions } = useDiagramMenus({
     onEditNode: (nodeId) => {
       const shape = shapes.find((s) => s.id === nodeId);
-      if (shape && (isActorViewModel(shape.data) || isUseCaseViewModel(shape.data) || isSystemBoundaryViewModel(shape.data) || isLifelineViewModel(shape.data) || isStateViewModel(shape.data) || isActivityActionViewModel(shape.data) || isActivityObjectNodeViewModel(shape.data) || isActivityPinViewModel(shape.data) || isActivityStructuredViewModel(shape.data))) {
+      if (shape && (isActorViewModel(shape.data) || isUseCaseViewModel(shape.data) || isSystemBoundaryViewModel(shape.data) || isLifelineViewModel(shape.data) || isStateViewModel(shape.data) || isDeploymentNodeViewModel(shape.data) || isArtifactViewModel(shape.data) || isActivityActionViewModel(shape.data) || isActivityObjectNodeViewModel(shape.data) || isActivityPinViewModel(shape.data) || isActivityStructuredViewModel(shape.data))) {
         startElementRename(nodeId);
         closeMenu();
         return;
@@ -1141,6 +1146,8 @@ export default function KonvaCanvas() {
       if (activeModel.activityPartitions?.[viewNode.elementId]) return 'ACTIVITY_PARTITION';
       const vertex = activeModel.stateVertices?.[viewNode.elementId];
       if (vertex) return `SM_${vertex.vertexType}`;
+      if (activeModel.nodes?.[viewNode.elementId]) return 'DEPLOYMENT_NODE';
+      if (activeModel.artifacts?.[viewNode.elementId]) return 'ARTIFACT';
       if (activeModel.erEntities?.[viewNode.elementId]) return 'ER_ENTITY';
       if (activeModel.erRelationships?.[viewNode.elementId]) return 'ER_RELATIONSHIP';
       if (activeModel.erAttributes?.[viewNode.elementId]) return 'ER_ATTRIBUTE';
@@ -1180,7 +1187,7 @@ export default function KonvaCanvas() {
     [shapes],
   );
 
-  const hasComposites = shapes.some((s) => isStateViewModel(s.data) && !!s.data.composite);
+  const hasComposites = shapes.some((s) => isBoxHolder(s.data));
 
   const contextMenuOptions = useMemo(
     () => (menu ? getMenuOptions(menu) : []),

@@ -7,6 +7,8 @@ import { ARCH_TOOLS, DEFAULT_ARCH_VIEWPOINT, archDefaultName, archParentFor } fr
 import { applyCreateErSpecialization, applyCreateErEntity, applyCreateErRelationship } from '../../store/erModelOps';
 import { getOrCreateActivityId, applyCreateActivityNode, applyCreateActivityPartition } from '../../store/activityModelOps';
 import { getOrCreateStateMachineId, applyCreateStateVertex } from '../../store/stateMachineModelOps';
+import { applyCreateArtifact, applyCreateDeploymentNode } from '../../store/deploymentModelOps';
+import type { DeploymentNodeKind } from '../../core/domain/vfs/vfs.types';
 import { DEFAULT_PARTITION_WIDTH } from '../engine/partitionLayout';
 import { SN_DEFAULT_W, SN_DEFAULT_H } from '../shapes/StructuredNodeShape';
 import type { DiagramView, SemanticModel, ActivityNodeKind, StateVertexKind } from '../../core/domain/vfs/vfs.types';
@@ -59,6 +61,14 @@ function stateVertexDropConfig(vertexType: StateVertexKind): DropConfig {
         : '',
     applyToModelDraft: (m, id, name, _isExternal, existingViewNodes) => apply(m, id, name, existingViewNodes),
     applyToLocalModelDraft: (lm, id, name, existingViewNodes) => apply(lm, id, name, existingViewNodes),
+  };
+}
+
+function deploymentNodeDropConfig(nodeType: DeploymentNodeKind, baseName: string): DropConfig {
+  return {
+    getNextName: (model) => getNextVFSName(Object.values(model.nodes ?? {}).map((n) => n.name), baseName),
+    applyToModelDraft: (m, id, name) => applyCreateDeploymentNode(m, id, { name, nodeType }),
+    applyToLocalModelDraft: (lm, id, name) => applyCreateDeploymentNode(lm, id, { name, nodeType }),
   };
 }
 
@@ -381,6 +391,14 @@ export const VFS_DROP_CONFIG: Partial<Record<stereotype, DropConfig>> = {
       const activityId = getOrCreateActivityId(lm, existingViewNodes, 'Activity');
       applyCreateActivityNode(lm, id, { activityType: 'CALL_OPERATION', activityId, name });
     },
+  },
+  dp_node: deploymentNodeDropConfig('NODE', 'Node'),
+  dp_device: deploymentNodeDropConfig('DEVICE', 'Device'),
+  dp_environment: deploymentNodeDropConfig('EXECUTION_ENVIRONMENT', 'Environment'),
+  dp_artifact: {
+    getNextName: (model) => getNextVFSName(Object.values(model.artifacts ?? {}).map((a) => a.name), 'Artifact'),
+    applyToModelDraft: (m, id, name) => applyCreateArtifact(m, id, { name }),
+    applyToLocalModelDraft: (lm, id, name) => applyCreateArtifact(lm, id, { name }),
   },
   sm_state: stateVertexDropConfig('STATE'),
   sm_initial: stateVertexDropConfig('INITIAL'),

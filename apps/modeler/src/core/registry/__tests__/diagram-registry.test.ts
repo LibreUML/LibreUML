@@ -240,7 +240,8 @@ describe('Diagram Registry', () => {
       expect(types).toContain('ER_DIAGRAM');
       expect(types).toContain('ARCHITECTURE_DIAGRAM');
       expect(types).toContain('STATE_MACHINE_DIAGRAM');
-      expect(types).toHaveLength(8);
+      expect(types).toContain('DEPLOYMENT_DIAGRAM');
+      expect(types).toHaveLength(9);
     });
   });
 

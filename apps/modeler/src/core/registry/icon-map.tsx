@@ -1,5 +1,6 @@
 import {
   Box,
+  Cpu,
   Puzzle,
   CircleDot,
   BoxSelect,
@@ -66,6 +67,7 @@ import {
  */
 export const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Box,
+  Cpu,
   Puzzle,
   CircleDot,
   BoxSelect,

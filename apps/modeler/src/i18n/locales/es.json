@@ -167,7 +167,11 @@
       "smJunction": "Unión",
       "smShallowHistory": "Historia",
       "smDeepHistory": "Historia profunda",
-      "smTerminate": "Terminación"
+      "smTerminate": "Terminación",
+      "dpNode": "Nodo",
+      "dpDevice": "Dispositivo",
+      "dpEnvironment": "Entorno de ejecución",
+      "dpArtifact": "Artefacto"
     },
     "connections": {
       "title": "Conexiones",
@@ -191,7 +195,9 @@
       "controlFlow": "Flujo de Control",
       "objectFlow": "Flujo de Objeto",
       "exceptionHandler": "Manejador de Excepción",
-      "transition": "Transición"
+      "transition": "Transición",
+      "communicationPath": "Ruta de comunicación",
+      "deploy": "«deploy» (despliegue)"
     },
     "otherDiagram": "de otro diagrama",
     "fragments": {
@@ -236,7 +242,9 @@
       "useCase": "Casos de uso",
       "domainEntity": "Entidades de dominio",
       "erEntity": "Entidades ER",
-      "state": "Estados"
+      "state": "Estados",
+      "deploymentNode": "Nodos",
+      "artifact": "Artefactos"
     }
   },
   "contextMenu": {
@@ -266,7 +274,11 @@
       "addInitialState": "Agregar estado inicial",
       "addFinalState": "Agregar estado final",
       "addChoice": "Agregar decisión",
-      "machineProperties": "Propiedades de la máquina…"
+      "machineProperties": "Propiedades de la máquina…",
+      "addDeploymentNode": "Añadir nodo",
+      "addDevice": "Añadir dispositivo",
+      "addEnvironment": "Añadir entorno de ejecución",
+      "addArtifact": "Añadir artefacto"
     },
     "node": {
       "duplicate": "Duplicar",
@@ -299,7 +311,8 @@
       "addOutputExpansionNode": "Añadir Nodo de Expansión de Salida",
       "editParameterNode": "Editar Parámetro…",
       "addReply": "Agregar respuesta",
-      "stateProperties": "Propiedades…"
+      "stateProperties": "Propiedades…",
+      "deploymentProperties": "Propiedades"
     },
     "edge": {
       "reverse": "Invertir Dirección ⇄",
@@ -989,7 +1002,9 @@
       "ACTOR": "actor",
       "USECASE": "caso de uso",
       "DOMAIN_ENTITY": "entidad de dominio",
-      "STATE": "estado"
+      "STATE": "estado",
+      "DEPLOYMENT_NODE": "Nodo",
+      "ARTIFACT": "Artefacto"
     }
   },
   "openFileModal": {
@@ -2581,6 +2596,42 @@
       "name": "Nombre de la máquina",
       "context": "Ciclo de vida de",
       "noContext": "(ninguna clase)"
+    }
+  },
+  "deployment": {
+    "validation": {
+      "selfLine": "Una línea no puede unir un elemento consigo mismo.",
+      "deployDirection": "«deploy» va de un artefacto al nodo donde corre.",
+      "pathNeedsNodes": "Una ruta de comunicación une dos nodos.",
+      "notDeployment": "Solo nodos y artefactos se unen en un diagrama de despliegue.",
+      "unnamed": "Un elemento de despliegue no tiene nombre.",
+      "undeployed": "El artefacto «{{name}}» no está desplegado en ningún nodo."
+    },
+    "node": {
+      "kicker": "Nodo",
+      "name": "Nombre del nodo",
+      "type": "Tipo",
+      "types": {
+        "NODE": "Nodo genérico",
+        "DEVICE": "Dispositivo «device»",
+        "EXECUTION_ENVIRONMENT": "Entorno «executionEnvironment»"
+      }
+    },
+    "artifact": {
+      "kicker": "Artefacto",
+      "name": "Nombre del artefacto",
+      "fileName": "Archivo",
+      "fileNameHint": "p. ej. tienda.war"
+    },
+    "line": {
+      "kicker": "Línea de despliegue",
+      "name": "Nombre o protocolo",
+      "nameHint": "p. ej. HTTPS",
+      "kinds": {
+        "ASSOCIATION": "Ruta de comunicación",
+        "DEPLOYMENT": "Despliegue «deploy»",
+        "DEPENDENCY": "Dependencia"
+      }
     }
   }
 }

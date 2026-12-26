@@ -89,4 +89,9 @@ export const NODE_KIND_FIXTURES: Record<NodeKind, AnyNodeViewModel> = {
     onRename: () => {}, onOpenProps: () => {},
   },
   pseudostate: { __brand: 'pseudostate', ...common, vertexType: 'DEEP_HISTORY' },
+  deploymentNode: {
+    __brand: 'deploymentNode', ...common, label: 'App server', nodeType: 'EXECUTION_ENVIRONMENT',
+    onRename: () => {}, onOpenProps: () => {},
+  },
+  artifact: { __brand: 'artifact', ...common, label: 'shop', fileName: 'shop.war', onRename: () => {}, onOpenProps: () => {} },
 };

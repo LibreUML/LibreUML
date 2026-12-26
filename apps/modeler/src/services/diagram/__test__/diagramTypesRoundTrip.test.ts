@@ -143,6 +143,20 @@ const CASES: Case[] = [
     expected: { stateMachines: 1, stateVertices: 3, relations: 1 },
   },
   {
+    // What a node holds travels with it, drawn or not.
+    type: 'DEPLOYMENT_DIAGRAM',
+    model: {
+      nodes: {
+        server: { id: 'server', kind: 'NODE', nodeType: 'DEVICE', name: 'Server', deployedComponents: [] },
+        jvm: { id: 'jvm', kind: 'NODE', nodeType: 'EXECUTION_ENVIRONMENT', name: 'JVM', parentNodeId: 'server', deployedComponents: [] },
+      },
+      artifacts: { war: { id: 'war', kind: 'ARTIFACT', name: 'shop', fileName: 'shop.war' } },
+      relations: { d: { id: 'd', kind: 'DEPLOYMENT', sourceId: 'war', targetId: 'server' } },
+    },
+    view: { nodes: [node('server'), node('war', 200)], edges: [edge('d')] },
+    expected: { nodes: 2, artifacts: 1, relations: 1 },
+  },
+  {
     type: 'SEQUENCE_DIAGRAM',
     model: {
       lifelines: { l1: { id: 'l1', name: 'a' }, l2: { id: 'l2', name: 'b' } },

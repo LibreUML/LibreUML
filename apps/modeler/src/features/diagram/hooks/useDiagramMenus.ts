@@ -452,6 +452,17 @@ export const useDiagramMenus = ({
             { label: t("contextMenu.pane.cleanCanvas"),     onClick: onClearCanvas, danger: true },
           ];
         }
+        if (diagramType === "DEPLOYMENT_DIAGRAM") {
+          const add = (stereotype: stereotype) => () => onAddFromPalette(stereotype, pos());
+          return [
+            { label: t("contextMenu.pane.addDeploymentNode"), onClick: add("dp_node") },
+            { label: t("contextMenu.pane.addDevice"),         onClick: add("dp_device") },
+            { label: t("contextMenu.pane.addEnvironment"),    onClick: add("dp_environment") },
+            { label: t("contextMenu.pane.addArtifact"),       onClick: add("dp_artifact") },
+            { label: t("contextMenu.pane.addNote"),           onClick: () => addVFSNode("NOTE", pos()) },
+            { label: t("contextMenu.pane.cleanCanvas"),       onClick: onClearCanvas, danger: true },
+          ];
+        }
         if (isActivityDiagram) {
           return [
             { label: t("contextMenu.pane.activityProperties"), onClick: openActivityDiagramProps },
@@ -591,13 +602,14 @@ export const useDiagramMenus = ({
           // State machine pseudostates are just as wordless.
           || (!!effectiveType?.startsWith("SM_") && effectiveType !== "SM_STATE");
         const isStateType = effectiveType === "SM_STATE";
+        const isDeploymentType = effectiveType === "DEPLOYMENT_NODE" || effectiveType === "ARTIFACT";
         const isNodeExternal = getIsNodeExternal(nodeId);
 
         const baseOptions: { label: string; onClick: () => void; danger?: boolean; icon?: string }[] = [];
 
         if (!isPackageType && !isNoteType && !isLifelineType && !isActivityPartitionType && !isLabellessActivityType && !isErType) {
           baseOptions.push({
-            label: (isStateType || isUseCaseNodeType || isDomainEntityType || isActivityActionType || isActivityObjectNodeType || isActivityPinType || isActivityStructuredType) ? t("contextMenu.node.rename") : t("contextMenu.node.edit"),
+            label: (isStateType || isDeploymentType || isUseCaseNodeType || isDomainEntityType || isActivityActionType || isActivityObjectNodeType || isActivityPinType || isActivityStructuredType) ? t("contextMenu.node.rename") : t("contextMenu.node.edit"),
             onClick: () => onEditNode(nodeId),
           });
         }
@@ -608,6 +620,16 @@ export const useDiagramMenus = ({
             baseOptions.push({
               label: t("contextMenu.node.stateProperties"),
               onClick: () => useUiStore.getState().openStateProps(elementId),
+            });
+          }
+        }
+
+        if (isDeploymentType) {
+          const elementId = getElementId(nodeId);
+          if (elementId) {
+            baseOptions.push({
+              label: t("contextMenu.node.deploymentProperties"),
+              onClick: () => useUiStore.getState().openDeploymentProps(elementId),
             });
           }
         }

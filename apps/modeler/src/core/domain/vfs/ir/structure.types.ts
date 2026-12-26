@@ -13,12 +13,21 @@ export interface IRComponent extends IRElement {
   requiredInterfaces: string[];
 }
 
+/** A generic node, hardware, or software that runs other software (UML 2.5 §19.4). */
+export type DeploymentNodeKind = 'NODE' | 'DEVICE' | 'EXECUTION_ENVIRONMENT';
+
 export interface IRNode extends IRElement {
   kind: 'NODE';
+  /** Absent means a generic node. */
+  nodeType?: DeploymentNodeKind;
+  /** The node this one is inside; undefined at the top level. */
+  parentNodeId?: string;
   deployedComponents: string[];
 }
 
 export interface IRArtifact extends IRElement {
   kind: 'ARTIFACT';
+  /** The node it is drawn inside, which is one way of saying it is deployed there. */
+  parentNodeId?: string;
   fileName?: string;
 }

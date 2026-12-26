@@ -30,6 +30,7 @@ import type {
   ViewNode,
 } from '../core/domain/vfs/vfs.types';
 import type { StateVertexKind } from '../core/domain/vfs/vfs.types';
+import type { DeploymentNodeKind } from '../core/domain/vfs/vfs.types';
 
 const FILE_ID = 'e2e-file';
 
@@ -578,6 +579,58 @@ function buildStateProject(spec: E2EStateSpec): { project: LibreUMLProject; mode
   return { project, model };
 }
 
+export interface E2EDeploymentSpec {
+  /** `kind` 'ARTIFACT', or what sort of node. A nested element is placed relative to its holder. */
+  elements: {
+    id: string; vnId: string; kind: 'ARTIFACT' | DeploymentNodeKind; name: string;
+    x: number; y: number; parentNodeId?: string; fileName?: string;
+  }[];
+  lines?: { id: string; kind: 'ASSOCIATION' | 'DEPLOYMENT' | 'DEPENDENCY'; source: string; target: string; name?: string }[];
+  /** false keeps the elements in the project's shared model. */
+  standalone?: boolean;
+}
+
+/** Builds a DEPLOYMENT_DIAGRAM project from a seed spec. */
+function buildDeploymentProject(spec: E2EDeploymentSpec): { project: LibreUMLProject; model: SemanticModel } {
+  const now = Date.now();
+  const model = emptyModel();
+  model.nodes = {};
+  model.artifacts = {};
+  for (const e of spec.elements) {
+    const nested = e.parentNodeId ? { parentNodeId: e.parentNodeId } : {};
+    if (e.kind === 'ARTIFACT') {
+      model.artifacts[e.id] = { id: e.id, kind: 'ARTIFACT', name: e.name, ...(e.fileName ? { fileName: e.fileName } : {}), ...nested };
+    } else {
+      model.nodes[e.id] = { id: e.id, kind: 'NODE', name: e.name, nodeType: e.kind, deployedComponents: [], ...nested };
+    }
+  }
+  for (const l of spec.lines ?? []) {
+    model.relations[l.id] = { id: l.id, kind: l.kind, sourceId: l.source, targetId: l.target, ...(l.name ? { name: l.name } : {}) };
+  }
+  const content = {
+    diagramId: FILE_ID,
+    nodes: spec.elements.map((e) => ({
+      id: e.vnId, elementId: e.id, x: e.x, y: e.y,
+      ...(e.parentNodeId ? { parentPackageId: spec.elements.find((p) => p.id === e.parentNodeId)?.vnId } : {}),
+    })),
+    edges: (spec.lines ?? []).map((l) => ({ id: `ve-${l.id}`, relationId: l.id, waypoints: [] })),
+  } as unknown as DiagramView;
+  const isStandalone = spec.standalone !== false;
+  const project = {
+    id: 'e2e-project', projectName: 'E2E', version: '1.0.0', domainModelId: 'e2e-dm',
+    nodes: {
+      [FILE_ID]: {
+        id: FILE_ID, name: 'E2E.luml', type: 'FILE', parentId: null,
+        diagramType: 'DEPLOYMENT_DIAGRAM', extension: '.luml', isExternal: false,
+        standalone: isStandalone, content, ...(isStandalone ? { localModel: model } : {}),
+        createdAt: now, updatedAt: now,
+      },
+    },
+    createdAt: now, updatedAt: now,
+  } as unknown as LibreUMLProject;
+  return { project, model };
+}
+
 export interface E2ENodeRect { x: number; y: number; width: number; height: number; }
 
 export interface E2EApi {
@@ -590,6 +643,8 @@ export interface E2EApi {
   setConnectionMode: (mode: string) => void;
   /** Seed a state machine diagram. */
   seedStates: (spec: E2EStateSpec) => void;
+  /** Seed a deployment diagram. */
+  seedDeployment: (spec: E2EDeploymentSpec) => void;
   /** Seed an ER diagram (Chen / crow's foot). */
   seedEr: (spec: E2EErSpec) => void;
   /**
@@ -727,6 +782,13 @@ export default function E2EHarness() {
       seedActivity,
       seedEr,
       seedStates,
+      seedDeployment: (spec) => {
+        const { project, model } = buildDeploymentProject(spec);
+        useVFSStore.getState().loadProject(project);
+        if (spec.standalone === false) useModelStore.getState().loadModel(model);
+        useWorkspaceStore.getState().openTab(FILE_ID);
+        forceHitRedraw();
+      },
       setErChenStyle: (style) => setErChenStyle(FILE_ID, style),
       setConnectionMode: (mode) => useWorkspaceStore.getState().setTabConnectionMode(FILE_ID, mode),
       modelDump: (collection) => {

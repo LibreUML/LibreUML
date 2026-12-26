@@ -7,6 +7,7 @@ import { useToastStore } from '../../store/toast.store';
 import { useUiStore } from '../../store/uiStore';
 import i18n from 'i18next';
 import { transitionRefusal } from '../../store/stateMachineModelOps';
+import { deploymentElement, deploymentRelationKind } from '../../store/deploymentModelOps';
 import { TOOL_TO_RELATION_KIND } from '../../canvas/interactions/relationKinds';
 import { getDiagramRegistry } from '../../core/registry/diagram-registry';
 import { getLocalModel } from '../../store/standaloneModelOps';
@@ -35,8 +36,9 @@ import {
 } from './sequenceMessageHelpers';
 import { deleteArchLine, drawStep } from '../../features/diagram/hooks/controllers/architectureScenarios';
 import { canRelateArch, moveNestedNodes } from '../../features/diagram/hooks/controllers/architectureDiagram';
-import { moveStates } from '../../features/diagram/actions/moveStates';
-import { withDescendants } from '../../features/diagram/hooks/controllers/stateNesting';
+import { moveNested } from '../../features/diagram/actions/moveNested';
+import { boxNestingFor } from '../../features/diagram/hooks/controllers/boxNesting';
+import { withDescendants } from '../../features/diagram/hooks/controllers/nesting';
 
 
 export interface UseCanvasEventHandlersParams {
@@ -69,7 +71,7 @@ export function useCanvasEventHandlers({
       if ((fileNode as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM') {
         if (positions.size > 0 && moveNestedNodes(activeTabId, positions)) return;
       }
-      if (positions.size > 0 && moveStates(activeTabId, positions)) return;
+      if (positions.size > 0 && moveNested(activeTabId, positions)) return;
 
       const currentView = (fileNode as VFSFile).content as DiagramView;
       let updatedViewNodes = currentView.nodes;
@@ -111,8 +113,8 @@ export function useCanvasEventHandlers({
           });
           hasPosition = true;
         } else if (change.type === 'remove') {
-          // What is drawn inside a composite state leaves the diagram with it.
-          const gone = (fileNode as VFSFile).diagramType === 'STATE_MACHINE_DIAGRAM'
+          // What is drawn inside a box that holds others leaves the diagram with it.
+          const gone = boxNestingFor((fileNode as VFSFile).diagramType)
             ? withDescendants(currentView.nodes, [change.id])
             : new Set([change.id]);
           const removed = currentView.nodes.filter((vn) => gone.has(vn.id));
@@ -503,8 +505,23 @@ export function useCanvasEventHandlers({
           return;
         }
       }
+      // Between nodes and artifacts, what the line is depends on what it joins.
+      const isDeployment = !sourceIsNote && !targetIsNote && !!activeModel &&
+        !!deploymentElement(activeModel, sourceElementId) && !!deploymentElement(activeModel, targetElementId);
+      let deploymentKind: RelationKind | undefined;
+      if (isDeployment) {
+        const picked = TOOL_TO_RELATION_KIND[rawMode ?? ''] ?? 'ASSOCIATION';
+        const reading = deploymentRelationKind(activeModel!, sourceElementId, targetElementId, picked);
+        if ('refusal' in reading) {
+          useToastStore.getState().show(i18n.t(`deployment.validation.${reading.refusal}`));
+          return;
+        }
+        deploymentKind = reading.kind;
+      }
       const kind: RelationKind =
-        isTransition
+        deploymentKind
+          ? deploymentKind
+          : isTransition
           ? 'TRANSITION'
           : sourceIsNote || targetIsNote
           ? 'DEPENDENCY'

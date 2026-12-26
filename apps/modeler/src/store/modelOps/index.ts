@@ -14,6 +14,7 @@ import { relationOps } from './relationOps';
 import { sequenceOps } from './sequenceOps';
 import { sequenceRecordOps } from './sequenceRecordOps';
 import { stateMachineOps } from './stateMachineOps';
+import { deploymentOps } from './deploymentOps';
 import { actorAndCaseOps } from './actorAndCaseOps';
 
 export type { OpsContext };
@@ -29,6 +30,7 @@ export function buildModelOps(ctx: OpsContext) {
     ...sequenceRecordOps(ctx),
     ...activityOps(ctx),
     ...stateMachineOps(ctx),
+    ...deploymentOps(ctx),
     ...erOps(ctx),
     ...architectureOps(ctx),
   };

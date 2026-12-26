@@ -60,6 +60,9 @@ import {
   isActivityStructuredViewModel,
   isErEntityViewModel,
   isStateViewModel,
+  isDeploymentNodeViewModel,
+  isArtifactViewModel,
+  isBoxHolder,
   isPseudostateViewModel,
   isArchElementViewModel,
   isErRelationshipViewModel,
@@ -69,15 +72,16 @@ import {
 } from '../../adapters/view-models/node.view-model';
 import { validateConnection } from '../../util/connectionValidator';
 import type { stereotype, UmlRelationType } from '../../features/diagram/types/diagram.types';
-import type { RelationKind, StateVertexKind } from '../../core/domain/vfs/vfs.types';
+import type { RelationKind, SemanticModel, StateVertexKind } from '../../core/domain/vfs/vfs.types';
 import { canTransition } from '../../store/stateMachineModelOps';
+import { deploymentRelationKind } from '../../store/deploymentModelOps';
 import { useToastStore } from '../../store/toast.store';
 import { useWorkspaceStore } from '../../store/workspace.store';
 import { TOOL_TO_RELATION_KIND } from './relationKinds';
 
 /** Cursor must be within this radius (world px) of an anchor to activate connection mode. */
 const ANCHOR_DETECT_R = 16;
-/** A composite state is moved by its name, which sits close under its top mark: its marks reach less. */
+/** A box that holds others is moved by its name, close under its top mark: its marks reach less. */
 const HOLDER_DETECT_R = 8;
 /** Cursor must be within this padding (world px) of a node's bounding box to show anchors. */
 const NODE_HOVER_PAD = 20;
@@ -190,6 +194,7 @@ export function resolveStereotype(vm: AnyNodeViewModel): stereotype {
   if (isLifelineViewModel(vm)) return 'lifeline';
   if (isArchElementViewModel(vm)) return vm.external ? 'arch_external_system' : vm.elementType === 'PERSON' ? 'arch_person' : 'arch_system';
   if (isStateViewModel(vm) || isPseudostateViewModel(vm)) return 'state_vertex';
+  if (isDeploymentNodeViewModel(vm) || isArtifactViewModel(vm)) return 'deployment_element';
   if (isErEntityViewModel(vm)) return 'er_entity';
   if (isErRelationshipViewModel(vm)) return 'er_relationship';
   if (isErAttributeViewModel(vm)) return 'er_attribute';
@@ -496,10 +501,10 @@ export function useConnectionDraw({
     () => new Set(nodes.filter((n) => nodeUsesFreeBorderAnchors(n.data)).map((n) => n.id)),
     [nodes],
   );
-  /** Composite states, whose marks reach less. */
+  /** Boxes that hold others, whose marks reach less. */
   const holderIdsRef = useRef<Set<string>>(new Set());
   holderIdsRef.current = useMemo(
-    () => new Set(nodes.filter((n) => isStateViewModel(n.data) && n.data.composite).map((n) => n.id)),
+    () => new Set(nodes.filter((n) => isBoxHolder(n.data)).map((n) => n.id)),
     [nodes],
   );
   /** Where each lifeline's line starts, measured from the top of its node. */
@@ -613,6 +618,16 @@ export function useConnectionDraw({
       if (ARCH_STEREOTYPES.has(s) || ARCH_STEREOTYPES.has(t)) return null;
       if (s === 'state_vertex' || t === 'state_vertex') {
         return s === t && canTransition(vertexKindOf(srcNode.data), vertexKindOf(tgtNode.data));
+      }
+      if (s === 'deployment_element' || t === 'deployment_element') {
+        if (s !== t) return false;
+        const mode = useWorkspaceStore.getState().connectionModes?.[activeTabId ?? ''] as string | undefined;
+        // Which of the two is a node is all the rule needs to know.
+        const sides = Object.fromEntries(
+          [srcNode, tgtNode].filter((n) => isDeploymentNodeViewModel(n.data)).map((n) => [n.id, {}]),
+        );
+        const model = { nodes: sides } as unknown as SemanticModel;
+        return 'kind' in deploymentRelationKind(model, srcNodeId, tgtNodeId, TOOL_TO_RELATION_KIND[mode ?? ''] ?? 'ASSOCIATION');
       }
       if (ER_STEREOTYPES.has(s) || ER_STEREOTYPES.has(t)) {
         const mode = useWorkspaceStore.getState().connectionModes?.[activeTabId ?? ''] as string | undefined;
@@ -784,6 +799,9 @@ export function useConnectionDraw({
               } else if (SEQUENCE_STEREOTYPES.has(srcStereotype) || SEQUENCE_STEREOTYPES.has(tgtStereotype)) {
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else if (ACTIVITY_STEREOTYPES.has(srcStereotype) || ACTIVITY_STEREOTYPES.has(tgtStereotype)) {
+                onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
+              } else if (srcStereotype === 'deployment_element' || tgtStereotype === 'deployment_element') {
+                // onConnect owns the deployment rules and their toasts.
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else if (srcStereotype === 'state_vertex' || tgtStereotype === 'state_vertex') {
                 // onConnect owns the transition rule and its toast.

@@ -15,8 +15,10 @@ import {
   activityNodeDeleteCascadeIds,
 } from '../../store/activityModelOps';
 import { applyDeleteErElement, erDeleteCascadeIds } from '../../store/erModelOps';
-import { applyDeleteStateVertex, applyDuplicateStateVertex, stateVertexSubtree } from '../../store/stateMachineModelOps';
-import { withDescendants } from '../../features/diagram/hooks/controllers/stateNesting';
+import { applyDuplicateStateVertex } from '../../store/stateMachineModelOps';
+import { applyDuplicateDeploymentElement, deploymentElement } from '../../store/deploymentModelOps';
+import { withDescendants } from '../../features/diagram/hooks/controllers/nesting';
+import { boxNestingFor, heldElement } from '../../features/diagram/hooks/controllers/boxNesting';
 import { undoTransaction, withUndo } from '../../core/undo/undoBridge';
 import type {
   DiagramView,
@@ -107,8 +109,8 @@ export function useNodeActions({
 
       const activeModel = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
 
-      // What is drawn inside a composite state leaves the diagram with it.
-      const gone = (fileNode as VFSFile).diagramType === 'STATE_MACHINE_DIAGRAM'
+      // What is drawn inside a box that holds others leaves the diagram with it.
+      const gone = boxNestingFor((fileNode as VFSFile).diagramType)
         ? withDescendants(currentView.nodes, [viewNodeId])
         : new Set([viewNodeId]);
       const elementIds = new Set(currentView.nodes.filter((vn) => gone.has(vn.id)).map((vn) => vn.elementId).filter(Boolean));
@@ -167,7 +169,7 @@ export function useNodeActions({
           localM.ucModules?.[elementId]?.name ??
           (localM.activityNodes?.[elementId]?.name || localM.activityNodes?.[elementId]?.activityType) ??
           localM.activityPartitions?.[elementId]?.name ??
-          (localM.stateVertices?.[elementId]?.name || localM.stateVertices?.[elementId]?.vertexType) ??
+          heldElement(localM, elementId)?.name ??
           localM.erEntities?.[elementId]?.name ??
           localM.erRelationships?.[elementId]?.name ??
           localM.erAttributes?.[elementId]?.name ??
@@ -177,8 +179,9 @@ export function useNodeActions({
         // Deleting an activity node can take more than one ViewNode with it
         // (a pin's owner takes the pin too, A6.2) — computed against the
         // model as it stands now, before anything below mutates it.
-        const removedElementIds = localM.stateVertices?.[elementId]
-          ? stateVertexSubtree(localM, elementId)
+        const held = heldElement(localM, elementId);
+        const removedElementIds = held
+          ? held.removed
           : localM.activityNodes?.[elementId]
           ? activityNodeDeleteCascadeIds(localM, elementId)
           : erDeleteCascadeIds(localM, elementId).size > 0
@@ -209,7 +212,7 @@ export function useNodeActions({
               // silently dropped the ViewNode and left the IR node orphaned.
               else if (lm.activityNodes?.[elementId])      { applyDeleteActivityNode(lm, elementId); }
               else if (lm.activityPartitions?.[elementId]) { applyDeleteActivityPartition(lm, elementId); }
-              else if (lm.stateVertices?.[elementId])      { applyDeleteStateVertex(lm, elementId); }
+              else if (held)                               { held.remove(lm); }
               else { applyDeleteErElement(lm, elementId); }
               cascadeDeleteRelations(lm, elementId);
               // ADR-0010: a deleted class/actor/use case can't stay traced from a
@@ -244,7 +247,7 @@ export function useNodeActions({
           ms.model.ucModules?.[elementId]?.name ??
           (ms.model.activityNodes?.[elementId]?.name || ms.model.activityNodes?.[elementId]?.activityType) ??
           ms.model.activityPartitions?.[elementId]?.name ??
-          (ms.model.stateVertices?.[elementId]?.name || ms.model.stateVertices?.[elementId]?.vertexType) ??
+          heldElement(ms.model, elementId)?.name ??
           ms.model.erEntities?.[elementId]?.name ??
           ms.model.erRelationships?.[elementId]?.name ??
           ms.model.erAttributes?.[elementId]?.name ??
@@ -253,8 +256,9 @@ export function useNodeActions({
 
         // Same reasoning as the standalone branch above: computed against
         // the model as it stands now, before the 'model' mutation below runs.
-        const removedElementIds = ms.model.stateVertices?.[elementId]
-          ? stateVertexSubtree(ms.model, elementId)
+        const held = heldElement(ms.model, elementId);
+        const removedElementIds = held
+          ? held.removed
           : ms.model.activityNodes?.[elementId]
           ? activityNodeDeleteCascadeIds(ms.model, elementId)
           : erDeleteCascadeIds(ms.model, elementId).size > 0
@@ -294,7 +298,7 @@ export function useNodeActions({
                 // diagram while the IR node stayed behind forever.
                 else if (draft.model.activityNodes?.[elementId])      { applyDeleteActivityNode(draft.model, elementId); }
                 else if (draft.model.activityPartitions?.[elementId]) { applyDeleteActivityPartition(draft.model, elementId); }
-                else if (draft.model.stateVertices?.[elementId])      { applyDeleteStateVertex(draft.model, elementId); }
+                else if (held)                                        { held.remove(draft.model); }
                 else { applyDeleteErElement(draft.model, elementId); }
                 cascadeDeleteRelations(draft.model, elementId);
                 // ADR-0010: same cascade as the standalone branch above.
@@ -385,6 +389,7 @@ export function useNodeActions({
         const enm = localM.enums[elementId];
         const domainEntity = localM.domainEntities?.[elementId];
         const vertex = localM.stateVertices?.[elementId];
+        const deployed = deploymentElement(localM, elementId);
 
         undoTransaction({
           label: 'Duplicate Node',
@@ -447,12 +452,14 @@ export function useNodeActions({
                 lm.enums[newElementId] = { ...enm, id: newElementId, name: newName };
               } else if (vertex) {
                 applyDuplicateStateVertex(lm, vertex.id, newElementId);
+              } else if (deployed) {
+                applyDuplicateDeploymentElement(lm, elementId, newElementId);
               }
               lm.updatedAt = Date.now();
 
               if (isDiagramView(node.content)) {
-                // A copy of a nested state stays where the original is: inside its holder.
-                node.content.nodes.push({ id: newViewNodeId, elementId: newElementId, x: sourceVN.x + 50, y: sourceVN.y + 50, ...(vertex && sourceVN.parentPackageId && { parentPackageId: sourceVN.parentPackageId }) });
+                // A copy of something nested stays where the original is: inside its holder.
+                node.content.nodes.push({ id: newViewNodeId, elementId: newElementId, x: sourceVN.x + 50, y: sourceVN.y + 50, ...((vertex || deployed) && sourceVN.parentPackageId && { parentPackageId: sourceVN.parentPackageId }) });
               }
             },
           }],
@@ -466,6 +473,7 @@ export function useNodeActions({
         const enm = ms.model.enums[elementId];
         const domainEntity = ms.model.domainEntities?.[elementId];
         const vertex = ms.model.stateVertices?.[elementId];
+        const deployed = deploymentElement(ms.model, elementId);
 
         // Pre-compute new IDs for attrs/ops outside the transaction so they're consistent
         const attrMap = new Map<string, string>();
@@ -525,6 +533,8 @@ export function useNodeActions({
                   m.enums[newElementId] = { ...enm, id: newElementId, name: newName };
                 } else if (vertex) {
                   applyDuplicateStateVertex(m, vertex.id, newElementId);
+                } else if (deployed) {
+                  applyDuplicateDeploymentElement(m, elementId, newElementId);
                 }
                 m.updatedAt = Date.now();
               },
@@ -534,8 +544,8 @@ export function useNodeActions({
               mutate: (draft: any) => {
                 const node = draft.project?.nodes[activeTabId];
                 if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
-                // A copy of a nested state stays where the original is: inside its holder.
-                node.content.nodes.push({ id: newViewNodeId, elementId: newElementId, x: sourceVN.x + 50, y: sourceVN.y + 50, ...(vertex && sourceVN.parentPackageId && { parentPackageId: sourceVN.parentPackageId }) });
+                // A copy of something nested stays where the original is: inside its holder.
+                node.content.nodes.push({ id: newViewNodeId, elementId: newElementId, x: sourceVN.x + 50, y: sourceVN.y + 50, ...((vertex || deployed) && sourceVN.parentPackageId && { parentPackageId: sourceVN.parentPackageId }) });
               },
             },
           ],

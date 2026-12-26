@@ -43,6 +43,14 @@ export function useEdgeInteractions({
     return false;
   }, [vfsController, edges]);
 
+  /** The protocol of a communication path, or the name of a «deploy» or dependency. */
+  const openDeploymentLine = useCallback((edgeId: string): boolean => {
+    if (vfsController.vfsFile?.diagramType !== 'DEPLOYMENT_DIAGRAM') return false;
+    const relationId = vfsController.edges.find((ve) => ve.id === edgeId)?.data.domainId;
+    if (relationId) useUiStore.getState().openDeploymentLineProps(relationId);
+    return true;
+  }, [vfsController.vfsFile?.diagramType, vfsController.edges]);
+
   const handleEdgeContextMenu = useCallback(
     (e: KonvaEventObject<PointerEvent>, edgeId: string) => {
       e.evt.preventDefault();
@@ -91,9 +99,12 @@ export function useEdgeInteractions({
         if (relationId) openExtendProps(relationId);
         return;
       }
+      if (openDeploymentLine(edgeId)) return;
       if (edge.kind === 'TRANSITION') {
         if (relationId) useUiStore.getState().openTransitionProps(relationId);
-      } else if (edge.kind === 'CONTROL_FLOW' || edge.kind === 'OBJECT_FLOW') {
+        return;
+      }
+      if (edge.kind === 'CONTROL_FLOW' || edge.kind === 'OBJECT_FLOW') {
         if (relationId) openControlFlowProps(relationId);
         return;
       }
@@ -113,7 +124,7 @@ export function useEdgeInteractions({
         openVfsEdgeAction(edgeId, buildAnchorSnapshot(edgeId));
       }
     },
-    [edges, openExtendProps, openControlFlowProps, openDomainAssociationProps, openVfsEdgeAction, buildAnchorSnapshot, vfsController.vfsFile?.diagramType, vfsController.edges, openErEdgeProps],
+    [edges, openExtendProps, openControlFlowProps, openDomainAssociationProps, openVfsEdgeAction, buildAnchorSnapshot, vfsController.vfsFile?.diagramType, vfsController.edges, openErEdgeProps, openDeploymentLine],
   );
 
   // Native dblclick fires whenever both clicks land on the same <canvas>,

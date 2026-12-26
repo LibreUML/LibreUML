@@ -167,7 +167,11 @@
       "smJunction": "Junction",
       "smShallowHistory": "History",
       "smDeepHistory": "Deep History",
-      "smTerminate": "Terminate"
+      "smTerminate": "Terminate",
+      "dpNode": "Node",
+      "dpDevice": "Device",
+      "dpEnvironment": "Execution environment",
+      "dpArtifact": "Artifact"
     },
     "connections": {
       "title": "Connections",
@@ -191,7 +195,9 @@
       "controlFlow": "Control Flow",
       "objectFlow": "Object Flow",
       "exceptionHandler": "Exception Handler",
-      "transition": "Transition"
+      "transition": "Transition",
+      "communicationPath": "Communication path",
+      "deploy": "«deploy»"
     },
     "otherDiagram": "from another diagram",
     "fragments": {
@@ -236,7 +242,9 @@
       "useCase": "Use cases",
       "domainEntity": "Domain entities",
       "erEntity": "ER entities",
-      "state": "States"
+      "state": "States",
+      "deploymentNode": "Nodes",
+      "artifact": "Artifacts"
     }
   },
   "contextMenu": {
@@ -266,7 +274,11 @@
       "addInitialState": "Add initial pseudostate",
       "addFinalState": "Add final state",
       "addChoice": "Add choice",
-      "machineProperties": "State machine properties…"
+      "machineProperties": "State machine properties…",
+      "addDeploymentNode": "Add node",
+      "addDevice": "Add device",
+      "addEnvironment": "Add execution environment",
+      "addArtifact": "Add artifact"
     },
     "node": {
       "duplicate": "Duplicate",
@@ -299,7 +311,8 @@
       "addOutputExpansionNode": "Add Output Expansion Node",
       "editParameterNode": "Edit Parameter…",
       "addReply": "Add Reply",
-      "stateProperties": "Properties…"
+      "stateProperties": "Properties…",
+      "deploymentProperties": "Properties"
     },
     "edge": {
       "reverse": "Reverse Direction ⇄",
@@ -989,7 +1002,9 @@
       "ACTOR": "actor",
       "USECASE": "use case",
       "DOMAIN_ENTITY": "domain entity",
-      "STATE": "state"
+      "STATE": "state",
+      "DEPLOYMENT_NODE": "Node",
+      "ARTIFACT": "Artifact"
     }
   },
   "openFileModal": {
@@ -2581,6 +2596,42 @@
       "name": "Machine name",
       "context": "Life cycle of",
       "noContext": "(no class)"
+    }
+  },
+  "deployment": {
+    "validation": {
+      "selfLine": "A line cannot join an element to itself.",
+      "deployDirection": "«deploy» runs from an artifact to the node it runs on.",
+      "pathNeedsNodes": "A communication path joins two nodes.",
+      "notDeployment": "Only nodes and artifacts are joined on a deployment diagram.",
+      "unnamed": "A deployment element has no name.",
+      "undeployed": "The artifact “{{name}}” is not deployed on any node."
+    },
+    "node": {
+      "kicker": "Node",
+      "name": "Node name",
+      "type": "Kind",
+      "types": {
+        "NODE": "Generic node",
+        "DEVICE": "Device «device»",
+        "EXECUTION_ENVIRONMENT": "Environment «executionEnvironment»"
+      }
+    },
+    "artifact": {
+      "kicker": "Artifact",
+      "name": "Artifact name",
+      "fileName": "File",
+      "fileNameHint": "e.g. shop.war"
+    },
+    "line": {
+      "kicker": "Deployment line",
+      "name": "Name or protocol",
+      "nameHint": "e.g. HTTPS",
+      "kinds": {
+        "ASSOCIATION": "Communication path",
+        "DEPLOYMENT": "Deployment «deploy»",
+        "DEPENDENCY": "Dependency"
+      }
     }
   }
 }

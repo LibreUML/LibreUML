@@ -13,9 +13,11 @@ import type {
   IRUseCase,
   IRDomainEntity,
   IRStateVertex,
+  IRNode,
+  IRArtifact,
   SemanticModel,
 } from "../../../../core/domain/vfs/vfs.types";
-import { stateVertexSubtree } from "../../../../store/stateMachineModelOps";
+import { heldElement } from "../../hooks/controllers/boxNesting";
 
 // ─── Element resolution (shared with SSoTElementEditorModal) ─────────────────
 
@@ -26,7 +28,9 @@ type EditableElement =
   | { kind: "ACTOR"; data: IRActor }
   | { kind: "USECASE"; data: IRUseCase }
   | { kind: "DOMAIN_ENTITY"; data: IRDomainEntity }
-  | { kind: "STATE"; data: IRStateVertex };
+  | { kind: "STATE"; data: IRStateVertex }
+  | { kind: "DEPLOYMENT_NODE"; data: IRNode }
+  | { kind: "ARTIFACT"; data: IRArtifact };
 
 function resolveElement(model: SemanticModel, id: string): EditableElement | null {
   if (model.classes[id]) return { kind: "CLASS", data: model.classes[id] };
@@ -36,6 +40,8 @@ function resolveElement(model: SemanticModel, id: string): EditableElement | nul
   if (model.useCases?.[id]) return { kind: "USECASE", data: model.useCases[id] };
   if (model.domainEntities?.[id]) return { kind: "DOMAIN_ENTITY", data: model.domainEntities[id] };
   if (model.stateVertices?.[id]) return { kind: "STATE", data: model.stateVertices[id] };
+  if (model.nodes?.[id]) return { kind: "DEPLOYMENT_NODE", data: model.nodes[id] };
+  if (model.artifacts?.[id]) return { kind: "ARTIFACT", data: model.artifacts[id] };
   return null;
 }
 
@@ -52,6 +58,7 @@ export default function GlobalDeleteModal() {
   const deleteUseCase = useModelStore((s) => s.deleteUseCase);
   const deleteDomainEntity = useModelStore((s) => s.deleteDomainEntity);
   const deleteStateVertex = useModelStore((s) => s.deleteStateVertex);
+  const deleteDeploymentElement = useModelStore((s) => s.deleteDeploymentElement);
   const purgeElementFromAllDiagrams = useVFSStore((s) => s.purgeElementFromAllDiagrams);
   const showToast = useToastStore((s) => s.show);
 
@@ -76,8 +83,8 @@ export default function GlobalDeleteModal() {
     // Step 1: Snapshot all relation IDs that reference this element BEFORE
     // ModelStore deletes them. The ModelStore's cascadeDeleteRelations runs
     // inside immer — IDs are gone by the time the setter returns.
-    // A composite state takes what is inside it along.
-    const removedIds = element.kind === "STATE" ? [...stateVertexSubtree(model, editingId)] : [editingId];
+    // A composite state or a node takes what is inside it along.
+    const removedIds = [...(heldElement(model, editingId)?.removed ?? [editingId])];
     const deletedRelationIds = new Set(
       Object.values(model.relations)
         .filter((r) => removedIds.includes(r.sourceId) || removedIds.includes(r.targetId))
@@ -93,6 +100,8 @@ export default function GlobalDeleteModal() {
       USECASE: deleteUseCase,
       DOMAIN_ENTITY: deleteDomainEntity,
       STATE: deleteStateVertex,
+      DEPLOYMENT_NODE: deleteDeploymentElement,
+      ARTIFACT: deleteDeploymentElement,
     };
     remove[element.kind](editingId);
 

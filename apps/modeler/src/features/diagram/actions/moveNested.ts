@@ -1,24 +1,23 @@
 import { isDiagramView } from '../hooks/useVFSCanvasController';
-import { planStateDrag } from '../hooks/controllers/stateNesting';
+import { planNestedDrag } from '../hooks/controllers/nesting';
+import { boxNestingFor } from '../hooks/controllers/boxNesting';
 import { undoTransaction } from '../../../core/undo/undoBridge';
-import { applySetStateParent } from '../../../store/stateMachineModelOps';
 import { useVFSStore } from '../../../store/project-vfs.store';
 import { useModelStore } from '../../../store/model.store';
 import type { SemanticModel, VFSFile } from '../../../core/domain/vfs/vfs.types';
 
 /**
- * Saves a drag on a state machine diagram that takes something into or out of a
- * composite state: the places on the diagram and the holders in the model, as
- * one undo step. False when no holder changes, so a plain move will do.
+ * Saves a drag that takes something into or out of a box that holds others: the
+ * places on the diagram and the holders in the model, as one undo step. False
+ * when no holder changes, so a plain move will do.
  */
-export function moveStates(fileId: string, positions: ReadonlyMap<string, { x: number; y: number }>): boolean {
+export function moveNested(fileId: string, positions: ReadonlyMap<string, { x: number; y: number }>): boolean {
   const file = useVFSStore.getState().project?.nodes[fileId] as VFSFile | undefined;
-  if (!file || file.type !== 'FILE' || file.diagramType !== 'STATE_MACHINE_DIAGRAM' || !isDiagramView(file.content)) {
-    return false;
-  }
+  if (!file || file.type !== 'FILE' || !isDiagramView(file.content)) return false;
+  const nesting = boxNestingFor(file.diagramType);
   const model = file.standalone ? file.localModel : useModelStore.getState().model;
-  if (!model) return false;
-  const plan = planStateDrag(file.content.nodes, model, positions);
+  if (!nesting || !model) return false;
+  const plan = planNestedDrag(file.content.nodes, nesting.rules(model), positions);
   if (!plan) return false;
 
   const place = (draft: any) => {
@@ -30,11 +29,11 @@ export function moveStates(fileId: string, positions: ReadonlyMap<string, { x: n
     }
   };
   const hold = (target: SemanticModel) => {
-    for (const [elementId, holderId] of plan.holders) applySetStateParent(target, elementId, holderId);
+    for (const [elementId, holderId] of plan.holders) nesting.hold(target, elementId, holderId);
   };
 
   undoTransaction({
-    label: 'Move State',
+    label: 'Move',
     scope: file.standalone ? fileId : 'global',
     mutations: file.standalone
       ? [{

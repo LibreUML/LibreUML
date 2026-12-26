@@ -23,8 +23,11 @@ import ContinuationShape, { getContinuationShapeSize } from './shapes/Continuati
 import ActionShape, { getActionShapeSize } from './shapes/ActionShape';
 import ControlNodeShape, { getControlNodeShapeSize } from './shapes/ControlNodeShape';
 import StateShape from './shapes/StateShape';
+import DeploymentNodeShape from './shapes/DeploymentNodeShape';
+import ArtifactShape from './shapes/ArtifactShape';
+import { artifactSize, deploymentNodeSize } from './engine/deploymentSizes';
 import PseudostateShape from './shapes/PseudostateShape';
-import type { PseudostateViewModel, StateViewModel } from '../adapters/view-models/node.view-model';
+import type { ArtifactViewModel, DeploymentNodeViewModel, PseudostateViewModel, StateViewModel } from '../adapters/view-models/node.view-model';
 import { pseudostateSize, stateSize } from './engine/stateSizes';
 import DecisionShape, { getDecisionShapeSize } from './shapes/DecisionShape';
 import ForkJoinShape, { getForkJoinShapeSize } from './shapes/ForkJoinShape';
@@ -104,8 +107,8 @@ export type NodeResize =
   | 'activityPartition'
   /** A structured node's own min size (v1.1) — smaller than a system boundary's. */
   | 'activityStructured'
-  /** A state: only its right and bottom edges move, never below what it holds. */
-  | 'state'
+  /** A box that holds others: only its right and bottom edges move, never below what it holds. */
+  | 'holder'
   /** The historical default for every kind without one of its own. */
   | 'systemBoundary';
 
@@ -462,7 +465,7 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
       <StateShape key={key} viewModel={vm} {...common} onResizeEnd={onResizeEnd} isDropTarget={isDropTarget} />
     ),
     editor: 'inlineRename',
-    resize: 'state',
+    resize: 'holder',
     draggable: true,
     dragAxis: 'free',
     dragEnd: 'node',
@@ -474,6 +477,31 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
     render: (vm, { key, common }) => <PseudostateShape key={key} viewModel={vm} {...common} />,
     // The glyph says what it is: there is nothing to edit.
     editor: 'none',
+    resize: 'systemBoundary',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
+
+  // ── Deployment diagrams ───────────────────────────────────────────────────
+  deploymentNode: describe({
+    size: (vm: DeploymentNodeViewModel) => deploymentNodeSize({ ...vm }),
+    render: (vm, { key, common, onResizeEnd, isDropTarget }) => (
+      <DeploymentNodeShape key={key} viewModel={vm} {...common} onResizeEnd={onResizeEnd} isDropTarget={isDropTarget} />
+    ),
+    editor: 'inlineRename',
+    resize: 'holder',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
+
+  artifact: describe({
+    size: (vm: ArtifactViewModel) => artifactSize(vm),
+    render: (vm, { key, common }) => <ArtifactShape key={key} viewModel={vm} {...common} />,
+    editor: 'inlineRename',
     resize: 'systemBoundary',
     draggable: true,
     dragAxis: 'free',

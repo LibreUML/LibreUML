@@ -9,7 +9,7 @@ import { getNodeKind } from '../../adapters/view-models/node-kind';
 import { ArchLegendShape } from '../shapes/ArchLegendShape';
 import { isArchFrame } from '../shapes/archNesting';
 import { isInsideCollapsedPackage } from '../shapes/collapsedPackages';
-import { isActivityPartitionViewModel, isPackageViewModel, isStateViewModel, isUseCaseViewModel, type AnyNodeViewModel } from '../../adapters/view-models/node.view-model';
+import { isActivityPartitionViewModel, isBoxHolder, isPackageViewModel, isUseCaseViewModel, type AnyNodeViewModel } from '../../adapters/view-models/node.view-model';
 import type { LayerGeometry, NodeInteraction } from './layerGeometry';
 
 interface NodeLayerProps extends LayerGeometry, Omit<NodeInteraction, 'handleDragEnd'> {
@@ -24,7 +24,7 @@ interface NodeLayerProps extends LayerGeometry, Omit<NodeInteraction, 'handleDra
   handleLifelineTimelineReset: NodeShapeRenderProps['onResetTimeline'];
   hoveredPackageId: string | null;
   hoveredStructuredId: string | null;
-  /** Draw the composite states, which sit behind the transitions between what they hold. */
+  /** Draw the boxes that hold others, which sit behind the lines between what they hold. */
   composites?: boolean;
 }
 
@@ -35,7 +35,7 @@ export default function NodeLayer({
     <Layer name={composites ? 'composites' : 'nodes'}>
       {sortedShapes
         .filter((shape) => !isPackageViewModel(shape.data) && !isActivityPartitionViewModel(shape.data) && !isArchFrame(shape))
-        .filter((shape) => (isStateViewModel(shape.data) && !!shape.data.composite) === composites)
+        .filter((shape) => isBoxHolder(shape.data) === composites)
         .map((shape) => {
           const pos = positionOverrides.get(shape.id) ?? { x: shape.x, y: shape.y };
           const vm = shape.data;

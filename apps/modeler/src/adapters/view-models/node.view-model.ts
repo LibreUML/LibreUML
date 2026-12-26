@@ -1,4 +1,5 @@
 import type { StateVertexKind } from '../../core/domain/vfs/ir/stateMachine.types';
+import type { DeploymentNodeKind } from '../../core/domain/vfs/ir/structure.types';
 
 export interface NodeSectionItem {
   id: string;
@@ -485,6 +486,45 @@ export interface StateViewModel {
   onOpenProps: () => void;
 }
 
+/** A node of a deployment diagram (UML 2.5 §19.4); it may hold other nodes and artifacts. */
+export interface DeploymentNodeViewModel {
+  __brand: 'deploymentNode';
+  id: string;
+  domainId: string;
+  label: string;
+  nodeType: DeploymentNodeKind;
+  /** As drawn: the size the user gave it, or what it needs when that is more. */
+  manualWidth?: number;
+  manualHeight?: number;
+  minWidth?: number;
+  minHeight?: number;
+  /** It has something drawn inside. */
+  composite?: boolean;
+  colorOverride?: string;
+  borderWidthOverride?: number;
+  borderStyleOverride?: 'solid' | 'dashed' | 'dotted';
+  fontFamilyOverride?: string;
+  fontSizeOverride?: number;
+  onRename: (name: string) => void;
+  onOpenProps: () => void;
+}
+
+/** A file or other piece of software that gets deployed (UML 2.5 §19.3). */
+export interface ArtifactViewModel {
+  __brand: 'artifact';
+  id: string;
+  domainId: string;
+  label: string;
+  fileName?: string;
+  colorOverride?: string;
+  borderWidthOverride?: number;
+  borderStyleOverride?: 'solid' | 'dashed' | 'dotted';
+  fontFamilyOverride?: string;
+  fontSizeOverride?: number;
+  onRename: (name: string) => void;
+  onOpenProps: () => void;
+}
+
 /** Any vertex of a state machine that is not a state (UML 2.5 §14.2). */
 export interface PseudostateViewModel {
   __brand: 'pseudostate';
@@ -702,7 +742,9 @@ export type AnyNodeViewModel =
   | ErSpecializationViewModel
   | ArchElementViewModel
   | StateViewModel
-  | PseudostateViewModel;
+  | PseudostateViewModel
+  | DeploymentNodeViewModel
+  | ArtifactViewModel;
 
 
 export function isNodeViewModel(vm: AnyNodeViewModel): vm is NodeViewModel {
@@ -787,6 +829,19 @@ export function isStateViewModel(vm: AnyNodeViewModel): vm is StateViewModel {
 
 export function isPseudostateViewModel(vm: AnyNodeViewModel): vm is PseudostateViewModel {
   return '__brand' in vm && vm.__brand === 'pseudostate';
+}
+
+export function isDeploymentNodeViewModel(vm: AnyNodeViewModel): vm is DeploymentNodeViewModel {
+  return '__brand' in vm && vm.__brand === 'deploymentNode';
+}
+
+export function isArtifactViewModel(vm: AnyNodeViewModel): vm is ArtifactViewModel {
+  return '__brand' in vm && vm.__brand === 'artifact';
+}
+
+/** A box drawn with others inside it: it sits behind the lines between them. */
+export function isBoxHolder(vm: AnyNodeViewModel): boolean {
+  return (isStateViewModel(vm) || isDeploymentNodeViewModel(vm)) && !!vm.composite;
 }
 
 export function isActivityControlNodeViewModel(

@@ -61,7 +61,7 @@ import type { ErEdgeRender } from '../types/canvas.types';
 
 const DASHED_KINDS = new Set<RelationKind>([
   'REALIZATION', 'DEPENDENCY', 'USAGE', 'INCLUDE', 'EXTEND',
-  'PACKAGE_IMPORT', 'PACKAGE_MERGE', 'PACKAGE_ACCESS', 'EXCEPTION_HANDLER',
+  'PACKAGE_IMPORT', 'PACKAGE_MERGE', 'PACKAGE_ACCESS', 'EXCEPTION_HANDLER', 'DEPLOYMENT',
 ]);
 
 // Maps RelationKind to CSS variable name (matches v1 useVFSEdgeStyling)
@@ -79,6 +79,7 @@ const KIND_COLOR_VAR: Partial<Record<RelationKind, string>> = {
   PACKAGE_MERGE:  '--edge-dependency',
   PACKAGE_ACCESS: '--edge-dependency',
   EXCEPTION_HANDLER: '--edge-dependency',
+  DEPLOYMENT:     '--edge-dependency',
 };
 
 function getEdgeColor(): string {

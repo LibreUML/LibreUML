@@ -15,7 +15,8 @@ import { useToastStore } from '../../store/toast.store';
 import { useViewportControlStore } from '../store/viewportControlStore';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
 import { withUndo } from '../../core/undo/undoBridge';
-import { stateBoxes } from '../../features/diagram/hooks/controllers/stateNesting';
+import { nestedBoxesOf } from '../../features/diagram/hooks/controllers/nesting';
+import { boxNestingFor } from '../../features/diagram/hooks/controllers/boxNesting';
 import type { VFSFile, RelationKind } from '../../core/domain/vfs/vfs.types';
 
 const NODE_WIDTH = 180;
@@ -63,15 +64,16 @@ export function useKonvaAutoLayout() {
 
       // ER attribute ovals are children positioned relative to their owner: they
       // travel rigidly with it, so dagre must not place them.
-      // So does everything inside a composite state.
+      // So does everything inside a box that holds others.
       const isErFile = fileNode.diagramType === 'ER_DIAGRAM';
-      const states = fileNode.diagramType === 'STATE_MACHINE_DIAGRAM' ? stateBoxes(view.nodes, model) : null;
-      const laidOut = (vn: { parentPackageId?: string | null }) => !((isErFile || states) && vn.parentPackageId);
-      const sizeOf = (id: string) => states?.get(id) ?? { width: NODE_WIDTH, height: NODE_HEIGHT };
-      /** A line to something nested counts for the composite that is being placed. */
+      const nesting = boxNestingFor(fileNode.diagramType);
+      const boxes = nesting ? nestedBoxesOf(view.nodes, nesting.rules(model)) : null;
+      const laidOut = (vn: { parentPackageId?: string | null }) => !((isErFile || boxes) && vn.parentPackageId);
+      const sizeOf = (id: string) => boxes?.get(id) ?? { width: NODE_WIDTH, height: NODE_HEIGHT };
+      /** A line to something nested counts for the box that is being placed. */
       const placedFor = (id: string) => {
         let at = id;
-        for (let holder = states?.has(at) ? view.nodes.find((n) => n.id === at)?.parentPackageId : null; holder;
+        for (let holder = boxes?.has(at) ? view.nodes.find((n) => n.id === at)?.parentPackageId : null; holder;
           holder = view.nodes.find((n) => n.id === at)?.parentPackageId) at = holder;
         return at;
       };

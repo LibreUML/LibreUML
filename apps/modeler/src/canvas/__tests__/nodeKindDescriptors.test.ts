@@ -18,6 +18,8 @@ import ErSpecializationShape from '../shapes/ErSpecializationShape';
 import ArchElementShape from '../shapes/ArchElementShape';
 import StateShape from '../shapes/StateShape';
 import PseudostateShape from '../shapes/PseudostateShape';
+import DeploymentNodeShape from '../shapes/DeploymentNodeShape';
+import ArtifactShape from '../shapes/ArtifactShape';
 import LifelineShape from '../shapes/LifelineShape';
 import MessageShape from '../shapes/MessageShape';
 import ActivationShape from '../shapes/ActivationShape';
@@ -126,6 +128,8 @@ describe('renderShape routing', () => {
     archElement: ArchElementShape,
     state: StateShape,
     pseudostate: PseudostateShape,
+    deploymentNode: DeploymentNodeShape,
+    artifact: ArtifactShape,
   };
 
   /** Minimal view model that resolves to `kind` — see `getNodeKind`. */
@@ -286,7 +290,9 @@ describe('node kind behaviour matrix', () => {
     erAttribute: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     erSpecialization: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     archElement: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
-    state: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'state' },
+    state: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'holder' },
+    deploymentNode: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'holder' },
+    artifact: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     pseudostate: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
   };
 

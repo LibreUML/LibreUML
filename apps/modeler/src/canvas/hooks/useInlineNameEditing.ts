@@ -18,6 +18,8 @@ import {
   isMessageViewModel,
   isNoteViewModel,
   isStateViewModel,
+  isDeploymentNodeViewModel,
+  isArtifactViewModel,
   isSystemBoundaryViewModel,
   isUCModuleViewModel,
   isUseCaseViewModel,
@@ -259,6 +261,12 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
             { width: width - 16, height: (vm.fontSizeOverride ?? 13) + 6 },
             (text) => vm.onRename!(text));
         }
+      } else if (isDeploymentNodeViewModel(vm) || isArtifactViewModel(vm)) {
+        const { width } = getShapeSize(vm);
+        startInlineEditing(shapeId, vm.label, 'name',
+          { x: screenPos.x, y: screenPos.y },
+          { width: width - 16, height: (vm.fontSizeOverride ?? 13) + 6 },
+          (text) => vm.onRename(text));
       } else if (isActivityStructuredViewModel(vm)) {
         // Header label, same padding as StructuredNodeShape's title Text.
         const fontSize = vm.fontSizeOverride ?? 13;

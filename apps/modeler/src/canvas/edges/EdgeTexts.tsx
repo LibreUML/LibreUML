@@ -38,6 +38,8 @@ function getStereotypeLabel(kind: RelationKind): string | null {
       return '«access»';
     case 'EXCEPTION_HANDLER':
       return '«handler»';
+    case 'DEPLOYMENT':
+      return '«deploy»';
     default:
       return null;
   }
