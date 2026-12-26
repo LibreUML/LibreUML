@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { useUiStore } from "../../../../../store/uiStore";
 import HelpDocumentationModal from "../../modals/HelpDocumentationModal";
 import { useIsErFile } from "../../../hooks/useIsErFile";
+import { APP_VERSION } from "../../../../../appVersion";
 
 export function HelpMenuContent({ onOpenDocs }: { onOpenDocs: () => void }) {
   const { t } = useTranslation();
@@ -27,7 +28,7 @@ export function HelpMenuContent({ onOpenDocs }: { onOpenDocs: () => void }) {
   const openStarRepo = () => window.open("https://github.com/LibreUML/LibreUML", "_blank", "noopener,noreferrer");
 
   const showAbout = () => {
-    alert("LibreUML v0.7.0\n\nThe Open Source UML Editor for Students.\nDeveloped with ❤️ in React + Electron.");
+    alert(t('menubar.help.aboutText', { version: APP_VERSION }));
   };
 
   return (

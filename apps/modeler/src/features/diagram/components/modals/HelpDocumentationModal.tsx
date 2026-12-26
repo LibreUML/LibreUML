@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
+import { APP_VERSION } from '../../../../appVersion';
 import {
   X,
   BookOpen,
@@ -30,12 +32,12 @@ const COPY = {
   en: {
     // ── UI chrome ──────────────────────────────────────────────────────────
     modalTitle: 'Help & Roadmap',
-    modalSubtitle: 'LibreUML v0.7.0 — Beta',
+    modalSubtitle: `LibreUML v${APP_VERSION} — Beta`,
     langToggleLabel: 'Español',
     closeLabel: 'Close',
 
     // ── Section 1: Welcome ─────────────────────────────────────────────────
-    s1Title: 'Welcome to LibreUML v0.7.0',
+    s1Title: `Welcome to LibreUML v${APP_VERSION}`,
     s1Lead:
       'LibreUML is a free, open-source UML editor built for students and engineers who believe that professional-grade software design tools should be available to everyone — without paywalls, subscriptions, or artificial limits.',
     s1Mission:
@@ -49,10 +51,14 @@ const COPY = {
 
     // ── Section 2: Stable Features ─────────────────────────────────────────
     s2Title: 'What LibreUML Does Today',
-    s2Badge: 'Stable · v0.7.0',
+    s2Badge: `Stable · v${APP_VERSION}`,
     s2Intro:
       'The following features are considered stable and ready for everyday use in your projects and coursework.',
     s2Features: [
+      {
+        title: 'Nine Kinds of Diagram',
+        body: 'Class, use case, domain model, sequence, activity, state machine, deployment, entity-relationship and software architecture (C4). Each has its own palette, rules and Problems panel warnings.',
+      },
       {
         title: 'UML Class Diagrams',
         body: 'Create fully featured class diagrams with Classes, Abstract Classes, Interfaces, Enumerations, Attributes (with visibility and types), and Methods. Connect them with all six standard UML relationship types: Association, Inheritance, Realization, Dependency, Aggregation, and Composition.',
@@ -99,14 +105,6 @@ const COPY = {
     ],
     s4RoadmapTitle: 'Coming Soon',
     s4Roadmap: [
-      {
-        title: 'Undo / Redo (Ctrl+Z / Ctrl+Y)',
-        body: 'A full command-history stack for all diagram editing operations is one of our highest-priority short-term features.',
-      },
-      {
-        title: 'Visually Nested Packages',
-        body: 'Package containers will be rendered as visual bounding boxes that physically surround their member classes on the canvas, rather than being listed only in the sidebar.',
-      },
       {
         title: 'Orthogonal Smart-Routing for Arrows',
         body: 'Relationship arrows will automatically route around obstacles using an orthogonal (right-angle) pathfinding algorithm, eliminating diagonal lines that cross over nodes.',
@@ -155,12 +153,12 @@ const COPY = {
   es: {
     // ── UI chrome ──────────────────────────────────────────────────────────
     modalTitle: 'Ayuda y Hoja de Ruta',
-    modalSubtitle: 'LibreUML v0.7.0 — Beta',
+    modalSubtitle: `LibreUML v${APP_VERSION} — Beta`,
     langToggleLabel: 'English',
     closeLabel: 'Cerrar',
 
     // ── Sección 1: Bienvenida ──────────────────────────────────────────────
-    s1Title: 'Bienvenido a LibreUML v0.7.0',
+    s1Title: `Bienvenido a LibreUML v${APP_VERSION}`,
     s1Lead:
       'LibreUML es un editor UML gratuito y de código abierto creado para estudiantes e ingenieros que creen que las herramientas de diseño de software de nivel profesional deben estar disponibles para todos — sin muros de pago, sin suscripciones, sin límites artificiales.',
     s1Mission:
@@ -174,10 +172,14 @@ const COPY = {
 
     // ── Sección 2: Funcionalidades Estables ────────────────────────────────
     s2Title: 'Lo que LibreUML hace hoy',
-    s2Badge: 'Estable · v0.7.0',
+    s2Badge: `Estable · v${APP_VERSION}`,
     s2Intro:
       'Las siguientes funcionalidades se consideran estables y están listas para el uso cotidiano en tus proyectos y cursos.',
     s2Features: [
+      {
+        title: 'Nueve Tipos de Diagrama',
+        body: 'Clases, casos de uso, modelo de dominio, secuencia, actividad, máquina de estados, despliegue, entidad-relación y arquitectura de software (C4). Cada uno con su paleta, sus reglas y sus avisos en el panel de Problemas.',
+      },
       {
         title: 'Diagramas de Clases UML',
         body: 'Crea diagramas de clases completos con Clases, Clases Abstractas, Interfaces, Enumeraciones, Atributos (con visibilidad y tipos) y Métodos. Conéctalos con los seis tipos de relaciones estándar de UML: Asociación, Herencia, Realización, Dependencia, Agregación y Composición.',
@@ -224,14 +226,6 @@ const COPY = {
     ],
     s4RoadmapTitle: 'Próximamente',
     s4Roadmap: [
-      {
-        title: 'Deshacer / Rehacer (Ctrl+Z / Ctrl+Y)',
-        body: 'Una pila de historial de comandos completa para todas las operaciones de edición de diagramas es una de nuestras funcionalidades de mayor prioridad a corto plazo.',
-      },
-      {
-        title: 'Paquetes Visualmente Anidados',
-        body: 'Los contenedores de paquetes se renderizarán como cajas delimitadoras visuales que rodean físicamente a sus clases miembro en el canvas, en lugar de aparecer listados únicamente en la barra lateral.',
-      },
       {
         title: 'Enrutamiento Ortogonal Inteligente para Flechas',
         body: 'Las flechas de relación se enrutarán automáticamente alrededor de los obstáculos usando un algoritmo de búsqueda de caminos ortogonal (ángulos rectos), eliminando las líneas diagonales que cruzan sobre los nodos.',
@@ -377,7 +371,10 @@ interface HelpDocumentationModalProps {
 }
 
 export default function HelpDocumentationModal({ isOpen, onClose }: HelpDocumentationModalProps) {
-  const [lang, setLang] = useState<Lang>('en');
+  // Follows the app's language until the reader picks the other one here.
+  const { i18n } = useTranslation();
+  const [picked, setLang] = useState<Lang | null>(null);
+  const lang: Lang = picked ?? (i18n.language.startsWith('es') ? 'es' : 'en');
   const c = COPY[lang];
 
   useEffect(() => {
@@ -618,7 +615,7 @@ export default function HelpDocumentationModal({ isOpen, onClose }: HelpDocument
         <div className="px-6 py-4 border-t border-surface-border flex items-center justify-between shrink-0 bg-surface-primary rounded-b-xl">
           <div className="flex items-center gap-2 text-[11px] text-text-muted">
             <Cpu className="w-3.5 h-3.5" />
-            <span>LibreUML v0.7.0 · Open Source</span>
+            <span>LibreUML v{APP_VERSION} · Open Source</span>
             <span className="opacity-40">·</span>
             <Layers className="w-3.5 h-3.5" />
             <span>React + Electron</span>

@@ -108,7 +108,8 @@
       "reportIssue": "Report Issue",
       "roadmap": "Roadmap",
       "starRepo": "Star LibreUML on GitHub",
-      "about": "About LibreUML"
+      "about": "About LibreUML",
+      "aboutText": "LibreUML v{{version}}\n\nThe Open Source UML Editor for Students.\nDeveloped with ❤️ in React + Electron."
     }
   },
   "sidebar": {
