@@ -46,6 +46,18 @@ import {
   Flag,
   Server,
   Network,
+  CircleX,
+  Columns3,
+  Dot,
+  GitFork,
+  GitMerge,
+  History,
+  Layers,
+  Minus,
+  Octagon,
+  SquareFunction,
+  X,
+  Zap,
 } from "lucide-react";
 
 /**
@@ -100,6 +112,18 @@ export const iconMap: Record<string, React.ComponentType<{ className?: string }>
   Flag,
   Server,
   Network,
+  CircleX,
+  Columns3,
+  Dot,
+  GitFork,
+  GitMerge,
+  History,
+  Layers,
+  Minus,
+  Octagon,
+  SquareFunction,
+  X,
+  Zap,
 };
 
 /**
