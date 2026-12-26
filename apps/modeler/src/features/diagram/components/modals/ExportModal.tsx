@@ -30,6 +30,7 @@ import { downloadDomainModelXmi } from "../../../../services/domainModelXmiExpor
 import { downloadSequenceDiagramXmi } from "../../../../services/sequenceDiagramXmiExporter";
 import { downloadActivityDiagramXmi } from "../../../../services/activityDiagramXmiExporter";
 import { downloadStateMachineXmi } from "../../../../services/stateMachineXmiExporter";
+import { downloadDeploymentXmi } from "../../../../services/deploymentXmiExporter";
 import { dataFormatsFor, type ExportFormat } from "./exportFormats";
 import { getDiagramIOService } from "../../../../services/diagram";
 import { isDiagramView } from "../../hooks/useVFSCanvasController";
@@ -280,6 +281,8 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
         downloadActivityDiagramXmi(effectiveModel, selectedDiagramView, selectedFileName);
       } else if (diagramType === 'STATE_MACHINE_DIAGRAM') {
         downloadStateMachineXmi(effectiveModel, selectedDiagramView, selectedFileName);
+      } else if (diagramType === 'DEPLOYMENT_DIAGRAM') {
+        downloadDeploymentXmi(effectiveModel, selectedDiagramView, selectedFileName);
       } else {
         downloadVfsDiagramXmi(effectiveModel, selectedDiagramView, selectedFileName);
       }

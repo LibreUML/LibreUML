@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 /**
  * Deployment diagrams in a real browser, on both surfaces: nodes that hold what
  * runs on them, and the lines between them.
@@ -284,6 +285,20 @@ for (const standalone of [true, false]) {
       }, { x: where.x + 20, y: where.y + where.height - 8 });
       await expect.poll(async () => (await dump<Element>(page, 'components')).length).toBe(2);
       expect((await getView(page)).nodes.filter((n) => n.parentPackageId)).toHaveLength(0);
+    });
+
+    test('exports the diagram as XMI', async ({ page }) => {
+      await connect(page, 'ASSOCIATION', 'vn-war', 'vn-orders');
+      await expect.poll(async () => (await dump<Line>(page, 'relations')).length).toBe(1);
+
+      await page.getByRole('button', { name: 'Export', exact: true }).click();
+      await page.getByText('Export Diagram...').click();
+      await page.getByRole('button', { name: 'XMI', exact: true }).click();
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export', exact: true }).last().click();
+
+      const xml = await readFile((await (await download).path())!, 'utf-8');
+      for (const part of ['uml:Device', 'uml:Artifact', 'uml:Component', 'uml:Manifestation']) expect(xml).toContain(part);
     });
 
     test('a component is renamed from its properties', async ({ page }) => {
