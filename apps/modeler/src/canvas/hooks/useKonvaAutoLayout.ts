@@ -43,7 +43,9 @@ export function useKonvaAutoLayout() {
     if (!isDiagramView(content)) return;
 
     const view = content;
-    const model = useModelStore.getState().model;
+    // A standalone file lays out by its own model's lines, not the project's.
+    const file = fileNode as VFSFile;
+    const model = file.standalone ? file.localModel : useModelStore.getState().model;
     if (!model) return;
 
     import('dagre').then((mod) => {
