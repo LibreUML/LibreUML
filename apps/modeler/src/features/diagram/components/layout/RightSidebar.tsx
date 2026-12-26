@@ -17,7 +17,7 @@ import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useUiStore } from "../../../../store/uiStore";
 import { useToastStore } from "../../../../store/toast.store";
 import { standaloneModelOps } from "../../../../store/standaloneModelOps";
-import { getNextVFSName } from "../../../../canvas/hooks/useKonvaDnD";
+import { getNextVFSName } from '../../../../canvas/hooks/dropConfig';
 import { ElementRow, PackageFolder } from "./modelExplorer/ExplorerRows";
 import ModelElementSections from "./modelExplorer/ModelElementSections";
 import { countOtherElements } from "./modelExplorer/elementKinds";

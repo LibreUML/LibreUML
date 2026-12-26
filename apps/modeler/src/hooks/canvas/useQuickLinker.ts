@@ -21,7 +21,8 @@ import { useWorkspaceStore } from '../../store/workspace.store';
 import { getLocalModel } from '../../store/standaloneModelOps';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
 import { undoTransaction } from '../../core/undo/undoBridge';
-import { VFS_DROP_CONFIG, newNodeCorner } from '../../canvas/hooks/useKonvaDnD';
+import { newNodeCorner } from '../../canvas/hooks/useKonvaDnD';
+import { VFS_DROP_CONFIG } from '../../canvas/hooks/dropConfig';
 import { quickLinkArch } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import type { stereotype } from '../../features/diagram/types/diagram.types';
 import type {

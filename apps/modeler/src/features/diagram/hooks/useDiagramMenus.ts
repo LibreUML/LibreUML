@@ -8,7 +8,7 @@ import { standaloneModelOps, getLocalModel, ensureLocalModel } from "../../../st
 import { isDiagramView } from "./useVFSCanvasController";
 import { addErSpecialization, centerErRelationship, addErAttribute } from "./controllers/erCommands";
 import { architectureMenuOptions } from "./architectureMenus";
-import { getNextVFSName } from "../../../canvas/hooks/useKonvaDnD";
+import { getNextVFSName } from '../../../canvas/hooks/dropConfig';
 import { undoTransaction } from "../../../core/undo/undoBridge";
 import { getOrCreateActivityId, applyCreateActivityNode } from "../../../store/activityModelOps";
 import { SB_DEFAULT_W, SB_DEFAULT_H } from "../../../canvas/shapes/SystemBoundaryShape";

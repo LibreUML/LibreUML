@@ -8,7 +8,7 @@ import { listLinkTargets } from '../../decisions/linkTargets';
 import { useUiStore } from '../../../store/uiStore';
 import { useVFSStore } from '../../../store/project-vfs.store';
 import { useModelStore } from '../../../store/model.store';
-import { getNextVFSName } from '../../../canvas/hooks/useKonvaDnD';
+import { getNextVFSName } from '../../../canvas/hooks/dropConfig';
 import { getDiagramRegistry } from '../../../core/registry/diagram-registry';
 import { notationLanguageOf } from '../../../core/architecture';
 import { standaloneModelOps } from '../../../store/standaloneModelOps';

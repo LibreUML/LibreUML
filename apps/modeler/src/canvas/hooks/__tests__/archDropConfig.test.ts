@@ -4,7 +4,7 @@
  * behaviour that holds on only one fails here and not in the app.
  */
 import { describe, it, expect } from 'vitest';
-import { VFS_DROP_CONFIG } from '../useKonvaDnD';
+import { VFS_DROP_CONFIG } from '../dropConfig';
 import type { SemanticModel } from '../../../core/domain/vfs/vfs.types';
 
 const emptyModel = (): SemanticModel => ({
