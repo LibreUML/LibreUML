@@ -618,7 +618,7 @@ export default function ProjectStructure() {
           <div className="flex items-center gap-2">
             <FolderTree className="w-4 h-4 text-text-muted" />
             <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Project Files
+              {t('projectStructure.title')}
             </h3>
           </div>
           <button
@@ -669,7 +669,7 @@ export default function ProjectStructure() {
           <div className="flex items-center gap-2">
             <FolderTree className="w-4 h-4 text-text-muted" />
             <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-              Project Files
+              {t('projectStructure.title')}
             </h3>
           </div>
           <div className="flex items-center gap-1">

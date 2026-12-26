@@ -293,19 +293,19 @@ export default function StatusBar() {
               onClick={handleUndo}
               disabled={!canUndo}
               className="flex items-center gap-1 px-2 py-0.5 rounded hover:bg-surface-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent active:scale-95"
-              title={`Undo (${navigator.platform.includes('Mac') ? 'Cmd' : 'Ctrl'}+Z)`}
+              title={`${t('menubar.edit.undo')} (${navigator.platform.includes('Mac') ? 'Cmd' : 'Ctrl'}+Z)`}
             >
               <Undo2 className="w-3.5 h-3.5 text-text-primary" />
-              <span className="text-xs font-medium text-text-primary">Undo</span>
+              <span className="text-xs font-medium text-text-primary">{t('menubar.edit.undo')}</span>
             </button>
             <button
               onClick={handleRedo}
               disabled={!canRedo}
               className="flex items-center gap-1 px-2 py-0.5 rounded hover:bg-surface-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent active:scale-95"
-              title={`Redo (${navigator.platform.includes('Mac') ? 'Cmd' : 'Ctrl'}+Shift+Z)`}
+              title={`${t('menubar.edit.redo')} (${navigator.platform.includes('Mac') ? 'Cmd' : 'Ctrl'}+Shift+Z)`}
             >
               <Redo2 className="w-3.5 h-3.5 text-text-primary" />
-              <span className="text-xs font-medium text-text-primary">Redo</span>
+              <span className="text-xs font-medium text-text-primary">{t('menubar.edit.redo')}</span>
             </button>
           </div>
 
@@ -315,7 +315,7 @@ export default function StatusBar() {
             <button
               onClick={openProblemsTab}
               className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
-              title={problems.length > 0 ? problems.map((p) => p.message).join('\n') : 'No problems'}
+              title={problems.length > 0 ? problems.map((p) => p.message).join('\n') : t('terminal.noProblems')}
             >
               <XCircle className="w-3.5 h-3.5 text-red-400" />
               <span className={`text-xs font-medium ${errorCount > 0 ? 'text-red-400' : 'text-text-primary'}`}>
@@ -332,7 +332,7 @@ export default function StatusBar() {
           <div className="h-4 w-px bg-surface-border" />
 
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-text-muted">{diagramType}</span>
+            <span className="text-xs font-medium text-text-muted">{t(`diagramTypes.${diagramType}`)}</span>
             <span className="text-xs font-medium text-text-primary">{fileName}</span>
           </div>
         </div>

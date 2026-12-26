@@ -32,10 +32,10 @@ async function newDiagram(page: Page, type: RegExp) {
 }
 
 for (const [diagram, type, tool] of [
-  ['use case', /Use Case/, 'Actor'],
-  ['use case', /Use Case/, 'Caso de Uso'],
-  ['class', /^Class|Clases/, 'Clase'],
-  ['class', /^Class|Clases/, 'Interfaz'],
+  ['use case', /Casos de uso/, 'Actor'],
+  ['use case', /Casos de uso/, 'Caso de Uso'],
+  ['class', /^Clases/, 'Clase'],
+  ['class', /^Clases/, 'Interfaz'],
 ] as const) {
   test(`a ${tool} dropped on a ${diagram} diagram is under the pointer`, async ({ page }) => {
     await newDiagram(page, type);

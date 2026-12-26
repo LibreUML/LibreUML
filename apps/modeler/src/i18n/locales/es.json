@@ -2710,5 +2710,20 @@
       "name": "Nombre del componente",
       "hint": "Un artefacto lo materializa con «manifest»."
     }
+  },
+  "diagramTypes": {
+    "CLASS_DIAGRAM": "Clases",
+    "USE_CASE_DIAGRAM": "Casos de uso",
+    "DOMAIN_MODEL_DIAGRAM": "Dominio",
+    "SEQUENCE_DIAGRAM": "Secuencia",
+    "ACTIVITY_DIAGRAM": "Actividad",
+    "STATE_MACHINE_DIAGRAM": "Estados",
+    "COMPONENT_DIAGRAM": "Componentes",
+    "DEPLOYMENT_DIAGRAM": "Despliegue",
+    "PACKAGE_DIAGRAM": "Paquetes",
+    "OBJECT_DIAGRAM": "Objetos",
+    "ER_DIAGRAM": "ER",
+    "ARCHITECTURE_DIAGRAM": "Arquitectura",
+    "UNSPECIFIED": "Sin tipo"
   }
 }

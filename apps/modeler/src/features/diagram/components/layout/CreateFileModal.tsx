@@ -28,7 +28,6 @@ import type { DiagramType, VFSFolder, VFSFile, ErNotation, DiagramView } from ".
 
 interface DiagramTypeConfig {
   type: DiagramType;
-  label: string;
   icon: LucideIcon;
   enabled: boolean;
   /** i18n key for a short second line — helps people find the type by another name. */
@@ -36,18 +35,18 @@ interface DiagramTypeConfig {
 }
 
 const DIAGRAM_TYPE_CONFIG: DiagramTypeConfig[] = [
-  { type: "CLASS_DIAGRAM",         label: "Class",      icon: Layers,          enabled: true  },
-  { type: "USE_CASE_DIAGRAM",      label: "Use Case",   icon: Users,           enabled: true  },
-  { type: "DOMAIN_MODEL_DIAGRAM",  label: "Domain",     icon: Network,         enabled: true  },
-  { type: "SEQUENCE_DIAGRAM",      label: "Sequence",   icon: ArrowRightLeft,  enabled: true  },
-  { type: "ACTIVITY_DIAGRAM",      label: "Activity",   icon: Activity,        enabled: true, hintKey: "createFileModal.activityHint" },
-  { type: "ER_DIAGRAM",           label: "ER",        icon: Table2,          enabled: true, hintKey: "createFileModal.erHint" },
-  { type: "ARCHITECTURE_DIAGRAM", label: "Architecture", icon: Boxes,        enabled: true, hintKey: "createFileModal.architectureHint" },
-  { type: "STATE_MACHINE_DIAGRAM", label: "State",      icon: GitBranch,       enabled: true },
-  { type: "COMPONENT_DIAGRAM",     label: "Component",  icon: Puzzle,          enabled: false },
-  { type: "DEPLOYMENT_DIAGRAM",    label: "Deployment", icon: Server,          enabled: true  },
-  { type: "PACKAGE_DIAGRAM",       label: "Package",    icon: Package,         enabled: false },
-  { type: "OBJECT_DIAGRAM",        label: "Object",     icon: Database,        enabled: false },
+  { type: "CLASS_DIAGRAM",         icon: Layers,          enabled: true  },
+  { type: "USE_CASE_DIAGRAM",      icon: Users,           enabled: true  },
+  { type: "DOMAIN_MODEL_DIAGRAM",  icon: Network,         enabled: true  },
+  { type: "SEQUENCE_DIAGRAM",      icon: ArrowRightLeft,  enabled: true  },
+  { type: "ACTIVITY_DIAGRAM",      icon: Activity,        enabled: true, hintKey: "createFileModal.activityHint" },
+  { type: "ER_DIAGRAM",           icon: Table2,          enabled: true, hintKey: "createFileModal.erHint" },
+  { type: "ARCHITECTURE_DIAGRAM", icon: Boxes,        enabled: true, hintKey: "createFileModal.architectureHint" },
+  { type: "STATE_MACHINE_DIAGRAM", icon: GitBranch,       enabled: true },
+  { type: "COMPONENT_DIAGRAM",     icon: Puzzle,          enabled: false },
+  { type: "DEPLOYMENT_DIAGRAM",    icon: Server,          enabled: true  },
+  { type: "PACKAGE_DIAGRAM",       icon: Package,         enabled: false },
+  { type: "OBJECT_DIAGRAM",        icon: Database,        enabled: false },
 ];
 
 interface CreateFileModalProps {
@@ -314,7 +313,7 @@ export default function CreateFileModal({
               {t("createFileModal.diagramType")} <span className="text-red-400">*</span>
             </label>
             <div className="grid grid-cols-3 gap-2">
-              {DIAGRAM_TYPE_CONFIG.map(({ type, label, icon: Icon, enabled, hintKey }) => {
+              {DIAGRAM_TYPE_CONFIG.map(({ type, icon: Icon, enabled, hintKey }) => {
                 const isSelected = diagramType === type;
                 return (
                   <button
@@ -333,7 +332,7 @@ export default function CreateFileModal({
                   >
                     <Icon className="w-4 h-4 shrink-0" />
                     <span className="text-[10px] font-medium leading-tight">
-                      {label}
+                      {t(`diagramTypes.${type}`)}
                     </span>
                     {hintKey && (
                       <span className="text-[8px] leading-tight text-[#64748b]">{t(hintKey)}</span>

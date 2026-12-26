@@ -2710,5 +2710,20 @@
       "name": "Component name",
       "hint": "An artifact manifests it with «manifest»."
     }
+  },
+  "diagramTypes": {
+    "CLASS_DIAGRAM": "Class",
+    "USE_CASE_DIAGRAM": "Use Case",
+    "DOMAIN_MODEL_DIAGRAM": "Domain",
+    "SEQUENCE_DIAGRAM": "Sequence",
+    "ACTIVITY_DIAGRAM": "Activity",
+    "STATE_MACHINE_DIAGRAM": "State",
+    "COMPONENT_DIAGRAM": "Component",
+    "DEPLOYMENT_DIAGRAM": "Deployment",
+    "PACKAGE_DIAGRAM": "Package",
+    "OBJECT_DIAGRAM": "Object",
+    "ER_DIAGRAM": "ER",
+    "ARCHITECTURE_DIAGRAM": "Architecture",
+    "UNSPECIFIED": "Untyped"
   }
 }
