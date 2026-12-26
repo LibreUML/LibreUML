@@ -157,7 +157,17 @@
       "activityParameterNode": "Parámetro",
       "activityPartition": "Partición",
       "archDeploymentNode": "Nodo de despliegue",
-      "archInfraNode": "Nodo de infraestructura"
+      "archInfraNode": "Nodo de infraestructura",
+      "smState": "Estado",
+      "smInitial": "Inicial",
+      "smFinal": "Final",
+      "smChoice": "Decisión",
+      "smFork": "Fork",
+      "smJoin": "Join",
+      "smJunction": "Unión",
+      "smShallowHistory": "Historia",
+      "smDeepHistory": "Historia profunda",
+      "smTerminate": "Terminación"
     },
     "connections": {
       "title": "Conexiones",
@@ -180,7 +190,8 @@
       "erParticipation": "Participación",
       "controlFlow": "Flujo de Control",
       "objectFlow": "Flujo de Objeto",
-      "exceptionHandler": "Manejador de Excepción"
+      "exceptionHandler": "Manejador de Excepción",
+      "transition": "Transición"
     },
     "otherDiagram": "de otro diagrama",
     "fragments": {
@@ -224,7 +235,8 @@
       "actor": "Actores",
       "useCase": "Casos de uso",
       "domainEntity": "Entidades de dominio",
-      "erEntity": "Entidades ER"
+      "erEntity": "Entidades ER",
+      "state": "Estados"
     }
   },
   "contextMenu": {
@@ -249,7 +261,12 @@
       "insertBreakFragment": "Insertar Fragmento BREAK",
       "insertCriticalFragment": "Insertar Fragmento CRITICAL",
       "insertInteractionUse": "Insertar Referencia (ref)",
-      "activityProperties": "Propiedades de la Actividad"
+      "activityProperties": "Propiedades de la Actividad",
+      "addState": "Agregar estado",
+      "addInitialState": "Agregar estado inicial",
+      "addFinalState": "Agregar estado final",
+      "addChoice": "Agregar decisión",
+      "machineProperties": "Propiedades de la máquina…"
     },
     "node": {
       "duplicate": "Duplicar",
@@ -281,7 +298,8 @@
       "addInputExpansionNode": "Añadir Nodo de Expansión de Entrada",
       "addOutputExpansionNode": "Añadir Nodo de Expansión de Salida",
       "editParameterNode": "Editar Parámetro…",
-      "addReply": "Agregar respuesta"
+      "addReply": "Agregar respuesta",
+      "stateProperties": "Propiedades…"
     },
     "edge": {
       "reverse": "Invertir Dirección ⇄",
@@ -292,7 +310,8 @@
       "toDependency": "A: Dependencia ⇢",
       "toAggregation": "Convertir a Agregación",
       "toComposition": "Convertir a Composición",
-      "delete": "Eliminar Conexión"
+      "delete": "Eliminar Conexión",
+      "transitionProperties": "Propiedades de la transición…"
     }
   },
   "modals": {
@@ -528,7 +547,10 @@
     "association": ""
   },
   "common": {
-    "open_file": "Abrir archivo"
+    "open_file": "Abrir archivo",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "close": "Cerrar"
   },
   "tools": {
     "enum": "Enumeración"
@@ -944,7 +966,8 @@
       "ENUM": "enumeración",
       "ACTOR": "actor",
       "USECASE": "caso de uso",
-      "DOMAIN_ENTITY": "entidad de dominio"
+      "DOMAIN_ENTITY": "entidad de dominio",
+      "STATE": "estado"
     }
   },
   "openFileModal": {
@@ -2472,5 +2495,62 @@
     "openedStandalone": "\"{{name}}\" abierto como independiente",
     "importedStandalone": "\"{{name}}\" importado como independiente",
     "importedStandaloneUseCase": "\"{{name}}\" importado como diagrama de casos de uso independiente"
+  },
+  "stateMachine": {
+    "validation": {
+      "notATransition": "Solo una transición puede unir dos estados",
+      "leavesEnd": "De un estado final o de terminación no sale ninguna transición",
+      "entersStart": "A un estado inicial no llega ninguna transición",
+      "unnamedState": "Este estado no tiene nombre",
+      "noInitial": "La máquina no tiene estado inicial",
+      "severalInitials": "Hay más de un estado inicial en el mismo nivel",
+      "initialUnconnected": "El estado inicial no lleva a ningún estado",
+      "initialBranches": "Del estado inicial solo puede salir una transición",
+      "initialConditioned": "La transición desde el inicial no lleva evento ni guarda",
+      "oneWayBranch": "«{{name}}» tiene menos de dos salidas: no decide nada",
+      "forkShape": "Un fork recibe una transición y reparte en dos o más",
+      "joinShape": "Un join junta dos o más transiciones y saca una",
+      "ambiguousTrigger": "«{{name}}» tiene dos salidas con el mismo evento y sin guarda",
+      "historyOutside": "Un estado de historia solo tiene sentido dentro de un estado compuesto",
+      "unreachable": "Ningún camino desde el inicial llega a «{{name}}»",
+      "kind": {
+        "STATE": "Estado",
+        "INITIAL": "Inicial",
+        "FINAL": "Final",
+        "CHOICE": "Decisión",
+        "JUNCTION": "Unión",
+        "FORK": "Fork",
+        "JOIN": "Join",
+        "SHALLOW_HISTORY": "Historia",
+        "DEEP_HISTORY": "Historia profunda",
+        "TERMINATE": "Terminación"
+      }
+    },
+    "state": {
+      "kicker": "Estado",
+      "name": "Nombre del estado",
+      "entry": "Al entrar (entry)",
+      "entryHint": "p. ej. bloquearPedido()",
+      "do": "Mientras está (do)",
+      "doHint": "p. ej. esperarPago()",
+      "exit": "Al salir (exit)",
+      "exitHint": "p. ej. liberarPedido()"
+    },
+    "transition": {
+      "kicker": "Transición",
+      "title": "Cuándo y qué pasa",
+      "trigger": "Evento",
+      "triggerHint": "p. ej. pagar",
+      "guard": "Guarda",
+      "guardHint": "p. ej. saldo > 0",
+      "effect": "Efecto",
+      "effectHint": "p. ej. enviarRecibo()"
+    },
+    "machine": {
+      "kicker": "Máquina de estados",
+      "name": "Nombre de la máquina",
+      "context": "Ciclo de vida de",
+      "noContext": "(ninguna clase)"
+    }
   }
 }

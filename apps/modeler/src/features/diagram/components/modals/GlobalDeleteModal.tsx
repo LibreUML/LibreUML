@@ -12,8 +12,10 @@ import type {
   IRActor,
   IRUseCase,
   IRDomainEntity,
+  IRStateVertex,
   SemanticModel,
 } from "../../../../core/domain/vfs/vfs.types";
+import { stateVertexSubtree } from "../../../../store/stateMachineModelOps";
 
 // ─── Element resolution (shared with SSoTElementEditorModal) ─────────────────
 
@@ -23,7 +25,8 @@ type EditableElement =
   | { kind: "ENUM"; data: IREnum }
   | { kind: "ACTOR"; data: IRActor }
   | { kind: "USECASE"; data: IRUseCase }
-  | { kind: "DOMAIN_ENTITY"; data: IRDomainEntity };
+  | { kind: "DOMAIN_ENTITY"; data: IRDomainEntity }
+  | { kind: "STATE"; data: IRStateVertex };
 
 function resolveElement(model: SemanticModel, id: string): EditableElement | null {
   if (model.classes[id]) return { kind: "CLASS", data: model.classes[id] };
@@ -32,6 +35,7 @@ function resolveElement(model: SemanticModel, id: string): EditableElement | nul
   if (model.actors?.[id]) return { kind: "ACTOR", data: model.actors[id] };
   if (model.useCases?.[id]) return { kind: "USECASE", data: model.useCases[id] };
   if (model.domainEntities?.[id]) return { kind: "DOMAIN_ENTITY", data: model.domainEntities[id] };
+  if (model.stateVertices?.[id]) return { kind: "STATE", data: model.stateVertices[id] };
   return null;
 }
 
@@ -47,6 +51,7 @@ export default function GlobalDeleteModal() {
   const deleteActor = useModelStore((s) => s.deleteActor);
   const deleteUseCase = useModelStore((s) => s.deleteUseCase);
   const deleteDomainEntity = useModelStore((s) => s.deleteDomainEntity);
+  const deleteStateVertex = useModelStore((s) => s.deleteStateVertex);
   const purgeElementFromAllDiagrams = useVFSStore((s) => s.purgeElementFromAllDiagrams);
   const showToast = useToastStore((s) => s.show);
 
@@ -71,9 +76,11 @@ export default function GlobalDeleteModal() {
     // Step 1: Snapshot all relation IDs that reference this element BEFORE
     // ModelStore deletes them. The ModelStore's cascadeDeleteRelations runs
     // inside immer — IDs are gone by the time the setter returns.
+    // A composite state takes what is inside it along.
+    const removedIds = element.kind === "STATE" ? [...stateVertexSubtree(model, editingId)] : [editingId];
     const deletedRelationIds = new Set(
       Object.values(model.relations)
-        .filter((r) => r.sourceId === editingId || r.targetId === editingId)
+        .filter((r) => removedIds.includes(r.sourceId) || removedIds.includes(r.targetId))
         .map((r) => r.id),
     );
 
@@ -85,12 +92,13 @@ export default function GlobalDeleteModal() {
       ACTOR: deleteActor,
       USECASE: deleteUseCase,
       DOMAIN_ENTITY: deleteDomainEntity,
+      STATE: deleteStateVertex,
     };
     remove[element.kind](editingId);
 
     // Step 3: Purge every VFS diagram file — remove matching ViewNodes and
     // ViewEdges so no ghost references remain, even in files not currently open.
-    purgeElementFromAllDiagrams(editingId, deletedRelationIds);
+    for (const id of removedIds) purgeElementFromAllDiagrams(id, deletedRelationIds);
 
     // Step 4: Feedback + close.
     showToast(t('toast.deletedFromProject', { name: elementName }));

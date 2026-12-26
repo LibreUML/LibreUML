@@ -22,6 +22,8 @@ import CoregionShape, { getCoregionShapeSize } from './shapes/CoregionShape';
 import ContinuationShape, { getContinuationShapeSize } from './shapes/ContinuationShape';
 import ActionShape, { getActionShapeSize } from './shapes/ActionShape';
 import ControlNodeShape, { getControlNodeShapeSize } from './shapes/ControlNodeShape';
+import StateShape, { getStateShapeSize } from './shapes/StateShape';
+import PseudostateShape, { getPseudostateShapeSize } from './shapes/PseudostateShape';
 import DecisionShape, { getDecisionShapeSize } from './shapes/DecisionShape';
 import ForkJoinShape, { getForkJoinShapeSize } from './shapes/ForkJoinShape';
 import ObjectNodeShape, { getObjectNodeShapeSize } from './shapes/ObjectNodeShape';
@@ -449,6 +451,29 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
   }),
 
   // ── Activity diagrams (A2) ────────────────────────────────────────────────
+
+  state: describe({
+    size: getStateShapeSize,
+    render: (vm, { key, common }) => <StateShape key={key} viewModel={vm} {...common} />,
+    editor: 'inlineRename',
+    resize: 'systemBoundary',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
+
+  pseudostate: describe({
+    size: getPseudostateShapeSize,
+    render: (vm, { key, common }) => <PseudostateShape key={key} viewModel={vm} {...common} />,
+    // The glyph says what it is: there is nothing to edit.
+    editor: 'none',
+    resize: 'systemBoundary',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
 
   activityDecision: describe({
     size: getDecisionShapeSize,

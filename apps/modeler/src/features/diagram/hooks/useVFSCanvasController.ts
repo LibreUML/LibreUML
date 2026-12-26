@@ -116,6 +116,9 @@ export interface VFSCanvasEdge {
     /** CONTROL_FLOW/OBJECT_FLOW guard/weight (A2). */
     guard?: string;
     weight?: string;
+    /** TRANSITION trigger and effect; `guard` above is its condition. */
+    trigger?: string;
+    effect?: string;
     /** CONTROL_FLOW/OBJECT_FLOW interrupting-edge flag (v1.1). */
     isInterrupting?: boolean;
     /** ER_DIAGRAM only (plan ER §3.2): set by the ER edge decorator (F6/F11). */
@@ -439,6 +442,8 @@ export function useVFSCanvasController(): VFSCanvasResult {
           extensionPoint: relation.extensionPoint,
           guard: relation.guard,
           weight: relation.weight,
+          trigger: relation.trigger,
+          effect: relation.effect,
           isInterrupting: relation.isInterrupting,
         },
       });

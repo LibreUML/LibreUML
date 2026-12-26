@@ -14,6 +14,7 @@ import { useWorkspaceStore } from '../../../store/workspace.store';
 import i18n from 'i18next';
 import { getDiagramRegistry, isDiagramTypeRegistered } from '../../../core/registry/diagram-registry';
 import { activityDiagramValidator } from '../../../core/validation/activity-diagram.validator';
+import { stateMachineDiagramValidator } from '../../../core/validation/state-machine-diagram.validator';
 import { notationProblems, problemsInScope, validateModel as validateArchitecture } from '../../../core/architecture';
 import { archProblemRows } from './archProblemRows';
 import { archModelOf } from '../../../store/architectureModelOps';
@@ -166,6 +167,22 @@ function pushRegistryValidation(
     push('error', findings.errors);
     push('warning', findings.warnings);
     push('info', findings.infos);
+  }
+
+  if (file.diagramType === 'STATE_MACHINE_DIAGRAM') {
+    const machineIds = new Set(
+      Object.values(model.stateVertices ?? {})
+        .filter((v) => nodesById.has(v.id))
+        .map((v) => v.stateMachineId),
+    );
+    for (const machineId of machineIds) {
+      const result = stateMachineDiagramValidator.validateMachine(machineId, model);
+      for (const [severity, messages] of [['error', result.errors], ['warning', result.warnings]] as const) {
+        for (const message of messages ?? []) {
+          problems.push({ id: `validation:${file.id}:sm:${machineId}:${i++}`, severity, category: 'validation', message, diagramId: file.id, diagramName: file.name });
+        }
+      }
+    }
   }
 
   if (file.diagramType === 'ACTIVITY_DIAGRAM') {

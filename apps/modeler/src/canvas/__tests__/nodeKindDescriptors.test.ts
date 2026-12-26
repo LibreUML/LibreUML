@@ -16,6 +16,8 @@ import ErRelationshipShape from '../shapes/ErRelationshipShape';
 import ErAttributeShape from '../shapes/ErAttributeShape';
 import ErSpecializationShape from '../shapes/ErSpecializationShape';
 import ArchElementShape from '../shapes/ArchElementShape';
+import StateShape from '../shapes/StateShape';
+import PseudostateShape from '../shapes/PseudostateShape';
 import LifelineShape from '../shapes/LifelineShape';
 import MessageShape from '../shapes/MessageShape';
 import ActivationShape from '../shapes/ActivationShape';
@@ -122,6 +124,8 @@ describe('renderShape routing', () => {
     erAttribute: ErAttributeShape,
     erSpecialization: ErSpecializationShape,
     archElement: ArchElementShape,
+    state: StateShape,
+    pseudostate: PseudostateShape,
   };
 
   /** Minimal view model that resolves to `kind` — see `getNodeKind`. */
@@ -282,6 +286,8 @@ describe('node kind behaviour matrix', () => {
     erAttribute: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     erSpecialization: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     archElement: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
+    state: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
+    pseudostate: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
   };
 
   it.each(ALL_NODE_KINDS)('%s behaves as it did before the table', (kind) => {

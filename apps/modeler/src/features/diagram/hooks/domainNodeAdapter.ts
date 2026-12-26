@@ -33,6 +33,7 @@ import type {
   IRActivityNode,
   IRActivityPartition,
   IRErEntity,
+  IRStateVertex,
   IRErAttribute,
   IRErRelationship,
   IRErSpecialization,
@@ -204,6 +205,22 @@ export function resolvedElementToDomainNode(
         updatedAt: NOW,
       } as DomainNode;
     }
+    case 'STATE_VERTEX': {
+      const v = element as IRStateVertex;
+      return {
+        id: v.id,
+        type: `SM_${v.vertexType}`,
+        name: v.name,
+        stateMachineId: v.stateMachineId,
+        parentStateId: v.parentStateId,
+        entry: v.entry,
+        doActivity: v.doActivity,
+        exit: v.exit,
+        documentation: v.documentation,
+        createdAt: NOW,
+        updatedAt: NOW,
+      } as DomainNode;
+    }
     case 'ER_ENTITY': {
       const e = element as IRErEntity;
       return {
@@ -263,6 +280,7 @@ const PASSTHROUGH_EDGE_KINDS: Partial<Record<DiagramType, Set<string>>> = {
   DOMAIN_MODEL_DIAGRAM: new Set(['ASSOCIATION', 'GENERALIZATION', 'AGGREGATION', 'COMPOSITION']),
   ACTIVITY_DIAGRAM: new Set(['CONTROL_FLOW', 'OBJECT_FLOW', 'EXCEPTION_HANDLER']),
   ER_DIAGRAM: new Set(['ER_PARTICIPATION', 'ER_ISA_SUPER', 'ER_ISA_SUB']),
+  STATE_MACHINE_DIAGRAM: new Set(['TRANSITION']),
 };
 
 /**
@@ -292,6 +310,8 @@ export function relationToDomainEdge(rel: IRRelation, diagramType: DiagramType):
     condition: rel.condition,
     extensionPoint: rel.extensionPoint,
     guard: rel.guard,
+    trigger: rel.trigger,
+    effect: rel.effect,
     weight: rel.weight,
     isInterrupting: rel.isInterrupting,
     ...(rel.kind === 'ER_PARTICIPATION' && rel.erParticipation

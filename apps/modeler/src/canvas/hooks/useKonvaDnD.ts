@@ -42,6 +42,8 @@ export interface UseKonvaDnDParams {
 export interface UseKonvaDnDResult {
   onDragOver: (e: React.DragEvent) => void;
   onDrop: (e: React.DragEvent) => void;
+  /** Creates what a palette tool creates, centred on a canvas point, as one undo step. */
+  createNodeFromStereotype: (stereotype: stereotype, point: { x: number; y: number }) => void;
   duplicateModal: {
     isOpen: boolean;
     fileName: string;
@@ -208,6 +210,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         localM.classes[elementId]?.name ??
         localM.interfaces[elementId]?.name ??
         localM.enums[elementId]?.name ??
+        localM.stateVertices?.[elementId]?.name ??
         'Element'
       );
     } else {
@@ -217,6 +220,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         ms.model.classes[elementId]?.name ??
         ms.model.interfaces[elementId]?.name ??
         ms.model.enums[elementId]?.name ??
+        ms.model.stateVertices?.[elementId]?.name ??
         'Element'
       );
     }
@@ -730,6 +734,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
   return {
     onDragOver,
     onDrop,
+    createNodeFromStereotype,
     duplicateModal: {
       isOpen: duplicateModal.isOpen,
       fileName: duplicateModal.fileName,

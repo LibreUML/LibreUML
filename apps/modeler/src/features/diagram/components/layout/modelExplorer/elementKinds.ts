@@ -6,7 +6,7 @@ import { useUiStore } from '../../../../../store/uiStore';
 import type { SemanticModel } from '../../../../../core/domain/vfs/vfs.types';
 
 export interface ExplorerKind {
-  id: 'actor' | 'useCase' | 'domainEntity' | 'erEntity';
+  id: 'actor' | 'useCase' | 'domainEntity' | 'erEntity' | 'state';
   titleKey: string;
   badge: string;
   badgeClass: string;
@@ -40,6 +40,13 @@ export const EXPLORER_KINDS: ExplorerKind[] = [
     id: 'erEntity', titleKey: 'sidebar.kinds.erEntity', badge: 'ER', badgeClass: 'bg-slate-500/20 text-slate-400',
     elements: (m) => Object.values(m.erEntities ?? {}),
     deletable: false,
+  },
+  {
+    // Pseudostates have no name of their own: only the states are worth listing.
+    id: 'state', titleKey: 'sidebar.kinds.state', badge: 'St', badgeClass: 'bg-orange-500/20 text-orange-400',
+    elements: (m) => Object.values(m.stateVertices ?? {}).filter((v) => v.vertexType === 'STATE'),
+    edit: (id) => useUiStore.getState().openStateProps(id),
+    deletable: true,
   },
 ];
 

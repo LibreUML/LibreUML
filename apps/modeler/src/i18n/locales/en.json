@@ -157,7 +157,17 @@
       "activityParameterNode": "Parameter",
       "activityPartition": "Partition",
       "archDeploymentNode": "Deployment Node",
-      "archInfraNode": "Infrastructure Node"
+      "archInfraNode": "Infrastructure Node",
+      "smState": "State",
+      "smInitial": "Initial",
+      "smFinal": "Final",
+      "smChoice": "Choice",
+      "smFork": "Fork",
+      "smJoin": "Join",
+      "smJunction": "Junction",
+      "smShallowHistory": "History",
+      "smDeepHistory": "Deep History",
+      "smTerminate": "Terminate"
     },
     "connections": {
       "title": "Connections",
@@ -180,7 +190,8 @@
       "erParticipation": "Participation",
       "controlFlow": "Control Flow",
       "objectFlow": "Object Flow",
-      "exceptionHandler": "Exception Handler"
+      "exceptionHandler": "Exception Handler",
+      "transition": "Transition"
     },
     "otherDiagram": "from another diagram",
     "fragments": {
@@ -224,7 +235,8 @@
       "actor": "Actors",
       "useCase": "Use cases",
       "domainEntity": "Domain entities",
-      "erEntity": "ER entities"
+      "erEntity": "ER entities",
+      "state": "States"
     }
   },
   "contextMenu": {
@@ -249,7 +261,12 @@
       "insertBreakFragment": "Insert BREAK Fragment",
       "insertCriticalFragment": "Insert CRITICAL Fragment",
       "insertInteractionUse": "Insert Reference (ref)",
-      "activityProperties": "Activity Properties"
+      "activityProperties": "Activity Properties",
+      "addState": "Add state",
+      "addInitialState": "Add initial pseudostate",
+      "addFinalState": "Add final state",
+      "addChoice": "Add choice",
+      "machineProperties": "State machine properties…"
     },
     "node": {
       "duplicate": "Duplicate",
@@ -281,7 +298,8 @@
       "addInputExpansionNode": "Add Input Expansion Node",
       "addOutputExpansionNode": "Add Output Expansion Node",
       "editParameterNode": "Edit Parameter…",
-      "addReply": "Add Reply"
+      "addReply": "Add Reply",
+      "stateProperties": "Properties…"
     },
     "edge": {
       "reverse": "Reverse Direction ⇄",
@@ -292,7 +310,8 @@
       "toDependency": "To: Dependency ⇢",
       "toAggregation": "Convert to Aggregation",
       "toComposition": "Convert to Composition",
-      "delete": "Delete Connection"
+      "delete": "Delete Connection",
+      "transitionProperties": "Transition properties…"
     }
   },
   "modals": {
@@ -528,7 +547,10 @@
     "association": ""
   },
   "common": {
-    "open_file": "Open file"
+    "open_file": "Open file",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close"
   },
   "tools": {
     "enum": "Enum"
@@ -944,7 +966,8 @@
       "ENUM": "enum",
       "ACTOR": "actor",
       "USECASE": "use case",
-      "DOMAIN_ENTITY": "domain entity"
+      "DOMAIN_ENTITY": "domain entity",
+      "STATE": "state"
     }
   },
   "openFileModal": {
@@ -2472,5 +2495,62 @@
     "openedStandalone": "\"{{name}}\" opened as standalone",
     "importedStandalone": "\"{{name}}\" imported as standalone",
     "importedStandaloneUseCase": "\"{{name}}\" imported as standalone use case diagram"
+  },
+  "stateMachine": {
+    "validation": {
+      "notATransition": "Only a transition can join two states",
+      "leavesEnd": "No transition leaves a final or terminate pseudostate",
+      "entersStart": "No transition enters an initial pseudostate",
+      "unnamedState": "This state has no name",
+      "noInitial": "The machine has no initial pseudostate",
+      "severalInitials": "There is more than one initial pseudostate at the same level",
+      "initialUnconnected": "The initial pseudostate leads nowhere",
+      "initialBranches": "Only one transition may leave an initial pseudostate",
+      "initialConditioned": "The transition from the initial pseudostate takes no trigger or guard",
+      "oneWayBranch": "\"{{name}}\" has fewer than two ways out: it decides nothing",
+      "forkShape": "A fork takes one transition in and two or more out",
+      "joinShape": "A join takes two or more transitions in and one out",
+      "ambiguousTrigger": "\"{{name}}\" has two ways out on the same event with no guard",
+      "historyOutside": "A history pseudostate only means something inside a composite state",
+      "unreachable": "No path from the initial pseudostate reaches \"{{name}}\"",
+      "kind": {
+        "STATE": "State",
+        "INITIAL": "Initial",
+        "FINAL": "Final",
+        "CHOICE": "Choice",
+        "JUNCTION": "Junction",
+        "FORK": "Fork",
+        "JOIN": "Join",
+        "SHALLOW_HISTORY": "History",
+        "DEEP_HISTORY": "Deep history",
+        "TERMINATE": "Terminate"
+      }
+    },
+    "state": {
+      "kicker": "State",
+      "name": "State name",
+      "entry": "On entry",
+      "entryHint": "e.g. lockOrder()",
+      "do": "While in it (do)",
+      "doHint": "e.g. awaitPayment()",
+      "exit": "On exit",
+      "exitHint": "e.g. releaseOrder()"
+    },
+    "transition": {
+      "kicker": "Transition",
+      "title": "When and what happens",
+      "trigger": "Trigger",
+      "triggerHint": "e.g. pay",
+      "guard": "Guard",
+      "guardHint": "e.g. balance > 0",
+      "effect": "Effect",
+      "effectHint": "e.g. sendReceipt()"
+    },
+    "machine": {
+      "kicker": "State machine",
+      "name": "Machine name",
+      "context": "Life cycle of",
+      "noContext": "(no class)"
+    }
   }
 }

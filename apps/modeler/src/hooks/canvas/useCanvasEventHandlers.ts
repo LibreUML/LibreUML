@@ -6,6 +6,7 @@ import { useWorkspaceStore } from '../../store/workspace.store';
 import { useToastStore } from '../../store/toast.store';
 import { useUiStore } from '../../store/uiStore';
 import i18n from 'i18next';
+import { transitionRefusal } from '../../store/stateMachineModelOps';
 import { TOOL_TO_RELATION_KIND } from '../../canvas/interactions/relationKinds';
 import { getDiagramRegistry } from '../../core/registry/diagram-registry';
 import { getLocalModel } from '../../store/standaloneModelOps';
@@ -483,8 +484,21 @@ export function useCanvasEventHandlers({
         TOOL_TO_RELATION_KIND[
           getDiagramRegistry((fileNode as VFSFile).diagramType).defaultEdgeType
         ] ?? 'ASSOCIATION';
+      // On a state machine the only line between two vertices is a transition.
+      const sourceVertex = sourceIsNote ? undefined : activeModel?.stateVertices?.[sourceElementId];
+      const targetVertex = targetIsNote ? undefined : activeModel?.stateVertices?.[targetElementId];
+      const isTransition = !!sourceVertex && !!targetVertex;
+      if (isTransition) {
+        const refusal = transitionRefusal(activeModel!, sourceElementId, targetElementId);
+        if (refusal) {
+          useToastStore.getState().show(i18n.t(`stateMachine.validation.${refusal}`));
+          return;
+        }
+      }
       const kind: RelationKind =
-        sourceIsNote || targetIsNote
+        isTransition
+          ? 'TRANSITION'
+          : sourceIsNote || targetIsNote
           ? 'DEPENDENCY'
           : sourceIsPkg && targetIsPkg
             ? 'DEPENDENCY'

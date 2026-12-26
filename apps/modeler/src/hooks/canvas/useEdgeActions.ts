@@ -15,6 +15,7 @@ import { useToastStore } from '../../store/toast.store';
 import { retargetArchLine } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import i18n from 'i18next';
 import { checkErIsaLink } from '../../store/erModelOps';
+import { transitionRefusal } from '../../store/stateMachineModelOps';
 import { deleteArchLine } from '../../features/diagram/hooks/controllers/architectureScenarios';
 
 /**
@@ -191,6 +192,17 @@ export function useEdgeActions({
         : useModelStore.getState().model?.relations[relationId])?.kind;
       if (erKind === 'ER_PARTICIPATION' || erKind === 'ER_ISA_SUPER' || erKind === 'ER_ISA_SUB') return;
 
+      // A transition only turns round where the other direction means something.
+      if (erKind === 'TRANSITION') {
+        const model = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+        const relation = model?.relations[relationId];
+        const refusal = relation && transitionRefusal(model!, relation.targetId, relation.sourceId);
+        if (refusal) {
+          useToastStore.getState().show(i18n.t(`stateMachine.validation.${refusal}`));
+          return;
+        }
+      }
+
       if (isStandalone) {
         const localM = getLocalModel(activeTabId);
         if (!localM) return;
@@ -298,6 +310,21 @@ export function useEdgeActions({
           const ok = end === 'source' ? !!m.erRelationships?.[newElementId] : !!m.erEntities?.[newElementId];
           if (!ok) {
             useToastStore.getState().show(`⚠️ ${i18n.t(end === 'source' ? 'er.toast.sourceMustBeRelationship' : 'er.toast.targetMustBeEntity')}`);
+            return false;
+          }
+        }
+      }
+
+      // A transition joins two vertices, in a direction that means something.
+      {
+        const m = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+        const moved = m?.relations[relationId];
+        if (m && moved?.kind === 'TRANSITION') {
+          const refusal = end === 'source'
+            ? transitionRefusal(m, newElementId, moved.targetId)
+            : transitionRefusal(m, moved.sourceId, newElementId);
+          if (refusal) {
+            useToastStore.getState().show(i18n.t(`stateMachine.validation.${refusal}`));
             return false;
           }
         }

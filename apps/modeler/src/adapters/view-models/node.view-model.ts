@@ -1,3 +1,5 @@
+import type { StateVertexKind } from '../../core/domain/vfs/ir/stateMachine.types';
+
 export interface NodeSectionItem {
   id: string;
   text: string; 
@@ -459,6 +461,35 @@ export interface ActivityControlNodeViewModel {
   onOpenProps?: () => void;
 }
 
+/** A state: its name and, below, what it does on the way in, while there and on the way out. */
+export interface StateViewModel {
+  __brand: 'state';
+  id: string;
+  domainId: string;
+  label: string;
+  /** Already worded, e.g. 'entry / lock()'. */
+  behaviours: string[];
+  manualWidth?: number;
+  manualHeight?: number;
+  colorOverride?: string;
+  borderWidthOverride?: number;
+  borderStyleOverride?: 'solid' | 'dashed' | 'dotted';
+  fontFamilyOverride?: string;
+  fontSizeOverride?: number;
+  onRename: (name: string) => void;
+  onOpenProps: () => void;
+}
+
+/** Any vertex of a state machine that is not a state (UML 2.5 §14.2). */
+export interface PseudostateViewModel {
+  __brand: 'pseudostate';
+  id: string;
+  domainId: string;
+  vertexType: Exclude<StateVertexKind, 'STATE'>;
+  colorOverride?: string;
+  onOpenProps?: () => void;
+}
+
 /** Decision/merge share one glyph (a rhombus); only the fan direction differs. */
 export type ActivityDecisionKindVM = 'DECISION' | 'MERGE';
 
@@ -664,7 +695,9 @@ export type AnyNodeViewModel =
   | ErRelationshipViewModel
   | ErAttributeViewModel
   | ErSpecializationViewModel
-  | ArchElementViewModel;
+  | ArchElementViewModel
+  | StateViewModel
+  | PseudostateViewModel;
 
 
 export function isNodeViewModel(vm: AnyNodeViewModel): vm is NodeViewModel {
@@ -741,6 +774,14 @@ export function isCoregionViewModel(vm: AnyNodeViewModel): vm is CoregionViewMod
 
 export function isActivityActionViewModel(vm: AnyNodeViewModel): vm is ActivityActionViewModel {
   return '__brand' in vm && vm.__brand === 'activityAction';
+}
+
+export function isStateViewModel(vm: AnyNodeViewModel): vm is StateViewModel {
+  return '__brand' in vm && vm.__brand === 'state';
+}
+
+export function isPseudostateViewModel(vm: AnyNodeViewModel): vm is PseudostateViewModel {
+  return '__brand' in vm && vm.__brand === 'pseudostate';
 }
 
 export function isActivityControlNodeViewModel(

@@ -29,6 +29,7 @@ import type {
   DiagramView,
   ViewNode,
 } from '../core/domain/vfs/vfs.types';
+import type { StateVertexKind } from '../core/domain/vfs/vfs.types';
 
 const FILE_ID = 'e2e-file';
 
@@ -530,6 +531,49 @@ function buildErProject(spec: E2EErSpec): { project: LibreUMLProject; model: Sem
   return { project, model: model as unknown as SemanticModel };
 }
 
+export interface E2EStateSpec {
+  vertices: { id: string; vnId: string; type: StateVertexKind; name?: string; x: number; y: number; entry?: string; parentStateId?: string }[];
+  transitions?: { id: string; source: string; target: string; trigger?: string; guard?: string; effect?: string }[];
+  /** false keeps the machine in the project's shared model. */
+  standalone?: boolean;
+}
+
+/** Builds a STATE_MACHINE_DIAGRAM project from a seed spec. */
+function buildStateProject(spec: E2EStateSpec): { project: LibreUMLProject; model: SemanticModel } {
+  const now = Date.now();
+  const model = emptyModel();
+  model.stateMachines = { sm: { id: 'sm', kind: 'STATE_MACHINE', name: 'Order' } };
+  model.stateVertices = Object.fromEntries(spec.vertices.map((v) => [v.id, {
+    id: v.id, kind: 'STATE_VERTEX' as const, vertexType: v.type, stateMachineId: 'sm', name: v.name ?? '',
+    ...(v.entry ? { entry: v.entry } : {}), ...(v.parentStateId ? { parentStateId: v.parentStateId } : {}),
+  }]));
+  for (const t of spec.transitions ?? []) {
+    model.relations[t.id] = {
+      id: t.id, kind: 'TRANSITION', sourceId: t.source, targetId: t.target,
+      trigger: t.trigger, guard: t.guard, effect: t.effect,
+    };
+  }
+  const content = {
+    diagramId: FILE_ID,
+    nodes: spec.vertices.map((v) => ({ id: v.vnId, elementId: v.id, x: v.x, y: v.y })),
+    edges: (spec.transitions ?? []).map((t) => ({ id: `ve-${t.id}`, relationId: t.id, waypoints: [] })),
+  } as unknown as DiagramView;
+  const isStandalone = spec.standalone !== false;
+  const project = {
+    id: 'e2e-project', projectName: 'E2E', version: '1.0.0', domainModelId: 'e2e-dm',
+    nodes: {
+      [FILE_ID]: {
+        id: FILE_ID, name: 'E2E.luml', type: 'FILE', parentId: null,
+        diagramType: 'STATE_MACHINE_DIAGRAM', extension: '.luml', isExternal: false,
+        standalone: isStandalone, content, ...(isStandalone ? { localModel: model } : {}),
+        createdAt: now, updatedAt: now,
+      },
+    },
+    createdAt: now, updatedAt: now,
+  } as unknown as LibreUMLProject;
+  return { project, model };
+}
+
 export interface E2ENodeRect { x: number; y: number; width: number; height: number; }
 
 export interface E2EApi {
@@ -540,6 +584,8 @@ export interface E2EApi {
   seedActivity: (spec: E2EActivitySpec) => void;
   /** Pick the palette connection tool (the harness renders no palette). */
   setConnectionMode: (mode: string) => void;
+  /** Seed a state machine diagram. */
+  seedStates: (spec: E2EStateSpec) => void;
   /** Seed an ER diagram (Chen / crow's foot). */
   seedEr: (spec: E2EErSpec) => void;
   /**
@@ -643,6 +689,14 @@ export default function E2EHarness() {
       forceHitRedraw();
     };
 
+    const seedStates = (spec: E2EStateSpec) => {
+      const { project, model } = buildStateProject(spec);
+      useVFSStore.getState().loadProject(project);
+      if (spec.standalone === false) useModelStore.getState().loadModel(model);
+      useWorkspaceStore.getState().openTab(FILE_ID);
+      forceHitRedraw();
+    };
+
     const seedArchitecture = (level: ArchSeed = 'CONTEXT', standalone = false) => {
       const { project, model } = buildArchitectureProject(level, standalone);
       useVFSStore.getState().loadProject(project);
@@ -668,6 +722,7 @@ export default function E2EHarness() {
       seedSequence,
       seedActivity,
       seedEr,
+      seedStates,
       setErChenStyle: (style) => setErChenStyle(FILE_ID, style),
       setConnectionMode: (mode) => useWorkspaceStore.getState().setTabConnectionMode(FILE_ID, mode),
       modelDump: (collection) => {

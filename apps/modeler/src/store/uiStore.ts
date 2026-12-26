@@ -52,6 +52,9 @@ export type ActiveModal =
   | "continuation-props"
   | "self-message-warning"
   | "control-flow-props"
+  | "state-props"
+  | "transition-props"
+  | "state-machine-props"
   | "activity-action-props"
   | "activity-partition-props"
   | "activity-props"
@@ -122,6 +125,9 @@ interface UiStoreState {
   openActorProps: (elementId: string) => void;
   openExtendProps: (edgeId: string) => void;
   openControlFlowProps: (edgeId: string) => void;
+  openStateProps: (elementId: string) => void;
+  openTransitionProps: (relationId: string) => void;
+  openStateMachineProps: (machineId: string) => void;
   /** Action/CallOperation node: pick the operation it invokes (ADR-0010). */
   openActivityActionProps: (elementId: string) => void;
   /** Swimlane header: pick the class/actor responsible for the lane (ADR-0010). */
@@ -288,6 +294,9 @@ export const useUiStore = create<UiStoreState>((set) => ({
   openActorProps: (elementId) => set({ activeModal: "actor-props", editingId: elementId }),
   openExtendProps: (edgeId) => set({ activeModal: "extend-props", editingId: edgeId }),
   openControlFlowProps: (edgeId) => set({ activeModal: "control-flow-props", editingId: edgeId }),
+  openStateProps: (elementId) => set({ activeModal: "state-props", editingId: elementId }),
+  openTransitionProps: (relationId) => set({ activeModal: "transition-props", editingId: relationId }),
+  openStateMachineProps: (machineId) => set({ activeModal: "state-machine-props", editingId: machineId }),
   openActivityActionProps: (elementId) => set({ activeModal: "activity-action-props", editingId: elementId }),
   openActivityPartitionProps: (elementId) => set({ activeModal: "activity-partition-props", editingId: elementId }),
   openActivityProps: (activityId) => set({ activeModal: "activity-props", editingId: activityId }),

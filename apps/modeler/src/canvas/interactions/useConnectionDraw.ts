@@ -59,6 +59,8 @@ import {
   isActivityPinViewModel,
   isActivityStructuredViewModel,
   isErEntityViewModel,
+  isStateViewModel,
+  isPseudostateViewModel,
   isArchElementViewModel,
   isErRelationshipViewModel,
   isErAttributeViewModel,
@@ -67,7 +69,8 @@ import {
 } from '../../adapters/view-models/node.view-model';
 import { validateConnection } from '../../util/connectionValidator';
 import type { stereotype, UmlRelationType } from '../../features/diagram/types/diagram.types';
-import type { RelationKind } from '../../core/domain/vfs/vfs.types';
+import type { RelationKind, StateVertexKind } from '../../core/domain/vfs/vfs.types';
+import { canTransition } from '../../store/stateMachineModelOps';
 import { useToastStore } from '../../store/toast.store';
 import { useWorkspaceStore } from '../../store/workspace.store';
 import { TOOL_TO_RELATION_KIND } from './relationKinds';
@@ -131,8 +134,13 @@ const SELF_MESSAGE_MODES = new Set([undefined, 'MESSAGE_SYNC', 'MESSAGE_ASYNC'])
 export function nodeAllowsSelfLoop(vm: AnyNodeViewModel | undefined, mode?: string): boolean {
   if (!vm) return false;
   if (isLifelineViewModel(vm)) return SELF_MESSAGE_MODES.has(mode);
+  // A state may leave and re-enter itself (a self-transition runs exit and entry again).
+  if (isStateViewModel(vm)) return true;
   return mode === 'ER_RELATE' && isErEntityViewModel(vm);
 }
+
+const vertexKindOf = (vm: AnyNodeViewModel): StateVertexKind =>
+  isPseudostateViewModel(vm) ? vm.vertexType : 'STATE';
 
 /** A self-loop must be a real drag: releasing where it started is just a click. */
 const SELF_LOOP_MIN_DRAG = 30;
@@ -179,6 +187,7 @@ export function resolveStereotype(vm: AnyNodeViewModel): stereotype {
   if (isDomainEntityViewModel(vm)) return 'domain_entity';
   if (isLifelineViewModel(vm)) return 'lifeline';
   if (isArchElementViewModel(vm)) return vm.external ? 'arch_external_system' : vm.elementType === 'PERSON' ? 'arch_person' : 'arch_system';
+  if (isStateViewModel(vm) || isPseudostateViewModel(vm)) return 'state_vertex';
   if (isErEntityViewModel(vm)) return 'er_entity';
   if (isErRelationshipViewModel(vm)) return 'er_relationship';
   if (isErAttributeViewModel(vm)) return 'er_attribute';
@@ -592,6 +601,9 @@ export function useConnectionDraw({
       if (SEQUENCE_STEREOTYPES.has(s) || SEQUENCE_STEREOTYPES.has(t)) return null;
       if (ACTIVITY_STEREOTYPES.has(s) || ACTIVITY_STEREOTYPES.has(t)) return null;
       if (ARCH_STEREOTYPES.has(s) || ARCH_STEREOTYPES.has(t)) return null;
+      if (s === 'state_vertex' || t === 'state_vertex') {
+        return s === t && canTransition(vertexKindOf(srcNode.data), vertexKindOf(tgtNode.data));
+      }
       if (ER_STEREOTYPES.has(s) || ER_STEREOTYPES.has(t)) {
         const mode = useWorkspaceStore.getState().connectionModes?.[activeTabId ?? ''] as string | undefined;
         const isa = s === 'er_specialization' || t === 'er_specialization';
@@ -762,6 +774,9 @@ export function useConnectionDraw({
               } else if (SEQUENCE_STEREOTYPES.has(srcStereotype) || SEQUENCE_STEREOTYPES.has(tgtStereotype)) {
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else if (ACTIVITY_STEREOTYPES.has(srcStereotype) || ACTIVITY_STEREOTYPES.has(tgtStereotype)) {
+                onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
+              } else if (srcStereotype === 'state_vertex' || tgtStereotype === 'state_vertex') {
+                // onConnect owns the transition rule and its toast.
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else if (ARCH_STEREOTYPES.has(srcStereotype) || ARCH_STEREOTYPES.has(tgtStereotype)) {
                 // The architecture repository owns the rule (and the toast) for its relations.

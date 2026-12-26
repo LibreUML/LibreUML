@@ -12,6 +12,7 @@ import {
   isLifelineViewModel,
   isMessageViewModel,
   isNoteViewModel,
+  isStateViewModel,
   isSystemBoundaryViewModel,
   isUCModuleViewModel,
   isUseCaseViewModel,
@@ -54,6 +55,12 @@ export function nameEditorPlacement(
     return { x: x + 8, y: y + (height - (vm.fontSizeOverride ?? 13)) / 2 };
   }
   if (isActivityStructuredViewModel(vm)) return { x: x + 10, y: y + 4 };
+  // On the name line: heading the behaviours, or centred when the name is all there is.
+  if (isStateViewModel(vm)) {
+    const fontSize = vm.fontSizeOverride ?? 13;
+    const headed = vm.behaviours.length > 0 || height > 48;
+    return { x: x + 8, y: y + ((headed ? 30 : height) - fontSize - 6) / 2 };
+  }
   // The caption sits below the pin square.
   if (isActivityPinViewModel(vm)) return { x, y: y + height - (vm.fontSizeOverride ?? 11) };
   if (isActivityPartitionViewModel(vm)) return { x, y };

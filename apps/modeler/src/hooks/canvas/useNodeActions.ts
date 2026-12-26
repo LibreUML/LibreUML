@@ -15,6 +15,7 @@ import {
   activityNodeDeleteCascadeIds,
 } from '../../store/activityModelOps';
 import { applyDeleteErElement, erDeleteCascadeIds } from '../../store/erModelOps';
+import { applyDeleteStateVertex, applyDuplicateStateVertex, stateVertexSubtree } from '../../store/stateMachineModelOps';
 import { undoTransaction, withUndo } from '../../core/undo/undoBridge';
 import type {
   DiagramView,
@@ -159,6 +160,7 @@ export function useNodeActions({
           localM.ucModules?.[elementId]?.name ??
           (localM.activityNodes?.[elementId]?.name || localM.activityNodes?.[elementId]?.activityType) ??
           localM.activityPartitions?.[elementId]?.name ??
+          (localM.stateVertices?.[elementId]?.name || localM.stateVertices?.[elementId]?.vertexType) ??
           localM.erEntities?.[elementId]?.name ??
           localM.erRelationships?.[elementId]?.name ??
           localM.erAttributes?.[elementId]?.name ??
@@ -168,7 +170,9 @@ export function useNodeActions({
         // Deleting an activity node can take more than one ViewNode with it
         // (a pin's owner takes the pin too, A6.2) — computed against the
         // model as it stands now, before anything below mutates it.
-        const removedElementIds = localM.activityNodes?.[elementId]
+        const removedElementIds = localM.stateVertices?.[elementId]
+          ? stateVertexSubtree(localM, elementId)
+          : localM.activityNodes?.[elementId]
           ? activityNodeDeleteCascadeIds(localM, elementId)
           : erDeleteCascadeIds(localM, elementId).size > 0
             ? erDeleteCascadeIds(localM, elementId)
@@ -198,6 +202,7 @@ export function useNodeActions({
               // silently dropped the ViewNode and left the IR node orphaned.
               else if (lm.activityNodes?.[elementId])      { applyDeleteActivityNode(lm, elementId); }
               else if (lm.activityPartitions?.[elementId]) { applyDeleteActivityPartition(lm, elementId); }
+              else if (lm.stateVertices?.[elementId])      { applyDeleteStateVertex(lm, elementId); }
               else { applyDeleteErElement(lm, elementId); }
               cascadeDeleteRelations(lm, elementId);
               // ADR-0010: a deleted class/actor/use case can't stay traced from a
@@ -232,6 +237,7 @@ export function useNodeActions({
           ms.model.ucModules?.[elementId]?.name ??
           (ms.model.activityNodes?.[elementId]?.name || ms.model.activityNodes?.[elementId]?.activityType) ??
           ms.model.activityPartitions?.[elementId]?.name ??
+          (ms.model.stateVertices?.[elementId]?.name || ms.model.stateVertices?.[elementId]?.vertexType) ??
           ms.model.erEntities?.[elementId]?.name ??
           ms.model.erRelationships?.[elementId]?.name ??
           ms.model.erAttributes?.[elementId]?.name ??
@@ -240,7 +246,9 @@ export function useNodeActions({
 
         // Same reasoning as the standalone branch above: computed against
         // the model as it stands now, before the 'model' mutation below runs.
-        const removedElementIds = ms.model.activityNodes?.[elementId]
+        const removedElementIds = ms.model.stateVertices?.[elementId]
+          ? stateVertexSubtree(ms.model, elementId)
+          : ms.model.activityNodes?.[elementId]
           ? activityNodeDeleteCascadeIds(ms.model, elementId)
           : erDeleteCascadeIds(ms.model, elementId).size > 0
             ? erDeleteCascadeIds(ms.model, elementId)
@@ -279,6 +287,7 @@ export function useNodeActions({
                 // diagram while the IR node stayed behind forever.
                 else if (draft.model.activityNodes?.[elementId])      { applyDeleteActivityNode(draft.model, elementId); }
                 else if (draft.model.activityPartitions?.[elementId]) { applyDeleteActivityPartition(draft.model, elementId); }
+                else if (draft.model.stateVertices?.[elementId])      { applyDeleteStateVertex(draft.model, elementId); }
                 else { applyDeleteErElement(draft.model, elementId); }
                 cascadeDeleteRelations(draft.model, elementId);
                 // ADR-0010: same cascade as the standalone branch above.
@@ -368,6 +377,7 @@ export function useNodeActions({
         const iface = localM.interfaces[elementId];
         const enm = localM.enums[elementId];
         const domainEntity = localM.domainEntities?.[elementId];
+        const vertex = localM.stateVertices?.[elementId];
 
         undoTransaction({
           label: 'Duplicate Node',
@@ -428,6 +438,8 @@ export function useNodeActions({
                 const existingNames = Object.values(lm.enums).map((e: any) => e.name);
                 const newName = getNextName(existingNames, enm.name);
                 lm.enums[newElementId] = { ...enm, id: newElementId, name: newName };
+              } else if (vertex) {
+                applyDuplicateStateVertex(lm, vertex.id, newElementId);
               }
               lm.updatedAt = Date.now();
 
@@ -445,6 +457,7 @@ export function useNodeActions({
         const iface = ms.model.interfaces[elementId];
         const enm = ms.model.enums[elementId];
         const domainEntity = ms.model.domainEntities?.[elementId];
+        const vertex = ms.model.stateVertices?.[elementId];
 
         // Pre-compute new IDs for attrs/ops outside the transaction so they're consistent
         const attrMap = new Map<string, string>();
@@ -502,6 +515,8 @@ export function useNodeActions({
                   const existingNames = Object.values(m.enums).map((e: any) => e.name);
                   const newName = getNextName(existingNames, enm.name);
                   m.enums[newElementId] = { ...enm, id: newElementId, name: newName };
+                } else if (vertex) {
+                  applyDuplicateStateVertex(m, vertex.id, newElementId);
                 }
                 m.updatedAt = Date.now();
               },

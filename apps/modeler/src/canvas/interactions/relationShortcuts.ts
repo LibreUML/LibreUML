@@ -28,6 +28,8 @@ export const RELATION_KEY_TO_TOOLS: Record<string, readonly string[]> = {
   c: ['composition'],
   i: ['include'],
   x: ['extend'],
+  // State machines
+  t: ['transition'],
   // Sequence-diagram messages
   '1': ['message_sync'],
   '2': ['message_async'],

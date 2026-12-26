@@ -43,6 +43,7 @@ import { useMemo, useState, useRef } from 'react';
 import { Group, Line, Circle, Rect } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import { formatActivityFlowLabel } from './activityFlowLabel';
+import { formatTransitionLabel } from './transitionLabel';
 import type { RelationKind, NodeBorderStyle } from '../../core/domain/vfs/vfs.types';
 import { borderDash } from '../shapes/borderStyle';
 import {
@@ -184,6 +185,9 @@ export interface KonvaEdgeProps {
   guard?: string;
   /** CONTROL_FLOW/OBJECT_FLOW weight, e.g. '5' or '*' — rendered as `{weight}` (A2). */
   weight?: string;
+  /** TRANSITION only: with `guard`, reads `trigger [guard] / effect`. */
+  trigger?: string;
+  effect?: string;
   /**
    * CONTROL_FLOW/OBJECT_FLOW only (v1.1): the interrupting edge of an
    * INTERRUPTIBLE_REGION — dashes the line and prefixes the flow label
@@ -280,6 +284,8 @@ export default function KonvaEdge({
   condition,
   guard,
   weight,
+  trigger,
+  effect,
   isInterrupting,
   anchorLocked = false,
   sourceHandle,
@@ -472,7 +478,9 @@ export default function KonvaEdge({
           label={label}
           labelShift={labelShift}
           condition={condition}
-          flowLabel={formatActivityFlowLabel(guard, weight, isInterrupting)}
+          flowLabel={kind === 'TRANSITION'
+            ? formatTransitionLabel(trigger, guard, effect)
+            : formatActivityFlowLabel(guard, weight, isInterrupting)}
           onSelect={onSelect}
           onDblClick={onDblClick}
           onContextMenu={onContextMenu}

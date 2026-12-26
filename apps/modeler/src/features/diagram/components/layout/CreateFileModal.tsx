@@ -43,7 +43,7 @@ const DIAGRAM_TYPE_CONFIG: DiagramTypeConfig[] = [
   { type: "ACTIVITY_DIAGRAM",      label: "Activity",   icon: Activity,        enabled: true, hintKey: "createFileModal.activityHint" },
   { type: "ER_DIAGRAM",           label: "ER",        icon: Table2,          enabled: true, hintKey: "createFileModal.erHint" },
   { type: "ARCHITECTURE_DIAGRAM", label: "Architecture", icon: Boxes,        enabled: true, hintKey: "createFileModal.architectureHint" },
-  { type: "STATE_MACHINE_DIAGRAM", label: "State",      icon: GitBranch,       enabled: false },
+  { type: "STATE_MACHINE_DIAGRAM", label: "State",      icon: GitBranch,       enabled: true },
   { type: "COMPONENT_DIAGRAM",     label: "Component",  icon: Puzzle,          enabled: false },
   { type: "DEPLOYMENT_DIAGRAM",    label: "Deployment", icon: Server,          enabled: false },
   { type: "PACKAGE_DIAGRAM",       label: "Package",    icon: Package,         enabled: false },

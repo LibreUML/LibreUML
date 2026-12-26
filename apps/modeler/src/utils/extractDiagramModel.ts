@@ -15,7 +15,7 @@ const MEMBER_LISTS = new Set(['packages', 'systemBoundaries', 'ucModules']);
 /** A field saying that the entry is part of, or hangs from, another element. */
 const BELONGS_TO = [
   'activityId', 'lifelineId', 'sourceLifelineId', 'targetLifelineId', 'coveredLifelineIds',
-  'ownerFragmentId', 'beforeMessageId', 'fromMessageId',
+  'ownerFragmentId', 'beforeMessageId', 'fromMessageId', 'parentStateId',
 ];
 
 export function extractDiagramModel(view: DiagramView, model: SemanticModel): SemanticModel {

@@ -13,6 +13,7 @@ import {
   clearObjectNodeClassifierRefs,
   clearRepresentsRef,
 } from '../activityModelOps';
+import { clearStateMachineContextRefs } from '../stateMachineModelOps';
 import { newId, touch, type OpsContext } from './context';
 import { registerPackage } from './packageOps';
 import { cascadeDeleteRelations } from './relationOps';
@@ -75,6 +76,7 @@ export function classifierOps({ commit, read }: OpsContext) {
         clearArchTraces(model, id);
         clearRepresentsRef(model, id);
         clearObjectNodeClassifierRefs(model, id);
+        clearStateMachineContextRefs(model, id);
         touch(model);
       });
     },

@@ -91,7 +91,9 @@ export function useEdgeInteractions({
         if (relationId) openExtendProps(relationId);
         return;
       }
-      if (edge.kind === 'CONTROL_FLOW' || edge.kind === 'OBJECT_FLOW') {
+      if (edge.kind === 'TRANSITION') {
+        if (relationId) useUiStore.getState().openTransitionProps(relationId);
+      } else if (edge.kind === 'CONTROL_FLOW' || edge.kind === 'OBJECT_FLOW') {
         if (relationId) openControlFlowProps(relationId);
         return;
       }

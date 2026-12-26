@@ -6,9 +6,10 @@ import { commitArchPatch, planAddArchElement } from '../../store/architectureMod
 import { ARCH_TOOLS, DEFAULT_ARCH_VIEWPOINT, archDefaultName, archParentFor } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import { applyCreateErSpecialization, applyCreateErEntity, applyCreateErRelationship } from '../../store/erModelOps';
 import { getOrCreateActivityId, applyCreateActivityNode, applyCreateActivityPartition } from '../../store/activityModelOps';
+import { getOrCreateStateMachineId, applyCreateStateVertex } from '../../store/stateMachineModelOps';
 import { DEFAULT_PARTITION_WIDTH } from '../engine/partitionLayout';
 import { SN_DEFAULT_W, SN_DEFAULT_H } from '../shapes/StructuredNodeShape';
-import type { DiagramView, SemanticModel, ActivityNodeKind } from '../../core/domain/vfs/vfs.types';
+import type { DiagramView, SemanticModel, ActivityNodeKind, StateVertexKind } from '../../core/domain/vfs/vfs.types';
 import type { stereotype } from '../../features/diagram/types/diagram.types';
 import { SB_DEFAULT_W, SB_DEFAULT_H } from '../shapes/SystemBoundaryShape';
 import { UCM_DEFAULT_W, UCM_DEFAULT_H } from '../shapes/UCModuleShape';
@@ -42,6 +43,22 @@ function controlNodeDropConfig(activityType: ActivityNodeKind): DropConfig {
       const activityId = getOrCreateActivityId(lm, existingViewNodes, 'Activity');
       applyCreateActivityNode(lm, id, { activityType, activityId, name: '' });
     },
+  };
+}
+
+/** A state gets the next free name; pseudostates have none, their glyph says what they are. */
+function stateVertexDropConfig(vertexType: StateVertexKind): DropConfig {
+  const apply = (m: any, id: string, name: string, existingViewNodes: readonly { elementId: string }[] = []) => {
+    const stateMachineId = getOrCreateStateMachineId(m, existingViewNodes, 'State Machine');
+    applyCreateStateVertex(m, id, { vertexType, stateMachineId, name });
+  };
+  return {
+    getNextName: (model) =>
+      vertexType === 'STATE'
+        ? getNextVFSName(Object.values(model.stateVertices ?? {}).map((v) => v.name), 'State')
+        : '',
+    applyToModelDraft: (m, id, name, _isExternal, existingViewNodes) => apply(m, id, name, existingViewNodes),
+    applyToLocalModelDraft: (lm, id, name, existingViewNodes) => apply(lm, id, name, existingViewNodes),
   };
 }
 
@@ -365,6 +382,16 @@ export const VFS_DROP_CONFIG: Partial<Record<stereotype, DropConfig>> = {
       applyCreateActivityNode(lm, id, { activityType: 'CALL_OPERATION', activityId, name });
     },
   },
+  sm_state: stateVertexDropConfig('STATE'),
+  sm_initial: stateVertexDropConfig('INITIAL'),
+  sm_final: stateVertexDropConfig('FINAL'),
+  sm_choice: stateVertexDropConfig('CHOICE'),
+  sm_junction: stateVertexDropConfig('JUNCTION'),
+  sm_fork: stateVertexDropConfig('FORK'),
+  sm_join: stateVertexDropConfig('JOIN'),
+  sm_shallow_history: stateVertexDropConfig('SHALLOW_HISTORY'),
+  sm_deep_history: stateVertexDropConfig('DEEP_HISTORY'),
+  sm_terminate: stateVertexDropConfig('TERMINATE'),
   initial_node: controlNodeDropConfig('INITIAL'),
   activity_final: controlNodeDropConfig('ACTIVITY_FINAL'),
   flow_final: controlNodeDropConfig('FLOW_FINAL'),

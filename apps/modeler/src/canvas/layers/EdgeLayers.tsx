@@ -117,6 +117,8 @@ export function EdgeLabels({
           condition={edge.condition}
           guard={edge.guard}
           weight={edge.weight}
+          trigger={edge.trigger}
+          effect={edge.effect}
           isInterrupting={edge.isInterrupting}
           er={edge.er}
           isHighlighted={highlightedEdgeIds.has(edge.id) || selectedEdgeId === edge.id}

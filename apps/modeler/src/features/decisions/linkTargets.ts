@@ -17,7 +17,7 @@ export interface LinkTarget {
 const ELEMENT_COLLECTIONS = [
   'archElements', 'archScenarios', 'classes', 'interfaces', 'enums', 'dataTypes', 'actors', 'useCases',
   'domainEntities', 'erEntities', 'erRelationships', 'components', 'nodes', 'artifacts',
-  'activities', 'lifelines', 'packages',
+  'activities', 'stateMachines', 'stateVertices', 'lifelines', 'packages',
 ] as const;
 
 export function listLinkTargets(

@@ -5,6 +5,7 @@ export * from './domain-model.types';
 export * from './sequence-diagram.types';
 export * from './activity-diagram.types';
 export * from './er-diagram.types';
+export * from './state-machine.types';
 
 import type { ClassDiagramNode } from './class-diagram.types';
 import type { UseCaseDiagramNode } from './use-case.types';
@@ -12,6 +13,7 @@ import type { DomainModelDiagramNode } from './domain-model.types';
 import type { SequenceDiagramNode } from './sequence-diagram.types';
 import type { ActivityDiagramNode } from './activity-diagram.types';
 import type { ErDiagramNode } from './er-diagram.types';
+import type { StateMachineDiagramNode } from './state-machine.types';
 
 export type DomainNode =
   | ClassDiagramNode
@@ -19,7 +21,8 @@ export type DomainNode =
   | DomainModelDiagramNode
   | SequenceDiagramNode
   | ActivityDiagramNode
-  | ErDiagramNode;
+  | ErDiagramNode
+  | StateMachineDiagramNode;
 
 export const isClassDiagramNode = (node: DomainNode): node is ClassDiagramNode => {
   return ['CLASS', 'INTERFACE', 'ABSTRACT_CLASS', 'ENUM', 'NOTE'].includes(node.type);

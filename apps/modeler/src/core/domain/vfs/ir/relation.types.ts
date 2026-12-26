@@ -50,8 +50,12 @@ export interface IRRelation {
   isExternal?: boolean;
   condition?: string;      // «extend» guard condition
   extensionPoint?: string; // «extend» target extension point name
-  /** CONTROL_FLOW / OBJECT_FLOW guard, e.g. '[balance > 0]'. */
+  /** CONTROL_FLOW / OBJECT_FLOW / TRANSITION guard, e.g. 'balance > 0'. */
   guard?: string;
+  /** TRANSITION only: the event that fires it, e.g. 'pay()'. */
+  trigger?: string;
+  /** TRANSITION only: what it does on the way, e.g. 'notify()'. */
+  effect?: string;
   /** CONTROL_FLOW / OBJECT_FLOW weight: '*', '1', or an expression. */
   weight?: string;
   /**

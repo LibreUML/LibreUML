@@ -1,4 +1,6 @@
 import { useCallback } from "react";
+import type { stereotype } from '../types/diagram.types';
+import type { RelationKind } from '../../../core/domain/vfs/vfs.types';
 import { useTranslation } from "react-i18next";
 import { useUiStore } from "../../../store/uiStore";
 import { useWorkspaceStore } from "../../../store/workspace.store";
@@ -62,6 +64,10 @@ interface UseDiagramMenusProps {
   diagramType?: string;
   /** Converts screen-space {x,y} to canvas/world-space coordinates. */
   screenToCanvas: (screen: { x: number; y: number }) => { x: number; y: number };
+  /** Creates what a palette tool creates, centred on a canvas point. */
+  onAddFromPalette: (stereotype: stereotype, point: { x: number; y: number }) => void;
+  /** What an edge of the diagram stands for. */
+  getEdge: (viewEdgeId: string) => { kind: RelationKind; relationId: string } | undefined;
 }
 
 export const useDiagramMenus = ({
@@ -83,6 +89,8 @@ export const useDiagramMenus = ({
   isStandalone = false,
   diagramType,
   screenToCanvas,
+  onAddFromPalette,
+  getEdge,
 }: UseDiagramMenusProps) => {
   const isUseCaseDiagram = diagramType === 'USE_CASE_DIAGRAM';
   const isDomainModelDiagram = diagramType === 'DOMAIN_MODEL_DIAGRAM';
@@ -331,6 +339,24 @@ export const useDiagramMenus = ({
    * yet, and only then does this fall back to creating one (getOrCreateActivityId,
    * same helper the palette-drop path uses), wrapped in its own transaction.
    */
+  /** The properties of the machine this diagram draws; an empty diagram gets one. */
+  const openStateMachineProps = useCallback(() => {
+    const tabId = useWorkspaceStore.getState().activeTabId;
+    if (!tabId) return;
+    const fileNode = useVFSStore.getState().project?.nodes[tabId];
+    if (!fileNode || fileNode.type !== 'FILE' || !isDiagramView((fileNode as VFSFile).content)) return;
+    const view = (fileNode as VFSFile).content as DiagramView;
+    const isStandaloneFile = (fileNode as VFSFile).standalone === true;
+    if (isStandaloneFile) ensureLocalModel(tabId);
+    const model = isStandaloneFile ? getLocalModel(tabId) : useModelStore.getState().model;
+    if (!model) return;
+    const ops = isStandaloneFile ? standaloneModelOps(tabId) : useModelStore.getState();
+    const machineId =
+      view.nodes.map((vn) => model.stateVertices?.[vn.elementId]?.stateMachineId).find(Boolean) ??
+      ops.createStateMachine({ name: 'State Machine' });
+    useUiStore.getState().openStateMachineProps(machineId);
+  }, []);
+
   const openActivityDiagramProps = useCallback(() => {
     const tabId = useWorkspaceStore.getState().activeTabId;
     if (!tabId) return;
@@ -412,6 +438,18 @@ export const useDiagramMenus = ({
             { label: t("contextMenu.pane.addErRelationship"), onClick: () => addVFSNode("ER_RELATIONSHIP", pos()) },
             { label: t("contextMenu.pane.addNote"),           onClick: () => addVFSNode("NOTE", pos()) },
             { label: t("contextMenu.pane.cleanCanvas"),       onClick: onClearCanvas, danger: true },
+          ];
+        }
+        if (diagramType === "STATE_MACHINE_DIAGRAM") {
+          const add = (stereotype: stereotype) => () => onAddFromPalette(stereotype, pos());
+          return [
+            { label: t("contextMenu.pane.addState"),        onClick: add("sm_state") },
+            { label: t("contextMenu.pane.addInitialState"), onClick: add("sm_initial") },
+            { label: t("contextMenu.pane.addFinalState"),   onClick: add("sm_final") },
+            { label: t("contextMenu.pane.addChoice"),       onClick: add("sm_choice") },
+            { label: t("contextMenu.pane.addNote"),         onClick: () => addVFSNode("NOTE", pos()) },
+            { label: t("contextMenu.pane.machineProperties"), onClick: openStateMachineProps },
+            { label: t("contextMenu.pane.cleanCanvas"),     onClick: onClearCanvas, danger: true },
           ];
         }
         if (isActivityDiagram) {
@@ -549,16 +587,29 @@ export const useDiagramMenus = ({
         // "a filled circle has nothing to edit") — nothing for this item to open.
         const isLabellessActivityType = [
           "INITIAL", "ACTIVITY_FINAL", "FLOW_FINAL", "DECISION", "MERGE", "FORK", "JOIN",
-        ].includes(effectiveType ?? "");
+        ].includes(effectiveType ?? "")
+          // State machine pseudostates are just as wordless.
+          || (!!effectiveType?.startsWith("SM_") && effectiveType !== "SM_STATE");
+        const isStateType = effectiveType === "SM_STATE";
         const isNodeExternal = getIsNodeExternal(nodeId);
 
         const baseOptions: { label: string; onClick: () => void; danger?: boolean; icon?: string }[] = [];
 
         if (!isPackageType && !isNoteType && !isLifelineType && !isActivityPartitionType && !isLabellessActivityType && !isErType) {
           baseOptions.push({
-            label: (isUseCaseNodeType || isDomainEntityType || isActivityActionType || isActivityObjectNodeType || isActivityPinType || isActivityStructuredType) ? t("contextMenu.node.rename") : t("contextMenu.node.edit"),
+            label: (isStateType || isUseCaseNodeType || isDomainEntityType || isActivityActionType || isActivityObjectNodeType || isActivityPinType || isActivityStructuredType) ? t("contextMenu.node.rename") : t("contextMenu.node.edit"),
             onClick: () => onEditNode(nodeId),
           });
+        }
+
+        if (isStateType) {
+          const elementId = getElementId(nodeId);
+          if (elementId) {
+            baseOptions.push({
+              label: t("contextMenu.node.stateProperties"),
+              onClick: () => useUiStore.getState().openStateProps(elementId),
+            });
+          }
         }
 
         if (isDomainEntityType) {
@@ -866,6 +917,16 @@ export const useDiagramMenus = ({
       if (menu.type === "edge" && menu.id) {
         const edgeId = menu.id;
 
+        // A transition is what it is: it has no other kind to turn into.
+        const edge = getEdge(edgeId);
+        if (edge?.kind === "TRANSITION") {
+          return [
+            { label: t("contextMenu.edge.transitionProperties"), onClick: () => useUiStore.getState().openTransitionProps(edge.relationId) },
+            { label: t("contextMenu.edge.reverse"), onClick: () => onReverseEdge(edgeId) },
+            { label: t("contextMenu.edge.delete"), onClick: () => onDeleteEdge(edgeId), danger: true },
+          ];
+        }
+
         const typeOptions = [
           {
             label: t("contextMenu.edge.toAssociation"),
@@ -941,6 +1002,9 @@ export const useDiagramMenus = ({
       isStandalone,
       isActivityDiagram,
       openActivityDiagramProps,
+      openStateMachineProps,
+      onAddFromPalette,
+      getEdge,
       diagramType,
       t,
     ]

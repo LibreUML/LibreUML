@@ -261,7 +261,7 @@ export default function EdgeTexts({
       )}
 
       {/* Control/object flow guard + weight (A2, UML 2.5 §15.3) */}
-      {(kind === 'CONTROL_FLOW' || kind === 'OBJECT_FLOW') && flowLabel && (
+      {(kind === 'CONTROL_FLOW' || kind === 'OBJECT_FLOW' || kind === 'TRANSITION') && flowLabel && (
         <Label
           x={labelPositions.centerX}
           y={labelPositions.centerY + 20}

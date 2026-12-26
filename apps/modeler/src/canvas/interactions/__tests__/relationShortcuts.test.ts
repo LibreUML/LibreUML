@@ -78,3 +78,10 @@ describe('mapping integrity', () => {
     }
   });
 });
+
+describe('state machine tool', () => {
+  it('takes T, and only where there are transitions', () => {
+    expect(resolveRelationShortcut('t', ['transition'])).toBe('transition');
+    expect(resolveRelationShortcut('t', ['association'])).toBeNull();
+  });
+});

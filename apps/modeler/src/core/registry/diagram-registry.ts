@@ -6,6 +6,7 @@ import { domainModelDiagramRegistry } from './diagrams/domainModelDiagram';
 import { sequenceDiagramRegistry } from './diagrams/sequenceDiagram';
 import { activityDiagramRegistry } from './diagrams/activityDiagram';
 import { erDiagramRegistry } from './diagrams/erDiagram';
+import { stateMachineDiagramRegistry } from './diagrams/stateMachineDiagram';
 import { architectureDiagramRegistry } from './diagrams/architectureDiagram';
 
 /**
@@ -21,6 +22,7 @@ export const diagramRegistry: DiagramRegistryMap = {
   SEQUENCE_DIAGRAM: sequenceDiagramRegistry,
   ACTIVITY_DIAGRAM: activityDiagramRegistry,
   ER_DIAGRAM: erDiagramRegistry,
+  STATE_MACHINE_DIAGRAM: stateMachineDiagramRegistry,
   ARCHITECTURE_DIAGRAM: architectureDiagramRegistry,
 };
 
@@ -58,6 +60,9 @@ export interface AggregatedTools {
   edges: ToolConfig[];
 }
 
+/** Diagram types whose tools are offered only on their own diagrams. */
+const OWN_PALETTE_ONLY: ReadonlySet<DiagramType> = new Set(['ER_DIAGRAM', 'ARCHITECTURE_DIAGRAM', 'STATE_MACHINE_DIAGRAM']);
+
 /**
  * Merges the `tools.nodes`/`tools.edges` of every registered diagram type into a
  * single de-duplicated palette (first occurrence of each tool id wins). Lets the
@@ -69,9 +74,9 @@ export function getAllTools(): AggregatedTools {
   const nodes = new Map<string, ToolConfig>();
   const edges = new Map<string, ToolConfig>();
   for (const type of getRegisteredDiagramTypes()) {
-    // ER tools make no sense elsewhere: dropped into a class diagram they would
-    // create an ER element that diagram can only draw as an empty class.
-    if (type === 'ER_DIAGRAM' || type === 'ARCHITECTURE_DIAGRAM') continue;
+    // These tools make no sense elsewhere: dropped into a class diagram they would
+    // create an element that diagram can only draw as an empty class.
+    if (OWN_PALETTE_ONLY.has(type)) continue;
     const reg = diagramRegistry[type];
     for (const tool of reg.tools.nodes) if (!nodes.has(tool.id)) nodes.set(tool.id, tool);
     for (const tool of reg.tools.edges) if (!edges.has(tool.id)) edges.set(tool.id, tool);

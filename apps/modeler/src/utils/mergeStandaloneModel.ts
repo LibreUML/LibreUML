@@ -18,7 +18,7 @@ import type { SemanticModel, DiagramView } from '../core/domain/vfs/vfs.types';
 export const MODEL_ELEMENT_COLLECTIONS = [
   'packages', 'classes', 'interfaces', 'enums', 'dataTypes', 'attributes', 'operations',
   'actors', 'useCases', 'systemBoundaries', 'ucModules', 'domainEntities', 'domainAttributes',
-  'activities', 'activityNodes', 'activityPartitions', 'objectInstances', 'components', 'nodes', 'artifacts',
+  'activities', 'activityNodes', 'activityPartitions', 'stateMachines', 'stateVertices', 'objectInstances', 'components', 'nodes', 'artifacts',
   'lifelines', 'messages', 'activations', 'interactionFragments', 'stateInvariants',
   'interactionUses', 'gates', 'generalOrderings', 'timeConstraints', 'coregions', 'continuations', 'relations',
   'erEntities', 'erAttributes', 'erRelationships', 'erSpecializations',

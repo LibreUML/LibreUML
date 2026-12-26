@@ -7,6 +7,7 @@ import UseCaseSpecModal from '../features/diagram/components/modals/UseCaseSpecM
 import ActorPropsModal from '../features/diagram/components/modals/ActorPropsModal';
 import ExtendEdgePropsModal from '../features/diagram/components/modals/ExtendEdgePropsModal';
 import ControlFlowPropsModal from '../features/diagram/components/modals/ControlFlowPropsModal';
+import StateMachineModals from '../features/diagram/components/modals/StateMachineModals';
 import DomainEntityPropsModal from '../features/diagram/components/modals/DomainEntityPropsModal';
 import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPropsModal';
 import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
@@ -43,6 +44,7 @@ export default function CanvasDialogs({ locateLine }: { locateLine: ComponentPro
       <ActorPropsModal />
       <ExtendEdgePropsModal />
       <ControlFlowPropsModal />
+      <StateMachineModals />
       <DomainEntityPropsModal />
       <ErEntityPropsModal />
       <ErRelationshipPropsModal />

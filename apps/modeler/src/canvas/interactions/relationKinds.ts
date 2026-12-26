@@ -27,6 +27,8 @@ export const TOOL_TO_RELATION_KIND: Record<string, RelationKind> = {
   OBJECT_FLOW:    'OBJECT_FLOW',
   // Activity diagrams (v1.1)
   EXCEPTION_HANDLER: 'EXCEPTION_HANDLER',
+  // State machines
+  TRANSITION: 'TRANSITION',
   // ER diagrams
   ER_PARTICIPATION: 'ER_PARTICIPATION',
   // «Relacionar»: entity → entity creates the relationship + 2 participations (erCommands).

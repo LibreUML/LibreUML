@@ -126,6 +126,23 @@ const CASES: Case[] = [
     expected: { activities: 1, activityNodes: 2, activityPartitions: 1, relations: 1 },
   },
   {
+    // The machine travels with its states, the one inside another included.
+    type: 'STATE_MACHINE_DIAGRAM',
+    model: {
+      classes: { order: { id: 'order', kind: 'CLASS', name: 'Order', attributeIds: [], operationIds: [] } },
+      stateMachines: { m1: { id: 'm1', kind: 'STATE_MACHINE', name: 'Order', contextClassifierId: 'order' } },
+      stateVertices: {
+        start: { id: 'start', kind: 'STATE_VERTEX', vertexType: 'INITIAL', stateMachineId: 'm1', name: '' },
+        open: { id: 'open', kind: 'STATE_VERTEX', vertexType: 'STATE', stateMachineId: 'm1', name: 'Open', entry: 'lock()' },
+        // Nested and not drawn: it is part of the state that is.
+        inner: { id: 'inner', kind: 'STATE_VERTEX', vertexType: 'STATE', stateMachineId: 'm1', name: 'Editing', parentStateId: 'open' },
+      },
+      relations: { t: { id: 't', kind: 'TRANSITION', sourceId: 'start', targetId: 'open', effect: 'log()' } },
+    },
+    view: { nodes: [node('start'), node('open', 200)], edges: [edge('t')] },
+    expected: { stateMachines: 1, stateVertices: 3, relations: 1 },
+  },
+  {
     type: 'SEQUENCE_DIAGRAM',
     model: {
       lifelines: { l1: { id: 'l1', name: 'a' }, l2: { id: 'l2', name: 'b' } },

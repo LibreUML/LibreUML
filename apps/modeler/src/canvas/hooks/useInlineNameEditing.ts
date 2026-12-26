@@ -17,6 +17,7 @@ import {
   isLifelineViewModel,
   isMessageViewModel,
   isNoteViewModel,
+  isStateViewModel,
   isSystemBoundaryViewModel,
   isUCModuleViewModel,
   isUseCaseViewModel,
@@ -248,6 +249,14 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
           startInlineEditing(shapeId, vm.label, 'name',
             { x: screenPos.x, y: screenPos.y },
             { width: width - 16, height: fontSize + 6 },
+            (text) => vm.onRename!(text));
+        }
+      } else if (isStateViewModel(vm)) {
+        const { width } = getShapeSize(vm);
+        if (vm.onRename) {
+          startInlineEditing(shapeId, vm.label, 'name',
+            { x: screenPos.x, y: screenPos.y },
+            { width: width - 16, height: (vm.fontSizeOverride ?? 13) + 6 },
             (text) => vm.onRename!(text));
         }
       } else if (isActivityStructuredViewModel(vm)) {

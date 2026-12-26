@@ -95,6 +95,7 @@ import { isArchElementViewModel,
   isLifelineViewModel,
   isMessageViewModel,
   isActivityActionViewModel,
+  isStateViewModel,
   isActivityPartitionViewModel,
   isActivityObjectNodeViewModel,
   isActivityPinViewModel,
@@ -823,7 +824,7 @@ export default function KonvaCanvas() {
   // Single-key relation/connection tool shortcuts (diagram-aware).
   useRelationShortcuts();
 
-  const { onDragOver: handleDragOver, onDrop: handleDrop, duplicateModal, hierarchyModal, crossDiagramModal, packageRestoreModal } = useKonvaDnD({ stageRef });
+  const { onDragOver: handleDragOver, onDrop: handleDrop, createNodeFromStereotype, duplicateModal, hierarchyModal, crossDiagramModal, packageRestoreModal } = useKonvaDnD({ stageRef });
 
   const { menu, onPaneContextMenu, onNodeContextMenu, closeMenu } = useContextMenu();
 
@@ -996,7 +997,7 @@ export default function KonvaCanvas() {
   const { getMenuOptions } = useDiagramMenus({
     onEditNode: (nodeId) => {
       const shape = shapes.find((s) => s.id === nodeId);
-      if (shape && (isActorViewModel(shape.data) || isUseCaseViewModel(shape.data) || isSystemBoundaryViewModel(shape.data) || isLifelineViewModel(shape.data) || isActivityActionViewModel(shape.data) || isActivityObjectNodeViewModel(shape.data) || isActivityPinViewModel(shape.data) || isActivityStructuredViewModel(shape.data))) {
+      if (shape && (isActorViewModel(shape.data) || isUseCaseViewModel(shape.data) || isSystemBoundaryViewModel(shape.data) || isLifelineViewModel(shape.data) || isStateViewModel(shape.data) || isActivityActionViewModel(shape.data) || isActivityObjectNodeViewModel(shape.data) || isActivityPinViewModel(shape.data) || isActivityStructuredViewModel(shape.data))) {
         startElementRename(nodeId);
         closeMenu();
         return;
@@ -1070,6 +1071,11 @@ export default function KonvaCanvas() {
       vfsController.deleteEdgeById(edgeId);
       closeMenu();
     },
+    onAddFromPalette: (stereotype, point) => createNodeFromStereotype(stereotype, point),
+    getEdge: (edgeId) => {
+      const data = vfsController.edges.find((e) => e.id === edgeId)?.data;
+      return data ? { kind: data.kind, relationId: data.domainId } : undefined;
+    },
     onReverseEdge: (edgeId) => {
       vfsController.reverseEdgeById(edgeId);
       closeMenu();
@@ -1124,6 +1130,8 @@ export default function KonvaCanvas() {
       const activityNode = activeModel.activityNodes?.[viewNode.elementId];
       if (activityNode) return activityNode.activityType;
       if (activeModel.activityPartitions?.[viewNode.elementId]) return 'ACTIVITY_PARTITION';
+      const vertex = activeModel.stateVertices?.[viewNode.elementId];
+      if (vertex) return `SM_${vertex.vertexType}`;
       if (activeModel.erEntities?.[viewNode.elementId]) return 'ER_ENTITY';
       if (activeModel.erRelationships?.[viewNode.elementId]) return 'ER_RELATIONSHIP';
       if (activeModel.erAttributes?.[viewNode.elementId]) return 'ER_ATTRIBUTE';

@@ -84,4 +84,9 @@ export const NODE_KIND_FIXTURES: Record<NodeKind, AnyNodeViewModel> = {
     __brand: 'archElement', ...common, elementType: 'SYSTEM', name: 'Gastos', external: false,
     description: 'Controla ingresos, gastos, metas y deudas', technology: 'Android',
   },
+  state: {
+    __brand: 'state', ...common, label: 'Pending', behaviours: ['entry / lockOrder()', 'exit / release()'],
+    onRename: () => {}, onOpenProps: () => {},
+  },
+  pseudostate: { __brand: 'pseudostate', ...common, vertexType: 'DEEP_HISTORY' },
 };

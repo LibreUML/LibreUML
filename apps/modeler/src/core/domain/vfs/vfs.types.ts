@@ -6,6 +6,7 @@
 import type { ArchElement, ArchLanguage, ArchRelation, ArchScenario } from '../../architecture/types';
 import type { Decision } from '../../decisions/types';
 import type { ErNotation, IRErAttribute, IRErEntity, IRErRelationship, IRErSpecialization } from './ir/er.types';
+import type { IRStateMachine, IRStateVertex } from './ir/stateMachine.types';
 import type { IRActivation, IRContinuation, IRCoregion, IRGate, IRGeneralOrdering, IRInteractionFragment, IRInteractionUse, IRLifeline, IRMessage, IRStateInvariant, IRTimeConstraint } from './ir/sequence.types';
 import type { IRActivity, IRActivityNode, IRActivityPartition } from './ir/activity.types';
 import type { IRActor, IRSystemBoundary, IRUCModule, IRUseCase } from './ir/useCase.types';
@@ -20,6 +21,7 @@ export * from './ir/activity.types';
 export * from './ir/structure.types';
 export * from './ir/sequence.types';
 export * from './ir/er.types';
+export * from './ir/stateMachine.types';
 export * from './ir/relation.types';
 
 export type VFSNodeType = 'FOLDER' | 'FILE';
@@ -241,6 +243,8 @@ export interface SemanticModel {
   timeConstraints?: Record<string, IRTimeConstraint>;
   coregions?: Record<string, IRCoregion>;
   continuations?: Record<string, IRContinuation>;
+  stateMachines?: Record<string, IRStateMachine>;
+  stateVertices?: Record<string, IRStateVertex>;
   erEntities?: Record<string, IRErEntity>;
   erAttributes?: Record<string, IRErAttribute>;
   erRelationships?: Record<string, IRErRelationship>;
@@ -285,6 +289,7 @@ export type SemanticKind =
   | 'LIFELINE'
   | 'ACTIVITY_NODE'
   | 'ACTIVITY_PARTITION'
+  | 'STATE_VERTEX'
   | 'ER_ENTITY'
   | 'ER_ATTRIBUTE'
   | 'ER_RELATIONSHIP'
@@ -310,6 +315,7 @@ export interface ResolvedElement {
     | IRLifeline
     | IRActivityNode
     | IRActivityPartition
+    | IRStateVertex
     | IRErEntity
     | IRErAttribute
     | IRErRelationship
