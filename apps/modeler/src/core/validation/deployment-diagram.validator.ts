@@ -7,25 +7,33 @@ import type { DomainNode } from '../domain/models/nodes';
 import type { DomainEdge } from '../domain/models/edges';
 import type { BaseValidator } from './base-validator.types';
 import type { ValidationResult } from '../registry/diagram-registry.types';
-import type { SemanticModel } from '../domain/vfs/vfs.types';
+import type { RelationKind, SemanticModel } from '../domain/vfs/vfs.types';
+import { deploymentRelationKind } from '../../store/deploymentModelOps';
 
 const ok: ValidationResult = { isValid: true };
 
 const text = (key: string, values?: Record<string, unknown>) =>
   i18n.t(`deployment.validation.${key}`, values) as string;
 
-const isElement = (node: DomainNode) => node.type === 'DEPLOYMENT_NODE' || node.type === 'ARTIFACT';
+const SORT: Partial<Record<string, 'node' | 'artifact' | 'component'>> = {
+  DEPLOYMENT_NODE: 'node', ARTIFACT: 'artifact', COMPONENT: 'component',
+};
+const isElement = (node: DomainNode) => !!SORT[node.type];
 
 export class DeploymentDiagramValidator implements BaseValidator {
   validateConnection(sourceNode: DomainNode, targetNode: DomainNode, edgeType: string): ValidationResult {
     if (!isElement(sourceNode) || !isElement(targetNode)) return { isValid: false, errors: [text('notDeployment')] };
-    if (sourceNode.id === targetNode.id) return { isValid: false, errors: [text('selfLine')] };
-    if (edgeType === 'DEPLOYMENT' && !(sourceNode.type === 'ARTIFACT' && targetNode.type === 'DEPLOYMENT_NODE')) {
-      return { isValid: false, errors: [text('deployDirection')] };
+    // The canvas rule, asked about these two: it needs to know what sort each is.
+    const model = {
+      nodes: {}, artifacts: {}, components: {},
+    } as unknown as SemanticModel;
+    for (const node of [sourceNode, targetNode]) {
+      (model[`${SORT[node.type]!}s`] as Record<string, unknown>)[node.id] = node;
     }
-    if (edgeType === 'ASSOCIATION' && !(sourceNode.type === 'DEPLOYMENT_NODE' && targetNode.type === 'DEPLOYMENT_NODE')) {
-      return { isValid: false, errors: [text('pathNeedsNodes')] };
-    }
+    const reading = deploymentRelationKind(model, sourceNode.id, targetNode.id, edgeType as RelationKind);
+    if ('refusal' in reading) return { isValid: false, errors: [text(reading.refusal)] };
+    // A path drawn between things that cannot have one.
+    if (edgeType !== reading.kind) return { isValid: false, errors: [text('pathNeedsNodes')] };
     return ok;
   }
 
@@ -36,6 +44,18 @@ export class DeploymentDiagramValidator implements BaseValidator {
 
   validateEdge(edge: DomainEdge, sourceNode: DomainNode, targetNode: DomainNode): ValidationResult {
     return this.validateConnection(sourceNode, targetNode, edge.type);
+  }
+
+  /** Components that no artifact manifests, so nothing says where they run. */
+  validateManifestation(componentIds: readonly string[], model: SemanticModel): ValidationResult {
+    const manifested = new Set(
+      Object.values(model.relations ?? {}).filter((r) => r.kind === 'MANIFESTATION').map((r) => r.targetId),
+    );
+    const warnings = componentIds
+      .map((id) => model.components?.[id])
+      .filter((c) => !!c && !manifested.has(c.id))
+      .map((c) => text('unmanifested', { name: c!.name }));
+    return { isValid: true, errors: [], warnings };
   }
 
   /** Artifacts that nothing says where they run. */

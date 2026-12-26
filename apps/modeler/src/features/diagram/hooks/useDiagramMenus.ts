@@ -459,6 +459,7 @@ export const useDiagramMenus = ({
             { label: t("contextMenu.pane.addDevice"),         onClick: add("dp_device") },
             { label: t("contextMenu.pane.addEnvironment"),    onClick: add("dp_environment") },
             { label: t("contextMenu.pane.addArtifact"),       onClick: add("dp_artifact") },
+            { label: t("contextMenu.pane.addComponent"),      onClick: add("dp_component") },
             { label: t("contextMenu.pane.addNote"),           onClick: () => addVFSNode("NOTE", pos()) },
             { label: t("contextMenu.pane.cleanCanvas"),       onClick: onClearCanvas, danger: true },
           ];
@@ -602,7 +603,7 @@ export const useDiagramMenus = ({
           // State machine pseudostates are just as wordless.
           || (!!effectiveType?.startsWith("SM_") && effectiveType !== "SM_STATE");
         const isStateType = effectiveType === "SM_STATE";
-        const isDeploymentType = effectiveType === "DEPLOYMENT_NODE" || effectiveType === "ARTIFACT";
+        const isDeploymentType = ["DEPLOYMENT_NODE", "ARTIFACT", "COMPONENT"].includes(effectiveType ?? "");
         const isNodeExternal = getIsNodeExternal(nodeId);
 
         const baseOptions: { label: string; onClick: () => void; danger?: boolean; icon?: string }[] = [];

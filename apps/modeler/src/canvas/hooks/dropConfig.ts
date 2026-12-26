@@ -7,7 +7,7 @@ import { ARCH_TOOLS, DEFAULT_ARCH_VIEWPOINT, archDefaultName, archParentFor } fr
 import { applyCreateErSpecialization, applyCreateErEntity, applyCreateErRelationship } from '../../store/erModelOps';
 import { getOrCreateActivityId, applyCreateActivityNode, applyCreateActivityPartition } from '../../store/activityModelOps';
 import { getOrCreateStateMachineId, applyCreateStateVertex } from '../../store/stateMachineModelOps';
-import { applyCreateArtifact, applyCreateDeploymentNode } from '../../store/deploymentModelOps';
+import { applyCreateArtifact, applyCreateComponent, applyCreateDeploymentNode } from '../../store/deploymentModelOps';
 import type { DeploymentNodeKind } from '../../core/domain/vfs/vfs.types';
 import { DEFAULT_PARTITION_WIDTH } from '../engine/partitionLayout';
 import { SN_DEFAULT_W, SN_DEFAULT_H } from '../shapes/StructuredNodeShape';
@@ -101,6 +101,8 @@ function archDropConfig(toolId: string): DropConfig {
 }
 
 export interface DropConfig {
+  /** Never born inside a box it is dropped on. */
+  standsAlone?: boolean;
   getNextName: (model: SemanticModel) => string;
   /**
    * `existingViewNodes` is the dropped-on diagram's current nodes — only
@@ -395,6 +397,12 @@ export const VFS_DROP_CONFIG: Partial<Record<stereotype, DropConfig>> = {
   dp_node: deploymentNodeDropConfig('NODE', 'Node'),
   dp_device: deploymentNodeDropConfig('DEVICE', 'Device'),
   dp_environment: deploymentNodeDropConfig('EXECUTION_ENVIRONMENT', 'Environment'),
+  dp_component: {
+    standsAlone: true,
+    getNextName: (model) => getNextVFSName(Object.values(model.components ?? {}).map((c) => c.name), 'Component'),
+    applyToModelDraft: (m, id, name) => applyCreateComponent(m, id, { name }),
+    applyToLocalModelDraft: (lm, id, name) => applyCreateComponent(lm, id, { name }),
+  },
   dp_artifact: {
     getNextName: (model) => getNextVFSName(Object.values(model.artifacts ?? {}).map((a) => a.name), 'Artifact'),
     applyToModelDraft: (m, id, name) => applyCreateArtifact(m, id, { name }),

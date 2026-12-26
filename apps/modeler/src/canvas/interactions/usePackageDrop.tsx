@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { KonvaEventObject } from 'konva/lib/Node';
 import {
-  isPackageViewModel, isSystemBoundaryViewModel, isUCModuleViewModel, isStateViewModel, isPseudostateViewModel, isDeploymentNodeViewModel, isArtifactViewModel,
+  isPackageViewModel, isSystemBoundaryViewModel, isUCModuleViewModel, isStateViewModel, isPseudostateViewModel, isDeploymentViewModel,
   isErEntityViewModel, isErRelationshipViewModel, isErAttributeViewModel, isErSpecializationViewModel,
 } from '../../adapters/view-models/node.view-model';
 import type { NodeBounds } from '../edges/geometry';
@@ -352,7 +352,7 @@ export function usePackageDrop({
           isErAttributeViewModel(dragged) || isErSpecializationViewModel(dragged) ||
           // Boxes inside boxes are settled where the move is saved (moveNested).
           isStateViewModel(dragged) || isPseudostateViewModel(dragged) ||
-          isDeploymentNodeViewModel(dragged) || isArtifactViewModel(dragged))
+          isDeploymentViewModel(dragged))
       ) return;
 
       const packageBoundsMap = new Map<

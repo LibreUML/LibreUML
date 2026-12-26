@@ -4,7 +4,7 @@ import { deploymentDiagramValidator as validator } from '../deployment-diagram.v
 import type { SemanticModel } from '../../domain/vfs/vfs.types';
 import type { DomainNode } from '../../domain/models/nodes';
 
-const node = (id: string, type: 'DEPLOYMENT_NODE' | 'ARTIFACT' | 'NOTE', name = id) =>
+const node = (id: string, type: 'DEPLOYMENT_NODE' | 'ARTIFACT' | 'COMPONENT' | 'NOTE', name = id) =>
   ({ id, type, name }) as unknown as DomainNode;
 const text = (key: string, values?: Record<string, unknown>) => {
   expect(i18n.exists(`deployment.validation.${key}`)).toBe(true);
@@ -30,6 +30,19 @@ describe('deployment rules', () => {
     expect(check(war, server, 'ASSOCIATION')).toEqual([text('pathNeedsNodes')]);
     expect(check(server, server, 'ASSOCIATION')).toEqual([text('selfLine')]);
     expect(check(node('n', 'NOTE'), server, 'DEPENDENCY')).toEqual([text('notDeployment')]);
+  });
+
+  it('reads «manifest» from an artifact to a component, and warns about one no artifact manifests', () => {
+    const orders = node('orders', 'COMPONENT');
+    expect(check(war, orders, 'MANIFESTATION')).toEqual([]);
+    expect(check(orders, war, 'MANIFESTATION')).toEqual([text('manifestDirection')]);
+    expect(check(orders, server, 'DEPENDENCY')).toEqual([]);
+    const model = {
+      components: { built: { id: 'built', name: 'a' }, ghost: { id: 'ghost', name: 'b' } },
+      relations: { r: { id: 'r', kind: 'MANIFESTATION', sourceId: 'war', targetId: 'built' } },
+    } as unknown as SemanticModel;
+    expect(validator.validateManifestation(['built', 'ghost'], model).warnings)
+      .toEqual([text('unmanifested', { name: 'b' })]);
   });
 
   it('warns about an artifact that runs nowhere, not about one nested or deployed', () => {

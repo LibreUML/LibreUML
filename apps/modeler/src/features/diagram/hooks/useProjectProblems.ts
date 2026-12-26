@@ -188,7 +188,12 @@ function pushRegistryValidation(
 
   if (file.diagramType === 'DEPLOYMENT_DIAGRAM') {
     const shown = Object.keys(model.artifacts ?? {}).filter((id) => nodesById.has(id));
-    for (const message of deploymentDiagramValidator.validateDeployment(shown, model).warnings ?? []) {
+    const parts = Object.keys(model.components ?? {}).filter((id) => nodesById.has(id));
+    const warnings = [
+      ...(deploymentDiagramValidator.validateDeployment(shown, model).warnings ?? []),
+      ...(deploymentDiagramValidator.validateManifestation(parts, model).warnings ?? []),
+    ];
+    for (const message of warnings) {
       problems.push({ id: `validation:${file.id}:dp:${i++}`, severity: 'warning', category: 'validation', message, diagramId: file.id, diagramName: file.name });
     }
   }

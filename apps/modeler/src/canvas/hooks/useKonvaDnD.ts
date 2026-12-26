@@ -494,7 +494,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       });
       // Something created on a box that holds others is born inside it.
       const nesting = boxNestingFor((freshFileNode as VFSFile).diagramType);
-      const holder = nesting && !dropConfig.isVisualOnly && sourceModel
+      const holder = nesting && !dropConfig.isVisualOnly && !dropConfig.standsAlone && sourceModel
         ? planNestedCreation(existingViewNodes, nesting.rules(sourceModel), point, effectivePosition)
         : null;
       const placed = holder

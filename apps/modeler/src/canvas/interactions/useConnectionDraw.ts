@@ -61,7 +61,8 @@ import {
   isErEntityViewModel,
   isStateViewModel,
   isDeploymentNodeViewModel,
-  isArtifactViewModel,
+  isComponentViewModel,
+  isDeploymentViewModel,
   isBoxHolder,
   isPseudostateViewModel,
   isArchElementViewModel,
@@ -194,7 +195,7 @@ export function resolveStereotype(vm: AnyNodeViewModel): stereotype {
   if (isLifelineViewModel(vm)) return 'lifeline';
   if (isArchElementViewModel(vm)) return vm.external ? 'arch_external_system' : vm.elementType === 'PERSON' ? 'arch_person' : 'arch_system';
   if (isStateViewModel(vm) || isPseudostateViewModel(vm)) return 'state_vertex';
-  if (isDeploymentNodeViewModel(vm) || isArtifactViewModel(vm)) return 'deployment_element';
+  if (isDeploymentViewModel(vm)) return 'deployment_element';
   if (isErEntityViewModel(vm)) return 'er_entity';
   if (isErRelationshipViewModel(vm)) return 'er_relationship';
   if (isErAttributeViewModel(vm)) return 'er_attribute';
@@ -622,11 +623,13 @@ export function useConnectionDraw({
       if (s === 'deployment_element' || t === 'deployment_element') {
         if (s !== t) return false;
         const mode = useWorkspaceStore.getState().connectionModes?.[activeTabId ?? ''] as string | undefined;
-        // Which of the two is a node is all the rule needs to know.
-        const sides = Object.fromEntries(
-          [srcNode, tgtNode].filter((n) => isDeploymentNodeViewModel(n.data)).map((n) => [n.id, {}]),
-        );
-        const model = { nodes: sides } as unknown as SemanticModel;
+        // What sort each is, is all the rule needs to know.
+        const sorted = (is: (vm: AnyNodeViewModel) => boolean) =>
+          Object.fromEntries([srcNode, tgtNode].filter((n) => is(n.data)).map((n) => [n.id, {}]));
+        const model = {
+          nodes: sorted(isDeploymentNodeViewModel),
+          components: sorted(isComponentViewModel),
+        } as unknown as SemanticModel;
         return 'kind' in deploymentRelationKind(model, srcNodeId, tgtNodeId, TOOL_TO_RELATION_KIND[mode ?? ''] ?? 'ASSOCIATION');
       }
       if (ER_STEREOTYPES.has(s) || ER_STEREOTYPES.has(t)) {

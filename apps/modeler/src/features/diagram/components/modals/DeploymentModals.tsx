@@ -1,6 +1,6 @@
-/** The properties of a node, of an artifact and of the lines between them. */
+/** The properties of a node, artifact or component, and of the lines between them. */
 import { useTranslation } from 'react-i18next';
-import type { DeploymentNodeKind, IRArtifact, IRNode, IRRelation } from '../../../../core/domain/vfs/vfs.types';
+import type { DeploymentNodeKind, IRArtifact, IRComponent, IRNode, IRRelation } from '../../../../core/domain/vfs/vfs.types';
 import { deploymentElement, type DeploymentElement } from '../../../../store/deploymentModelOps';
 import PropsModalShell, { SelectField, TextField } from '../shared/PropsModalShell';
 import { TITLE_INPUT, editorFor, useDraft, type FormProps } from '../shared/elementEditor';
@@ -50,6 +50,25 @@ function ArtifactForm({ element, id, editing: { closeModals, getOps } }: FormPro
   );
 }
 
+function ComponentForm({ element, id, editing: { closeModals, getOps } }: FormProps<IRComponent>) {
+  const { t } = useTranslation();
+  const [draft, set] = useDraft(() => ({ name: element.name }));
+
+  const save = () => {
+    getOps().updateComponent(id, { name: draft.name.trim() || element.name });
+    closeModals();
+  };
+
+  return (
+    <PropsModalShell
+      testId="deployment-props" kicker={t('deployment.component.kicker')} onClose={closeModals} onSave={save}
+      title={<input className={TITLE_INPUT} aria-label={t('deployment.component.name')} autoFocus value={draft.name} onChange={(e) => set({ name: e.target.value })} />}
+    >
+      <p className="text-xs text-[#64748b]">{t('deployment.component.hint')}</p>
+    </PropsModalShell>
+  );
+}
+
 function LineForm({ element, id, editing: { closeModals, getOps } }: FormProps<IRRelation>) {
   const { t } = useTranslation();
   const [draft, set] = useDraft(() => ({ name: element.name ?? '' }));
@@ -70,9 +89,10 @@ function LineForm({ element, id, editing: { closeModals, getOps } }: FormProps<I
 }
 
 function ElementForm(props: FormProps<DeploymentElement>) {
-  return props.element.kind === 'NODE'
-    ? <NodeForm {...props} element={props.element} />
-    : <ArtifactForm {...props} element={props.element} />;
+  const { element } = props;
+  if (element.kind === 'NODE') return <NodeForm {...props} element={element} />;
+  if (element.kind === 'ARTIFACT') return <ArtifactForm {...props} element={element} />;
+  return <ComponentForm {...props} element={element} />;
 }
 
 const ElementPropsModal = editorFor<DeploymentElement>('deployment-props', (m, id) => (m && deploymentElement(m, id)) || null, ElementForm);

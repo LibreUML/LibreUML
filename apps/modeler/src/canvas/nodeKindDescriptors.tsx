@@ -25,9 +25,10 @@ import ControlNodeShape, { getControlNodeShapeSize } from './shapes/ControlNodeS
 import StateShape from './shapes/StateShape';
 import DeploymentNodeShape from './shapes/DeploymentNodeShape';
 import ArtifactShape from './shapes/ArtifactShape';
-import { artifactSize, deploymentNodeSize } from './engine/deploymentSizes';
+import ComponentShape from './shapes/ComponentShape';
+import { artifactSize, componentSize, deploymentNodeSize } from './engine/deploymentSizes';
 import PseudostateShape from './shapes/PseudostateShape';
-import type { ArtifactViewModel, DeploymentNodeViewModel, PseudostateViewModel, StateViewModel } from '../adapters/view-models/node.view-model';
+import type { ArtifactViewModel, ComponentViewModel, DeploymentNodeViewModel, PseudostateViewModel, StateViewModel } from '../adapters/view-models/node.view-model';
 import { pseudostateSize, stateSize } from './engine/stateSizes';
 import DecisionShape, { getDecisionShapeSize } from './shapes/DecisionShape';
 import ForkJoinShape, { getForkJoinShapeSize } from './shapes/ForkJoinShape';
@@ -501,6 +502,17 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
   artifact: describe({
     size: (vm: ArtifactViewModel) => artifactSize(vm),
     render: (vm, { key, common }) => <ArtifactShape key={key} viewModel={vm} {...common} />,
+    editor: 'inlineRename',
+    resize: 'systemBoundary',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
+
+  component: describe({
+    size: (vm: ComponentViewModel) => componentSize(vm),
+    render: (vm, { key, common }) => <ComponentShape key={key} viewModel={vm} {...common} />,
     editor: 'inlineRename',
     resize: 'systemBoundary',
     draggable: true,

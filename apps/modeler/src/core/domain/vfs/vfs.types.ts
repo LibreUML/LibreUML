@@ -11,7 +11,7 @@ import type { IRActivation, IRContinuation, IRCoregion, IRGate, IRGeneralOrderin
 import type { IRActivity, IRActivityNode, IRActivityPartition } from './ir/activity.types';
 import type { IRActor, IRSystemBoundary, IRUCModule, IRUseCase } from './ir/useCase.types';
 import type { IRArtifact, IRComponent, IRNode, IRObjectInstance } from './ir/structure.types';
-export type { DeploymentNodeKind, IRArtifact, IRNode } from './ir/structure.types';
+export type { DeploymentNodeKind, IRArtifact, IRComponent, IRNode } from './ir/structure.types';
 import type { IRAttribute, IRClass, IRDataType, IRDomainAttribute, IRDomainEntity, IREnum, IRInterface, IROperation, IRPackage } from './ir/classifier.types';
 import type { IRRelation } from './ir/relation.types';
 
@@ -293,6 +293,7 @@ export type SemanticKind =
   | 'STATE_VERTEX'
   | 'NODE'
   | 'ARTIFACT'
+  | 'COMPONENT'
   | 'ER_ENTITY'
   | 'ER_ATTRIBUTE'
   | 'ER_RELATIONSHIP'
@@ -321,6 +322,7 @@ export interface ResolvedElement {
     | IRStateVertex
     | IRNode
     | IRArtifact
+    | IRComponent
     | IRErEntity
     | IRErAttribute
     | IRErRelationship

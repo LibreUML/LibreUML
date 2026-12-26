@@ -3,12 +3,13 @@
  * elements of a deployment diagram. The model records the holder as `parentNodeId`.
  */
 import { artifactSize, deploymentNodeSize, nodeHeaderHeight } from '../../../../canvas/engine/deploymentSizes';
-import { deploymentElement } from '../../../../store/deploymentModelOps';
+import { deployedElement } from '../../../../store/deploymentModelOps';
 import type { NestingRules } from './nesting';
 import type { SemanticModel, ViewNode } from '../../../../core/domain/vfs/vfs.types';
 
 export function deploymentNestingRules(model: SemanticModel): NestingRules {
-  const of = (vn: ViewNode) => deploymentElement(model, vn.elementId);
+  // Components stay out: they reach a node through the artifact that manifests them.
+  const of = (vn: ViewNode) => deployedElement(model, vn.elementId);
   return {
     has: (vn) => !!of(vn),
     canHold: (vn) => of(vn)?.kind === 'NODE',

@@ -171,7 +171,8 @@
       "dpNode": "Node",
       "dpDevice": "Device",
       "dpEnvironment": "Execution environment",
-      "dpArtifact": "Artifact"
+      "dpArtifact": "Artifact",
+      "dpComponent": "Component"
     },
     "connections": {
       "title": "Connections",
@@ -197,7 +198,8 @@
       "exceptionHandler": "Exception Handler",
       "transition": "Transition",
       "communicationPath": "Communication path",
-      "deploy": "«deploy»"
+      "deploy": "«deploy»",
+      "manifest": "«manifest»"
     },
     "otherDiagram": "from another diagram",
     "fragments": {
@@ -244,7 +246,8 @@
       "erEntity": "ER entities",
       "state": "States",
       "deploymentNode": "Nodes",
-      "artifact": "Artifacts"
+      "artifact": "Artifacts",
+      "component": "Components"
     }
   },
   "contextMenu": {
@@ -278,7 +281,8 @@
       "addDeploymentNode": "Add node",
       "addDevice": "Add device",
       "addEnvironment": "Add execution environment",
-      "addArtifact": "Add artifact"
+      "addArtifact": "Add artifact",
+      "addComponent": "Add component"
     },
     "node": {
       "duplicate": "Duplicate",
@@ -1004,7 +1008,8 @@
       "DOMAIN_ENTITY": "domain entity",
       "STATE": "state",
       "DEPLOYMENT_NODE": "Node",
-      "ARTIFACT": "Artifact"
+      "ARTIFACT": "Artifact",
+      "COMPONENT": "Component"
     }
   },
   "openFileModal": {
@@ -2605,7 +2610,10 @@
       "pathNeedsNodes": "A communication path joins two nodes.",
       "notDeployment": "Only nodes and artifacts are joined on a deployment diagram.",
       "unnamed": "A deployment element has no name.",
-      "undeployed": "The artifact “{{name}}” is not deployed on any node."
+      "undeployed": "The artifact “{{name}}” is not deployed on any node.",
+      "manifestDirection": "«manifest» runs from an artifact to the component it manifests.",
+      "componentNeedsArtifact": "A component reaches a node through an artifact that manifests it.",
+      "unmanifested": "No artifact manifests the component “{{name}}”."
     },
     "node": {
       "kicker": "Node",
@@ -2630,8 +2638,14 @@
       "kinds": {
         "ASSOCIATION": "Communication path",
         "DEPLOYMENT": "Deployment «deploy»",
-        "DEPENDENCY": "Dependency"
+        "DEPENDENCY": "Dependency",
+        "MANIFESTATION": "Manifestation «manifest»"
       }
+    },
+    "component": {
+      "kicker": "Component",
+      "name": "Component name",
+      "hint": "An artifact manifests it with «manifest»."
     }
   }
 }

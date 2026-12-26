@@ -580,12 +580,12 @@ function buildStateProject(spec: E2EStateSpec): { project: LibreUMLProject; mode
 }
 
 export interface E2EDeploymentSpec {
-  /** `kind` 'ARTIFACT', or what sort of node. A nested element is placed relative to its holder. */
+  /** `kind` 'ARTIFACT' or 'COMPONENT', or what sort of node. A nested element is placed relative to its holder. */
   elements: {
-    id: string; vnId: string; kind: 'ARTIFACT' | DeploymentNodeKind; name: string;
+    id: string; vnId: string; kind: 'ARTIFACT' | 'COMPONENT' | DeploymentNodeKind; name: string;
     x: number; y: number; parentNodeId?: string; fileName?: string;
   }[];
-  lines?: { id: string; kind: 'ASSOCIATION' | 'DEPLOYMENT' | 'DEPENDENCY'; source: string; target: string; name?: string }[];
+  lines?: { id: string; kind: 'ASSOCIATION' | 'DEPLOYMENT' | 'MANIFESTATION' | 'DEPENDENCY'; source: string; target: string; name?: string }[];
   /** false keeps the elements in the project's shared model. */
   standalone?: boolean;
 }
@@ -596,9 +596,12 @@ function buildDeploymentProject(spec: E2EDeploymentSpec): { project: LibreUMLPro
   const model = emptyModel();
   model.nodes = {};
   model.artifacts = {};
+  model.components = {};
   for (const e of spec.elements) {
     const nested = e.parentNodeId ? { parentNodeId: e.parentNodeId } : {};
-    if (e.kind === 'ARTIFACT') {
+    if (e.kind === 'COMPONENT') {
+      model.components[e.id] = { id: e.id, kind: 'COMPONENT', name: e.name, providedInterfaces: [], requiredInterfaces: [] };
+    } else if (e.kind === 'ARTIFACT') {
       model.artifacts[e.id] = { id: e.id, kind: 'ARTIFACT', name: e.name, ...(e.fileName ? { fileName: e.fileName } : {}), ...nested };
     } else {
       model.nodes[e.id] = { id: e.id, kind: 'NODE', name: e.name, nodeType: e.kind, deployedComponents: [], ...nested };

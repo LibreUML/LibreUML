@@ -6,7 +6,7 @@ import { useUiStore } from '../../../../../store/uiStore';
 import type { SemanticModel } from '../../../../../core/domain/vfs/vfs.types';
 
 export interface ExplorerKind {
-  id: 'actor' | 'useCase' | 'domainEntity' | 'erEntity' | 'state' | 'deploymentNode' | 'artifact';
+  id: 'actor' | 'useCase' | 'domainEntity' | 'erEntity' | 'state' | 'deploymentNode' | 'artifact' | 'component';
   titleKey: string;
   badge: string;
   badgeClass: string;
@@ -57,6 +57,12 @@ export const EXPLORER_KINDS: ExplorerKind[] = [
   {
     id: 'artifact', titleKey: 'sidebar.kinds.artifact', badge: 'Ar', badgeClass: 'bg-indigo-500/20 text-indigo-400',
     elements: (m) => Object.values(m.artifacts ?? {}),
+    edit: (id) => useUiStore.getState().openDeploymentProps(id),
+    deletable: true,
+  },
+  {
+    id: 'component', titleKey: 'sidebar.kinds.component', badge: 'Co', badgeClass: 'bg-violet-500/20 text-violet-400',
+    elements: (m) => Object.values(m.components ?? {}),
     edit: (id) => useUiStore.getState().openDeploymentProps(id),
     deletable: true,
   },

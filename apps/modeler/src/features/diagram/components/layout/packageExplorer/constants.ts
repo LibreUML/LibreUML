@@ -22,6 +22,7 @@ export const CLASS_ICON_CONFIG: Record<stereotype, { bg: string; letter: string;
   dp_device: { bg: "#38BDF8", letter: "D", color: "#001f2e" },
   dp_environment: { bg: "#38BDF8", letter: "E", color: "#001f2e" },
   dp_artifact: { bg: "#A5B4FC", letter: "A", color: "#111033" },
+  dp_component: { bg: "#C4B5FD", letter: "C", color: "#1e1b33" },
   deployment_element: { bg: "#38BDF8", letter: "N", color: "#001f2e" },
   sm_junction: { bg: "#F59E0B", letter: "J", color: "#1f1400" },
   sm_fork: { bg: "#F59E0B", letter: "K", color: "#1f1400" },

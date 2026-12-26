@@ -30,8 +30,9 @@ export const RELATION_KEY_TO_TOOLS: Record<string, readonly string[]> = {
   x: ['extend'],
   // State machines
   t: ['transition'],
-  // Deployment diagrams: «deploy»
+  // Deployment diagrams: «deploy» and «manifest»
   p: ['deployment'],
+  m: ['manifestation'],
   // Sequence-diagram messages
   '1': ['message_sync'],
   '2': ['message_async'],

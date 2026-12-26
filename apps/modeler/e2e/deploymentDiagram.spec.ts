@@ -222,3 +222,82 @@ for (const standalone of [true, false]) {
     }
   });
 }
+
+const PARTS = {
+  elements: [
+    { id: 'server', vnId: 'vn-server', kind: 'DEVICE', name: 'Server', x: 80, y: 120 },
+    { id: 'war', vnId: 'vn-war', kind: 'ARTIFACT', name: 'shop', x: 120, y: 360 },
+    { id: 'orders', vnId: 'vn-orders', kind: 'COMPONENT', name: 'Orders', x: 480, y: 360 },
+  ],
+};
+
+for (const standalone of [true, false]) {
+  test.describe(`Deployment components — ${standalone ? 'standalone file' : 'project model'}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto('/__e2e');
+      await page.waitForFunction(() => !!window.__libreumlE2E);
+      await page.evaluate(([spec, own]) => (window.__libreumlE2E as unknown as Harness)
+        .seedDeployment({ ...(spec as object), standalone: own }), [PARTS, standalone] as const);
+      await waitClickable(page, 'vn-orders');
+      await page.getByRole('button', { name: 'No thanks' }).click().catch(() => {});
+    });
+
+    const dump = <T>(page: Page, collection: string) => page.evaluate(
+      ([c, own]) => {
+        const h = window.__libreumlE2E as unknown as Harness;
+        return Object.values((own ? h.modelDump(c as string) : h.projectDump(c as string)) ?? {});
+      },
+      [collection, standalone] as const,
+    ) as Promise<T[]>;
+    const connect = async (page: Page, mode: string, from: string, to: string) => {
+      await page.evaluate((m) => (window.__libreumlE2E as unknown as Harness).setConnectionMode(m), mode);
+      const r = await box(page, from);
+      await dragFromTo(page, { x: r.x + r.width - 4, y: r.y + r.height / 2 }, await middle(page, to));
+    };
+    const texts = (page: Page) => page.evaluate(() => (window.__libreumlE2E as unknown as Harness).stageTexts());
+
+    test('an artifact manifests a component, and a component does not go on a node by itself', async ({ page }) => {
+      expect(await texts(page)).toEqual(expect.arrayContaining(['«component»', 'Orders']));
+      await connect(page, 'ASSOCIATION', 'vn-war', 'vn-orders');
+      await expect.poll(async () => (await dump<Line>(page, 'relations')).length).toBe(1);
+      expect((await dump<Line>(page, 'relations'))[0]).toMatchObject({ kind: 'MANIFESTATION', sourceId: 'war', targetId: 'orders' });
+      await expect.poll(() => texts(page)).toContain('«manifest»');
+
+      await connect(page, 'ASSOCIATION', 'vn-orders', 'vn-server');
+      await expect(page.getByText('A component reaches a node through an artifact that manifests it.')).toBeVisible();
+      expect(await dump<Line>(page, 'relations')).toHaveLength(1);
+    });
+
+    test('a component dragged or dropped onto a node stays outside it', async ({ page }) => {
+      await drag(page, await middle(page, 'vn-orders'), await middle(page, 'vn-server'));
+      await expect.poll(async () => (await viewNode(page, 'vn-orders')).x).toBeLessThan(300);
+      expect((await viewNode(page, 'vn-orders')).parentPackageId ?? null).toBeNull();
+
+      const where = await box(page, 'vn-server');
+      await page.evaluate((point) => {
+        const canvas = document.querySelector('canvas')!;
+        const dataTransfer = new DataTransfer();
+        dataTransfer.setData('application/libreuml-node', 'dp_component');
+        for (const type of ['dragover', 'drop']) {
+          canvas.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX: point.x, clientY: point.y, dataTransfer }));
+        }
+      }, { x: where.x + 20, y: where.y + where.height - 8 });
+      await expect.poll(async () => (await dump<Element>(page, 'components')).length).toBe(2);
+      expect((await getView(page)).nodes.filter((n) => n.parentPackageId)).toHaveLength(0);
+    });
+
+    test('a component is renamed from its properties', async ({ page }) => {
+      const at = await middle(page, 'vn-orders');
+      await page.mouse.click(at.x, at.y, { button: 'right' });
+      await page.getByRole('button', { name: 'Properties', exact: true }).click();
+      const dialog = page.getByTestId('deployment-props');
+      await dialog.getByLabel('Component name').fill('Billing');
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await expect.poll(async () => (await dump<Element>(page, 'components'))[0].name).toBe('Billing');
+
+      await page.getByRole('button', { name: 'Show Bottom Panel' }).click();
+      await page.getByRole('button', { name: /^Problems/ }).click();
+      await expect(page.getByText('No artifact manifests the component “Billing”.')).toBeVisible();
+    });
+  });
+}

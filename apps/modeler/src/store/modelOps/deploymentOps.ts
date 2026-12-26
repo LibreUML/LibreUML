@@ -1,10 +1,12 @@
-import type { IRArtifact, IRNode } from '../../core/domain/vfs/vfs.types';
+import type { IRArtifact, IRComponent, IRNode } from '../../core/domain/vfs/vfs.types';
 import {
   applyCreateArtifact,
+  applyCreateComponent,
   applyCreateDeploymentNode,
   applyDeleteDeploymentElement,
   applySetDeploymentParent,
   applyUpdateArtifact,
+  applyUpdateComponent,
   applyUpdateDeploymentNode,
   deploymentElement,
 } from '../deploymentModelOps';
@@ -32,6 +34,14 @@ export function deploymentOps({ commit, read }: OpsContext) {
     },
     updateArtifact: (id: string, patch: Partial<IRArtifact>) => {
       commit(`Update Artifact: ${named(id)}`, (model) => applyUpdateArtifact(model, id, patch));
+    },
+    createComponent: (data: { name: string }): string => {
+      const id = newId();
+      commit(`Create Component: ${data.name}`, (model) => applyCreateComponent(model, id, data));
+      return id;
+    },
+    updateComponent: (id: string, patch: Partial<IRComponent>) => {
+      commit(`Update Component: ${named(id)}`, (model) => applyUpdateComponent(model, id, patch));
     },
     /** Cascades: what is nested inside and every line touching it go with it. */
     deleteDeploymentElement: (id: string) => {

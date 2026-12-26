@@ -36,6 +36,7 @@ import type {
   IRStateVertex,
   IRNode,
   IRArtifact,
+  IRComponent,
   IRErAttribute,
   IRErRelationship,
   IRErSpecialization,
@@ -270,6 +271,12 @@ export function resolvedElementToDomainNode(
         documentation: a.documentation, createdAt: NOW, updatedAt: NOW,
       } as DomainNode;
     }
+    case 'COMPONENT': {
+      const c = element as IRComponent;
+      return {
+        id: c.id, type: 'COMPONENT', name: c.name, documentation: c.documentation, createdAt: NOW, updatedAt: NOW,
+      } as DomainNode;
+    }
     // PACKAGE / NOTE / UNKNOWN: no validator treats these as a checkable node.
     default:
       return null;
@@ -297,7 +304,7 @@ const PASSTHROUGH_EDGE_KINDS: Partial<Record<DiagramType, Set<string>>> = {
   ACTIVITY_DIAGRAM: new Set(['CONTROL_FLOW', 'OBJECT_FLOW', 'EXCEPTION_HANDLER']),
   ER_DIAGRAM: new Set(['ER_PARTICIPATION', 'ER_ISA_SUPER', 'ER_ISA_SUB']),
   STATE_MACHINE_DIAGRAM: new Set(['TRANSITION']),
-  DEPLOYMENT_DIAGRAM: new Set(['ASSOCIATION', 'DEPLOYMENT', 'DEPENDENCY']),
+  DEPLOYMENT_DIAGRAM: new Set(['ASSOCIATION', 'DEPLOYMENT', 'MANIFESTATION', 'DEPENDENCY']),
 };
 
 /**

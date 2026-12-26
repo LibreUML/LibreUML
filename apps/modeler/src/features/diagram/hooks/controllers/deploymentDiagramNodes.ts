@@ -2,7 +2,7 @@ import { standaloneModelOps } from '../../../../store/standaloneModelOps';
 import { useModelStore } from '../../../../store/model.store';
 import { useUiStore } from '../../../../store/uiStore';
 import type { ViewNode } from '../../../../core/domain/vfs/vfs.types';
-import type { ArtifactViewModel, DeploymentNodeViewModel } from '../../../../adapters/view-models/node.view-model';
+import type { ArtifactViewModel, ComponentViewModel, DeploymentNodeViewModel } from '../../../../adapters/view-models/node.view-model';
 import { deploymentElement } from '../../../../store/deploymentModelOps';
 import { getAbsolutePosition, makeNoteNode, type NodeBuilderContext } from './sharedNodeBuilders';
 import { nestedBoxesOf } from './nesting';
@@ -42,6 +42,15 @@ export function buildDeploymentDiagramNodes(ctx: NodeBuilderContext) {
       fontSizeOverride: vn.fontSize,
       onOpenProps: () => useUiStore.getState().openDeploymentProps(vn.elementId),
     };
+
+    if (element.kind === 'COMPONENT') {
+      const component: ComponentViewModel = {
+        ...shared,
+        __brand: 'component',
+        onRename: (name) => ops().updateComponent(vn.elementId, { name }),
+      };
+      return [nodeOf(vn, 'umlComponent', component)];
+    }
 
     if (element.kind === 'ARTIFACT') {
       const artifact: ArtifactViewModel = {

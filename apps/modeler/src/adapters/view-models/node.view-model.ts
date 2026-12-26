@@ -525,6 +525,21 @@ export interface ArtifactViewModel {
   onOpenProps: () => void;
 }
 
+/** A replaceable part of the software, which artifacts manifest (UML 2.5 §11.6). */
+export interface ComponentViewModel {
+  __brand: 'component';
+  id: string;
+  domainId: string;
+  label: string;
+  colorOverride?: string;
+  borderWidthOverride?: number;
+  borderStyleOverride?: 'solid' | 'dashed' | 'dotted';
+  fontFamilyOverride?: string;
+  fontSizeOverride?: number;
+  onRename: (name: string) => void;
+  onOpenProps: () => void;
+}
+
 /** Any vertex of a state machine that is not a state (UML 2.5 §14.2). */
 export interface PseudostateViewModel {
   __brand: 'pseudostate';
@@ -744,7 +759,8 @@ export type AnyNodeViewModel =
   | StateViewModel
   | PseudostateViewModel
   | DeploymentNodeViewModel
-  | ArtifactViewModel;
+  | ArtifactViewModel
+  | ComponentViewModel;
 
 
 export function isNodeViewModel(vm: AnyNodeViewModel): vm is NodeViewModel {
@@ -833,6 +849,17 @@ export function isPseudostateViewModel(vm: AnyNodeViewModel): vm is PseudostateV
 
 export function isDeploymentNodeViewModel(vm: AnyNodeViewModel): vm is DeploymentNodeViewModel {
   return '__brand' in vm && vm.__brand === 'deploymentNode';
+}
+
+export function isComponentViewModel(vm: AnyNodeViewModel): vm is ComponentViewModel {
+  return '__brand' in vm && vm.__brand === 'component';
+}
+
+/** A node, an artifact or a component of a deployment diagram. */
+export function isDeploymentViewModel(
+  vm: AnyNodeViewModel,
+): vm is DeploymentNodeViewModel | ArtifactViewModel | ComponentViewModel {
+  return isDeploymentNodeViewModel(vm) || isArtifactViewModel(vm) || isComponentViewModel(vm);
 }
 
 export function isArtifactViewModel(vm: AnyNodeViewModel): vm is ArtifactViewModel {

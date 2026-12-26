@@ -6,7 +6,7 @@ import {
   applyDeleteStateVertex, applySetStateParent, applyStateBornInside, stateVertexSubtree,
 } from '../../../../store/stateMachineModelOps';
 import {
-  applyDeleteDeploymentElement, applySetDeploymentParent, deploymentElement, deploymentSubtree,
+  applyDeleteDeploymentElement, applySetDeploymentParent, deployedElement, deploymentElement, deploymentSubtree,
 } from '../../../../store/deploymentModelOps';
 import { stateNestingRules } from './stateNesting';
 import { deploymentNestingRules } from './deploymentNesting';
@@ -32,7 +32,7 @@ const NESTING: Partial<Record<string, BoxNesting>> = {
   },
   DEPLOYMENT_DIAGRAM: {
     rules: deploymentNestingRules,
-    holderOf: (model, id) => deploymentElement(model, id)?.parentNodeId,
+    holderOf: (model, id) => deployedElement(model, id)?.parentNodeId,
     hold: applySetDeploymentParent,
     bornInside: applySetDeploymentParent,
   },

@@ -171,7 +171,8 @@
       "dpNode": "Nodo",
       "dpDevice": "Dispositivo",
       "dpEnvironment": "Entorno de ejecución",
-      "dpArtifact": "Artefacto"
+      "dpArtifact": "Artefacto",
+      "dpComponent": "Componente"
     },
     "connections": {
       "title": "Conexiones",
@@ -197,7 +198,8 @@
       "exceptionHandler": "Manejador de Excepción",
       "transition": "Transición",
       "communicationPath": "Ruta de comunicación",
-      "deploy": "«deploy» (despliegue)"
+      "deploy": "«deploy» (despliegue)",
+      "manifest": "«manifest» (manifiesta)"
     },
     "otherDiagram": "de otro diagrama",
     "fragments": {
@@ -244,7 +246,8 @@
       "erEntity": "Entidades ER",
       "state": "Estados",
       "deploymentNode": "Nodos",
-      "artifact": "Artefactos"
+      "artifact": "Artefactos",
+      "component": "Componentes"
     }
   },
   "contextMenu": {
@@ -278,7 +281,8 @@
       "addDeploymentNode": "Añadir nodo",
       "addDevice": "Añadir dispositivo",
       "addEnvironment": "Añadir entorno de ejecución",
-      "addArtifact": "Añadir artefacto"
+      "addArtifact": "Añadir artefacto",
+      "addComponent": "Añadir componente"
     },
     "node": {
       "duplicate": "Duplicar",
@@ -1004,7 +1008,8 @@
       "DOMAIN_ENTITY": "entidad de dominio",
       "STATE": "estado",
       "DEPLOYMENT_NODE": "Nodo",
-      "ARTIFACT": "Artefacto"
+      "ARTIFACT": "Artefacto",
+      "COMPONENT": "Componente"
     }
   },
   "openFileModal": {
@@ -2605,7 +2610,10 @@
       "pathNeedsNodes": "Una ruta de comunicación une dos nodos.",
       "notDeployment": "Solo nodos y artefactos se unen en un diagrama de despliegue.",
       "unnamed": "Un elemento de despliegue no tiene nombre.",
-      "undeployed": "El artefacto «{{name}}» no está desplegado en ningún nodo."
+      "undeployed": "El artefacto «{{name}}» no está desplegado en ningún nodo.",
+      "manifestDirection": "«manifest» va de un artefacto al componente que materializa.",
+      "componentNeedsArtifact": "Un componente llega a un nodo a través de un artefacto que lo manifiesta.",
+      "unmanifested": "Ningún artefacto manifiesta el componente «{{name}}»."
     },
     "node": {
       "kicker": "Nodo",
@@ -2630,8 +2638,14 @@
       "kinds": {
         "ASSOCIATION": "Ruta de comunicación",
         "DEPLOYMENT": "Despliegue «deploy»",
-        "DEPENDENCY": "Dependencia"
+        "DEPENDENCY": "Dependencia",
+        "MANIFESTATION": "Manifestación «manifest»"
       }
+    },
+    "component": {
+      "kicker": "Componente",
+      "name": "Nombre del componente",
+      "hint": "Un artefacto lo materializa con «manifest»."
     }
   }
 }

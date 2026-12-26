@@ -94,4 +94,5 @@ export const NODE_KIND_FIXTURES: Record<NodeKind, AnyNodeViewModel> = {
     onRename: () => {}, onOpenProps: () => {},
   },
   artifact: { __brand: 'artifact', ...common, label: 'shop', fileName: 'shop.war', onRename: () => {}, onOpenProps: () => {} },
+  component: { __brand: 'component', ...common, label: 'Orders', onRename: () => {}, onOpenProps: () => {} },
 };

@@ -31,6 +31,7 @@ export const TOOL_TO_RELATION_KIND: Record<string, RelationKind> = {
   TRANSITION: 'TRANSITION',
   // Deployment diagrams
   DEPLOYMENT: 'DEPLOYMENT',
+  MANIFESTATION: 'MANIFESTATION',
   // ER diagrams
   ER_PARTICIPATION: 'ER_PARTICIPATION',
   // «Relacionar»: entity → entity creates the relationship + 2 participations (erCommands).

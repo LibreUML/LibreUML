@@ -59,3 +59,8 @@ export function artifactSize(vm: TextInput & { fileName?: string }): { width: nu
     height: Math.max(ARTIFACT_MIN_H, DP_PAD_Y * 2 + DP_LINE_H * (lines.length + 1)),
   };
 }
+
+/** A component is sized like an artifact with nothing under its name. */
+export function componentSize(vm: TextInput): { width: number; height: number } {
+  return artifactSize({ ...vm, fileName: undefined });
+}

@@ -46,7 +46,8 @@ export type NodeKind =
   | 'state'
   | 'pseudostate'
   | 'deploymentNode'
-  | 'artifact';
+  | 'artifact'
+  | 'component';
 
 /** Every kind, for exhaustiveness checks over descriptor tables. */
 export const ALL_NODE_KINDS: readonly NodeKind[] = [
@@ -86,6 +87,7 @@ export const ALL_NODE_KINDS: readonly NodeKind[] = [
   'pseudostate',
   'deploymentNode',
   'artifact',
+  'component',
 ] as const;
 
 /**

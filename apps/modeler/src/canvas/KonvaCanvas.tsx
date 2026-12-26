@@ -99,6 +99,7 @@ import { isArchElementViewModel,
   isPseudostateViewModel,
   isDeploymentNodeViewModel,
   isArtifactViewModel,
+  isDeploymentViewModel,
   isBoxHolder,
   isActivityPartitionViewModel,
   isActivityObjectNodeViewModel,
@@ -1011,7 +1012,7 @@ export default function KonvaCanvas() {
   const { getMenuOptions } = useDiagramMenus({
     onEditNode: (nodeId) => {
       const shape = shapes.find((s) => s.id === nodeId);
-      if (shape && (isActorViewModel(shape.data) || isUseCaseViewModel(shape.data) || isSystemBoundaryViewModel(shape.data) || isLifelineViewModel(shape.data) || isStateViewModel(shape.data) || isDeploymentNodeViewModel(shape.data) || isArtifactViewModel(shape.data) || isActivityActionViewModel(shape.data) || isActivityObjectNodeViewModel(shape.data) || isActivityPinViewModel(shape.data) || isActivityStructuredViewModel(shape.data))) {
+      if (shape && (isActorViewModel(shape.data) || isUseCaseViewModel(shape.data) || isSystemBoundaryViewModel(shape.data) || isLifelineViewModel(shape.data) || isStateViewModel(shape.data) || isDeploymentViewModel(shape.data) || isActivityActionViewModel(shape.data) || isActivityObjectNodeViewModel(shape.data) || isActivityPinViewModel(shape.data) || isActivityStructuredViewModel(shape.data))) {
         startElementRename(nodeId);
         closeMenu();
         return;
@@ -1148,6 +1149,7 @@ export default function KonvaCanvas() {
       if (vertex) return `SM_${vertex.vertexType}`;
       if (activeModel.nodes?.[viewNode.elementId]) return 'DEPLOYMENT_NODE';
       if (activeModel.artifacts?.[viewNode.elementId]) return 'ARTIFACT';
+      if (activeModel.components?.[viewNode.elementId]) return 'COMPONENT';
       if (activeModel.erEntities?.[viewNode.elementId]) return 'ER_ENTITY';
       if (activeModel.erRelationships?.[viewNode.elementId]) return 'ER_RELATIONSHIP';
       if (activeModel.erAttributes?.[viewNode.elementId]) return 'ER_ATTRIBUTE';

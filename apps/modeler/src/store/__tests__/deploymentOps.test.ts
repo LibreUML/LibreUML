@@ -84,6 +84,24 @@ describe.each(SURFACES)('deployment operations — $name', ({ scope, reset, mode
     expect(model().artifacts![file]).not.toHaveProperty('parentNodeId');
   });
 
+  it('keeps a component out of every node, and takes its lines when deleted', () => {
+    const server = node('Server');
+    const war = artifact('shop.war');
+    const orders = ops().createComponent({ name: 'Orders' });
+    ops().createRelation({ kind: 'MANIFESTATION', sourceId: war, targetId: orders });
+
+    ops().setDeploymentParent(orders, server);
+    expect(model().components![orders]).not.toHaveProperty('parentNodeId');
+    ops().updateComponent(orders, { name: 'Billing' });
+    expect(model().components![orders].name).toBe('Billing');
+
+    ops().deleteDeploymentElement(orders);
+    expect(model().components![orders]).toBeUndefined();
+    expect(Object.keys(model().relations)).toEqual([]);
+    undoManager.undo(scope);
+    expect(model().components![orders].name).toBe('Billing');
+  });
+
   it('names a copy apart and leaves it in the same node', () => {
     const server = node('Server');
     const war = artifact('shop.war', server);
@@ -99,6 +117,7 @@ describe('what a line between deployment elements is', () => {
   const model = {
     nodes: { a: {}, b: {} },
     artifacts: { x: {}, y: {} },
+    components: { c: {}, d: {} },
   } as unknown as SemanticModel;
   const kind = (from: string, to: string, picked: Parameters<typeof deploymentRelationKind>[3]) =>
     deploymentRelationKind(model, from, to, picked);
@@ -115,6 +134,19 @@ describe('what a line between deployment elements is', () => {
       expect(kind(from, to, 'DEPLOYMENT')).toEqual({ refusal: 'deployDirection' });
     }
     expect(kind('a', 'x', 'ASSOCIATION')).toEqual({ refusal: 'deployDirection' });
+  });
+
+  it('has components reach nodes through the artifacts that manifest them', () => {
+    expect(kind('x', 'c', 'ASSOCIATION')).toEqual({ kind: 'MANIFESTATION' });
+    expect(kind('x', 'c', 'MANIFESTATION')).toEqual({ kind: 'MANIFESTATION' });
+    expect(kind('c', 'd', 'ASSOCIATION')).toEqual({ kind: 'DEPENDENCY' });
+    expect(kind('c', 'x', 'ASSOCIATION')).toEqual({ refusal: 'manifestDirection' });
+    for (const [from, to] of [['c', 'x'], ['x', 'a'], ['c', 'a']]) {
+      expect(kind(from, to, 'MANIFESTATION')).toEqual({ refusal: 'manifestDirection' });
+    }
+    expect(kind('c', 'a', 'ASSOCIATION')).toEqual({ refusal: 'componentNeedsArtifact' });
+    expect(kind('a', 'c', 'ASSOCIATION')).toEqual({ refusal: 'componentNeedsArtifact' });
+    expect(kind('c', 'a', 'DEPLOYMENT')).toEqual({ refusal: 'deployDirection' });
   });
 
   it('lets anything depend on anything else, and joins nothing to itself', () => {
