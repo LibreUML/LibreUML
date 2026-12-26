@@ -11,6 +11,7 @@ import { useToastStore } from '../../../../store/toast.store';
 import { useUiStore } from '../../../../store/uiStore';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import type { DiagramView, SemanticModel, VFSFile, ViewEdge, ViewNode } from '../../../../core/domain/vfs/vfs.types';
+import { openArchView } from './openArchView';
 
 /** Stands for this diagram where a level is asked for (joining a standalone file). */
 export const CODE_LEVEL = 'CODE';
@@ -24,7 +25,7 @@ export function canShowCode(element: { viewpoint: string; type: string }): boole
 }
 
 /** The classes and interfaces an element traces that the model still has. */
-function tracedCode(model: SemanticModel, elementId: string): string[] {
+export function tracedCode(model: SemanticModel, elementId: string): string[] {
   return (model.archElements?.[elementId]?.traces ?? []).filter((id) => model.classes?.[id] || model.interfaces?.[id]);
 }
 
@@ -69,7 +70,7 @@ export function openComponentCode(elementId: string): void {
       ((n as VFSFile).content as DiagramView | undefined)?.archCodeOf === elementId,
   );
   if (existing) {
-    useWorkspaceStore.getState().openTab(existing.id);
+    openArchView(existing.id);
     return;
   }
 
@@ -85,5 +86,5 @@ export function openComponentCode(elementId: string): void {
   const created = useVFSStore.getState().project?.nodes[id] as VFSFile | undefined;
   const base = (created?.content ?? { diagramId: id, nodes: [], edges: [] }) as DiagramView;
   useVFSStore.getState().updateFileContent(id, { ...base, ...layOut(model, traced), archCodeOf: elementId });
-  useWorkspaceStore.getState().openTab(id);
+  openArchView(id);
 }

@@ -2146,7 +2146,8 @@
       "steps_one": "Se va 1 paso de un escenario.",
       "steps_other": "Se van {{count}} pasos de escenarios.",
       "instances_one": "También se va {{count}} instancia suya que corre en {{names}}.",
-      "instances_other": "También se van {{count}} instancias suyas que corren en {{names}}."
+      "instances_other": "También se van {{count}} instancias suyas que corren en {{names}}.",
+      "removeDiagrams": "Borrar también sus diagramas: {{names}}"
     },
     "orphan": {
       "canvas": "Lo que este diagrama muestra se eliminó, así que no hay nada que ver. Deshaz para recuperarlo o elimina este diagrama.",
@@ -2289,6 +2290,13 @@
       "VIEWPOINT_MISMATCH": "No se pueden unir elementos de notaciones distintas.",
       "INSTANCE_TARGET_INVALID": "Solo un contenedor o un sistema pueden tener instancias.",
       "REPLICAS_INVALID": "El número de réplicas debe ser un entero de 1 en adelante, en algo que se pueda replicar."
+    },
+    "path": {
+      "label": "Ruta de la arquitectura"
+    },
+    "tree": {
+      "title": "Arquitectura",
+      "code": "Código: {{name}}"
     }
   },
   "er": {

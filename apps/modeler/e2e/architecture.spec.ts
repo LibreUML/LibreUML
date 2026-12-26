@@ -21,6 +21,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('a line dropped on empty canvas creates the element and names the relationship', async ({ page }) => {
+  // The consent banner sits where the list of types can open.
+  await page.getByRole('button', { name: 'No thanks' }).click();
   const shop = (await nodeRect(page, 'vn-shop'))!;
   const anchor = { x: shop.x + shop.width, y: shop.y + shop.height / 2 };
   await page.mouse.move(anchor.x, anchor.y);

@@ -7,6 +7,8 @@ import RightSidebar from "./RightSidebar";
 import BottomTerminal from "./BottomTerminal";
 import StatusBar from "./StatusBar";
 import TabBar from "./TabBar";
+import ArchitecturePath from "../architecture/ArchitecturePath";
+import { useArchViewNames } from "../../hooks/useArchViewNames";
 import WelcomeScreen from "../../../workspace/components/WelcomeScreen";
 import SleepScreen from "../../../workspace/components/SleepScreen";
 import SSoTElementEditorModal from "../modals/SSoTElementEditorModal";
@@ -92,6 +94,7 @@ function EditorLogic() {
   const setJavaImportPreference = useSettingsStore((s) => s.setJavaImportPreference);
 
   useVFSAutoSave();
+  useArchViewNames();
   useAutoRestore();
   useThemeSystem();
   useKeyboardShortcuts(); // CRITICAL FIX: Enable keyboard shortcuts (Ctrl+Z, Ctrl+Y, etc.)
@@ -192,6 +195,7 @@ function EditorLogic() {
 
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-50">
           <TabBar />
+          <ArchitecturePath />
           <div className="flex flex-1 min-h-0 overflow-hidden">
             <div className="flex-1 overflow-hidden">
               {hasActiveDiagram ? <KonvaCanvas /> : <SleepScreen />}

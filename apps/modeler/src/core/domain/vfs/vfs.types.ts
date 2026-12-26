@@ -171,6 +171,8 @@ export interface DiagramView {
   archScenarioId?: string;
   /** CLASS_DIAGRAM only: the architecture component whose code this shows. */
   archCodeOf?: string;
+  /** The name the app gave the file. While it keeps it, the name follows the element. */
+  archAutoName?: string;
 }
 
 export interface DiagramDescriptor {

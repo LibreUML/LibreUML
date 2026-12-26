@@ -10,6 +10,8 @@ interface WorkspaceStoreState {
   connectionModes: Record<string, string>;
 
   openTab: (fileId: string) => void;
+  /** Goes to another view in the tab in front, unless it already has its own. */
+  showInPlace: (fileId: string) => void;
   closeTab: (fileId: string) => void;
   setActiveTab: (fileId: string) => void;
   closeAllTabs: () => void;
@@ -32,6 +34,15 @@ export const useWorkspaceStore = create<WorkspaceStoreState>()(
             openTabs: [...state.openTabs, fileId],
             activeTabId: fileId,
           };
+        }),
+
+      showInPlace: (fileId) =>
+        set((state) => {
+          if (state.openTabs.includes(fileId)) return { activeTabId: fileId };
+          const at = state.openTabs.indexOf(state.activeTabId ?? '');
+          // The view left behind keeps its undo history: going back finds it.
+          const openTabs = at < 0 ? [...state.openTabs, fileId] : state.openTabs.map((id, i) => (i === at ? fileId : id));
+          return { openTabs, activeTabId: fileId };
         }),
 
       closeTab: (fileId) =>

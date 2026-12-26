@@ -206,6 +206,8 @@ export interface ArchElementViewModel extends ErStyleOverrides {
   replicas?: number;
   /** Only on a copy: goes to where the original is defined. */
   onOpenDefinition?: () => void;
+  /** Present when there is a level inside to go to; draws the mark for it. */
+  onEnter?: () => void;
   name: string;
   description?: string;
   technology?: string;

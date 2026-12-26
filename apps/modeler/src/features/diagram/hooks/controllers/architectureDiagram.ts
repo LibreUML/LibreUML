@@ -32,6 +32,8 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useToastStore } from '../../../../store/toast.store';
 import { archErrorText } from './archErrorText';
+import { openArchView } from './openArchView';
+import { canShowCode, openComponentCode, tracedCode } from './architectureCode';
 import i18n from 'i18next';
 import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
 import { draftFile, draftView } from '../../../../store/draftFile';
@@ -177,6 +179,7 @@ export function buildArchitectureDiagramNodes(ctx: NodeBuilderContext) {
       onOpenProps: () => useUiStore.getState().openArchElementProps(describedId),
       // A double click on a copy goes to what it is a copy of.
       ...(describedId === element.id ? {} : { onOpenDefinition: () => openArchDefinition(describedId) }),
+      ...wayInto(element, diagramView, model),
     };
     const box = vm.frame ? nesting?.boxes.get(vn.id) : undefined;
     const position = box ? { x: box.x, y: box.y } : { x: vn.x, y: vn.y };
@@ -184,6 +187,16 @@ export function buildArchitectureDiagramNodes(ctx: NodeBuilderContext) {
   });
   // What holds is drawn before what it holds.
   return nesting ? built.sort((a, b) => nesting.depthOf(a.id) - nesting.depthOf(b.id)) : built;
+}
+
+/** The next level down from a box on this diagram, when there is one. */
+function wayInto(element: ArchElement, view: DiagramView, model: SemanticModel): { onEnter?: () => void } {
+  if (element.instanceOf) return {};
+  if (canShowCode(element)) {
+    return tracedCode(model, element.id).length ? { onEnter: () => openComponentCode(element.id) } : {};
+  }
+  const level = archLevelsOpenedBy(element).find((l) => !(view.archScopeId === element.id && view.archLevel === l));
+  return level ? { onEnter: () => openArchitectureLevel(element.id, level) } : {};
 }
 
 /** Which view node holds which, and the box of each, on a level that nests. */
@@ -447,7 +460,7 @@ export function openArchitectureLevel(elementId: string, levelId: string): void 
       isViewOf((n as VFSFile).content, levelId, elementId),
   );
   if (existing) {
-    useWorkspaceStore.getState().openTab(existing.id);
+    openArchView(existing.id);
     return;
   }
 
@@ -457,7 +470,7 @@ export function openArchitectureLevel(elementId: string, levelId: string): void 
   const created = useVFSStore.getState().project?.nodes[id] as VFSFile | undefined;
   const base = (created?.content ?? { diagramId: id, nodes: [], edges: [] }) as DiagramView;
   useVFSStore.getState().updateFileContent(id, { ...base, archViewpoint: el.viewpoint, archLevel: levelId, archScopeId: elementId });
-  useWorkspaceStore.getState().openTab(id);
+  openArchView(id);
 }
 
 /**
@@ -813,6 +826,7 @@ export interface ArchDeletionImpact {
   steps: number;
   /** Diagrams that open it or one of its parts, left without their subject. */
   diagrams: string[];
+  diagramIds: string[];
   /** Copies of it running somewhere else, deleted too, and in which environments. */
   instances: { count: number; environments: string[] };
 }
@@ -824,10 +838,10 @@ export function archDeletionImpact(fileId: string, elementId: string): ArchDelet
   const planned = planRemoveArchElement(file.model, elementId);
   if (!planned.ok) return null;
   const gone = new Set(planned.result.removedElementIds);
-  const diagrams = Object.values(useVFSStore.getState().project?.nodes ?? {}).flatMap((n) => {
+  const views = Object.values(useVFSStore.getState().project?.nodes ?? {}).filter((n): n is VFSFile => {
     const scope = n.type === 'FILE' ? ((n as VFSFile).content as DiagramView | null)?.archScopeId : undefined;
     // A standalone file has its own repository; its scopes are not this one's.
-    return scope && gone.has(scope) && !file.standalone ? [n.name] : [];
+    return !!scope && gone.has(scope) && !file.standalone;
   });
   const instances = instancesLostBy(archModelOf(file.model), elementId);
   return {
@@ -836,15 +850,17 @@ export function archDeletionImpact(fileId: string, elementId: string): ArchDelet
     instances,
     relations: planned.result.removedRelationIds.length,
     steps: planned.result.removedStepCount,
-    diagrams,
+    diagrams: views.map((v) => v.name),
+    diagramIds: views.map((v) => v.id),
   };
 }
 
 /**
  * Deletes an element from the model, with its parts and relationships, as one
- * undo step that also brings back its place on this diagram.
+ * undo step that also brings back its place on this diagram, and the level
+ * diagrams of what was deleted unless they are asked to stay.
  */
-export function deleteArchElement(fileId: string, elementId: string): boolean {
+export function deleteArchElement(fileId: string, elementId: string, { withDiagrams = true } = {}): boolean {
   const file = archFile(fileId);
   const impact = archDeletionImpact(fileId, elementId);
   if (!file || !impact) return false;
@@ -855,11 +871,14 @@ export function deleteArchElement(fileId: string, elementId: string): boolean {
   }
 
   const gone = new Set(planned.result.removedElementIds);
+  const doomed = withDiagrams ? impact.diagramIds : [];
   const drop = (draft: VFSStoreState) => {
     const content = draftView(draft, fileId);
-    if (!content) return;
-    content.nodes = content.nodes.filter((n: ViewNode) => !gone.has(n.elementId));
-    for (const id of gone) delete content.archHidden?.[id];
+    if (content) {
+      content.nodes = content.nodes.filter((n: ViewNode) => !gone.has(n.elementId));
+      for (const id of gone) delete content.archHidden?.[id];
+    }
+    for (const id of doomed) delete draft.project?.nodes[id];
   };
   const label = `Delete: ${impact.name}`;
   if (file.standalone) {
@@ -878,6 +897,9 @@ export function deleteArchElement(fileId: string, elementId: string): boolean {
         { store: 'vfs', mutate: drop },
       ],
     });
+  }
+  for (const id of doomed) {
+    if (useWorkspaceStore.getState().openTabs.includes(id)) useWorkspaceStore.getState().closeTab(id);
   }
   useToastStore.getState().show(i18n.t('architecture.toast.deleted', { name: impact.name, count: impact.relations }));
   return true;

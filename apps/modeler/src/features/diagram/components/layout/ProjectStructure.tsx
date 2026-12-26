@@ -29,6 +29,8 @@ import CreateFolderModal from "./CreateFolderModal";
 import ViewDescriptionModal from "./ViewDescriptionModal";
 import type { VFSFolder, VFSFile, DiagramView, SemanticModel } from "../../../../core/domain/vfs/vfs.types";
 import { addStandaloneToProject } from "../../actions/addStandaloneToProject";
+import { archTree, archViewOf, viewsStoredIn } from "../../hooks/controllers/architectureViews";
+import ArchitectureTree from "./projectStructure/ArchitectureTree";
 
 type VFSNode = VFSFolder | VFSFile;
 
@@ -58,6 +60,8 @@ interface TreeItemProps {
   onInlineNewFolder: (folderId: string) => void;
   onOpenFile: (fileId: string) => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
+  /** What the row says, when its place in the tree already says the rest. */
+  label?: string;
 }
 
 function TreeItem({
@@ -75,6 +79,7 @@ function TreeItem({
   onInlineNewFolder,
   onOpenFile,
   inputRef,
+  label,
 }: TreeItemProps) {
   const { t } = useTranslation();
   const { project } = useVFSStore();
@@ -99,7 +104,9 @@ function TreeItem({
             (n) =>
               n.parentId === node.id &&
               !(n.type === "FILE" && (n as VFSFile).extension === ".model") &&
-              !(n.type === "FILE" && (n as VFSFile).standalone === true),
+              !(n.type === "FILE" && (n as VFSFile).standalone === true) &&
+              // Listed under Architecture, by system.
+              !archViewOf(n),
           )
           .sort((a, b) => {
             if (a.type === b.type) return a.name.localeCompare(b.name);
@@ -233,7 +240,7 @@ function TreeItem({
         <>
           <FileIcon className={fileIconCls} />
           <span className="text-xs text-text-secondary group-hover:text-text-primary truncate flex-1">
-            {node.name}
+            {label ?? node.name}
           </span>
           {isStandaloneFile && (
             <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wide text-amber-500/80 bg-amber-500/10 border border-amber-500/20 rounded px-1 py-px leading-none">
@@ -250,6 +257,7 @@ export default function ProjectStructure() {
   const { t } = useTranslation();
   const { project, deleteNode, renameNode, updateNode: updateVFSNode } = useVFSStore();
   const { openTab } = useWorkspaceStore();
+  const model = useModelStore((s) => s.model);
   const { toggleLeftPanel } = useLayoutStore();
 
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
@@ -358,6 +366,9 @@ export default function ProjectStructure() {
   const handleDelete = () => {
     if (!contextMenu) return;
     const deletedNode = project?.nodes[contextMenu.nodeId];
+    if (project && deletedNode?.type === 'FOLDER') {
+      for (const id of viewsStoredIn(project.nodes, deletedNode.id)) updateVFSNode(id, { parentId: null });
+    }
     deleteNode(contextMenu.nodeId);
     setContextMenu(null);
     if (deletedNode) {
@@ -648,10 +659,30 @@ export default function ProjectStructure() {
 
   const projectNodes = allRootNodes
     .filter((n) => !(n.type === "FILE" && ((n as VFSFile).isExternal === true || (n as VFSFile).standalone === true)))
+    .filter((n) => !archViewOf(n))
     .sort((a, b) => {
       if (a.type === b.type) return a.name.localeCompare(b.name);
       return a.type === "FOLDER" ? -1 : 1;
     });
+
+  // Without a model yet nothing is lost: each view is listed at the bottom.
+  const architecture = archTree(project.nodes, model ?? ({} as SemanticModel));
+  const hasArchitecture = architecture.top.length + architecture.systems.length + architecture.bottom.length > 0;
+
+  const rowProps = {
+    expandedFolders,
+    editingNodeId,
+    editValue,
+    onToggleFolder: handleToggleFolder,
+    onContextMenu: handleContextMenu,
+    onEditChange: setEditValue,
+    onEditCommit: commitEdit,
+    onEditCancel: cancelEdit,
+    onInlineNewFile: handleInlineNewFile,
+    onInlineNewFolder: handleInlineNewFolder,
+    onOpenFile: handleOpenFile,
+    inputRef,
+  };
 
   const standaloneNodes = Object.values(project.nodes)
     .filter((n) => n.type === "FILE" && ((n as VFSFile).standalone === true || (n as VFSFile).isExternal === true))
@@ -700,7 +731,13 @@ export default function ProjectStructure() {
 
         {/* Tree body */}
         <div className="flex-1 overflow-y-auto custom-scrollbar min-h-0">
-          {projectNodes.length === 0 ? (
+          {hasArchitecture && (
+            <ArchitectureTree
+              tree={architecture}
+              renderRow={(row, depth) => <TreeItem key={row.file.id} {...rowProps} node={row.file} level={depth} label={row.label} />}
+            />
+          )}
+          {projectNodes.length === 0 && !hasArchitecture ? (
             <div className="flex items-center justify-center h-full">
               <div className="text-center">
                 <FolderTree className="w-12 h-12 text-text-muted/30 mx-auto mb-3" />
@@ -712,23 +749,7 @@ export default function ProjectStructure() {
             </div>
           ) : (
             projectNodes.map((node) => (
-              <TreeItem
-                key={node.id}
-                node={node}
-                level={0}
-                expandedFolders={expandedFolders}
-                editingNodeId={editingNodeId}
-                editValue={editValue}
-                onToggleFolder={handleToggleFolder}
-                onContextMenu={handleContextMenu}
-                onEditChange={setEditValue}
-                onEditCommit={commitEdit}
-                onEditCancel={cancelEdit}
-                onInlineNewFile={handleInlineNewFile}
-                onInlineNewFolder={handleInlineNewFolder}
-                onOpenFile={handleOpenFile}
-                inputRef={inputRef}
-              />
+              <TreeItem key={node.id} {...rowProps} node={node} level={0} />
             ))
           )}
         </div>

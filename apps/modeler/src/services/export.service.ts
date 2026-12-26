@@ -15,7 +15,7 @@ import type { ShapeDescriptor } from '../canvas/types/canvas.types';
 import type { PackageViewModel } from '../adapters/view-models/node.view-model';
 import { getShapeSize } from '../canvas/ShapeRouter';
 import { getPackageShapeSize } from '../canvas/shapes/PackageShape';
-import { stageToSvg, measureStageContent } from '../canvas/export/stageToSvg';
+import { stageToSvg, measureStageContent, hideEditorMarks } from '../canvas/export/stageToSvg';
 
 export interface ExportImageOptions {
   fileName: string;
@@ -156,6 +156,7 @@ function exportWithTemporaryTransform(
     bgRect.fill(bgColor);
   }
 
+  const restoreMarks = hideEditorMarks(stage);
   try {
     // Translate so the top-left diagram corner maps to screen (0, 0), scale = 1
     stage.position({ x: -bounds.x, y: -bounds.y });
@@ -170,6 +171,7 @@ function exportWithTemporaryTransform(
     if (bgRect && savedBgFill !== null) {
       bgRect.fill(savedBgFill);
     }
+    restoreMarks();
     // Restore culled nodes
     for (const node of culledNodes) {
       node.hide();

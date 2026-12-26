@@ -15,6 +15,7 @@ import Konva from 'konva';
 import type { Stage } from 'konva/lib/Stage';
 import type { Layer } from 'konva/lib/Layer';
 import { RecordingSurface, escapeXml, type Box } from './svgRecorder';
+import { EDITOR_ONLY } from './editorOnly';
 
 /** Layers that carry diagram content, bottom to top. Everything else is editing chrome. */
 export const EXPORT_LAYER_NAMES: readonly string[] = [
@@ -44,6 +45,16 @@ interface Recording {
  * then puts everything back. All synchronous, so the browser never paints the
  * intermediate state.
  */
+/**
+ * Hides what is only for working with the diagram, such as the mark that goes
+ * into an element, and returns how to bring it back.
+ */
+export function hideEditorMarks(stage: Stage): () => void {
+  const marks = (stage.find?.(`.${EDITOR_ONLY}`) ?? []).filter((n) => n.visible());
+  for (const mark of marks) mark.hide();
+  return () => { for (const mark of marks) mark.show(); };
+}
+
 function withExportView<T>(stage: Stage, layers: Layer[], fn: () => T): T {
   const savedPos = stage.position();
   const savedScale = stage.scale();
@@ -56,11 +67,13 @@ function withExportView<T>(stage: Stage, layers: Layer[], fn: () => T): T {
       }
     }
   }
+  const restoreMarks = hideEditorMarks(stage);
   try {
     stage.position({ x: 0, y: 0 });
     stage.scale({ x: 1, y: 1 });
     return fn();
   } finally {
+    restoreMarks();
     for (const node of culled) node.hide();
     stage.position(savedPos);
     stage.scale(savedScale);

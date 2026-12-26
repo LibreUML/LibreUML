@@ -2146,7 +2146,8 @@
       "steps_one": "1 step of a scenario goes with it.",
       "steps_other": "{{count}} steps of scenarios go with it.",
       "instances_one": "{{count}} instance of it running in {{names}} goes too.",
-      "instances_other": "{{count}} instances of it running in {{names}} go too."
+      "instances_other": "{{count}} instances of it running in {{names}} go too.",
+      "removeDiagrams": "Delete its diagrams too: {{names}}"
     },
     "orphan": {
       "canvas": "What this diagram is about was deleted, so there is nothing to show. Undo to bring it back, or delete this diagram.",
@@ -2289,6 +2290,13 @@
       "VIEWPOINT_MISMATCH": "Elements of different notations cannot be joined.",
       "INSTANCE_TARGET_INVALID": "Only a container or a system can have instances.",
       "REPLICAS_INVALID": "The number of replicas must be a whole number of 1 or more, on something that can be replicated."
+    },
+    "path": {
+      "label": "Architecture path"
+    },
+    "tree": {
+      "title": "Architecture",
+      "code": "Code: {{name}}"
     }
   },
   "er": {

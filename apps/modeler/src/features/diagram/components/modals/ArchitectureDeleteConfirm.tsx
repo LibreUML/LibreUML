@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useResetOn } from '../../../../hooks/useResetOn';
 import ConfirmationModal from '../../../../components/shared/ConfirmationModal';
 import { useUiStore } from '../../../../store/uiStore';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
@@ -15,6 +17,9 @@ export default function ArchitectureDeleteConfirm() {
   const closeModals = useUiStore((s) => s.closeModals);
   const fileId = useWorkspaceStore((s) => s.activeTabId);
   const impact = open && fileId && elementId ? archDeletionImpact(fileId, elementId) : null;
+  const [withDiagrams, setWithDiagrams] = useState(true);
+  // Each question starts from the default, whatever the last answer was.
+  useResetOn([open, elementId], () => setWithDiagrams(true));
   if (!impact || !fileId || !elementId) return null;
 
   const lines = [
@@ -25,7 +30,7 @@ export default function ArchitectureDeleteConfirm() {
       : '',
     impact.relations > 0 ? t('architecture.delete.relations', { count: impact.relations }) : '',
     impact.steps > 0 ? t('architecture.delete.steps', { count: impact.steps }) : '',
-    impact.diagrams.length > 0 ? t('architecture.delete.diagrams', { names: impact.diagrams.join(', ') }) : '',
+    impact.diagrams.length > 0 && !withDiagrams ? t('architecture.delete.diagrams', { names: impact.diagrams.join(', ') }) : '',
     t('architecture.delete.undo'),
   ];
 
@@ -35,8 +40,15 @@ export default function ArchitectureDeleteConfirm() {
       title={t('architecture.delete.title')}
       confirmLabel={t('architecture.delete.confirm')}
       message={lines.filter(Boolean).join(' ')}
-      onConfirm={() => { deleteArchElement(fileId, elementId); closeModals(); }}
+      onConfirm={() => { deleteArchElement(fileId, elementId, { withDiagrams }); closeModals(); }}
       onCancel={closeModals}
-    />
+    >
+      {impact.diagrams.length > 0 && (
+        <label className="flex items-start gap-2 text-sm text-text-secondary cursor-pointer">
+          <input type="checkbox" className="mt-1" checked={withDiagrams} onChange={(e) => setWithDiagrams(e.target.checked)} />
+          <span>{t('architecture.delete.removeDiagrams', { names: impact.diagrams.join(', ') })}</span>
+        </label>
+      )}
+    </ConfirmationModal>
   );
 }

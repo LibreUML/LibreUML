@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -10,6 +10,8 @@ interface ConfirmationModalProps {
   onCancel: () => void;
   /** What the red button does, when "Confirm" is too vague. */
   confirmLabel?: string;
+  /** A choice that goes with the confirmation, shown under the message. */
+  children?: ReactNode;
 }
 
 export default function ConfirmationModal({
@@ -19,6 +21,7 @@ export default function ConfirmationModal({
   onConfirm,
   onCancel,
   confirmLabel,
+  children,
 }: ConfirmationModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -48,6 +51,7 @@ export default function ConfirmationModal({
         <p id={messageId} className="text-text-secondary text-sm mb-6 leading-relaxed">
           {message}
         </p>
+        {children && <div className="-mt-3 mb-6">{children}</div>}
 
         <div className="flex justify-end gap-3">
           <button

@@ -5,6 +5,7 @@ import { measureTextWidth } from './measureText';
 import { borderDash } from './borderStyle';
 import { archNotation } from './archNotation';
 import { NODE_SIZE } from '../../core/architecture';
+import { EDITOR_ONLY } from '../export/editorOnly';
 
 const FONT_SANS = 'Inter, ui-sans-serif, system-ui, sans-serif';
 const PAD = 12;
@@ -233,6 +234,35 @@ export default function ArchElementShape({
           perfectDrawEnabled={false}
         />
       )}
+
+      {vm.onEnter && !vm.frame && <EnterMark x={W - 14} y={H - 14} color={darker(fill)} onEnter={vm.onEnter} />}
+    </Group>
+  );
+}
+
+/** The corner button of a box with a level inside: the way down. */
+function EnterMark({ x, y, color, onEnter }: { x: number; y: number; color: string; onEnter: () => void }) {
+  const cursor = (e: KonvaEventObject<MouseEvent>, value: string) => {
+    const container = e.target.getStage()?.container();
+    if (container) container.style.cursor = value;
+  };
+  return (
+    <Group
+      name={EDITOR_ONLY}
+      x={x}
+      y={y}
+      onClick={(e) => {
+        e.cancelBubble = true;
+        if (e.evt.button !== 0) return;
+        cursor(e, ''); // the box is about to go, and no mouse-leave would follow
+        onEnter();
+      }}
+      onDblClick={(e) => { e.cancelBubble = true; }}
+      onMouseEnter={(e) => cursor(e, 'pointer')}
+      onMouseLeave={(e) => cursor(e, '')}
+    >
+      <Circle radius={9} fill="#ffffff" opacity={0.92} perfectDrawEnabled={false} />
+      <Path data="M -4 0 L 4 0 M 0 -4 L 0 4" stroke={color} strokeWidth={2} listening={false} perfectDrawEnabled={false} />
     </Group>
   );
 }
