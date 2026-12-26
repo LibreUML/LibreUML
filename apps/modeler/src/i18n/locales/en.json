@@ -1602,11 +1602,12 @@
         "how_to": [
           "Create a file and pick **Architecture**: **Landscape**, **Dynamic** (one scenario told in steps) or **Deployment** (one environment)",
           "Drag people and systems from the palette and join two to relate them; you will be asked for the verb. Dragging a line onto empty canvas creates the element already connected",
-          "Select a system and press **Open system context** or **Open containers** (or a container to open its components)",
+          "The **+** in the corner of a box enters its level (also **Open system context**, **Open containers** or **Open components** once it is selected). It opens in the same tab; the **path** above the canvas takes you back to any level above",
           "On a component, **View code** makes a class diagram of what it traces in its properties",
           "**Dynamic**: each line you draw is the next step; the panel reorders, edits and removes them with mouse or keyboard",
           "**Deployment**: put nodes inside one another and drag a container from the explorer onto a node to run it there. Without dragging: **Add instance** and **Move to** in the menu and properties; replicas show as ×N",
           "Double-click an element: technology, lifecycle, traces and what is affected if it changes; double-clicking an instance goes to its definition",
+          "The explorer groups the diagrams by system under **Architecture**, and their names follow the element they show; deleting an element from the model offers to delete its diagrams too (Ctrl+Z undoes it)",
           "The explorer shows the whole repository: the mark at the end of each row goes to its diagram, and the Markdown report is downloaded there. Right-click the background to change the language of the diagrams"
         ],
         "tip": "Levels never contradict each other: a relationship between inner parts shows up by itself one level higher, and between instances, as a dashed line."
