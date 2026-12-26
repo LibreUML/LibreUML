@@ -3,6 +3,8 @@ import { useCallback, useState } from 'react';
 import { cornerForCentre } from './dropPlacement';
 import { VFS_DROP_CONFIG } from './dropConfig';
 import { placePackage, placePackageHierarchy } from '../../features/diagram/services/packagePlacement';
+import { dropPackage } from '../../features/diagram/services/packageDrop';
+import { dropAsLifeline } from '../../features/diagram/services/lifelineDrop';
 import { getPackageShapeSize } from '../shapes/PackageShape';
 import type { PackageViewModel } from '../../adapters/view-models/node.view-model';
 import { useTranslation } from 'react-i18next';
@@ -32,35 +34,6 @@ export const DRAG_TYPE_NEW = 'application/libreuml-node' as const;
 export const DRAG_TYPE_EXISTING = 'application/libreuml-existing-node' as const;
 export const DRAG_TYPE_PACKAGE = 'application/libreuml-package' as const;
 export const SIDEBAR_DND_TYPE = 'application/libreuml-sidebar-class' as const;
-
-function getParentContent(
-  parentPath: string,
-  draggingPath: string,
-  model: SemanticModel | null,
-): { classCount: number; subPackageCount: number; siblingCount: number } {
-  if (!model) return { classCount: 0, subPackageCount: 0, siblingCount: 0 };
-
-  const classCount = [
-    ...Object.values(model.classes),
-    ...Object.values(model.interfaces),
-    ...Object.values(model.enums),
-  ].filter((el: any) => el.packageName === parentPath).length;
-
-  const allPkgPaths = new Set([
-    ...Object.values(model.packages).map((p) => p.name),
-    ...(model.packageNames ?? []),
-  ]);
-  const directSubs = [...allPkgPaths].filter((n) => {
-    if (!n.startsWith(parentPath + '.')) return false;
-    return !n.slice(parentPath.length + 1).includes('.');
-  });
-
-  return {
-    classCount,
-    subPackageCount: directSubs.length,
-    siblingCount: directSubs.filter((n) => n !== draggingPath).length,
-  };
-}
 
 export interface UseKonvaDnDParams {
   stageRef: React.RefObject<Konva.Stage | null>;
@@ -634,7 +607,6 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       const hasExistingData = event.dataTransfer.types.includes(DRAG_TYPE_EXISTING.toLowerCase());
       const hasSidebarClass = event.dataTransfer.types.includes(SIDEBAR_DND_TYPE.toLowerCase());
 
-      console.debug('[DnD:onDrop] types:', [...event.dataTransfer.types], { hasPackageData, hasNewData, hasExistingData, hasSidebarClass });
 
       const archElementId = event.dataTransfer.getData(DRAG_TYPE_ARCH);
       if (archElementId) {
@@ -651,255 +623,15 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       }
 
       const point = getDropPoint(event.clientX, event.clientY);
-      console.debug('[DnD:onDrop] point:', point, 'stageRef.current:', !!stageRef.current);
 
       const packageData = event.dataTransfer.getData(DRAG_TYPE_PACKAGE);
-      console.debug('[DnD:onDrop] packageData:', packageData, 'activeTabId:', activeTabId);
       if (packageData) {
-        if (!activeTabId) { console.debug('[DnD:onDrop] early return: no activeTabId'); return; }
-
-        const freshProject = useVFSStore.getState().project;
-        if (!freshProject) { console.debug('[DnD:onDrop] early return: no freshProject'); return; }
-        const freshFileNode = freshProject.nodes[activeTabId];
-        if (!freshFileNode || freshFileNode.type !== 'FILE') { console.debug('[DnD:onDrop] early return: bad fileNode', freshFileNode); return; }
-        const freshContent = (freshFileNode as VFSFile).content;
-        if (!isDiagramView(freshContent)) { console.debug('[DnD:onDrop] early return: isDiagramView failed', freshContent); return; }
-
-        const isStandaloneFile = (freshFileNode as VFSFile).standalone === true;
-        console.debug('[DnD:onDrop] isStandaloneFile:', isStandaloneFile, 'packageFullPath:', packageData);
-        const packageFullPath = packageData;
-        let existingPackageId: string | null = null;
-        let existingViewNodeId: string | null = null;
-        
-        const findParentPackageViewNode = (fullPath: string): string | null => {
-          const segments = fullPath.split('.');
-          if (segments.length <= 1) return null;
-          
-          const parentPath = segments.slice(0, -1).join('.');
-          const currentModel = isStandaloneFile ? getLocalModel(activeTabId) : useModelStore.getState().model;
-          if (!currentModel) return null;
-          
-          for (const vn of freshContent.nodes) {
-            const pkg = currentModel.packages?.[vn.elementId];
-            if (!pkg) continue;
-            
-            let effectivePath = pkg.name;
-            let currentVN = vn;
-            while (currentVN.parentPackageId) {
-              const parentVN = freshContent.nodes.find((n: ViewNode) => n.id === currentVN.parentPackageId);
-              if (!parentVN) break;
-              const parentPkg = currentModel.packages?.[parentVN.elementId];
-              if (!parentPkg) break;
-              effectivePath = `${parentPkg.name}.${effectivePath}`;
-              currentVN = parentVN;
-            }
-            
-            if (effectivePath === parentPath) {
-              return vn.id;
-            }
-          }
-          return null;
-        };
-        
-        const currentModel = isStandaloneFile ? getLocalModel(activeTabId) : useModelStore.getState().model;
-        if (currentModel?.packages) {
-          for (const vn of freshContent.nodes) {
-            const pkg = currentModel.packages[vn.elementId];
-            if (!pkg) continue;
-            
-            let effectivePath = pkg.name;
-            let currentVN = vn;
-            while (currentVN.parentPackageId) {
-              const parentVN = freshContent.nodes.find((n: ViewNode) => n.id === currentVN.parentPackageId);
-              if (!parentVN) break;
-              const parentPkg = currentModel.packages[parentVN.elementId];
-              if (!parentPkg) break;
-              effectivePath = `${parentPkg.name}.${effectivePath}`;
-              currentVN = parentVN;
-            }
-            
-            if (effectivePath === packageFullPath) {
-              existingPackageId = pkg.id;
-              existingViewNodeId = vn.id;
-              break;
-            }
-          }
-        }
-        
-        console.debug('[DnD:onDrop] existingViewNodeId:', existingViewNodeId, 'existingPackageId:', existingPackageId);
-
-        if (existingViewNodeId) {
-          showToast(i18n.t('toast.packageOnCanvasDrag', { name: packageFullPath }));
-          return;
-        }
-
-        if (!existingPackageId && currentModel) {
-          let pkg = Object.values(currentModel.packages ?? {}).find(p => p.name === packageFullPath);
-          if (!pkg) {
-            const lastSegment = packageFullPath.split('.').pop();
-            pkg = Object.values(currentModel.packages ?? {}).find(p => p.name === lastSegment);
-          }
-          if (pkg) existingPackageId = pkg.id;
-        }
-
-        console.debug('[DnD:onDrop] after fallback — existingPackageId:', existingPackageId, 'currentModel packages:', Object.keys(currentModel?.packages ?? {}));
-
-        const parentViewNodeId = findParentPackageViewNode(packageFullPath);
+        if (!activeTabId) return;
         const packageSize = getPackageShapeSize({ collapsed: false } as PackageViewModel);
         const position = { x: point.x - packageSize.width / 2, y: point.y - packageSize.height / 2 };
-
-        // Check if we should show hierarchy modal BEFORE placing.
-        // If the dropped package has its own content (classes or sub-packages),
-        // offer to place it alone or with everything inside it.
-        const ownContent = getParentContent(packageFullPath, packageFullPath, currentModel);
-        console.debug('[DnD:onDrop] hierarchy-modal check — packageFullPath:', packageFullPath, { ...ownContent, willShow: ownContent.classCount > 0 || ownContent.subPackageCount > 0 });
-
-        if (ownContent.classCount > 0 || ownContent.subPackageCount > 0) {
-          setHierarchyModal({
-            isOpen: true,
-            packageFullPath,
-            // Anchor the "place hierarchy" layout to the dragged package itself,
-            // so it places the package with all its own classes & sub-packages.
-            parentPath: packageFullPath,
-            classCount: ownContent.classCount,
-            subPackageCount: ownContent.subPackageCount,
-            position,
-            isStandaloneFile,
-          });
-          return;
-        }
-
-        // If package exists in model but not on canvas, just add view node
-        if (existingPackageId) {
-          console.debug('[DnD:onDrop] → calling undoTransaction to add view node, existingPackageId:', existingPackageId);
-          undoTransaction({
-            label: `Add to canvas: ${packageFullPath}`,
-            scope: isStandaloneFile ? activeTabId : 'global',
-            mutations: [{
-              store: 'vfs',
-              mutate: (draft: any) => {
-                const node = draft.project?.nodes[activeTabId];
-                console.debug('[DnD:mutate] node:', node?.type, 'isDiagramView:', isDiagramView(node?.content));
-                if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
-                const newViewNodeId = crypto.randomUUID();
-                const newVN = {
-                  id: newViewNodeId,
-                  elementId: existingPackageId,
-                  x: position.x,
-                  y: position.y,
-                  collapsed: false,
-                  parentPackageId: parentViewNodeId,
-                };
-                console.debug('[DnD:mutate] pushing view node:', newVN);
-                node.content.nodes.push(newVN);
-                console.debug('[DnD:mutate] nodes count after push:', node.content.nodes.length);
-              },
-            }],
-            affectedElementIds: [existingPackageId],
-          });
-          console.debug('[DnD:onDrop] undoTransaction done');
-          return;
-        }
-
-        // Create new package
-        const newElementId = crypto.randomUUID();
-        const newViewNodeId = crypto.randomUUID();
-        const packageName = packageFullPath;
-
-        if (isStandaloneFile) {
-          undoTransaction({
-            label: `Create Package: ${packageName}`,
-            scope: activeTabId,
-            mutations: [{
-              store: 'vfs',
-              mutate: (draft: any) => {
-                const node = draft.project?.nodes[activeTabId];
-                if (!node || node.type !== 'FILE') return;
-                if (!node.localModel) {
-                  const now = Date.now();
-                  node.localModel = {
-                    id: crypto.randomUUID(), name: `${node.name} (standalone)`, version: '1.0.0',
-                    packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {},
-                    attributes: {}, operations: {}, actors: {}, useCases: {}, activityNodes: {},
-                    objectInstances: {}, components: {}, nodes: {}, artifacts: {}, relations: {},
-                    createdAt: now, updatedAt: now,
-                  };
-                }
-                node.localModel.packages[newElementId] = {
-                  id: newElementId,
-                  name: packageName,
-                  kind: 'PACKAGE',
-                  packageIds: [],
-                  classIds: [],
-                  interfaceIds: [],
-                  enumIds: [],
-                  dataTypeIds: [],
-                };
-                node.localModel.updatedAt = Date.now();
-                if (isDiagramView(node.content)) {
-                  node.content.nodes.push({
-                    id: newViewNodeId,
-                    elementId: newElementId,
-                    x: position.x,
-                    y: position.y,
-                    collapsed: false,
-                    parentPackageId: parentViewNodeId,
-                  });
-                }
-              },
-            }],
-          });
-        } else {
-          const domainModelId = freshProject.domainModelId ?? crypto.randomUUID();
-
-          undoTransaction({
-            label: `Create Package: ${packageName}`,
-            scope: 'global',
-            mutations: [
-              {
-                store: 'model',
-                mutate: (draft: any) => {
-                  if (!draft.model) {
-                    const now = Date.now();
-                    draft.model = {
-                      id: domainModelId, name: 'Domain Model', version: '1.0.0',
-                      packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {},
-                      attributes: {}, operations: {}, actors: {}, useCases: {}, activityNodes: {},
-                      objectInstances: {}, components: {}, nodes: {}, artifacts: {}, relations: {},
-                      packageNames: [], createdAt: now, updatedAt: now,
-                    };
-                  }
-                  draft.model.packages[newElementId] = {
-                    id: newElementId,
-                    name: packageName,
-                    kind: 'PACKAGE',
-                    packageIds: [],
-                    classIds: [],
-                    interfaceIds: [],
-                    enumIds: [],
-                    dataTypeIds: [],
-                  };
-                  draft.model.updatedAt = Date.now();
-                },
-              },
-              {
-                store: 'vfs',
-                mutate: (draft: any) => {
-                  const node = draft.project?.nodes[activeTabId];
-                  if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
-                  node.content.nodes.push({
-                    id: newViewNodeId,
-                    elementId: newElementId,
-                    x: position.x,
-                    y: position.y,
-                    collapsed: false,
-                    parentPackageId: parentViewNodeId,
-                  });
-                },
-              },
-            ],
-          });
-        }
+        const outcome = dropPackage({ activeTabId, packageFullPath: packageData, position });
+        if (outcome.kind === 'already-drawn') showToast(i18n.t('toast.packageOnCanvasDrag', { name: packageData }));
+        if (outcome.kind === 'ask') setHierarchyModal({ isOpen: true, ...outcome.question });
         return;
       }
 
@@ -938,120 +670,12 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       // ── Sidebar class/interface/actor → new Lifeline (Sequence Diagrams only) ──
       const sidebarClassRaw = event.dataTransfer.getData(SIDEBAR_DND_TYPE);
       if (sidebarClassRaw) {
-        if (!activeTabId) return;
-        const freshProject = useVFSStore.getState().project;
-        if (!freshProject) return;
-        const freshFileNode = freshProject.nodes[activeTabId];
-        if (!freshFileNode || freshFileNode.type !== 'FILE') return;
-
-        if ((freshFileNode as VFSFile).diagramType !== 'SEQUENCE_DIAGRAM') return;
-
-        const freshContent = (freshFileNode as VFSFile).content;
-        if (!isDiagramView(freshContent)) return;
-        const freshView = freshContent as DiagramView;
-        const isStandaloneFile = (freshFileNode as VFSFile).standalone === true;
-
-        let parsed: { elementId: string };
-        try { parsed = JSON.parse(sidebarClassRaw); }
-        catch { return; }
-        const { elementId } = parsed;
-
-        const model = isStandaloneFile ? getLocalModel(activeTabId) : useModelStore.getState().model;
-        if (!model) return;
-
-        // Infer participantKind and display name from the element type.
-        type ParticipantKind = 'CLASS' | 'INTERFACE' | 'ACTOR' | 'ANONYMOUS';
-        let participantKind: ParticipantKind = 'ANONYMOUS';
-        let elementName = 'Lifeline';
-
-        if (model.classes[elementId]) {
-          participantKind = 'CLASS';
-          elementName = model.classes[elementId].name;
-        } else if (model.interfaces[elementId]) {
-          participantKind = 'INTERFACE';
-          elementName = model.interfaces[elementId].name;
-        } else if (model.actors[elementId]) {
-          participantKind = 'ACTOR';
-          elementName = model.actors[elementId].name;
-        }
-
-        // Duplicate check: any existing lifeline in this diagram that represents the same element.
-        const isDuplicate = freshView.nodes.some((vn) => {
-          const ll = model.lifelines?.[vn.elementId];
-          return ll?.represents === elementId;
-        });
-        if (isDuplicate) {
-          showToast(i18n.t('toast.alreadyInDiagram', { name: elementName }));
-          return;
-        }
-
-        // Compute drop position: center the lifeline head (140px wide) at the cursor X, y=0.
         const stage = stageRef.current;
-        if (!stage) return;
+        if (!activeTabId || !stage) return;
         const rect = stage.container().getBoundingClientRect();
-        const scale = stage.scaleX();
-        const canvasX = (event.clientX - rect.left - stage.x()) / scale;
-        const lifelineX = canvasX - 70; // 70 = LIFELINE_HEAD_W / 2
-
-        const lifelineId = crypto.randomUUID();
-        const viewNodeId = crypto.randomUUID();
-
-        if (isStandaloneFile) {
-          undoTransaction({
-            label: `Add Lifeline: ${elementName}`,
-            scope: activeTabId,
-            mutations: [{
-              store: 'vfs',
-              mutate: (draft: any) => {
-                const fileNode = draft.project?.nodes[activeTabId];
-                if (!fileNode || fileNode.type !== 'FILE') return;
-                fileNode.localModel = fileNode.localModel ?? {
-                  id: crypto.randomUUID(), name: 'standalone', version: '1.0.0',
-                  packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {},
-                  attributes: {}, operations: {}, actors: {}, useCases: {}, activityNodes: {},
-                  objectInstances: {}, components: {}, nodes: {}, artifacts: {}, relations: {},
-                  createdAt: Date.now(), updatedAt: Date.now(),
-                };
-                fileNode.localModel.lifelines = fileNode.localModel.lifelines ?? {};
-                fileNode.localModel.lifelines[lifelineId] = {
-                  id: lifelineId, kind: 'LIFELINE', name: elementName,
-                  participantKind, represents: elementId,
-                };
-                fileNode.localModel.updatedAt = Date.now();
-                if (isDiagramView(fileNode.content)) {
-                  fileNode.content.nodes.push({ id: viewNodeId, elementId: lifelineId, x: lifelineX, y: 0 });
-                }
-              },
-            }],
-          });
-        } else {
-          undoTransaction({
-            label: `Add Lifeline: ${elementName}`,
-            scope: 'global',
-            mutations: [
-              {
-                store: 'model',
-                mutate: (draft: any) => {
-                  if (!draft.model) return;
-                  draft.model.lifelines = draft.model.lifelines ?? {};
-                  draft.model.lifelines[lifelineId] = {
-                    id: lifelineId, kind: 'LIFELINE', name: elementName,
-                    participantKind, represents: elementId,
-                  };
-                  draft.model.updatedAt = Date.now();
-                },
-              },
-              {
-                store: 'vfs',
-                mutate: (draft: any) => {
-                  const fileNode = draft.project?.nodes[activeTabId];
-                  if (!fileNode || fileNode.type !== 'FILE' || !isDiagramView(fileNode.content)) return;
-                  fileNode.content.nodes.push({ id: viewNodeId, elementId: lifelineId, x: lifelineX, y: 0 });
-                },
-              },
-            ],
-          });
-        }
+        const canvasX = (event.clientX - rect.left - stage.x()) / stage.scaleX();
+        const duplicate = dropAsLifeline({ activeTabId, raw: sidebarClassRaw, canvasX });
+        if (duplicate) showToast(i18n.t('toast.alreadyInDiagram', { name: duplicate }));
         return;
       }
 

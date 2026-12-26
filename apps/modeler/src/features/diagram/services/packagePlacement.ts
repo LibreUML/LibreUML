@@ -15,9 +15,13 @@ export interface PlacePackageInput {
   packageFullPath: string;
   position: { x: number; y: number };
   isStandaloneFile: boolean;
+  /** The drawn package it goes inside, if its parent is on the diagram. */
+  parentViewNodeId?: string | null;
 }
 
-export function placePackage({ activeTabId, packageFullPath, position, isStandaloneFile }: PlacePackageInput): void {
+export function placePackage({
+  activeTabId, packageFullPath, position, isStandaloneFile, parentViewNodeId = null,
+}: PlacePackageInput): void {
   const freshProject = useVFSStore.getState().project;
   if (!freshProject) return;
   const currentModel = isStandaloneFile ? getLocalModel(activeTabId) : useModelStore.getState().model;
@@ -42,7 +46,7 @@ export function placePackage({ activeTabId, packageFullPath, position, isStandal
             if (node.content.nodes.some((vn: any) => vn.elementId === existingPkg.id)) return;
             node.content.nodes.push({
               id: newViewNodeId, elementId: existingPkg.id,
-              x: position.x, y: position.y, collapsed: false, parentPackageId: null,
+              x: position.x, y: position.y, collapsed: false, parentPackageId: parentViewNodeId,
             });
           },
         }],
@@ -87,7 +91,7 @@ export function placePackage({ activeTabId, packageFullPath, position, isStandal
           if (isDiagramView(node.content)) {
             node.content.nodes.push({
               id: newViewNodeId, elementId: newElementId,
-              x: position.x, y: position.y, collapsed: false, parentPackageId: null,
+              x: position.x, y: position.y, collapsed: false, parentPackageId: parentViewNodeId,
             });
           }
         },
@@ -133,7 +137,7 @@ export function placePackage({ activeTabId, packageFullPath, position, isStandal
             if (!node || node.type !== 'FILE' || !isDiagramView(node.content)) return;
             node.content.nodes.push({
               id: newViewNodeId, elementId: newElementId,
-              x: position.x, y: position.y, collapsed: false, parentPackageId: null,
+              x: position.x, y: position.y, collapsed: false, parentPackageId: parentViewNodeId,
             });
           },
         },
