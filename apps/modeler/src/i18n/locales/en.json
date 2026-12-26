@@ -1708,7 +1708,7 @@
     "createDiagram": "Create Diagram",
     "saveChanges": "Save Changes",
     "fileNameExists": "A file with this name already exists in this location",
-    "architectureHint": "C4: landscape, context and containers",
+    "architectureHint": "C4: landscape, context, containers, components, dynamic and deployment",
     "erHint": "Chen & crow's foot",
     "erNotation": "ER notation",
     "erChen": "Chen",

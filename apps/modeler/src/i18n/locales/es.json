@@ -1708,7 +1708,7 @@
     "createDiagram": "Crear Diagrama",
     "saveChanges": "Guardar Cambios",
     "fileNameExists": "Ya existe un archivo con este nombre en esta ubicación",
-    "architectureHint": "C4: panorama, contexto y contenedores",
+    "architectureHint": "C4: panorama, contexto, contenedores, componentes, dinámico y despliegue",
     "erHint": "Chen y pata de gallo",
     "erNotation": "Notación ER",
     "erChen": "Chen",

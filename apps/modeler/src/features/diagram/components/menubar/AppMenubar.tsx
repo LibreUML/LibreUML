@@ -132,7 +132,9 @@ export default function AppMenubar() {
           </div>
         </div>
 
-        <div className="absolute left-1/2 -translate-x-1/2 text-xs text-text-muted hidden md:flex items-center gap-2 no-drag">
+        {/* Takes the room the menus leave, so a long name is cut short instead of covering them. */}
+        <div className="flex-1 min-w-0 justify-center px-2 text-xs text-text-muted hidden md:flex">
+        <div className="flex min-w-0 items-center gap-2 no-drag">
           {isEditing ? (
             <div className="flex items-center bg-white/5 rounded px-1 ring-1 ring-blue-500/30">
               <input
@@ -147,10 +149,11 @@ export default function AppMenubar() {
             </div>
           ) : (
             <div
-              className="flex items-center gap-2 group cursor-pointer hover:text-text-primary transition-colors py-1 px-2 rounded hover:bg-white/5"
+              className="flex min-w-0 items-center gap-2 group cursor-pointer hover:text-text-primary transition-colors py-1 px-2 rounded hover:bg-white/5"
               onClick={() => setIsEditing(true)}
+              title={displayName}
             >
-              <span className="font-medium">{displayName}</span>
+              <span className="font-medium truncate">{displayName}</span>
               <Pencil className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity text-blue-400" />
             </div>
           )}
@@ -171,6 +174,7 @@ export default function AppMenubar() {
               title="Unsaved changes"
             />
           )}
+        </div>
         </div>
 
         <div className="flex items-center no-drag shrink-0">
