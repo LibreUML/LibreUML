@@ -993,7 +993,7 @@ export default function KonvaCanvas() {
       deleteClasses,
     });
     if (deleted) useToastStore.getState().show(i18n.t('toast.packageDeleted', { name: packageName }));
-  }, [vfsController, activeTabId]);
+  }, [vfsController, activeTabId, i18n]);
 
   const clearCanvas = useCallback(() => {
     if (!activeTabId) return;
@@ -1007,7 +1007,7 @@ export default function KonvaCanvas() {
     
     useToastStore.getState().show(i18n.t('toast.canvasCleared'));
     setClearCanvasModal(false);
-  }, [activeTabId]);
+  }, [activeTabId, i18n]);
 
   const { getMenuOptions } = useDiagramMenus({
     onEditNode: (nodeId) => {

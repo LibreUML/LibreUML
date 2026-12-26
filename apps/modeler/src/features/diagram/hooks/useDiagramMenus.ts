@@ -1036,6 +1036,11 @@ export const useDiagramMenus = ({
       getEdge,
       diagramType,
       t,
+      addFragmentToDiagram,
+      isDomainModelDiagram,
+      isErDiagram,
+      isSequenceDiagram,
+      isUseCaseDiagram,
     ]
   );
 

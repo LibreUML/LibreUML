@@ -244,6 +244,10 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
     selectedFileName,
     legacyDiagramName,
     track,
+    activeTabId,
+    project,
+    selectedDiagramView,
+    shapes,
   ]);
 
   /** ER → SQL script of what is on the selected diagram. */

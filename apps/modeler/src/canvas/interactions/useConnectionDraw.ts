@@ -36,7 +36,7 @@
  */
 
 import i18n from 'i18next';
-import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo, useLayoutEffect } from 'react';
 import type { RefObject } from 'react';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
@@ -498,33 +498,28 @@ export function useConnectionDraw({
   const hoverNodeIdRef = useRef<string | null>(null);
   /** IDs of nodes that use free-border (centerline) anchoring — lifelines (C7). */
   const freeBorderIdsRef = useRef<Set<string>>(new Set());
-  freeBorderIdsRef.current = useMemo(
-    () => new Set(nodes.filter((n) => nodeUsesFreeBorderAnchors(n.data)).map((n) => n.id)),
-    [nodes],
-  );
+  useLayoutEffect(() => {
+    freeBorderIdsRef.current = new Set(nodes.filter((n) => nodeUsesFreeBorderAnchors(n.data)).map((n) => n.id));
+  }, [nodes]);
   /** Boxes that hold others, whose marks reach less. */
   const holderIdsRef = useRef<Set<string>>(new Set());
-  holderIdsRef.current = useMemo(
-    () => new Set(nodes.filter((n) => isBoxHolder(n.data)).map((n) => n.id)),
-    [nodes],
-  );
+  useLayoutEffect(() => {
+    holderIdsRef.current = new Set(nodes.filter((n) => isBoxHolder(n.data)).map((n) => n.id));
+  }, [nodes]);
   /** Where each lifeline's line starts, measured from the top of its node. */
   const lineTopsRef = useRef<Map<string, number>>(new Map());
-  lineTopsRef.current = useMemo(
-    () =>
-      new Map(
+  useLayoutEffect(() => {
+    lineTopsRef.current = new Map(
         nodes.flatMap((n) =>
           isLifelineViewModel(n.data) ? [[n.id, (n.data.headTopOffset ?? 0) + n.data.headHeight] as const] : [],
         ),
-      ),
-    [nodes],
-  );
+      );
+  }, [nodes]);
   /** IDs of sequence-specific elements that must never show connection anchors. */
   const nonConnectableIdsRef = useRef<Set<string>>(new Set());
-  nonConnectableIdsRef.current = useMemo(
-    () => new Set(nodes.filter((n) => !nodeShowsConnectionAnchors(n.data)).map((n) => n.id)),
-    [nodes],
-  );
+  useLayoutEffect(() => {
+    nonConnectableIdsRef.current = new Set(nodes.filter((n) => !nodeShowsConnectionAnchors(n.data)).map((n) => n.id));
+  }, [nodes]);
 
   // ── Hover overlay helper ────────────────────────────────────────────────────
   // Shows the right affordance for a hovered node: a highlighted centerline for
@@ -639,7 +634,7 @@ export function useConnectionDraw({
       }
       return validateConnection(s, t, getActiveUmlType());
     },
-    [nodes, getActiveUmlType],
+    [nodes, getActiveUmlType, activeTabId],
   );
 
   /**
@@ -711,7 +706,7 @@ export function useConnectionDraw({
         }
       }
     },
-    [stageRef, boundsMapRef, nodes, computeSnapValidity, setHoverOverlay],
+    [stageRef, boundsMapRef, nodes, computeSnapValidity, setHoverOverlay, activeTabId],
   );
 
   // ── onMouseDown ────────────────────────────────────────────────────────────

@@ -2,7 +2,7 @@
 // Fetches GET /users/me/quota, caches the result for 30 s, and re-fetches
 // whenever `invalidateQuota()` is called (e.g. after a diagram save or delete).
 
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
 import { getQuota } from '../../../api/quota.api';
 import type { QuotaResponse } from '../../../api/types';
 import { useAuthStore } from '../../auth/store/auth.store';
@@ -75,8 +75,10 @@ export function useQuota(): UseQuotaResult {
     }
   }, [isAuthenticated]);
 
-  // Keep the ref current on every render (before effects run).
-  fetchRef.current = fetchQuota;
+  // Keep the ref current: a layout effect runs before the effect that reads it.
+  useLayoutEffect(() => {
+    fetchRef.current = fetchQuota;
+  });
 
   // Fetch on mount and whenever auth state changes.
   useEffect(() => {

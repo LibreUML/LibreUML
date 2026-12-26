@@ -78,7 +78,7 @@ describe.each([
   // As Ctrl+Z does: the open diagram's steps and the model's.
   const undo = () => undoManager.undo('f');
   const nodeActions = () =>
-    renderHook(() => useNodeActions({ activeTabId: 'f', isStandalone: standalone, updateFileContent: () => {} })).result.current;
+    renderHook(() => useNodeActions({ activeTabId: 'f', isStandalone: standalone })).result.current;
   const edgeActions = () =>
     renderHook(() => useEdgeActions({ activeTabId: 'f', isStandalone: standalone, updateFileContent: () => {} })).result.current;
 

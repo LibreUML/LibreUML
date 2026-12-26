@@ -63,7 +63,7 @@ describe.each([false, true])('duplicating a node (standalone: %s)', (standalone)
   const viewNodes = () =>
     (useVFSStore.getState().project!.nodes[FILE_ID] as unknown as { content: { nodes: { id: string; elementId: string }[] } }).content.nodes;
   const duplicate = (id: string) => renderHook(() =>
-    useNodeActions({ activeTabId: FILE_ID, isStandalone: standalone, updateFileContent: () => {} }),
+    useNodeActions({ activeTabId: FILE_ID, isStandalone: standalone }),
   ).result.current.duplicateNode(`vn-${id}`);
 
   it.each(COPIED)('copies the element of a %s under a new name, undone in one step', (id, collection) => {

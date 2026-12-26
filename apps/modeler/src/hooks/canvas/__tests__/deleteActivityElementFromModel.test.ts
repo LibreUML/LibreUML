@@ -94,7 +94,7 @@ describe.each([
   }
   function actions() {
     return renderHook(() =>
-      useNodeActions({ activeTabId: FILE, isStandalone: standalone, updateFileContent: () => {} }),
+      useNodeActions({ activeTabId: FILE, isStandalone: standalone }),
     ).result.current;
   }
 

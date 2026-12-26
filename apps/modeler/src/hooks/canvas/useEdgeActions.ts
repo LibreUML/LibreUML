@@ -166,7 +166,7 @@ export function useEdgeActions({
         });
       }
     },
-    [activeTabId, updateFileContent, isStandalone],
+    [activeTabId, isStandalone],
   );
 
   const reverseEdgeById = useCallback(

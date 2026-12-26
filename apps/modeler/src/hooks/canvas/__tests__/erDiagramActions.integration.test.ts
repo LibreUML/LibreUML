@@ -75,7 +75,7 @@ describe.each([
   const handlers = () =>
     renderHook(() => useCanvasEventHandlers({ activeTabId: FILE, isStandalone: standalone })).result.current;
   const actions = () =>
-    renderHook(() => useNodeActions({ activeTabId: FILE, isStandalone: standalone, updateFileContent: () => {} })).result.current;
+    renderHook(() => useNodeActions({ activeTabId: FILE, isStandalone: standalone })).result.current;
   const connect = (source: string, target: string, extra: object = {}) =>
     handlers().onConnect({ source, target, sourceHandle: null, targetHandle: null, ...extra } as never);
   const participations = () => Object.values(model().relations).filter((r) => r.kind === 'ER_PARTICIPATION');

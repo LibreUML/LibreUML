@@ -754,6 +754,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       stageRef,
       createNodeFromStereotype,
       t,
+      tryPackageRestore,
     ],
   );
 

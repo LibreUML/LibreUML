@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useLayoutEffect } from 'react';
 
 interface Options {
   /** When false, the listener is not attached (panel stays open). Defaults to true. */
@@ -28,7 +28,9 @@ export function useDismissOnOutsideClick<T extends HTMLElement = HTMLElement>(
 ): React.RefObject<T | null> {
   const ref = useRef<T | null>(null);
   const onDismissRef = useRef(onDismiss);
-  onDismissRef.current = onDismiss;
+  useLayoutEffect(() => {
+    onDismissRef.current = onDismiss;
+  });
 
   useEffect(() => {
     if (!enabled) return;

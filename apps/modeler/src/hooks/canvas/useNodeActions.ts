@@ -66,7 +66,6 @@ function getNextName(existingNames: string[], baseName: string): string {
 export interface UseNodeActionsParams {
   activeTabId: string | null;
   isStandalone: boolean;
-  updateFileContent: (fileId: string, content: DiagramView) => void;
 }
 
 export interface UseNodeActionsResult {
@@ -90,7 +89,6 @@ function isArchitectureNode(fileId: string, vn: ViewNode): boolean {
 export function useNodeActions({
   activeTabId,
   isStandalone,
-  updateFileContent,
 }: UseNodeActionsParams): UseNodeActionsResult {
   const removeNodeFromDiagram = useCallback(
     (viewNodeId: string) => {
@@ -134,7 +132,7 @@ export function useNodeActions({
         node.content.edges = updatedEdges;
       });
     },
-    [activeTabId, updateFileContent, isStandalone],
+    [activeTabId, isStandalone],
   );
 
   const deleteElementFromModel = useCallback(
@@ -341,7 +339,7 @@ export function useNodeActions({
         useToastStore.getState().show(i18n.t('toast.deletedFromModel', { name: elementName }));
       }
     },
-    [activeTabId, updateFileContent, isStandalone],
+    [activeTabId, isStandalone],
   );
 
   const duplicateNode = useCallback(
@@ -564,7 +562,7 @@ export function useNodeActions({
       useSelectionStore.getState().setSelectedNodes([newViewNodeId]);
       return newViewNodeId;
     },
-    [activeTabId, updateFileContent, isStandalone],
+    [activeTabId, isStandalone],
   );
 
   const applyNodeStyle = useCallback(

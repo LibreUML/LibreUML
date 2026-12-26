@@ -457,7 +457,7 @@ export function useVFSCanvasController(): VFSCanvasResult {
   // ── Delegate to extracted hooks ───────────────────────────────────────────
 
   const eventHandlers = useCanvasEventHandlers({ activeTabId, isStandalone });
-  const nodeActions = useNodeActions({ activeTabId, isStandalone, updateFileContent });
+  const nodeActions = useNodeActions({ activeTabId, isStandalone });
   const edgeActions = useEdgeActions({ activeTabId, isStandalone, updateFileContent });
 
   return {

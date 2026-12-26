@@ -60,7 +60,7 @@ function nodeById(id: string): ViewNode {
 
 function renderActions() {
   return renderHook(() =>
-    useNodeActions({ activeTabId: FILE_ID, isStandalone: true, updateFileContent: () => {} }),
+    useNodeActions({ activeTabId: FILE_ID, isStandalone: true }),
   ).result.current;
 }
 

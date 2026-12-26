@@ -46,7 +46,7 @@ describe.each([
 
   it('leaves no trace to the deleted use case', () => {
     const model = () => (standalone ? getLocalModel(FILE)! : useModelStore.getState().model!);
-    renderHook(() => useNodeActions({ activeTabId: FILE, isStandalone: standalone, updateFileContent: () => {} }))
+    renderHook(() => useNodeActions({ activeTabId: FILE, isStandalone: standalone }))
       .result.current.deleteElementFromModel('vn');
     expect(model().useCases!.u).toBeUndefined();
     expect(model().archElements!.app.traces).toBeUndefined();
