@@ -216,7 +216,16 @@
     "collapseAll": "Contraer Todo",
     "emptyPackage": "vacío",
     "noPackage": "(Sin Paquete)",
-    "otherDiagrams": "Otros diagramas"
+    "otherDiagrams": "Otros diagramas",
+    "rowHint": "Arrastra al lienzo · Clic derecho para más",
+    "rowHintMembers": "Arrastra al lienzo · Doble clic para desplegar · Clic derecho para más",
+    "none": "ninguno",
+    "kinds": {
+      "actor": "Actores",
+      "useCase": "Casos de uso",
+      "domainEntity": "Entidades de dominio",
+      "erEntity": "Entidades ER"
+    }
   },
   "contextMenu": {
     "pane": {
@@ -882,11 +891,11 @@
   },
   "nameConflictModal": {
     "title": "Conflicto de Nombre",
-    "message": "Has cambiado el nombre del diagrama a \"{diagramName}\", pero estás editando el archivo \"{currentFileName}.luml\".",
+    "message": "Has cambiado el nombre del diagrama a \"{{diagramName}}\", pero estás editando el archivo \"{{currentFileName}}.luml\".",
     "question": "¿Qué te gustaría hacer?",
-    "saveAsNew": "Guardar como \"{diagramName}.luml\"",
+    "saveAsNew": "Guardar como \"{{diagramName}}.luml\"",
     "newFile": "Nuevo Archivo",
-    "overwrite": "Sobrescribir \"{currentFileName}.luml\"",
+    "overwrite": "Sobrescribir \"{{currentFileName}}.luml\"",
     "keepFile": "Mantener Archivo",
     "cancel": "Cancelar"
   },
@@ -922,11 +931,20 @@
   },
   "globalDeleteModal": {
     "title": "Eliminar del Proyecto",
-    "message": "Esto eliminará permanentemente \"{name}\" ({type}) de todo el proyecto.",
+    "message": "Esto eliminará permanentemente \"{{name}}\" ({{type}}) de todo el proyecto.",
     "allDiagrams": "Se eliminará de TODOS los diagramas, junto con cualquier asociación, generalización u otra relación que lo conecte.",
     "cannotUndo": "Esta acción no se puede deshacer.",
     "cancel": "Cancelar",
-    "deleteFromProject": "Eliminar del Proyecto"
+    "deleteFromProject": "Eliminar del Proyecto",
+    "kind": {
+      "CLASS": "clase",
+      "ABSTRACT": "clase abstracta",
+      "INTERFACE": "interfaz",
+      "ENUM": "enumeración",
+      "ACTOR": "actor",
+      "USECASE": "caso de uso",
+      "DOMAIN_ENTITY": "entidad de dominio"
+    }
   },
   "openFileModal": {
     "title": "Abrir Archivo",
@@ -2413,5 +2431,10 @@
     "other": "El navegador NO está guardando tus cambios. Descarga una copia ahora para no perderlos.",
     "download": "Descargar una copia",
     "downloadFailed": "No se pudo crear la copia."
+  },
+  "toast": {
+    "untracked": "\"{{name}}\" ya no forma parte del proyecto",
+    "deletedStandalone": "\"{{name}}\" eliminado del diagrama independiente",
+    "deletedFromProject": "\"{{name}}\" y todas sus referencias se eliminaron del proyecto"
   }
 }

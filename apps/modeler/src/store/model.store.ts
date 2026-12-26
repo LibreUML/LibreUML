@@ -461,6 +461,9 @@ interface ModelStoreState {
   updateDomainEntity: (id: string, patch: Partial<IRDomainEntity>) => void;
   setDomainEntityAttributes: (id: string, attributes: IRDomainAttribute[]) => void;
   deleteDomainEntity: (id: string) => void;
+  /** Cascades: the relations that touch it go too. */
+  deleteActor: (id: string) => void;
+  deleteUseCase: (id: string) => void;
 
   setElementMembers: (elementId: string, attributes: IRAttribute[], operations: IROperation[]) => void;
 
@@ -889,6 +892,29 @@ export const useModelStore = create<ModelStoreState>()(
         entity.attributeIds.forEach((aid: string) => { delete draft.model.domainAttributes![aid]; });
         attributes.forEach((a) => { draft.model.domainAttributes![a.id] = a; });
         entity.attributeIds = attributes.map((a) => a.id);
+        draft.model.updatedAt = Date.now();
+      });
+    },
+
+    deleteActor: (id) => {
+      const name = useModelStore.getState().model?.actors?.[id]?.name ?? id;
+      withUndo('model', `Delete Actor: ${name}`, 'global', (draft) => {
+        if (!draft.model?.actors?.[id]) return;
+        delete draft.model.actors[id];
+        cascadeDeleteRelations(draft.model, id);
+        clearArchTraces(draft.model, id);
+        clearRepresentsRef(draft.model, id);
+        draft.model.updatedAt = Date.now();
+      });
+    },
+
+    deleteUseCase: (id) => {
+      const name = useModelStore.getState().model?.useCases?.[id]?.name ?? id;
+      withUndo('model', `Delete Use Case: ${name}`, 'global', (draft) => {
+        if (!draft.model?.useCases?.[id]) return;
+        delete draft.model.useCases[id];
+        cascadeDeleteRelations(draft.model, id);
+        clearArchTraces(draft.model, id);
         draft.model.updatedAt = Date.now();
       });
     },

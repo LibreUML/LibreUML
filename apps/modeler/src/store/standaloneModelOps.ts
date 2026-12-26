@@ -596,6 +596,27 @@ export function standaloneModelOps(fileId: string) {
       });
     },
 
+    deleteActor: (id: string) => {
+      update((m) => {
+        if (!m.actors?.[id]) return;
+        delete m.actors[id];
+        cascadeDeleteRelations(m, id);
+        clearArchTraces(m, id);
+        clearRepresentsRef(m, id);
+        m.updatedAt = Date.now();
+      });
+    },
+
+    deleteUseCase: (id: string) => {
+      update((m) => {
+        if (!m.useCases?.[id]) return;
+        delete m.useCases[id];
+        cascadeDeleteRelations(m, id);
+        clearArchTraces(m, id);
+        m.updatedAt = Date.now();
+      });
+    },
+
     deleteDomainEntity: (id: string) => {
       update((m) => {
         m.domainAttributes = m.domainAttributes ?? {};

@@ -216,7 +216,16 @@
     "collapseAll": "Collapse All",
     "emptyPackage": "empty",
     "noPackage": "(No Package)",
-    "otherDiagrams": "Other diagrams"
+    "otherDiagrams": "Other diagrams",
+    "rowHint": "Drag to canvas · Right-click for more",
+    "rowHintMembers": "Drag to canvas · Double-click to expand · Right-click for more",
+    "none": "none",
+    "kinds": {
+      "actor": "Actors",
+      "useCase": "Use cases",
+      "domainEntity": "Domain entities",
+      "erEntity": "ER entities"
+    }
   },
   "contextMenu": {
     "pane": {
@@ -882,11 +891,11 @@
   },
   "nameConflictModal": {
     "title": "Name Conflict",
-    "message": "You changed the diagram name to \"{diagramName}\", but you are editing the file \"{currentFileName}.luml\".",
+    "message": "You changed the diagram name to \"{{diagramName}}\", but you are editing the file \"{{currentFileName}}.luml\".",
     "question": "What would you like to do?",
-    "saveAsNew": "Save as \"{diagramName}.luml\"",
+    "saveAsNew": "Save as \"{{diagramName}}.luml\"",
     "newFile": "New File",
-    "overwrite": "Overwrite \"{currentFileName}.luml\"",
+    "overwrite": "Overwrite \"{{currentFileName}}.luml\"",
     "keepFile": "Keep File",
     "cancel": "Cancel"
   },
@@ -922,11 +931,20 @@
   },
   "globalDeleteModal": {
     "title": "Delete from Project",
-    "message": "This will permanently delete \"{name}\" ({type}) from the entire project.",
+    "message": "This will permanently delete \"{{name}}\" ({{type}}) from the entire project.",
     "allDiagrams": "It will be removed from ALL diagrams, along with any associations, generalizations, or other relations that connect to it.",
     "cannotUndo": "This action cannot be undone.",
     "cancel": "Cancel",
-    "deleteFromProject": "Delete from Project"
+    "deleteFromProject": "Delete from Project",
+    "kind": {
+      "CLASS": "class",
+      "ABSTRACT": "abstract class",
+      "INTERFACE": "interface",
+      "ENUM": "enum",
+      "ACTOR": "actor",
+      "USECASE": "use case",
+      "DOMAIN_ENTITY": "domain entity"
+    }
   },
   "openFileModal": {
     "title": "Open File",
@@ -2413,5 +2431,10 @@
     "other": "Your changes are NOT being saved by the browser. Download a copy now so you do not lose them.",
     "download": "Download a copy",
     "downloadFailed": "The copy could not be created."
+  },
+  "toast": {
+    "untracked": "\"{{name}}\" untracked from project",
+    "deletedStandalone": "\"{{name}}\" deleted from standalone diagram",
+    "deletedFromProject": "\"{{name}}\" and all its references have been removed from the project"
   }
 }

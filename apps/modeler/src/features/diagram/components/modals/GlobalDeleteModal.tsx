@@ -9,6 +9,9 @@ import type {
   IRClass,
   IRInterface,
   IREnum,
+  IRActor,
+  IRUseCase,
+  IRDomainEntity,
   SemanticModel,
 } from "../../../../core/domain/vfs/vfs.types";
 
@@ -17,12 +20,18 @@ import type {
 type EditableElement =
   | { kind: "CLASS"; data: IRClass }
   | { kind: "INTERFACE"; data: IRInterface }
-  | { kind: "ENUM"; data: IREnum };
+  | { kind: "ENUM"; data: IREnum }
+  | { kind: "ACTOR"; data: IRActor }
+  | { kind: "USECASE"; data: IRUseCase }
+  | { kind: "DOMAIN_ENTITY"; data: IRDomainEntity };
 
 function resolveElement(model: SemanticModel, id: string): EditableElement | null {
   if (model.classes[id]) return { kind: "CLASS", data: model.classes[id] };
   if (model.interfaces[id]) return { kind: "INTERFACE", data: model.interfaces[id] };
   if (model.enums[id]) return { kind: "ENUM", data: model.enums[id] };
+  if (model.actors?.[id]) return { kind: "ACTOR", data: model.actors[id] };
+  if (model.useCases?.[id]) return { kind: "USECASE", data: model.useCases[id] };
+  if (model.domainEntities?.[id]) return { kind: "DOMAIN_ENTITY", data: model.domainEntities[id] };
   return null;
 }
 
@@ -35,6 +44,9 @@ export default function GlobalDeleteModal() {
   const deleteClass = useModelStore((s) => s.deleteClass);
   const deleteInterface = useModelStore((s) => s.deleteInterface);
   const deleteEnum = useModelStore((s) => s.deleteEnum);
+  const deleteActor = useModelStore((s) => s.deleteActor);
+  const deleteUseCase = useModelStore((s) => s.deleteUseCase);
+  const deleteDomainEntity = useModelStore((s) => s.deleteDomainEntity);
   const purgeElementFromAllDiagrams = useVFSStore((s) => s.purgeElementFromAllDiagrams);
   const showToast = useToastStore((s) => s.show);
 
@@ -45,14 +57,11 @@ export default function GlobalDeleteModal() {
   const element = resolveElement(model, editingId);
   if (!element) return null;
 
-  const kindLabel =
-    element.kind === "CLASS"
-      ? element.data.isAbstract
-        ? "abstract class"
-        : "class"
-      : element.kind === "INTERFACE"
-        ? "interface"
-        : "enum";
+  const kindLabel = t(
+    element.kind === "CLASS" && element.data.isAbstract
+      ? "globalDeleteModal.kind.ABSTRACT"
+      : `globalDeleteModal.kind.${element.kind}`,
+  );
 
   // ── Cascade deletion ───────────────────────────────────────────────────────
 
@@ -69,20 +78,22 @@ export default function GlobalDeleteModal() {
     );
 
     // Step 2: Remove the element (and its relations) from ModelStore.
-    if (element.kind === "CLASS") {
-      deleteClass(editingId);
-    } else if (element.kind === "INTERFACE") {
-      deleteInterface(editingId);
-    } else {
-      deleteEnum(editingId);
-    }
+    const remove = {
+      CLASS: deleteClass,
+      INTERFACE: deleteInterface,
+      ENUM: deleteEnum,
+      ACTOR: deleteActor,
+      USECASE: deleteUseCase,
+      DOMAIN_ENTITY: deleteDomainEntity,
+    };
+    remove[element.kind](editingId);
 
     // Step 3: Purge every VFS diagram file — remove matching ViewNodes and
     // ViewEdges so no ghost references remain, even in files not currently open.
     purgeElementFromAllDiagrams(editingId, deletedRelationIds);
 
     // Step 4: Feedback + close.
-    showToast(`"${elementName}" and all its references have been removed from the project.`);
+    showToast(t('toast.deletedFromProject', { name: elementName }));
     closeModals();
   };
 

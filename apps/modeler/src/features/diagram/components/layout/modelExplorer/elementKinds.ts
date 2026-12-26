@@ -1,0 +1,57 @@
+/**
+ * The element kinds the Model Explorer lists besides classifiers. Adding one is
+ * adding a row here.
+ */
+import { useUiStore } from '../../../../../store/uiStore';
+import type { SemanticModel } from '../../../../../core/domain/vfs/vfs.types';
+
+export interface ExplorerKind {
+  id: 'actor' | 'useCase' | 'domainEntity' | 'erEntity';
+  titleKey: string;
+  badge: string;
+  badgeClass: string;
+  elements: (model: SemanticModel) => { id: string; name: string }[];
+  /** Opens its properties; absent when it has no editor of its own. */
+  edit?: (id: string) => void;
+  /** False when removing it needs more than the model (an ER entity takes its ovals along). */
+  deletable: boolean;
+}
+
+export const EXPLORER_KINDS: ExplorerKind[] = [
+  {
+    id: 'actor', titleKey: 'sidebar.kinds.actor', badge: 'Ac', badgeClass: 'bg-emerald-500/20 text-emerald-400',
+    elements: (m) => Object.values(m.actors ?? {}),
+    edit: (id) => useUiStore.getState().openActorProps(id),
+    deletable: true,
+  },
+  {
+    id: 'useCase', titleKey: 'sidebar.kinds.useCase', badge: 'UC', badgeClass: 'bg-blue-500/20 text-blue-400',
+    elements: (m) => Object.values(m.useCases ?? {}),
+    edit: (id) => useUiStore.getState().openUseCaseSpec(id),
+    deletable: true,
+  },
+  {
+    id: 'domainEntity', titleKey: 'sidebar.kinds.domainEntity', badge: 'D', badgeClass: 'bg-amber-500/20 text-amber-400',
+    elements: (m) => Object.values(m.domainEntities ?? {}),
+    edit: (id) => useUiStore.getState().openDomainEntityProps(id),
+    deletable: true,
+  },
+  {
+    id: 'erEntity', titleKey: 'sidebar.kinds.erEntity', badge: 'ER', badgeClass: 'bg-slate-500/20 text-slate-400',
+    elements: (m) => Object.values(m.erEntities ?? {}),
+    deletable: false,
+  },
+];
+
+/** The elements of one kind, by name. */
+export function listElements(kind: ExplorerKind, model: SemanticModel) {
+  return kind
+    .elements(model)
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+}
+
+export function countOtherElements(model: SemanticModel | null | undefined): number {
+  if (!model) return 0;
+  return EXPLORER_KINDS.reduce((total, kind) => total + listElements(kind, model).length, 0);
+}
