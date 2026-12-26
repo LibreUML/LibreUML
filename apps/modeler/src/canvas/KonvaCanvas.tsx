@@ -21,12 +21,6 @@ import {
 } from './nodeKindDescriptors';
 import { getNodeKind } from '../adapters/view-models/node-kind';
 
-// Layout constants mirrored from shape files for inline editor positioning
-const ACTOR_NAME_Y_FROM_TOP = 84; // BODY_BOT(58) + LEG_DY(18) + NAME_GAP(8)
-const ACTOR_NAME_H = 18;
-const UC_NAME_Y_RATIO = 0.5;     // vertically centred at BASE_H/2
-const UC_NAME_FONT = 13;
-const UC_H_PAD = 16;
 import { computePackageSize } from './engine/packageLayout';
 import KonvaEdge from './edges/KonvaEdge';
 import SelectionRect from './selection/SelectionRect';
@@ -58,49 +52,19 @@ import ConfirmationModal from '../components/shared/ConfirmationModal';
 import { DeletePackageModal } from '../features/diagram/components/layout/packageExplorer/DeletePackageModal';
 import NoteEditorModal from '../features/diagram/components/modals/NoteEditorModal';
 import UseCaseHoverPopover from '../features/diagram/components/modals/UseCaseHoverPopover';
-import UseCaseSpecModal from '../features/diagram/components/modals/UseCaseSpecModal';
-import ActorPropsModal from '../features/diagram/components/modals/ActorPropsModal';
-import ExtendEdgePropsModal from '../features/diagram/components/modals/ExtendEdgePropsModal';
-import ControlFlowPropsModal from '../features/diagram/components/modals/ControlFlowPropsModal';
-import FragmentPropertiesModal from '../features/diagram/components/modals/FragmentPropertiesModal';
-import MessagePropertiesModal from '../features/diagram/components/modals/MessagePropertiesModal';
-import StateInvariantPropertiesModal from '../features/diagram/components/modals/StateInvariantPropertiesModal';
-import InteractionUsePropertiesModal from '../features/diagram/components/modals/InteractionUsePropertiesModal';
-import GatePropertiesModal from '../features/diagram/components/modals/GatePropertiesModal';
-import GeneralOrderingPropertiesModal from '../features/diagram/components/modals/GeneralOrderingPropertiesModal';
-import TimeConstraintPropertiesModal from '../features/diagram/components/modals/TimeConstraintPropertiesModal';
-import CoregionPropertiesModal from '../features/diagram/components/modals/CoregionPropertiesModal';
-import LifelinePropertiesModal from '../features/diagram/components/modals/LifelinePropertiesModal';
-import ContinuationPropertiesModal from '../features/diagram/components/modals/ContinuationPropertiesModal';
-import SelfMessageWarningModal from '../features/diagram/components/modals/SelfMessageWarningModal';
-import DomainEntityPropsModal from '../features/diagram/components/modals/DomainEntityPropsModal';
-import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPropsModal';
-import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
 import { isNestedArchView, archToolIdsFor, hideFromDiagram, isOrphanArchView } from '../features/diagram/hooks/controllers/architectureDiagram';
-import ArchitecturePropsModal from '../features/diagram/components/modals/ArchitecturePropsModal';
-import ArchScenarioPanel from '../features/diagram/components/architecture/ArchScenarioPanel';
-import ArchStepPrompt from '../features/diagram/components/architecture/ArchStepPrompt';
-import ArchitectureDeleteConfirm from '../features/diagram/components/modals/ArchitectureDeleteConfirm';
-import ArchitectureJoinConfirm from '../features/diagram/components/modals/ArchitectureJoinConfirm';
-import ErParticipationPropsModal from '../features/diagram/components/modals/ErParticipationPropsModal';
-import ErSpecializationPropsModal from '../features/diagram/components/modals/ErSpecializationPropsModal';
 import ErTourCard from '../features/diagram/components/ui/ErTourCard';
 import { saveErElementProps } from '../features/diagram/hooks/controllers/erCommands';
 import { applyDeleteErAttribute } from '../store/erModelOps';
-import DomainAssociationPropsModal from '../features/diagram/components/modals/DomainAssociationPropsModal';
-import ActivityActionPropsModal from '../features/diagram/components/modals/ActivityActionPropsModal';
-import ActivityPartitionPropsModal from '../features/diagram/components/modals/ActivityPartitionPropsModal';
-import ActivityPropertiesModal from '../features/diagram/components/modals/ActivityPropertiesModal';
-import ActivityObjectNodePropsModal from '../features/diagram/components/modals/ActivityObjectNodePropsModal';
-import ActivityPinPropsModal from '../features/diagram/components/modals/ActivityPinPropsModal';
-import ActivityStructuredNodePropsModal from '../features/diagram/components/modals/ActivityStructuredNodePropsModal';
 import { openDiagramContainingElement } from '../features/diagram/hooks/controllers/traceabilityNav';
-import { useInlineEditorStore } from './store/inlineEditorStore';
 import { useContextMenu } from '../features/diagram/hooks/useContextMenu';
 import { useDiagramMenus } from '../features/diagram/hooks/useDiagramMenus';
 import { useVFSCanvasController } from '../features/diagram/hooks/useVFSCanvasController';
 import { useSelectionToolbar } from './hooks/useSelectionToolbar';
 import { useInlinePanels } from './hooks/useInlinePanels';
+import CanvasDialogs from './CanvasDialogs';
+import { useInlineNameEditing } from './hooks/useInlineNameEditing';
+import { useUseCaseHover } from './hooks/useUseCaseHover';
 import { deletePackage } from '../features/diagram/services/deletePackage';
 import { useResizeHandlers } from './hooks/useResizeHandlers';
 import { INLINE_PANEL_KINDS } from './inlinePanelKinds';
@@ -143,7 +107,6 @@ import { type ArchElementViewModel, isArchElementViewModel, isErAttributeViewMod
   isActivityStructuredViewModel,
   type AnyNodeViewModel,
   type LifelineViewModel,
-  type NodeViewModel,
   type PackageViewModel,
   type ActivityPartitionViewModel,
 } from '../adapters/view-models/node.view-model';
@@ -200,13 +163,6 @@ export default function KonvaCanvas() {
   });
 
   const [clearCanvasModal, setClearCanvasModal] = useState(false);
-  const [ucHover, setUcHover] = useState<{
-    elementId: string;
-    screenX: number;
-    screenY: number;
-  } | null>(null);
-  const ucHoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const ucHoverHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [noteEditorModal, setNoteEditorModal] = useState<{
     noteId: string;
     initialTitle: string;
@@ -1074,114 +1030,6 @@ export default function KonvaCanvas() {
 
   const { onDragOver: handleDragOver, onDrop: handleDrop, duplicateModal, hierarchyModal, crossDiagramModal, packageRestoreModal } = useKonvaDnD({ stageRef });
 
-  const startInlineEditing = useInlineEditorStore((s) => s.startEditing);
-  const updateEditorPosition = useInlineEditorStore((s) => s.updatePosition);
-  const isEditing = useInlineEditorStore((s) => s.isEditing);
-  const activeNodeId = useInlineEditorStore((s) => s.activeNodeId);
-
-  useEffect(() => {
-    if (!isEditing || !activeNodeId) return;
-
-    const shape = shapes.find((s) => s.id === activeNodeId);
-    if (!shape) return;
-
-    const stage = stageRef.current;
-    if (!stage) return;
-
-    const pos = positionOverrides.get(shape.id) ?? { x: shape.x, y: shape.y };
-
-    if (isNoteViewModel(shape.data)) {
-      const NOTE_H_PAD = 8;
-      const NOTE_V_PAD = 8;
-      const titleY = NOTE_V_PAD / 2 + 2;
-      updateEditorPosition(worldToScreen(stage, { x: pos.x + NOTE_H_PAD, y: pos.y + titleY }));
-    } else {
-      const H_PAD = 10;
-      const layout = getShapeSize(shape.data);
-      const nameY = layout.height * 0.15;
-      updateEditorPosition(worldToScreen(stage, { x: pos.x + H_PAD, y: pos.y + nameY }));
-    }
-  }, [viewport, isEditing, activeNodeId, shapes, positionOverrides, stageRef, updateEditorPosition]);
-
-  const handleClassDblClick = useCallback(
-    (shapeId: string, e: KonvaEventObject<MouseEvent>) => {
-      const shape = shapes.find((s) => s.id === shapeId);
-      if (!shape || isNoteViewModel(shape.data)) return;
-
-      const vm = shape.data as NodeViewModel;
-      const stage = stageRef.current;
-      if (!stage) return;
-
-      const groupNode = e.target.findAncestor('Group');
-      if (!groupNode) return;
-
-      const H_PAD = 10;
-      const NAME_H = 22;
-      
-      const groupPos = groupNode.getAbsolutePosition();
-      const layout = getShapeSize(vm);
-      const nameY = layout.height * 0.15;
-      
-      const transform = stage.getAbsoluteTransform().copy();
-      const screenPos = transform.point({ x: groupPos.x + H_PAD, y: groupPos.y + nameY });
-      
-      const nameText = vm.sublabel ? `${vm.label}${vm.sublabel}` : vm.label;
-      const textWidth = Math.min(layout.width - 2 * H_PAD, 400);
-      const textHeight = NAME_H;
-
-      const onRename = vm.metadata?.onRename as ((name: string, generics?: string) => void) | undefined;
-      
-      if (onRename) {
-        startInlineEditing(
-          shapeId,
-          nameText,
-          'name',
-          { x: screenPos.x, y: screenPos.y },
-          { width: textWidth, height: textHeight },
-          onRename,
-        );
-      }
-    },
-    [shapes, stageRef, startInlineEditing],
-  );
-
-  const handleNoteDblClick = useCallback(
-    (shapeId: string, _e: KonvaEventObject<MouseEvent>) => {
-      const shape = shapes.find((s) => s.id === shapeId);
-      if (!shape || !isNoteViewModel(shape.data)) return;
-
-      const vm = shape.data;
-      const stage = stageRef.current;
-      if (!stage) return;
-
-      const NOTE_H_PAD = 8;
-      const NOTE_V_PAD = 8;
-      const NOTE_TITLE_H = 32;
-      const NOTE_W = 224;
-
-      // Use canvas-space position and apply stage transform once (same as useEffect above).
-      const pos = positionOverrides.get(shapeId) ?? { x: shape.x, y: shape.y };
-      const transform = stage.getAbsoluteTransform().copy();
-      const titleY = NOTE_V_PAD / 2 + 2;
-      const screenPos = transform.point({ x: pos.x + NOTE_H_PAD, y: pos.y + titleY });
-
-      const textWidth = NOTE_W - 2 * NOTE_H_PAD - 12;
-      const textHeight = NOTE_TITLE_H - NOTE_V_PAD;
-
-      if (vm.onSave) {
-        startInlineEditing(
-          shapeId,
-          vm.title ?? '',
-          'title',
-          { x: screenPos.x, y: screenPos.y },
-          { width: textWidth, height: textHeight },
-          (newTitle) => vm.onSave!({ title: newTitle }),
-        );
-      }
-    },
-    [shapes, stageRef, startInlineEditing, positionOverrides],
-  );
-
   const { menu, onPaneContextMenu, onNodeContextMenu, closeMenu } = useContextMenu();
 
   const {
@@ -1269,211 +1117,13 @@ export default function KonvaCanvas() {
   const { resizeHandlers, handlePackageResizeEnd, handlePartitionResizeEnd, handleLifelineTimelineReset } =
     useResizeHandlers({ shapes, activeTabId, activeModel, isStandalone: vfsController.isStandalone });
 
-  const handlePartitionDblClick = useCallback(
-    (shapeId: string) => {
-      const shape = shapes.find((s) => s.id === shapeId);
-      if (!shape || !isActivityPartitionViewModel(shape.data)) return;
-      const vm = shape.data as ActivityPartitionViewModel;
-      const stage = stageRef.current;
-      if (!stage) return;
-      const pos = positionOverrides.get(shapeId) ?? { x: shape.x, y: shape.y };
-      const bounds = boundsMap.get(shapeId);
-      const transform = stage.getAbsoluteTransform().copy();
-      const screenPos = transform.point({ x: pos.x, y: pos.y });
-      const scale = stage.scaleX();
-      const width = (bounds?.width ?? vm.width) * scale;
-      if (vm.onRename) {
-        startInlineEditing(
-          shapeId,
-          vm.name,
-          'name',
-          { x: screenPos.x, y: screenPos.y },
-          { width, height: 28 * scale },
-          (text) => vm.onRename!(text),
-        );
-      }
-    },
-    [shapes, stageRef, positionOverrides, boundsMap, startInlineEditing],
-  );
+  const { handleClassDblClick, handleNoteDblClick, handlePartitionDblClick, startElementRename } =
+    useInlineNameEditing({ shapes, stageRef, viewport, positionOverrides, boundsMap });
 
-  const startUseCaseInlineEdit = useCallback(
-    (shapeId: string) => {
-      const shape = shapes.find((s) => s.id === shapeId);
-      if (!shape) return;
-      const vm = shape.data;
-      const stage = stageRef.current;
-      if (!stage) return;
-      const pos = positionOverrides.get(shapeId) ?? { x: shape.x, y: shape.y };
-      const transform = stage.getAbsoluteTransform().copy();
-
-      if (isActorViewModel(vm)) {
-        const { width } = getShapeSize(vm);
-        const screenPos = transform.point({ x: pos.x, y: pos.y + ACTOR_NAME_Y_FROM_TOP });
-        if (vm.onRename) {
-          startInlineEditing(shapeId, vm.name, 'name',
-            { x: screenPos.x, y: screenPos.y },
-            { width, height: ACTOR_NAME_H },
-            (text) => vm.onRename!(text));
-        }
-      } else if (isUseCaseViewModel(vm)) {
-        const { width, height } = getShapeSize(vm);
-        const nameY = height * UC_NAME_Y_RATIO - UC_NAME_FONT / 2;
-        const screenPos = transform.point({ x: pos.x + UC_H_PAD, y: pos.y + nameY });
-        if (vm.onRename) {
-          startInlineEditing(shapeId, vm.name, 'name',
-            { x: screenPos.x, y: screenPos.y },
-            { width: width - UC_H_PAD * 2, height: UC_NAME_FONT + 6 },
-            (text) => vm.onRename!(text));
-        }
-      } else if (isSystemBoundaryViewModel(vm)) {
-        const { width } = getShapeSize(vm);
-        const screenPos = transform.point({ x: pos.x + 10, y: pos.y + 4 });
-        if (vm.onRename) {
-          startInlineEditing(shapeId, vm.name, 'name',
-            { x: screenPos.x, y: screenPos.y },
-            { width: Math.min(width - 20, 280), height: 22 },
-            (text) => vm.onRename!(text));
-        }
-      } else if (isUCModuleViewModel(vm)) {
-        // Tab is 100px wide; title sits in the upper half of the tab (above body)
-        const stageScale = stageRef.current?.scaleX() ?? 1;
-        const TAB_H_SCREEN = 24 * stageScale;
-        const screenPos = transform.point({ x: pos.x + 4, y: pos.y - 24 + 12 });
-        if (vm.onRename) {
-          startInlineEditing(shapeId, vm.name, 'name',
-            { x: screenPos.x, y: screenPos.y - TAB_H_SCREEN / 2 },
-            { width: 90, height: 14 },
-            (text) => vm.onRename!(text));
-        }
-      } else if (isLifelineViewModel(vm)) {
-        // Lifeline name sits centered in the head box.
-        const LIFELINE_NAME_FONT = 13;
-        const nameY = (vm.headHeight - LIFELINE_NAME_FONT) / 2;
-        const screenPos = transform.point({ x: pos.x + 4, y: pos.y + nameY });
-        if (vm.onRename) {
-          startInlineEditing(shapeId, vm.name, 'name',
-            { x: screenPos.x, y: screenPos.y },
-            { width: vm.headWidth - 8, height: LIFELINE_NAME_FONT + 6 },
-            (text) => vm.onRename!(text));
-        }
-      } else if (isMessageViewModel(vm)) {
-        // Inline-rename only the name; the "N:" prefix + guard stay in the glyph.
-        const MSG_LABEL_H = 16;
-        if (vm.isSelfMessage) {
-          // Label sits to the right of the self-loop band.
-          const screenPos = transform.point({ x: pos.x + 44, y: pos.y + 6 });
-          if (vm.onRename) {
-            startInlineEditing(shapeId, vm.name, 'name',
-              { x: screenPos.x, y: screenPos.y },
-              { width: 140, height: MSG_LABEL_H + 4 },
-              (text) => vm.onRename!(text));
-          }
-        } else {
-          const labelW = Math.max(40, Math.abs(vm.length));
-          // Label box left edge (group-local): 0 rightward, -length leftward.
-          const labelLeft = vm.length < 0 ? vm.length : 0;
-          const screenPos = transform.point({ x: pos.x + labelLeft, y: pos.y - MSG_LABEL_H - 2 });
-          if (vm.onRename) {
-            startInlineEditing(shapeId, vm.name, 'name',
-              { x: screenPos.x, y: screenPos.y },
-              { width: labelW, height: MSG_LABEL_H + 4 },
-              (text) => vm.onRename!(text));
-          }
-        }
-      } else if (isActivityActionViewModel(vm) || isActivityObjectNodeViewModel(vm)) {
-        // The label is centred in the box; edit it in place. Same box layout
-        // as the action, so the same positioning applies to the object node.
-        const { width, height } = getShapeSize(vm);
-        const fontSize = vm.fontSizeOverride ?? 13;
-        const screenPos = transform.point({
-          x: pos.x + 8,
-          y: pos.y + (height - fontSize) / 2,
-        });
-        if (vm.onRename) {
-          startInlineEditing(shapeId, vm.label, 'name',
-            { x: screenPos.x, y: screenPos.y },
-            { width: width - 16, height: fontSize + 6 },
-            (text) => vm.onRename!(text));
-        }
-      } else if (isActivityStructuredViewModel(vm)) {
-        // Header label, same padding as StructuredNodeShape's title Text.
-        const fontSize = vm.fontSizeOverride ?? 13;
-        const screenPos = transform.point({ x: pos.x + 10, y: pos.y + 4 });
-        if (vm.onRename) {
-          startInlineEditing(shapeId, vm.name, 'name',
-            { x: screenPos.x, y: screenPos.y },
-            { width: vm.width - 20, height: fontSize + 6 },
-            (text) => vm.onRename!(text));
-        }
-      } else if (isActivityPinViewModel(vm)) {
-        // The caption sits below the pin square, not centred inside a box
-        // (PinShape) — position the editor there instead of reusing the
-        // action/object-node box layout.
-        const { width, height } = getShapeSize(vm);
-        const fontSize = vm.fontSizeOverride ?? 11;
-        const screenPos = transform.point({ x: pos.x, y: pos.y + height - fontSize });
-        if (vm.onRename) {
-          startInlineEditing(shapeId, vm.label, 'name',
-            { x: screenPos.x, y: screenPos.y },
-            { width, height: fontSize + 6 },
-            (text) => vm.onRename!(text));
-        }
-      } else {
-        (vm as AnyNodeViewModel & { onOpenProps?: () => void }).onOpenProps?.();
-      }
-    },
-    [shapes, stageRef, positionOverrides, startInlineEditing],
-  );
-
-  // A message just drawn opens its name for typing as soon as it is on screen.
-  const pendingRenameId = useUiStore((s) => s.pendingRenameId);
-  useEffect(() => {
-    if (!pendingRenameId) return;
-    const drawn = shapes.find((s) => isMessageViewModel(s.data) && s.data.domainId === pendingRenameId);
-    if (!drawn) return;
-    useUiStore.getState().clearInlineRename();
-    startUseCaseInlineEdit(drawn.id);
-  }, [pendingRenameId, shapes, startUseCaseInlineEdit]);
-
-  const handleUseCaseMouseEnter = useCallback(
-    (e: KonvaEventObject<MouseEvent>, shapeId: string) => {
-      // Don't show hover while mouse button is held (connection drawing or drag)
-      if (e.evt.buttons !== 0) return;
-
-      const shape = shapes.find((s) => s.id === shapeId);
-      if (!shape || !isUseCaseViewModel(shape.data)) return;
-      const vm = shape.data;
-      const viewNode = vfsController.diagramView?.nodes.find((vn) => vn.id === shapeId);
-      if (!viewNode?.elementId) return;
-
-      // Cancel any pending hide
-      if (ucHoverHideTimer.current) { clearTimeout(ucHoverHideTimer.current); ucHoverHideTimer.current = null; }
-      if (ucHoverTimer.current) clearTimeout(ucHoverTimer.current);
-      ucHoverTimer.current = setTimeout(() => {
-        const stage = stageRef.current;
-        if (!stage) return;
-        const pos = positionOverrides.get(shapeId) ?? { x: shape.x, y: shape.y };
-        const { width, height } = getShapeSize(vm);
-        const transform = stage.getAbsoluteTransform().copy();
-        const stageRect = stage.container().getBoundingClientRect();
-        // Anchor to right-center of shape so popover never appears under the cursor.
-        // Add stageRect offset to convert canvas-relative coords to viewport coords for position:fixed.
-        const canvasPt = transform.point({ x: pos.x + width, y: pos.y + height / 2 });
-        setUcHover({ elementId: viewNode.elementId, screenX: stageRect.left + canvasPt.x, screenY: stageRect.top + canvasPt.y });
-      }, 400);
-    },
-    [shapes, vfsController.diagramView, stageRef, positionOverrides],
-  );
-
-  const handleUseCaseMouseLeave = useCallback(() => {
-    if (ucHoverTimer.current) { clearTimeout(ucHoverTimer.current); ucHoverTimer.current = null; }
-    // Hide after a generous delay so the user can move mouse onto the popover
-    ucHoverHideTimer.current = setTimeout(() => setUcHover(null), 500);
-  }, []);
-
-  const cancelPopoverHide = useCallback(() => {
-    if (ucHoverHideTimer.current) { clearTimeout(ucHoverHideTimer.current); ucHoverHideTimer.current = null; }
-  }, []);
+  const {
+    ucHover, closeUcHover, dismissUcHover, scheduleUcHoverHide, cancelPopoverHide,
+    handleUseCaseMouseEnter, handleUseCaseMouseLeave,
+  } = useUseCaseHover({ shapes, diagramView: vfsController.diagramView, stageRef, positionOverrides });
 
   const handleUseCaseDblClickModal = useCallback(
     (shapeId: string) => {
@@ -1552,7 +1202,7 @@ export default function KonvaCanvas() {
     onEditNode: (nodeId) => {
       const shape = shapes.find((s) => s.id === nodeId);
       if (shape && (isActorViewModel(shape.data) || isUseCaseViewModel(shape.data) || isSystemBoundaryViewModel(shape.data) || isLifelineViewModel(shape.data) || isActivityActionViewModel(shape.data) || isActivityObjectNodeViewModel(shape.data) || isActivityPinViewModel(shape.data) || isActivityStructuredViewModel(shape.data))) {
-        startUseCaseInlineEdit(nodeId);
+        startElementRename(nodeId);
         closeMenu();
         return;
       }
@@ -2078,11 +1728,11 @@ export default function KonvaCanvas() {
           useWorkspaceStore.getState().openTab(diagramId);
           useWorkspaceStore.getState().setActiveTab(diagramId);
         } else {
-          startUseCaseInlineEdit(shapeId);
+          startElementRename(shapeId);
         }
       },
       fragmentPanel: (_shapeId, vm) => openInlineFragmentPanel(domainIdOf(vm)),
-      inlineRename: (shapeId) => startUseCaseInlineEdit(shapeId),
+      inlineRename: (shapeId) => startElementRename(shapeId),
       stateInvariantPanel: (_shapeId, vm) => openInlineStateInvariantPanel(domainIdOf(vm)),
       interactionUsePanel: (_shapeId, vm) => openInlineInteractionUsePanel(domainIdOf(vm)),
       gatePanel: (_shapeId, vm) => openInlineGatePanel(domainIdOf(vm)),
@@ -2102,7 +1752,7 @@ export default function KonvaCanvas() {
   }, [
     handleNoteDblClick,
     handleUseCaseDblClickModal,
-    startUseCaseInlineEdit,
+    startElementRename,
     openInlineFragmentPanel,
     openInlineStateInvariantPanel,
     openInlineInteractionUsePanel,
@@ -2369,8 +2019,7 @@ export default function KonvaCanvas() {
 
                 const onContextMenu = isUseCaseViewModel(vm)
                   ? (e: KonvaEventObject<PointerEvent>, nodeId: string) => {
-                      setUcHover(null);
-                      if (ucHoverTimer.current) { clearTimeout(ucHoverTimer.current); ucHoverTimer.current = null; }
+                      dismissUcHover();
                       handleNodeContextMenu(e, nodeId);
                     }
                   : handleNodeContextMenu;
@@ -2787,49 +2436,18 @@ export default function KonvaCanvas() {
             uc={uc}
             screenX={ucHover.screenX}
             screenY={ucHover.screenY}
-            onClose={() => setUcHover(null)}
+            onClose={closeUcHover}
             onMouseEnter={cancelPopoverHide}
-            onMouseLeave={() => { ucHoverHideTimer.current = setTimeout(() => setUcHover(null), 500); }}
+            onMouseLeave={scheduleUcHoverHide}
             onOpenSpec={() => {
-              setUcHover(null);
+              closeUcHover();
               useUiStore.getState().openUseCaseSpec(ucHover.elementId);
             }}
           />
         );
       })()}
 
-      <UseCaseSpecModal />
-      <ActorPropsModal />
-      <ExtendEdgePropsModal />
-      <ControlFlowPropsModal />
-      <DomainEntityPropsModal />
-      <ErEntityPropsModal />
-      <ErRelationshipPropsModal />
-      <ErParticipationPropsModal />
-      <ArchitecturePropsModal />
-      <ArchScenarioPanel />
-      <ArchStepPrompt locate={locateLine} />
-      <ArchitectureDeleteConfirm />
-      <ArchitectureJoinConfirm />
-      <ErSpecializationPropsModal />
-      <DomainAssociationPropsModal />
-      <FragmentPropertiesModal />
-      <MessagePropertiesModal />
-      <StateInvariantPropertiesModal />
-      <InteractionUsePropertiesModal />
-      <GatePropertiesModal />
-      <GeneralOrderingPropertiesModal />
-      <TimeConstraintPropertiesModal />
-      <CoregionPropertiesModal />
-      <LifelinePropertiesModal />
-      <ContinuationPropertiesModal />
-      <SelfMessageWarningModal />
-      <ActivityActionPropsModal />
-      <ActivityPartitionPropsModal />
-      <ActivityPropertiesModal />
-      <ActivityObjectNodePropsModal />
-      <ActivityPinPropsModal />
-      <ActivityStructuredNodePropsModal />
+      <CanvasDialogs locateLine={locateLine} />
     </div>
   );
 }
