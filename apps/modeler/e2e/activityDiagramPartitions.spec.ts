@@ -4,7 +4,7 @@
  * tests, which never see a Konva Stage or actual pixel geometry).
  */
 import { test, expect } from '@playwright/test';
-import { dragFromTo, nodeCenter } from './fixtures';
+import { dragFromTo, nodeCenter, waitClickable } from './fixtures';
 
 /** Two 220px lanes side by side; one action sits in the left lane. */
 const TWO_LANES = {
@@ -29,6 +29,7 @@ async function seed(page: import('@playwright/test').Page) {
     const r = window.__libreumlE2E?.nodeRect('vn-act');
     return !!r && r.width > 0;
   });
+  await waitClickable(page, 'vn-act');
 }
 
 test.describe('A3 — swimlanes', () => {

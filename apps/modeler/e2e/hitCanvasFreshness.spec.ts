@@ -15,7 +15,7 @@
  * magnitude below any human's click-reaction time (~150-300ms minimum), and
  * unreachable by any current production code path (nothing outside e2e/
  * calls `getIntersection` synchronously after a content swap) — so this
- * test asserts safety at a realistic margin (10 frames, ~160ms) rather than
+ * test asserts safety at a realistic margin (150ms) rather than
  * an instant that no real interaction could ever produce.
  */
 import { test, expect } from '@playwright/test';
@@ -33,20 +33,15 @@ const FLOW = {
   ],
 };
 
-const SAFE_FRAMES = 10;
+/** The quickest a person reacts to what appears is about 150ms. */
+const SAFE_MS = 150;
 
-/** Wait N real animation frames — comfortably past the worst-case settle
- *  time measured under load, still far faster than any human reaction. */
-async function waitFrames(page: import('@playwright/test').Page, n: number) {
-  await page.evaluate((frames) => new Promise((resolve) => {
-    let remaining = frames as number;
-    const tick = () => {
-      remaining--;
-      if (remaining <= 0) resolve(null);
-      else requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }), n);
+/** Wait past the settle time, in wall-clock terms: a count of frames is a
+ *  different time on a 60Hz screen and in a browser that runs them faster. */
+async function waitSettled(page: import('@playwright/test').Page) {
+  await page.evaluate((ms) => new Promise((resolve) => {
+    setTimeout(() => requestAnimationFrame(() => resolve(null)), ms as number);
+  }), SAFE_MS);
 }
 
 async function clickAndDelete(page: import('@playwright/test').Page, vnId: string) {
@@ -64,7 +59,7 @@ test('a fresh seed is clickable shortly after it appears', async ({ page }) => {
     await page.evaluate((spec) => {
       (window.__libreumlE2E as unknown as { seedActivity: (s: unknown) => void }).seedActivity(spec);
     }, FLOW);
-    await waitFrames(page, SAFE_FRAMES);
+    await waitSettled(page);
     const after = await clickAndDelete(page, 'vn-act');
     expect(after, `iteration ${i}: click missed the freshly-seeded node`).toBeNull();
   }
@@ -85,7 +80,7 @@ test('replacing content on an already-open tab is clickable shortly after', asyn
     await page.evaluate((spec) => {
       (window.__libreumlE2E as unknown as { seedActivity: (s: unknown) => void }).seedActivity(spec);
     }, flowVariant);
-    await waitFrames(page, SAFE_FRAMES);
+    await waitSettled(page);
     const after = await clickAndDelete(page, 'vn-act');
     expect(after, `iteration ${i}: click missed the node after a content swap`).toBeNull();
   }

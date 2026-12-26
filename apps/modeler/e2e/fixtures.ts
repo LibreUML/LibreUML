@@ -17,6 +17,7 @@ interface E2EApi {
   seed: (spec?: SeedSpec) => void;
   getView: () => ViewLite | null;
   nodeRect: (id: string) => RectLite | null;
+  isHittable: (id: string) => boolean;
   edgeMidpoint: (edgeId: string) => { x: number; y: number } | null;
 }
 declare global {
@@ -31,6 +32,14 @@ export async function gotoHarness(page: Page): Promise<void> {
     const r = window.__libreumlE2E?.nodeRect('vn-a');
     return !!r && r.width > 0;
   });
+}
+
+/**
+ * Resolves once a click on the node's middle would reach it. Measurable is not
+ * enough: the hit canvas lags the scene by a few frames on a first load.
+ */
+export async function waitClickable(page: Page, vnId: string): Promise<void> {
+  await page.waitForFunction((id) => !!window.__libreumlE2E?.isHittable(id), vnId);
 }
 
 export function getView(page: Page): Promise<ViewLite> {

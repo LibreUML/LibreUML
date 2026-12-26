@@ -7,6 +7,7 @@
  * "Link Classifier…".
  */
 import { test, expect, type Page } from '@playwright/test';
+import { waitClickable } from './fixtures';
 
 const SPEC = {
   activityName: 'Checkout',
@@ -37,6 +38,7 @@ async function seed(page: Page) {
     const r = window.__libreumlE2E?.nodeRect('vn-n1');
     return !!r && r.width > 0;
   });
+  await waitClickable(page, 'vn-n1');
 }
 
 

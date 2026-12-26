@@ -6,7 +6,7 @@
  * /__e2e harness and reads the stage back.
  */
 import { test, expect } from '@playwright/test';
-import { dragFromTo, nodeCenter } from './fixtures';
+import { dragFromTo, nodeCenter, waitClickable } from './fixtures';
 
 /** initial → "Validate cart" → final, the smallest complete flow. */
 const FLOW = {
@@ -32,6 +32,7 @@ async function seed(page: import('@playwright/test').Page, spec: unknown, waitFo
     const r = window.__libreumlE2E?.nodeRect(id);
     return !!r && r.width > 0;
   }, waitForVnId);
+  await waitClickable(page, waitForVnId);
 }
 
 test.describe('A1 — linear flow', () => {

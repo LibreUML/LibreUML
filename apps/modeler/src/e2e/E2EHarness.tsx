@@ -559,6 +559,12 @@ export interface E2EApi {
   getView: () => DiagramView | null;
   /** Page-space bounding rect of a rendered shape (group id = view node id). */
   nodeRect: (id: string) => E2ENodeRect | null;
+  /**
+   * Whether a click on the node's middle would reach something drawn there.
+   * The hit canvas is painted a few frames after the scene, so a node can be
+   * measurable before it can be clicked.
+   */
+  isHittable: (id: string) => boolean;
   /** Page-space midpoint of a rendered edge line (id = view edge id). */
   edgeMidpoint: (edgeId: string) => { x: number; y: number } | null;
   /** Page-space coords of an edge line's source (first) or target (last) point. */
@@ -691,6 +697,14 @@ export default function E2EHarness() {
         const box = shape.getClientRect();
         const c = stage.container().getBoundingClientRect();
         return { x: c.left + box.x, y: c.top + box.y, width: box.width, height: box.height };
+      },
+      isHittable: (id) => {
+        const stage = Konva.stages[Konva.stages.length - 1];
+        const shape = stage?.findOne(`#${id}`);
+        if (!stage || !shape) return false;
+        const box = shape.getClientRect();
+        const hit = stage.getIntersection({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+        return !!hit && hit.name() !== 'bg-rect';
       },
       edgeMidpoint: (edgeId) => {
         const stage = Konva.stages[Konva.stages.length - 1];
