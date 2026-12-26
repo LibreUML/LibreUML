@@ -429,7 +429,21 @@
       "dontShowAgain": "Don't show this warning again",
       "wait": "Read this",
       "preview": "Preview",
-      "previewing": "Generating…"
+      "previewing": "Generating…",
+      "background": "Background",
+      "bg": {
+        "transparent": "Transparent",
+        "canvas": "Canvas",
+        "white": "White",
+        "dark": "Dark",
+        "dots": "Dots",
+        "grid": "Grid"
+      },
+      "canvasNotReady": "The canvas is not ready to export yet.",
+      "noModel": "There is no model loaded, so there is nothing to export.",
+      "imageInfo": "PNG and SVG capture the diagram in the active tab: switch to the one you want first.",
+      "xmiInfo": "Exports what the selected diagram shows as XMI 2.1.",
+      "jsonInfo": "Exports the selected diagram with its model as a .luml file that other projects can import."
     },
     "importCode": {
       "title": "Import Java Code",
@@ -714,7 +728,10 @@
       "hint": "Choosing 'Keep Mine' will overwrite the cloud version. 'Keep Theirs' will replace your unsaved local changes.",
       "keepMineFailed": "Failed to overwrite — please try again.",
       "keepTheirsFailed": "Failed to reload from cloud — please try again.",
-      "pendingResolution": "Conflict unresolved — auto-sync paused."
+      "pendingResolution": "Conflict unresolved — auto-sync paused.",
+      "kindModel": "semantic model",
+      "kindDiagram": "diagram canvas",
+      "kindMetadata": "project settings"
     },
     "upload": {
       "title": "Move your work to the cloud?",
@@ -923,7 +940,12 @@
     "cancel": "Cancel"
   },
   "ssotElementEditor": {
-    "editTitle": "Edit"
+    "editTitle": "Edit",
+    "name": "Name",
+    "visibility": "Visibility",
+    "abstractClass": "Abstract class",
+    "cancel": "Cancel",
+    "save": "Save"
   },
   "vfsEdgeAction": {
     "title": "Edit Relation",
@@ -1068,7 +1090,12 @@
     "actions": {
       "cancel": "Cancel",
       "export": "Export Code",
-      "exportDisabled": "Select at least one class to export"
+      "exportDisabled": "Select at least one class to export",
+      "exporting": "Exporting..."
+    },
+    "exportSuccess": "Project exported successfully!",
+    "validationError": {
+      "title": "Cannot export: Please resolve diagram errors first."
     }
   },
   "keyboardShortcuts": {
@@ -1112,7 +1139,8 @@
     "close": "Close",
     "rolePlaceholder": "Role (e.g. employee)",
     "reverse": "Reverse",
-    "advanced": "Advanced…"
+    "advanced": "Advanced…",
+    "navigability": "Navigability"
   },
   "inlineClassPanel": {
     "name": "Class name",
@@ -1232,7 +1260,9 @@
     "title": "Generate Class Code",
     "selectClass": "Select Class",
     "copyCode": "Copy Code",
-    "comingSoon": "Coming soon..."
+    "comingSoon": "Coming soon...",
+    "generatePrompt": "Select a class and click \"Generate / Refresh Preview\"",
+    "generateRefresh": "Generate / Refresh Preview"
   },
   "classEditor": {
     "typeContext": {

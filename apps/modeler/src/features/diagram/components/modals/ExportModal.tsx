@@ -38,13 +38,13 @@ import type { VFSFile, DiagramView } from "../../../../core/domain/vfs/vfs.types
 
 type BgChoice = "transparent" | "canvas" | "white" | "dark" | "canvas-dots" | "canvas-grid";
 
-const BG_OPTIONS: { id: BgChoice; label: string }[] = [
-  { id: "transparent",  label: "Transparente" },
-  { id: "canvas",       label: "Canvas" },
-  { id: "white",        label: "Blanco" },
-  { id: "dark",         label: "Oscuro" },
-  { id: "canvas-dots",  label: "Puntos" },
-  { id: "canvas-grid",  label: "Cuadrícula" },
+const BG_OPTIONS: { id: BgChoice; labelKey: string }[] = [
+  { id: "transparent",  labelKey: "modals.export.bg.transparent" },
+  { id: "canvas",       labelKey: "modals.export.bg.canvas" },
+  { id: "white",        labelKey: "modals.export.bg.white" },
+  { id: "dark",         labelKey: "modals.export.bg.dark" },
+  { id: "canvas-dots",  labelKey: "modals.export.bg.dots" },
+  { id: "canvas-grid",  labelKey: "modals.export.bg.grid" },
 ];
 
 interface ExportModalProps {
@@ -171,7 +171,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
 
   const executePngSvgExport = useCallback(async () => {
     if (!stage) {
-      alert("Canvas not ready for export.");
+      alert(t("modals.export.canvasNotReady"));
       return;
     }
     setIsExporting(true);
@@ -259,7 +259,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
 
   const executeVfsExport = async () => {
     if (!model) {
-      alert("No semantic model loaded. Cannot export.");
+      alert(t("modals.export.noModel"));
       return;
     }
     if (format === "xmi") {
@@ -267,7 +267,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
       // A standalone file draws the model it carries, not the project's.
       const effectiveModel = selectedVFSFile?.standalone ? selectedVFSFile.localModel : model;
       if (!effectiveModel) {
-        alert("No semantic model loaded. Cannot export.");
+        alert(t("modals.export.noModel"));
         return;
       }
       if (diagramType === 'USE_CASE_DIAGRAM') {
@@ -479,7 +479,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
                   {/* Background selector */}
                   <div className="space-y-2">
                     <label className="text-xs font-bold text-text-secondary uppercase tracking-wider">
-                      {t("modals.export.background") || "Fondo"}
+                      {t("modals.export.background")}
                     </label>
                     <div className="grid grid-cols-3 gap-2">
                       {BG_OPTIONS.map((opt) => (
@@ -541,7 +541,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
                               }}
                             />
                           )}
-                          <span className="text-xs text-text-secondary">{opt.label}</span>
+                          <span className="text-xs text-text-secondary">{t(opt.labelKey)}</span>
                         </button>
                       ))}
                     </div>
@@ -603,7 +603,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
                   {/* PNG/SVG note in VFS mode */}
                   {isVFSMode && (
                     <p className="text-xs text-text-muted">
-                      PNG / SVG captura el diagrama completo. Cambia a la pestaña del diagrama deseado primero.
+                      {t("modals.export.imageInfo")}
                     </p>
                   )}
                 </>
@@ -612,14 +612,14 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
               {/* XMI info */}
               {format === "xmi" && isVFSMode && (
                 <p className="text-xs text-text-muted">
-                  Exports all classifiers visible in the selected diagram as an XMI 2.1 file.
+                  {t("modals.export.xmiInfo")}
                 </p>
               )}
 
               {/* JSON info */}
               {format === "json" && isVFSMode && (
                 <p className="text-xs text-text-muted">
-                  Exports the selected diagram with its semantic model as a portable .luml file that can be imported into other projects.
+                  {t("modals.export.jsonInfo")}
                 </p>
               )}
             </div>

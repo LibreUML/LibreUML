@@ -429,7 +429,21 @@
       "dontShowAgain": "No mostrar este aviso de nuevo",
       "wait": "Lee esto",
       "preview": "Previsualizar",
-      "previewing": "Generando…"
+      "previewing": "Generando…",
+      "background": "Fondo",
+      "bg": {
+        "transparent": "Transparente",
+        "canvas": "Lienzo",
+        "white": "Blanco",
+        "dark": "Oscuro",
+        "dots": "Puntos",
+        "grid": "Cuadrícula"
+      },
+      "canvasNotReady": "El lienzo todavía no está listo para exportar.",
+      "noModel": "No hay un modelo cargado: no se puede exportar.",
+      "imageInfo": "PNG y SVG capturan el diagrama de la pestaña activa: cambia primero a la que quieras.",
+      "xmiInfo": "Exporta lo que muestra el diagrama elegido como XMI 2.1.",
+      "jsonInfo": "Exporta el diagrama elegido con su modelo en un .luml que se puede importar en otros proyectos."
     },
     "importCode": {
       "title": "Importar Código Java",
@@ -714,7 +728,10 @@
       "hint": "Elegir 'Mantener los míos' sobrescribirá la versión en la nube. 'Mantener los suyos' reemplazará tus cambios locales no guardados.",
       "keepMineFailed": "Error al sobrescribir — inténtalo de nuevo.",
       "keepTheirsFailed": "Error al recargar desde la nube — inténtalo de nuevo.",
-      "pendingResolution": "Conflicto sin resolver — sincronización automática pausada."
+      "pendingResolution": "Conflicto sin resolver — sincronización automática pausada.",
+      "kindModel": "modelo semántico",
+      "kindDiagram": "lienzo del diagrama",
+      "kindMetadata": "ajustes del proyecto"
     },
     "upload": {
       "title": "¿Mover tu trabajo a la nube?",
@@ -923,7 +940,12 @@
     "cancel": "Cancelar"
   },
   "ssotElementEditor": {
-    "editTitle": "Editar"
+    "editTitle": "Editar",
+    "name": "Nombre",
+    "visibility": "Visibilidad",
+    "abstractClass": "Clase abstracta",
+    "cancel": "Cancelar",
+    "save": "Guardar"
   },
   "vfsEdgeAction": {
     "title": "Editar Relación",
@@ -1068,7 +1090,12 @@
     "actions": {
       "cancel": "Cancelar",
       "export": "Exportar Código",
-      "exportDisabled": "Selecciona al menos una clase para exportar"
+      "exportDisabled": "Selecciona al menos una clase para exportar",
+      "exporting": "Exportando…"
+    },
+    "exportSuccess": "Proyecto exportado.",
+    "validationError": {
+      "title": "No se puede exportar: resuelve primero los errores de los diagramas."
     }
   },
   "keyboardShortcuts": {
@@ -1112,7 +1139,8 @@
     "close": "Cerrar",
     "rolePlaceholder": "Rol (ej: empleado)",
     "reverse": "Invertir",
-    "advanced": "Avanzado…"
+    "advanced": "Avanzado…",
+    "navigability": "Navegabilidad"
   },
   "inlineClassPanel": {
     "name": "Nombre de clase",
@@ -1232,7 +1260,9 @@
     "title": "Generar Código de Clase",
     "selectClass": "Seleccionar Clase",
     "copyCode": "Copiar Código",
-    "comingSoon": "Próximamente..."
+    "comingSoon": "Próximamente...",
+    "generatePrompt": "Elige una clase y pulsa «Generar / actualizar vista previa»",
+    "generateRefresh": "Generar / actualizar vista previa"
   },
   "classEditor": {
     "typeContext": {
