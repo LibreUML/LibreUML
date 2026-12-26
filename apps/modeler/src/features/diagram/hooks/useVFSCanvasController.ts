@@ -251,7 +251,6 @@ export function useVFSCanvasController(): VFSCanvasResult {
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
   const project = useVFSStore((s) => s.project);
   const globalModel = useModelStore((s) => s.model);
-  const updateFileContent = useVFSStore((s) => s.updateFileContent);
 
   useEffect(() => {
     if (!project) ensureDefaultVFSProject();
@@ -458,7 +457,7 @@ export function useVFSCanvasController(): VFSCanvasResult {
 
   const eventHandlers = useCanvasEventHandlers({ activeTabId, isStandalone });
   const nodeActions = useNodeActions({ activeTabId, isStandalone });
-  const edgeActions = useEdgeActions({ activeTabId, isStandalone, updateFileContent });
+  const edgeActions = useEdgeActions({ activeTabId, isStandalone });
 
   return {
     isVFSFile: !!vfsFile && !!diagramView,

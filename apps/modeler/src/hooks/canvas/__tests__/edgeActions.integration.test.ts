@@ -63,7 +63,6 @@ function renderActions() {
     useEdgeActions({
       activeTabId: FILE_ID,
       isStandalone: true,
-      updateFileContent: () => {},
     }),
   ).result.current;
 }

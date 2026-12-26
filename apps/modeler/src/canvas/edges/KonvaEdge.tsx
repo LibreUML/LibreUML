@@ -360,7 +360,7 @@ export default function KonvaEdge({
       sourceBounds, targetBounds, isSelfLoop, routing, obstacles, retract, anchorLocked, sourceHandle,
       targetHandle, sourceAnchor, targetAnchor, floating, sourceShape, targetShape, effectiveWaypoints, erGlyph,
     }),
-    [sourceBounds, targetBounds, kind, isSelfLoop, routing, obstacles, retract, anchorLocked, sourceHandle, targetHandle, sourceAnchor, targetAnchor, floating, sourceShape, targetShape, effectiveWaypoints, erGlyph]);
+    [sourceBounds, targetBounds, isSelfLoop, routing, obstacles, retract, anchorLocked, sourceHandle, targetHandle, sourceAnchor, targetAnchor, floating, sourceShape, targetShape, effectiveWaypoints, erGlyph]);
 
   // ── Waypoint editing handles ───────────────────────────────────────────────
   const showHandles = showLabels && selected && !isSelfLoop && !!onWaypointsChange && !erDerived;

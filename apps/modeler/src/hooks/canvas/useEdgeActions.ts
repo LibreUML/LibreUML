@@ -39,7 +39,6 @@ export interface EdgeStylePatch {
 export interface UseEdgeActionsParams {
   activeTabId: string | null;
   isStandalone: boolean;
-  updateFileContent: (fileId: string, content: DiagramView) => void;
 }
 
 export interface UseEdgeActionsResult {
@@ -98,7 +97,6 @@ export interface UseEdgeActionsResult {
 export function useEdgeActions({
   activeTabId,
   isStandalone,
-  updateFileContent,
 }: UseEdgeActionsParams): UseEdgeActionsResult {
   const deleteEdgeById = useCallback(
     (viewEdgeId: string) => {
@@ -478,7 +476,7 @@ export function useEdgeActions({
         node.content.edges[idx] = { ...node.content.edges[idx], ...props };
       });
     },
-    [activeTabId, updateFileContent],
+    [activeTabId],
   );
 
   const updateEdgeWaypoints = useCallback(

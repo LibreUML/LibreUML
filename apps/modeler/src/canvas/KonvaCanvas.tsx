@@ -692,15 +692,17 @@ export default function KonvaCanvas() {
     }
   }, [shapes.length, viewportCulling, suppressCullingWarning]);
 
+  const { onDragStart: startDrag } = dragHandlers;
+  const { nearAnchorRef } = connectionDraw;
   const guardedDragStart = useCallback(
     (e: KonvaEventObject<MouseEvent>) => {
-      if (connectionDraw.nearAnchorRef.current) {
+      if (nearAnchorRef.current) {
         e.target.stopDrag();
         return;
       }
-      dragHandlers.onDragStart(e);
+      startDrag(e);
     },
-    [dragHandlers.onDragStart, connectionDraw.nearAnchorRef],
+    [startDrag, nearAnchorRef],
   );
 
   const handleDragEnd = useCallback(

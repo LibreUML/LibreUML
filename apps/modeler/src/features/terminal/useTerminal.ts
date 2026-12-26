@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { commandRegistry, makeLine } from './registry';
 import type { OutputLine, OutputType, TerminalActions } from './registry';
 import './commands/index';
@@ -24,7 +24,7 @@ export function useTerminal(options: TerminalOptions = {}) {
   const savedInputRef = useRef('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const actions = options.actions ?? {};
+  const actions = useMemo(() => options.actions ?? {}, [options.actions]);
 
   const print = useCallback((content: string, type: OutputType = 'output') => {
     setOutput((prev) => [...prev, makeLine(content, type)]);

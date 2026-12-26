@@ -53,7 +53,7 @@ function currentEdge(): ViewEdge {
 
 function renderActions() {
   return renderHook(() =>
-    useEdgeActions({ activeTabId: FILE_ID, isStandalone: true, updateFileContent: () => {} }),
+    useEdgeActions({ activeTabId: FILE_ID, isStandalone: true }),
   ).result.current;
 }
 

@@ -80,7 +80,7 @@ describe.each([
   const nodeActions = () =>
     renderHook(() => useNodeActions({ activeTabId: 'f', isStandalone: standalone })).result.current;
   const edgeActions = () =>
-    renderHook(() => useEdgeActions({ activeTabId: 'f', isStandalone: standalone, updateFileContent: () => {} })).result.current;
+    renderHook(() => useEdgeActions({ activeTabId: 'f', isStandalone: standalone })).result.current;
 
   beforeEach(() => {
     const empty = file('f', standalone, { nodes: [at('user', 0), at('shop', 300), at('bank', 600)] });

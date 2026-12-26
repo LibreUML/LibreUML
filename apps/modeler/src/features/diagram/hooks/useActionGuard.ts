@@ -7,8 +7,6 @@ interface ConfirmationOptions {
 }
 
 export const useActionGuard = () => {
-  const isDirty = false;
-
   const [modals, setModals] = useState({
     unsaved: {
       isOpen: false,
@@ -46,7 +44,7 @@ export const useActionGuard = () => {
     }
 
     action();
-  }, [isDirty]);
+  }, []);
 
 
   const handleDiscard = useCallback(() => {

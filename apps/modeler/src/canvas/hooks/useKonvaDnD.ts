@@ -128,7 +128,6 @@ function existingNodeCorner(tabId: string, elementId: string, point: { x: number
 export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult {
   const { t } = useTranslation();
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
-  const updateFileContent = useVFSStore((s) => s.updateFileContent);
   const hideDuplicateFileWarning = useSettingsStore((s) => s.hideDuplicateFileWarning);
   const setHideDuplicateFileWarning = useSettingsStore((s) => s.setHideDuplicateFileWarning);
   const showToast = useToastStore((s) => s.show);
@@ -273,7 +272,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         if (erOvals) applyErReconcile(node.content, erOvals);
       });
     },
-    [activeTabId, updateFileContent],
+    [activeTabId],
   );
 
   // ── Package membership restoration (R4) ──────────────────────────────────
@@ -745,7 +744,6 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
     [
       getDropPoint,
       activeTabId,
-      updateFileContent,
       checkDuplicateElement,
       getElementName,
       hideDuplicateFileWarning,

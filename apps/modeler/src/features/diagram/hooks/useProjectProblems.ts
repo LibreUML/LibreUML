@@ -234,6 +234,7 @@ export function useProjectProblems(): ProjectProblems {
   const language = useTranslation().i18n.language;
 
   return useMemo(() => {
+    void language; // the words below come from i18n, which this names
     if (!project?.nodes) return EMPTY;
 
     const problems: Problem[] = [];
