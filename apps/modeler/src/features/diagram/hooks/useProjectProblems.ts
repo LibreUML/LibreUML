@@ -23,6 +23,8 @@ import { useTranslation } from 'react-i18next';
 import { validateErModel } from '../../../core/validation/er-diagram.validator';
 import { DEFAULT_ER_NOTATION } from '../../../core/domain/vfs/vfs.types';
 import { erDeleteCascadeIds } from '../../../store/erModelOps';
+import { unlinkedNamesakes } from '../../../store/modelOps/actorClassLink';
+import { standaloneModelOps } from '../../../store/standaloneModelOps';
 import { resolvedElementToDomainNode, relationToDomainEdge } from './domainNodeAdapter';
 import type { DomainNode } from '../../../core/domain/models/nodes';
 import type { VFSFile, SemanticModel } from '../../../core/domain/vfs/vfs.types';
@@ -213,6 +215,24 @@ function pushRegistryValidation(
   }
 }
 
+/** An actor and a class called the same, with nothing saying they are the same subject. */
+function namesakeProblems(model: SemanticModel, file?: VFSFile): Problem[] {
+  return unlinkedNamesakes(model).map(({ actorId, classId, name }) => ({
+    id: `namesake:${actorId}`,
+    severity: 'warning',
+    category: 'model',
+    message: i18n.t('problems.actorNamesake', { name }),
+    ...(file ? { diagramId: file.id, diagramName: file.name } : {}),
+    fix: {
+      label: i18n.t('problems.linkActor'),
+      run: () => {
+        const ops = file ? standaloneModelOps(file.id) : useModelStore.getState();
+        ops.updateActor(actorId, { classId });
+      },
+    },
+  }));
+}
+
 /**
  * Project-wide problem aggregation for ALL diagram types.
  *
@@ -248,6 +268,8 @@ export function useProjectProblems(): ProjectProblems {
       problems.push({ id: `model:global:${i}`, severity: 'error', category: 'model', message: msg });
     }
 
+    if (globalModel) problems.push(...namesakeProblems(globalModel));
+
     // ── traces: architecture pointing at something that no longer exists ──
     for (const d of globalModel ? danglingTraces(globalModel) : []) {
       problems.push({
@@ -282,6 +304,8 @@ export function useProjectProblems(): ProjectProblems {
           });
         }
       }
+
+      if (isStandalone && file.localModel) problems.push(...namesakeProblems(file.localModel, file));
 
       // ── save: standalone is excluded from project export (gap F1) ───────────
       if (isStandalone) {

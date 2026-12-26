@@ -1792,7 +1792,13 @@
       "description": "(nombre en itálica)"
     },
     "description": "Descripción",
-    "description.placeholder": "Describe el rol del actor en el sistema…"
+    "description.placeholder": "Describe el rol del actor en el sistema…",
+    "class": {
+      "label": "Clase que lo representa",
+      "none": "Ninguna",
+      "create": "+ Crear clase «{{name}}»",
+      "hint": "Mientras se llamen igual, renombrar uno renombra el otro."
+    }
   },
   "extend": {
     "title": "Propiedades de «extend»",
@@ -2622,7 +2628,8 @@
     "imported": "\"{{name}}\" importado",
     "openedStandalone": "\"{{name}}\" abierto como independiente",
     "importedStandalone": "\"{{name}}\" importado como independiente",
-    "importedStandaloneUseCase": "\"{{name}}\" importado como diagrama de casos de uso independiente"
+    "importedStandaloneUseCase": "\"{{name}}\" importado como diagrama de casos de uso independiente",
+    "classForActor": "Clase «{{name}}» creada en el modelo"
   },
   "stateMachine": {
     "validation": {
@@ -2964,5 +2971,9 @@
     "testCondition": "Condición",
     "switchToLight": "Cambiar al tema claro",
     "switchToDark": "Cambiar al tema oscuro"
+  },
+  "problems": {
+    "actorNamesake": "El actor «{{name}}» y la clase «{{name}}» se llaman igual pero no están vinculados.",
+    "linkActor": "Vincular"
   }
 }

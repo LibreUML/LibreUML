@@ -1792,7 +1792,13 @@
       "description": "(name in italic)"
     },
     "description": "Description",
-    "description.placeholder": "Describe the actor's role in the system…"
+    "description.placeholder": "Describe the actor's role in the system…",
+    "class": {
+      "label": "Represented by class",
+      "none": "None",
+      "create": "+ Create class “{{name}}”",
+      "hint": "While the names match, renaming one renames the other."
+    }
   },
   "extend": {
     "title": "«extend» Properties",
@@ -2622,7 +2628,8 @@
     "imported": "\"{{name}}\" imported",
     "openedStandalone": "\"{{name}}\" opened as standalone",
     "importedStandalone": "\"{{name}}\" imported as standalone",
-    "importedStandaloneUseCase": "\"{{name}}\" imported as standalone use case diagram"
+    "importedStandaloneUseCase": "\"{{name}}\" imported as standalone use case diagram",
+    "classForActor": "Class “{{name}}” created in the model"
   },
   "stateMachine": {
     "validation": {
@@ -2964,5 +2971,9 @@
     "testCondition": "Test",
     "switchToLight": "Switch to Light Mode",
     "switchToDark": "Switch to Dark Mode"
+  },
+  "problems": {
+    "actorNamesake": "Actor “{{name}}” and class “{{name}}” share a name but are not linked.",
+    "linkActor": "Link"
   }
 }

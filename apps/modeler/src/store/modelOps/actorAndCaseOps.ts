@@ -6,6 +6,7 @@ import type {
   IRUseCase,
 } from '../../core/domain/vfs/vfs.types';
 import { newId, touch, type OpsContext } from './context';
+import { followRename } from './actorClassLink';
 import { removeElement } from './removeElement';
 
 export function actorAndCaseOps({ commit, read }: OpsContext) {
@@ -53,9 +54,27 @@ export function actorAndCaseOps({ commit, read }: OpsContext) {
     updateActor: (id: string, patch: Partial<IRActor>) => {
       commit(`Rename Actor: ${read()?.actors?.[id]?.name ?? id}`, (model) => {
         if (!model.actors?.[id]) return;
+        const { name, classId } = model.actors[id];
         model.actors[id] = { ...model.actors[id], ...patch };
+        // A rename travels over a link that was already there, not one made with it.
+        if (classId && model.actors[id].classId === classId) followRename(model, id, name, model.actors[id].name);
         touch(model);
       });
+    },
+
+    /** A new class for this actor, named and linked in one step. `patch` is applied first. */
+    createClassForActor: (id: string, patch: Partial<IRActor> = {}): string | null => {
+      if (!read()?.actors?.[id]) return null;
+      const classId = newId();
+      commit(`Create Class: ${patch.name ?? read()?.actors?.[id]?.name ?? id}`, (model) => {
+        if (!model.actors?.[id]) return;
+        model.actors[id] = { ...model.actors[id], ...patch, classId };
+        model.classes[classId] = {
+          id: classId, kind: 'CLASS', name: model.actors[id].name, attributeIds: [], operationIds: [],
+        };
+        touch(model);
+      });
+      return classId;
     },
 
     updateUseCase: (id: string, patch: Partial<IRUseCase>) => {

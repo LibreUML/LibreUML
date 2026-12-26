@@ -9,6 +9,7 @@ import type {
 } from '../../core/domain/vfs/vfs.types';
 import { newId, touch, type OpsContext } from './context';
 import { registerPackage } from './packageOps';
+import { followRename } from './actorClassLink';
 import { removeElement, unlinkRemoved } from './removeElement';
 
 /**
@@ -57,7 +58,9 @@ export function classifierOps({ commit, read }: OpsContext) {
     updateClass: (id: string, patch: Partial<IRClass>) => {
       commit(`Update Class: ${read()?.classes[id]?.name ?? id}`, (model) => {
         if (!model.classes[id]) return;
+        const before = model.classes[id].name;
         model.classes[id] = { ...model.classes[id], ...patch };
+        followRename(model, id, before, model.classes[id].name);
         touch(model);
       });
     },

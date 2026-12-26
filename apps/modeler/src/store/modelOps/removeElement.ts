@@ -82,6 +82,9 @@ export function unlinkRemoved(model: SemanticModel, gone: Set<string>, names: Ma
   for (const machine of values(model.stateMachines)) {
     if (has(machine.contextClassifierId)) delete machine.contextClassifierId;
   }
+  for (const actor of values(model.actors)) {
+    if (has(actor.classId)) delete actor.classId;
+  }
   for (const component of values(model.components)) {
     if (component.providedInterfaces?.some(has)) {
       component.providedInterfaces = component.providedInterfaces.filter((id) => !gone.has(id));

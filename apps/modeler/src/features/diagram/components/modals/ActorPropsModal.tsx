@@ -4,6 +4,8 @@ import { X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../../../../store/uiStore';
 import { useModelStore } from '../../../../store/model.store';
+import { useToastStore } from '../../../../store/toast.store';
+import ActorClassSelect, { NEW_CLASS } from '../ActorClassSelect';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
@@ -33,6 +35,10 @@ export default function ActorPropsModal() {
   const [isAbstract, setIsAbstract] = useState(false);
   const [actorType, setActorType] = useState<'human' | 'system' | 'timer'>('human');
 
+  const [classId, setClassId] = useState('');
+  // The classes on offer are those of the model that holds the actor.
+  const model = isStandalone && activeTabId ? getLocalModel(activeTabId) : useModelStore.getState().model;
+
   useResetOn([isOpen, editingId], () => {
     if (!isOpen) return;
     const a = getActor();
@@ -41,6 +47,7 @@ export default function ActorPropsModal() {
     setDescription(a.briefDescription ?? '');
     setIsAbstract(a.isAbstract ?? false);
     setActorType(a.actorType ?? 'human');
+    setClassId(a.classId ?? '');
   });
 
   if (!isOpen) return null;
@@ -53,10 +60,12 @@ export default function ActorPropsModal() {
       isAbstract,
       actorType,
     };
-    if (isStandalone && activeTabId) {
-      standaloneModelOps(activeTabId).updateActor(editingId, patch);
+    const ops = isStandalone && activeTabId ? standaloneModelOps(activeTabId) : useModelStore.getState();
+    if (classId === NEW_CLASS) {
+      ops.createClassForActor(editingId, patch);
+      useToastStore.getState().show(t('toast.classForActor', { name: patch.name }));
     } else {
-      useModelStore.getState().updateActor(editingId, patch);
+      ops.updateActor(editingId, { ...patch, classId: classId || undefined });
     }
     closeModals();
   };
@@ -121,6 +130,20 @@ export default function ActorPropsModal() {
               {t('actor.abstract.label')} <span className="text-[#475569] text-xs">{t('actor.abstract.description')}</span>
             </label>
           </div>
+
+          {/* Class */}
+          {model && (
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wide text-[#60a5fa] mb-1.5">{t('actor.class.label')}</label>
+              <ActorClassSelect
+                model={model}
+                actorName={name}
+                value={classId}
+                onChange={setClassId}
+                className="w-full px-2.5 py-1.5 bg-[#0f1419] border border-[#2a3358] rounded text-[#e2e8f0] text-sm focus:outline-none focus:border-[#7C83FF]"
+              />
+            </div>
+          )}
 
           {/* Description */}
           <div>

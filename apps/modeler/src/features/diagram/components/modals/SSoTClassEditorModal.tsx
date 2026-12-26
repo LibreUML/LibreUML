@@ -7,6 +7,7 @@ import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useToastStore } from "../../../../store/toast.store";
 import { standaloneModelOps } from "../../../../store/standaloneModelOps";
 import { replaceMembers } from "../../../../store/modelOps/classifierOps";
+import { followRename } from "../../../../store/modelOps/actorClassLink";
 import { undoTransaction } from "../../../../core/undo/undoBridge";
 import { computeNewRelations } from "../../utils/autoConnect";
 import { isDiagramView } from "../../hooks/useVFSCanvasController";
@@ -243,7 +244,9 @@ export default function SSoTClassEditorModal() {
                 if (!model) return;
                 const cls = model.classes[editingId];
                 if (!cls) return;
+                const before = cls.name;
                 cls.name = newData.label;
+                followRename(model, editingId, before, cls.name);
                 if (pkg !== undefined) cls.packageName = pkg;
                 replaceMembers(model, cls, attributes, operations);
                 for (const { relationId, kind, targetElementId } of newRelations) {

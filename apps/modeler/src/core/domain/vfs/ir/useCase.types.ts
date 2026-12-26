@@ -6,6 +6,8 @@ export interface IRActor extends IRElement {
   isAbstract?: boolean;
   briefDescription?: string;
   actorType?: 'human' | 'system' | 'timer';
+  /** The class that holds what the system keeps about this actor. */
+  classId?: string;
 }
 
 export interface UseCaseFlowStep {

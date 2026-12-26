@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { X, Settings2, User, Cog, Timer } from 'lucide-react';
 import { useModelStore } from '../../store/model.store';
+import { useToastStore } from '../../store/toast.store';
+import ActorClassSelect, { NEW_CLASS } from '../../features/diagram/components/ActorClassSelect';
 import { useVFSStore } from '../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../store/workspace.store';
 import { standaloneModelOps } from '../../store/standaloneModelOps';
@@ -54,6 +56,14 @@ export default function InlineActorPanel({ elementId, onAdvanced, onClose }: Inl
     ops.updateActor(elementId, { actorType: type });
   };
   const toggleAbstract = () => ops.updateActor(elementId, { isAbstract: !actor.isAbstract });
+  const setClass = (value: string) => {
+    if (value !== NEW_CLASS) {
+      ops.updateActor(elementId, { classId: value || undefined });
+      return;
+    }
+    ops.createClassForActor(elementId);
+    useToastStore.getState().show(t('toast.classForActor', { name: actor.name }));
+  };
 
   const fieldCls =
     'bg-surface-secondary border border-surface-border rounded px-1.5 py-1 text-xs text-text-primary outline-none focus:border-indigo-500 font-mono';
@@ -105,6 +115,17 @@ export default function InlineActorPanel({ elementId, onAdvanced, onClose }: Inl
               );
             })}
           </div>
+        </section>
+
+        <section className="border-t border-surface-border/50 pt-3 space-y-1.5">
+          <div className="text-[10px] font-bold text-text-secondary uppercase tracking-wider">{t('actor.class.label')}</div>
+          <ActorClassSelect
+            model={activeModel}
+            actorName={actor.name}
+            value={actor.classId ?? ''}
+            onChange={setClass}
+            className={`${fieldCls} w-full`}
+          />
         </section>
 
         <section className="border-t border-surface-border/50 pt-3">
