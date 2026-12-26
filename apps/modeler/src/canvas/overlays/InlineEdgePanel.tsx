@@ -71,10 +71,11 @@ function NavigabilitySelector({
   onChange: (v: Navigability) => void;
   label: string;
 }) {
+  const { t } = useTranslation();
   const opts: { key: string; v: Navigability; glyph: string; title: string }[] = [
-    { key: 'u', v: undefined, glyph: '—', title: 'Sin especificar' },
-    { key: 'n', v: true, glyph: '→', title: 'Navegable' },
-    { key: 'x', v: false, glyph: '✕', title: 'No navegable' },
+    { key: 'u', v: undefined, glyph: '—', title: 'ui.navUnspecified' },
+    { key: 'n', v: true, glyph: '→', title: 'ui.navNavigable' },
+    { key: 'x', v: false, glyph: '✕', title: 'ui.navNotNavigable' },
   ];
   return (
     <div className="flex items-center gap-2">
@@ -86,7 +87,7 @@ function NavigabilitySelector({
             <button
               key={o.key}
               type="button"
-              title={o.title}
+              title={t(o.title)}
               onClick={() => onChange(o.v)}
               className={
                 'px-2 py-0.5 text-xs font-mono transition-colors ' +

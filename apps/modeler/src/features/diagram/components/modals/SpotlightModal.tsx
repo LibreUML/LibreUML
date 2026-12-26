@@ -69,11 +69,11 @@ export default function SpotlightModal() {
 
                 <div className="flex-1 truncate">
                   <span className="block font-medium text-text-primary group-hover:text-uml-class-border transition-colors">
-                    {node.name || "Untitled"}
+                    {node.name || t('ui.untitled')}
                   </span>
                   {node.type === "NOTE" && (
                     <span className="text-xs text-text-muted truncate block max-w-md">
-                      {node.name || "Empty note..."}
+                      {node.name || t('ui.emptyNote')}
                     </span>
                   )}
                   {node.type !== "NOTE" && (

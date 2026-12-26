@@ -138,14 +138,14 @@ export function FileMenu({ actions, onOpenProjectProperties }: FileMenuProps) {
           onClick={handleNew}
         />
         <MenubarItem
-          label="Open File..."
+          label={t('ui.openFile2')}
           icon={<FolderOpen className="w-4 h-4" />}
           shortcut="Ctrl+O"
           onClick={openOpenFileModal}
         />
         <div className="h-px bg-surface-border my-1" />
         <MenubarItem
-          label="Save Project (.luml.zip)"
+          label={t('ui.saveProjectLumlZip')}
           icon={<Download className="w-4 h-4 text-emerald-400" />}
           shortcut="Ctrl+Shift+E"
           onClick={handleSaveProject}
@@ -173,7 +173,7 @@ export function FileMenu({ actions, onOpenProjectProperties }: FileMenuProps) {
         )}
 
         <MenubarItem
-          label="Export Diagram (.luml)"
+          label={t('ui.exportDiagramLuml')}
           icon={<FileDown className="w-4 h-4 text-blue-400" />}
           onClick={handleExportDiagram}
           disabled={!canExportDiagram}
@@ -181,7 +181,7 @@ export function FileMenu({ actions, onOpenProjectProperties }: FileMenuProps) {
 
         {activeProject && onOpenProjectProperties && (
           <MenubarItem
-            label="Project Properties..."
+            label={t('ui.projectProperties2')}
             icon={<SlidersHorizontal className="w-4 h-4 text-blue-400" />}
             onClick={onOpenProjectProperties}
           />
@@ -215,7 +215,7 @@ export function FileMenu({ actions, onOpenProjectProperties }: FileMenuProps) {
 
         {activeProject ? (
           <MenubarItem
-            label="Close Project"
+            label={t('ui.closeProject')}
             icon={<FolderX className="w-4 h-4" />}
             onClick={handleCloseProject}
           />

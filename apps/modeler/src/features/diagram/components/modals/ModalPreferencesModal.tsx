@@ -125,7 +125,7 @@ export default function ModalPreferencesModal({
           <button
             onClick={onClose}
             className="p-2 hover:bg-surface-hover rounded-lg transition-colors"
-            aria-label="Close"
+            aria-label={t('ui.close')}
           >
             <X className="w-5 h-5 text-text-secondary" />
           </button>

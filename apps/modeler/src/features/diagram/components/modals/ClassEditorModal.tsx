@@ -523,19 +523,19 @@ export default function ClassEditorModal({
             <div className="flex flex-col">
               <div className="flex items-center justify-between mb-2">
                 <label className="text-xs font-bold text-text-secondary uppercase tracking-wider">
-                  Enum Constants / Literals
+                  {t('ui.enumConstantsLiterals')}
                 </label>
                 <button
                   onClick={addLiteral}
                   className="text-xs flex items-center gap-1 text-purple-400 hover:text-purple-300 bg-purple-400/10 px-2 py-1 rounded"
                 >
-                  <Plus className="w-3 h-3" /> Add Literal
+                  <Plus className="w-3 h-3" /> {t('ui.addLiteral')}
                 </button>
               </div>
 
               {(draft.literals ?? []).length === 0 && (
                 <p className="text-xs text-text-muted italic px-1">
-                  No literals yet. Click &quot;Add Literal&quot; to define enum constants.
+                  {t('ui.noLiteralsYetClickAddLiteral')}
                 </p>
               )}
 
@@ -548,7 +548,7 @@ export default function ClassEditorModal({
                     {/* Literal name */}
                     <input
                       className="bg-transparent border-b border-transparent focus:border-purple-400 outline-none flex-1 min-w-0 text-sm font-mono uppercase tracking-wide"
-                      placeholder="LITERAL_NAME"
+                      placeholder={t('ui.literalName')}
                       value={lit.name}
                       onChange={(e) => updateLiteral(idx, 'name', e.target.value.toUpperCase())}
                     />

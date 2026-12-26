@@ -152,11 +152,11 @@ export default function ToolPalette() {
         {isVFSDiagram && (
           <button
             onClick={runLayout}
-            title="Auto Layout (Dagre TB)"
+            title={t('ui.autoLayoutDagreTb')}
             className="flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/25 border border-indigo-500/30 hover:border-indigo-400/60 transition-all active:scale-95"
           >
             <Wand2 className="w-3.5 h-3.5" />
-            Layout
+            {t('ui.layout')}
           </button>
         )}
       </div>

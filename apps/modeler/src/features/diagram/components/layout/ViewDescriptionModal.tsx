@@ -1,5 +1,6 @@
 import { createPortal } from "react-dom";
 import { X, FileText } from "lucide-react";
+import { useTranslation } from 'react-i18next';
 
 interface ViewDescriptionModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ export default function ViewDescriptionModal({
   nodeName,
   description,
 }: ViewDescriptionModalProps) {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -48,7 +50,7 @@ export default function ViewDescriptionModal({
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-text-secondary mb-2">
-              Description
+              {t('ui.description')}
             </label>
             {description ? (
               <div className="px-3 py-2 bg-surface-primary border border-surface-border rounded-lg text-text-primary text-sm whitespace-pre-wrap">
@@ -56,7 +58,7 @@ export default function ViewDescriptionModal({
               </div>
             ) : (
               <div className="px-3 py-2 bg-surface-primary border border-surface-border rounded-lg text-text-muted text-sm italic">
-                No description provided
+                {t('ui.noDescriptionProvided')}
               </div>
             )}
           </div>
@@ -66,7 +68,7 @@ export default function ViewDescriptionModal({
               onClick={onClose}
               className="px-4 py-2 text-sm font-medium text-text-secondary bg-surface-hover hover:bg-surface-border hover:text-text-primary rounded-lg transition-colors"
             >
-              Close
+              {t('ui.close')}
             </button>
           </div>
         </div>

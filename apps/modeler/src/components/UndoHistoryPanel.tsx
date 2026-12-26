@@ -2,6 +2,7 @@ import { History } from 'lucide-react';
 import { useWorkspaceStore } from '../store/workspace.store';
 import { useUndoManager } from '../core/undo/useUndoManager';
 import { undoManager } from '../core/undo/instance';
+import { useTranslation } from 'react-i18next';
 
 function formatTime(timestamp: number): string {
   const diff = Date.now() - timestamp;
@@ -12,6 +13,7 @@ function formatTime(timestamp: number): string {
 }
 
 export default function UndoHistoryPanel() {
+  const { t } = useTranslation();
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
   const { undoStack, redoStack } = useUndoManager(undoManager, activeTabId ?? undefined);
 
@@ -20,14 +22,14 @@ export default function UndoHistoryPanel() {
       <div className="px-4 py-3 border-b border-surface-border shrink-0 flex items-center gap-2 select-none">
         <History className="w-4 h-4 text-text-muted" />
         <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
-          History
+          {t('ui.history')}
         </h3>
       </div>
 
       <div className="flex-1 overflow-y-auto py-1 text-xs">
         {undoStack.length === 0 && redoStack.length === 0 ? (
           <p className="text-[11px] text-text-muted/40 italic px-4 py-3 text-center">
-            No history yet
+            {t('ui.noHistoryYet')}
           </p>
         ) : (
           <>
@@ -53,7 +55,7 @@ export default function UndoHistoryPanel() {
             <div className="flex items-center gap-2 px-3 py-1.5 my-0.5">
               <div className="flex-1 h-px bg-surface-border" />
               <span className="text-[10px] text-text-muted/40 font-medium shrink-0">
-                Current
+                {t('ui.current')}
               </span>
               <div className="flex-1 h-px bg-surface-border" />
             </div>

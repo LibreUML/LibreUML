@@ -40,12 +40,12 @@ export function SettingsMenuContent() {
     if (window.electronAPI?.isElectron()) {
       const result = await window.electronAPI.associateFiles();
       if (result.success) {
-        alert("File association configured!");
+        alert(t('ui.fileAssociationDone'));
       } else {
-        alert("Error: " + result.error);
+        alert(t('ui.errorWithMessage', { message: result.error, interpolation: { escapeValue: false } }));
       }
     } else {
-      alert("Only available in Desktop App");
+      alert(t('ui.desktopOnly'));
     }
   };
 

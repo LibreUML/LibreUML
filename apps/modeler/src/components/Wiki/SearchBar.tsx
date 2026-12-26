@@ -44,7 +44,7 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
         <button
           onClick={handleClear}
           className="absolute right-2.5 p-0.5 text-text-muted hover:text-text-primary transition-colors rounded"
-          aria-label="Clear search"
+          aria-label={t('ui.clearSearch')}
         >
           <X className="w-3.5 h-3.5" />
         </button>

@@ -7,6 +7,7 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRMessage, IRLifeline, IRClass, IRInterface, MessageKind, VFSFile, DiagramView } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 const MESSAGE_KIND_LABELS: Record<MessageKind, string> = {
   SYNC: 'Synchronous (→)',
@@ -19,6 +20,7 @@ const MESSAGE_KIND_LABELS: Record<MessageKind, string> = {
 const EDITABLE_KINDS: MessageKind[] = ['SYNC', 'ASYNC', 'REPLY', 'CREATE', 'DESTROY'];
 
 export default function MessagePropertiesModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'message-props' && !!editingId;
 
@@ -161,7 +163,7 @@ export default function MessagePropertiesModal() {
             <p className="text-xs text-[#475569] font-mono italic">
               {message.messageKind.toLowerCase()}
             </p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">Message Properties</h2>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('ui.messageProperties')}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -174,13 +176,13 @@ export default function MessagePropertiesModal() {
         <div className="px-4 py-4 space-y-4">
           {/* Name */}
           <div>
-            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Name</label>
+            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.name')}</label>
             <input
               type="text"
               className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                          text-sm text-[#e2e8f0] placeholder-[#475569]
                          focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
-              placeholder="e.g. fetchUser"
+              placeholder={t('ui.eGFetchuser')}
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
@@ -189,7 +191,7 @@ export default function MessagePropertiesModal() {
 
           {/* Message Kind */}
           <div>
-            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Kind</label>
+            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.kind')}</label>
             <select
               className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                          text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
@@ -207,7 +209,7 @@ export default function MessagePropertiesModal() {
           {/* Target lifeline — a farther one lengthens the arrow. */}
           {canRetarget && lifelines.length > 1 && (
             <div>
-              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Target lifeline</label>
+              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.targetLifeline')}</label>
               <select
                 className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                            text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
@@ -231,7 +233,7 @@ export default function MessagePropertiesModal() {
                   ))}
               </select>
               <p className="mt-1 text-[10px] text-[#64748b]">
-                Lengthens the arrow to reach this lifeline.
+                {t('ui.lengthensTheArrowToReachThis')}
               </p>
             </div>
           )}
@@ -239,14 +241,14 @@ export default function MessagePropertiesModal() {
           {/* Operation (only when target lifeline has a classifier with operations) */}
           {availableOps.length > 0 && (
             <div>
-              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Operation</label>
+              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.operation')}</label>
               <select
                 className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                            text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
                 value={operationId}
                 onChange={(e) => setOperationId(e.target.value)}
               >
-                <option value="">— none —</option>
+                <option value="">{t('ui.none')}</option>
                 {availableOps.map((op) => (
                   <option key={op.id} value={op.id}>
                     {op.name}()
@@ -258,13 +260,13 @@ export default function MessagePropertiesModal() {
 
           {/* Arguments */}
           <div>
-            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Arguments</label>
+            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.arguments')}</label>
             <input
               type="text"
               className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                          text-sm text-[#e2e8f0] placeholder-[#475569]
                          focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
-              placeholder="e.g. userId, name"
+              placeholder={t('ui.eGUseridName')}
               value={args}
               onChange={(e) => setArgs(e.target.value)}
             />
@@ -272,13 +274,13 @@ export default function MessagePropertiesModal() {
 
           {/* Guard — UML 2.5 message-level InteractionConstraint, shown as [guard] */}
           <div>
-            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Guard</label>
+            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.guard')}</label>
             <input
               type="text"
               className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                          text-sm text-[#e2e8f0] placeholder-[#475569]
                          focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
-              placeholder="e.g. balance > 0"
+              placeholder={t('ui.eGBalance0')}
               value={guard}
               onChange={(e) => setGuard(e.target.value)}
             />
@@ -288,14 +290,14 @@ export default function MessagePropertiesModal() {
           {gates.length > 0 && (
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Source gate</label>
+                <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.sourceGate')}</label>
                 <select
                   className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-2 py-1.5
                              text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
                   value={sourceGateId}
                   onChange={(e) => setSourceGateId(e.target.value)}
                 >
-                  <option value="">— lifeline —</option>
+                  <option value="">{t('ui.lifeline2')}</option>
                   {gates.map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.name} ({g.side})
@@ -304,14 +306,14 @@ export default function MessagePropertiesModal() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Target gate</label>
+                <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.targetGate')}</label>
                 <select
                   className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-2 py-1.5
                              text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
                   value={targetGateId}
                   onChange={(e) => setTargetGateId(e.target.value)}
                 >
-                  <option value="">— lifeline —</option>
+                  <option value="">{t('ui.lifeline2')}</option>
                   {gates.map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.name} ({g.side})
@@ -325,7 +327,7 @@ export default function MessagePropertiesModal() {
           {/* inReplyTo (display-only) */}
           {inReplyToLabel && (
             <div>
-              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Reply to</label>
+              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.replyTo')}</label>
               <p className="text-xs text-[#64748b] bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5">
                 {inReplyToLabel}
               </p>
@@ -340,14 +342,14 @@ export default function MessagePropertiesModal() {
             className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                        hover:bg-[#1e2738] transition-colors"
           >
-            Cancel
+            {t('ui.cancel')}
           </button>
           <button
             onClick={handleSave}
             className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                        hover:bg-[#9499ff] text-white transition-colors"
           >
-            Save
+            {t('ui.save')}
           </button>
         </div>
       </div>

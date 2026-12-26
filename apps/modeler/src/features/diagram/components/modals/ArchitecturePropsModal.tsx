@@ -57,7 +57,7 @@ function Shell({
       >
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <span className="text-[#e2e8f0] text-base font-semibold truncate">{title}</span>
-          <button type="button" onClick={onClose} aria-label="Close" className="p-1 hover:bg-[#1e2738] rounded text-[#64748b] hover:text-[#e2e8f0]">
+          <button type="button" onClick={onClose} aria-label={t('ui.close')} className="p-1 hover:bg-[#1e2738] rounded text-[#64748b] hover:text-[#e2e8f0]">
             <X className="w-4 h-4" />
           </button>
         </div>

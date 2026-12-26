@@ -7,6 +7,7 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRActivityPartition } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Swimlane properties — the setter half of the lane→responsible trace
@@ -14,6 +15,7 @@ import type { IRActivityPartition } from '../../../../core/domain/vfs/vfs.types'
  * PartitionShape; this is where it gets picked.
  */
 export default function ActivityPartitionPropsModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'activity-partition-props' && !!editingId;
 
@@ -84,7 +86,7 @@ export default function ActivityPartitionPropsModal() {
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <div>
             <p className="text-xs text-[#475569] font-mono italic">representsId</p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">Lane Properties — {partition.name}</h2>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('ui.laneProperties')} {partition.name}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -96,7 +98,7 @@ export default function ActivityPartitionPropsModal() {
 
         <div className="px-4 py-4 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Responsible class/actor</label>
+            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.responsibleClassActor')}</label>
             <select
               className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                          text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
@@ -104,7 +106,7 @@ export default function ActivityPartitionPropsModal() {
               onChange={(e) => setRepresentsId(e.target.value)}
               autoFocus
             >
-              <option value="">— none —</option>
+              <option value="">{t('ui.none')}</option>
               {candidates.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -113,7 +115,7 @@ export default function ActivityPartitionPropsModal() {
             </select>
             {candidates.length === 0 && (
               <p className="mt-1 text-[10px] text-[#475569]">
-                Create a class or an actor somewhere in the project first.
+                {t('ui.createAClassOrAnActor')}
               </p>
             )}
           </div>
@@ -125,14 +127,14 @@ export default function ActivityPartitionPropsModal() {
             className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                        hover:bg-[#1e2738] transition-colors"
           >
-            Cancel
+            {t('ui.cancel')}
           </button>
           <button
             onClick={handleSave}
             className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                        hover:bg-[#9499ff] text-white transition-colors"
           >
-            Save
+            {t('ui.save')}
           </button>
         </div>
       </div>

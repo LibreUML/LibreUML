@@ -8,6 +8,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import { getPinParameterCandidates } from '../../../../store/activityModelOps';
 import type { IRActivityNode } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Pin properties — the setter half of the pin→parameter trace (A6.2,
@@ -17,6 +18,7 @@ import type { IRActivityNode } from '../../../../core/domain/vfs/vfs.types';
  * from the owner action's linked operation, not the whole project.
  */
 export default function ActivityPinPropsModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'activity-pin-props' && !!editingId;
 
@@ -85,7 +87,7 @@ export default function ActivityPinPropsModal() {
           <div>
             <p className="text-xs text-[#475569] font-mono italic">parameterName</p>
             <h2 className="text-sm font-semibold text-[#e2e8f0]">
-              {node.activityType === 'OUTPUT_PIN' ? 'Output' : 'Input'} Pin Properties
+              {node.activityType === 'OUTPUT_PIN' ? t('ui.outputPin') : t('ui.inputPin')} {t('ui.pinProperties')}
               {node.name ? ` — ${node.name}` : ''}
             </h2>
           </div>
@@ -99,7 +101,7 @@ export default function ActivityPinPropsModal() {
 
         <div className="px-4 py-4 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Parameter</label>
+            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.parameter')}</label>
             <select
               className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                          text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
@@ -107,7 +109,7 @@ export default function ActivityPinPropsModal() {
               onChange={(e) => setParameterName(e.target.value)}
               autoFocus
             >
-              <option value="">— none —</option>
+              <option value="">{t('ui.none')}</option>
               {candidates.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
@@ -116,8 +118,7 @@ export default function ActivityPinPropsModal() {
             </select>
             {candidates.length === 0 && (
               <p className="mt-1 text-[10px] text-[#475569]">
-                Link the owning action to an operation with a matching parameter first
-                (Call Operation → &quot;Link Operation…&quot;).
+                {t('ui.linkTheOwningActionToAn')}
               </p>
             )}
           </div>
@@ -129,14 +130,14 @@ export default function ActivityPinPropsModal() {
             className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                        hover:bg-[#1e2738] transition-colors"
           >
-            Cancel
+            {t('ui.cancel')}
           </button>
           <button
             onClick={handleSave}
             className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                        hover:bg-[#9499ff] text-white transition-colors"
           >
-            Save
+            {t('ui.save')}
           </button>
         </div>
       </div>

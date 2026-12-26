@@ -79,7 +79,7 @@ export default function ProjectGeneratorModal({ isOpen, onClose }: Props) {
       onClose();
     } catch (error) {
       console.error(error);
-      alert("Error generating project");
+      alert(t('ui.projectGenerationFailed'));
     } finally {
       setIsGenerating(false);
     }

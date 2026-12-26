@@ -54,7 +54,7 @@ export default function VerifyEmailPage() {
 
             {status === 'loading' && (
               <div className="flex justify-center py-6">
-                <div className="h-8 w-8 animate-spin rounded-full border-2 border-surface-border border-t-violet-500" aria-label="Loading" />
+                <div className="h-8 w-8 animate-spin rounded-full border-2 border-surface-border border-t-violet-500" aria-label={t('ui.loading')} />
               </div>
             )}
 

@@ -250,7 +250,7 @@ export default function CreateProjectModal({ isOpen, onClose }: CreateProjectMod
                     type="button"
                     disabled={isDisabled}
                     onClick={() => !isDisabled && setProjectKind(kind.value)}
-                    title={isDisabled ? "Coming soon" : undefined}
+                    title={isDisabled ? t('ui.comingSoon') : undefined}
                     className={`relative flex flex-col items-start gap-2 p-4 rounded-xl border-2 transition-all text-left ${
                       isDisabled
                         ? "border-[#1e2738] bg-[#0a0e1a] cursor-not-allowed opacity-50"
@@ -262,7 +262,7 @@ export default function CreateProjectModal({ isOpen, onClose }: CreateProjectMod
                     {/* Coming soon badge */}
                     {isDisabled && (
                       <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#1e2738] text-[#64748b] border border-[#252d4a]">
-                        Soon
+                        {t('ui.soon')}
                       </span>
                     )}
                     {/* Selected checkmark */}
@@ -333,7 +333,7 @@ export default function CreateProjectModal({ isOpen, onClose }: CreateProjectMod
               <button
                 type="button"
                 disabled
-                title="Coming soon"
+                title={t('ui.comingSoon')}
                 className="px-4 py-1.5 rounded-lg text-sm font-medium bg-[#1e2738] text-[#3d4a6b] cursor-not-allowed select-none"
               >
                 {t("createProjectModal.templateEcommerce")}
@@ -343,7 +343,7 @@ export default function CreateProjectModal({ isOpen, onClose }: CreateProjectMod
               <button
                 type="button"
                 disabled
-                title="Coming soon"
+                title={t('ui.comingSoon')}
                 className="px-4 py-1.5 rounded-lg text-sm font-medium bg-[#1e2738] text-[#3d4a6b] cursor-not-allowed select-none"
               >
                 {t("createProjectModal.templateMicroservices")}

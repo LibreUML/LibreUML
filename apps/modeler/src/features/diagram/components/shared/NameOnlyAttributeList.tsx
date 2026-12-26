@@ -1,4 +1,5 @@
 import { Plus, Trash2, ChevronUp, ChevronDown } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 export interface NameOnlyAttr {
   id: string;
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export default function NameOnlyAttributeList({ attrs, onChange }: Props) {
+  const { t } = useTranslation();
   const add = () =>
     onChange([...attrs, { id: crypto.randomUUID(), name: '' }]);
 
@@ -34,7 +36,7 @@ export default function NameOnlyAttributeList({ attrs, onChange }: Props) {
     <div>
       <div className="flex items-center justify-between mb-2">
         <label className="text-xs font-semibold uppercase tracking-wide text-[#94a3b8]">
-          Attributes
+          {t('ui.attributes')}
         </label>
         <button
           type="button"
@@ -42,14 +44,14 @@ export default function NameOnlyAttributeList({ attrs, onChange }: Props) {
           className="flex items-center gap-1 text-xs text-[#f59e0b] hover:text-[#fbbf24] transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
-          Add
+          {t('ui.add2')}
         </button>
       </div>
 
       <div className="space-y-1.5">
         {attrs.length === 0 && (
           <p className="text-xs text-[#475569] py-2 text-center">
-            No attributes — click Add to define one
+            {t('ui.noAttributesClickAddToDefine')}
           </p>
         )}
         {attrs.map((attr, i) => (

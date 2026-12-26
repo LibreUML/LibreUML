@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/auth.store';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Landing page for the OAuth redirect from the backend.
@@ -14,6 +15,7 @@ import { useAuthStore } from '../store/auth.store';
  * user data, then navigates to the editor.
  */
 export default function OAuthCallback() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const checkSession = useAuthStore((s) => s.checkSession);
   const isLoading = useAuthStore((s) => s.isLoading);
@@ -43,7 +45,7 @@ export default function OAuthCallback() {
     <div className="flex h-screen w-screen items-center justify-center bg-neutral-950">
       <div className="flex flex-col items-center gap-4">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-neutral-700 border-t-blue-500" />
-        <p className="text-sm text-neutral-400">Completing sign-in…</p>
+        <p className="text-sm text-neutral-400">{t('ui.completingSignIn')}</p>
       </div>
     </div>
   );

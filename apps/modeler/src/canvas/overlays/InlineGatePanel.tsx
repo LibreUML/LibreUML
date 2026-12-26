@@ -96,8 +96,8 @@ export default function InlineGatePanel({ elementId, onAdvanced, onClose }: Inli
             className={`${fieldCls} w-full`}
             aria-label={t('inlineGatePanel.side')}
           >
-            <option value="LEFT">LEFT</option>
-            <option value="RIGHT">RIGHT</option>
+            <option value="LEFT">{t('ui.leftShort')}</option>
+            <option value="RIGHT">{t('ui.rightShort')}</option>
           </select>
         </section>
 

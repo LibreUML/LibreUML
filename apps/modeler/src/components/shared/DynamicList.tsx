@@ -1,4 +1,5 @@
-interface DynamicListProps {
+
+import { useTranslation } from 'react-i18next';interface DynamicListProps {
   label: string;
   items: string[];
   onItemChange: (index: number, value: string) => void;
@@ -7,6 +8,7 @@ interface DynamicListProps {
 }
 
 export default function DynamicList({ label, items, onItemChange, onAddItem, onRemoveItem }: DynamicListProps) {
+  const { t } = useTranslation();
   return (
     <div className="mb-4">
       <label className="block text-sm font-medium text-slate-400 mb-1">{label}</label>
@@ -25,7 +27,7 @@ export default function DynamicList({ label, items, onItemChange, onAddItem, onR
         
       ))}
       <button onClick={onAddItem} className="mt-2 px-3 py-1 text-sm bg-green-600 hover:bg-green-500 rounded font-medium transition-colors">
-        + Add {label}
+        {t('ui.add')} {label}
       </button>
     </div>
   );

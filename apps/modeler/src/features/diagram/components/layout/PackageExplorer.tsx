@@ -495,21 +495,21 @@ export default function PackageExplorer() {
           <div className="flex items-center gap-2">
             <Package className="w-4 h-4 text-uml-class-border" />
             <h3 className="text-sm font-bold text-text-primary uppercase tracking-wide">
-              Packages
+              {t('ui.packages')}
             </h3>
           </div>
           <button
             onClick={handleAddPackageClick}
             className="p-1.5 hover:bg-surface-hover rounded transition-colors text-text-secondary hover:text-uml-class-border"
-            title="New Package"
+            title={t('ui.newPackage')}
           >
             <FolderPlus className="w-4 h-4" />
           </button>
         </div>
         <div className="flex items-center gap-2 text-xs text-text-muted">
-          <span>{displayedPackageCount} package{displayedPackageCount !== 1 ? "s" : ""}</span>
+          <span>{displayedPackageCount} {t('ui.package')}{displayedPackageCount !== 1 ? "s" : ""}</span>
           <span>•</span>
-          <span>{totalElements} element{totalElements !== 1 ? "s" : ""}</span>
+          <span>{totalElements} {t('ui.element')}{totalElements !== 1 ? "s" : ""}</span>
         </div>
       </div>
 
@@ -554,7 +554,7 @@ export default function PackageExplorer() {
                     <Folder className="w-4 h-4 text-gray-600" />
                   )}
                   <span className="text-sm text-text-secondary group-hover:text-text-primary flex-1">
-                    (default)
+                    {t('ui.default')}
                   </span>
                   <span className="text-[10px] text-text-muted bg-surface-secondary px-1.5 py-0.5 rounded">
                     {unassignedCount}
@@ -622,13 +622,13 @@ export default function PackageExplorer() {
             setExpandedPaths(allPaths);
           }}
         >
-          Expand All
+          {t('ui.expandAll')}
         </button>
         <button
           className="w-full text-xs text-text-secondary hover:text-text-primary hover:bg-surface-hover py-2 rounded transition-colors"
           onClick={() => setExpandedPaths(new Set())}
         >
-          Collapse All
+          {t('ui.collapseAll')}
         </button>
       </div>
 
@@ -645,20 +645,20 @@ export default function PackageExplorer() {
                 className="w-full text-left px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover"
                 onClick={handleAddChildClick}
               >
-                New Sub-Package
+                {t('ui.newSubPackage')}
               </button>
               <button
                 className="w-full text-left px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover"
                 onClick={handleRenameClick}
               >
-                Rename
+                {t('ui.rename')}
               </button>
               {activeTabId && (
                 <button
                   className="w-full text-left px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover"
                   onClick={() => handleAddToCanvas(contextMenu.packagePath!)}
                 >
-                  Add to Canvas
+                  {t('ui.addToCanvas')}
                 </button>
               )}
               <hr className="border-surface-border my-1" />
@@ -666,7 +666,7 @@ export default function PackageExplorer() {
                 className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-surface-hover"
                 onClick={handleDeleteClick}
               >
-                Delete
+                {t('ui.delete')}
               </button>
             </>
           ) : (
@@ -675,13 +675,13 @@ export default function PackageExplorer() {
                 className="w-full text-left px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover"
                 onClick={() => { openSSoTClassEditor(contextMenu.id); setContextMenu(null); }}
               >
-                Edit...
+                {t('ui.edit')}
               </button>
               <button
                 className="w-full text-left px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover"
                 onClick={() => { openSingleGenerator(contextMenu.id); setContextMenu(null); }}
               >
-                Generate Code...
+                {t('ui.generateCode')}
               </button>
               <button
                 className="w-full text-left px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover"
@@ -690,20 +690,20 @@ export default function PackageExplorer() {
                   setContextMenu(null);
                 }}
               >
-                Move to Package...
+                {t('ui.moveToPackage')}
               </button>
               <button
                 className="w-full text-left px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover"
                 onClick={handleRenameClick}
               >
-                Rename
+                {t('ui.rename')}
               </button>
               <hr className="border-surface-border my-1" />
               <button
                 className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-surface-hover"
                 onClick={handleDeleteClick}
               >
-                Delete
+                {t('ui.delete')}
               </button>
             </>
           )}
@@ -716,13 +716,13 @@ export default function PackageExplorer() {
           onClick={(e) => e.stopPropagation()}
         >
           <p className="px-3 py-1 text-xs text-text-muted font-semibold uppercase tracking-wide border-b border-surface-border mb-1">
-            Move to Package
+            {t('ui.moveToPackage2')}
           </p>
           <button
             className="w-full text-left px-3 py-1.5 text-sm text-text-secondary hover:bg-surface-hover italic"
             onClick={() => handleMoveToPackage(pkgPicker.elementId, undefined)}
           >
-            (default)
+            {t('ui.default')}
           </button>
           {(activeModel?.packageNames ?? []).map((pkgName) => (
             <button

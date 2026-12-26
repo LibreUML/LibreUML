@@ -7,12 +7,14 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRLifeline, VFSFile } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Lifeline properties — currently scoped to UML 2.5 §17.4 decomposition (C5):
  * point the lifeline at a sub-interaction so it can be navigated to.
  */
 export default function LifelinePropertiesModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'lifeline-props' && !!editingId;
 
@@ -100,7 +102,7 @@ export default function LifelinePropertiesModal() {
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <div>
             <p className="text-xs text-[#475569] font-mono italic">decomposedAs</p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">Decompose Lifeline</h2>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('ui.decomposeLifeline')}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -113,7 +115,7 @@ export default function LifelinePropertiesModal() {
         <div className="px-4 py-4 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-[#94a3b8] mb-1">
-              Sub-interaction
+              {t('ui.subInteraction')}
             </label>
             <select
               className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
@@ -121,7 +123,7 @@ export default function LifelinePropertiesModal() {
               value={decomposedAs}
               onChange={(e) => handlePickTarget(e.target.value)}
             >
-              <option value="">— none —</option>
+              <option value="">{t('ui.none')}</option>
               {targets.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.name}
@@ -130,7 +132,7 @@ export default function LifelinePropertiesModal() {
             </select>
             {targets.length === 0 && (
               <p className="mt-1 text-[10px] text-[#475569]">
-                Create another sequence diagram to decompose into.
+                {t('ui.createAnotherSequenceDiagramToDecompose')}
               </p>
             )}
           </div>
@@ -138,21 +140,20 @@ export default function LifelinePropertiesModal() {
           {decomposedAs && (
             <div>
               <label className="block text-xs font-semibold text-[#94a3b8] mb-1">
-                Display label
+                {t('ui.displayLabel')}
               </label>
               <input
                 type="text"
                 className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                            text-sm text-[#e2e8f0] placeholder-[#475569]
                            focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
-                placeholder="e.g. ProcessOrder"
+                placeholder={t('ui.eGProcessorder')}
                 value={decomposedName}
                 onChange={(e) => setDecomposedName(e.target.value)}
                 autoFocus
               />
               <p className="mt-1 text-[10px] text-[#475569]">
-                Shown as <span className="font-mono">ref {decomposedName || '…'}</span>; double-click the
-                lifeline to open it.
+                {t('ui.shownAs')} <span className="font-mono">ref {decomposedName || '…'}</span>{t('ui.doubleClickTheLifelineToOpen')}
               </p>
             </div>
           )}
@@ -165,14 +166,14 @@ export default function LifelinePropertiesModal() {
             className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                        hover:bg-[#1e2738] transition-colors"
           >
-            Cancel
+            {t('ui.cancel')}
           </button>
           <button
             onClick={handleSave}
             className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                        hover:bg-[#9499ff] text-white transition-colors"
           >
-            Save
+            {t('ui.save')}
           </button>
         </div>
       </div>

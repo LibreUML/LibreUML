@@ -29,7 +29,7 @@ export function EmptyStateOverlay({ onStartFromScratch, onLoadTemplate }: EmptyS
           width="480"
           height="270"
           src=""
-          title="LibreUML Tutorial"
+          title={t('ui.libreumlTutorial')}
           className="bg-surface-secondary border border-surface-border rounded-xl shadow-lg animate-pulse w-full"
           allowFullScreen
         />

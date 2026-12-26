@@ -7,6 +7,7 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRActivity } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Activity (diagram-level) properties — the setter half of the
@@ -14,6 +15,7 @@ import type { IRActivity } from '../../../../core/domain/vfs/vfs.types';
  * context menu, since an Activity has no node of its own to double-click.
  */
 export default function ActivityPropertiesModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'activity-props' && !!editingId;
 
@@ -83,7 +85,7 @@ export default function ActivityPropertiesModal() {
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <div>
             <p className="text-xs text-[#475569] font-mono italic">realizesUseCaseId</p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">Activity Properties — {activity.name}</h2>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('ui.activityProperties')} {activity.name}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -95,7 +97,7 @@ export default function ActivityPropertiesModal() {
 
         <div className="px-4 py-4 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Realizes use case</label>
+            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.realizesUseCase')}</label>
             <select
               className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                          text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
@@ -103,7 +105,7 @@ export default function ActivityPropertiesModal() {
               onChange={(e) => setRealizesUseCaseId(e.target.value)}
               autoFocus
             >
-              <option value="">— none —</option>
+              <option value="">{t('ui.none')}</option>
               {useCases.map((uc) => (
                 <option key={uc.id} value={uc.id}>
                   {uc.name}
@@ -112,7 +114,7 @@ export default function ActivityPropertiesModal() {
             </select>
             {useCases.length === 0 && (
               <p className="mt-1 text-[10px] text-[#475569]">
-                Create a use case somewhere in the project first.
+                {t('ui.createAUseCaseSomewhereIn')}
               </p>
             )}
           </div>
@@ -124,14 +126,14 @@ export default function ActivityPropertiesModal() {
             className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                        hover:bg-[#1e2738] transition-colors"
           >
-            Cancel
+            {t('ui.cancel')}
           </button>
           <button
             onClick={handleSave}
             className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                        hover:bg-[#9499ff] text-white transition-colors"
           >
-            Save
+            {t('ui.save')}
           </button>
         </div>
       </div>

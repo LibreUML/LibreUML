@@ -6,6 +6,7 @@ import { useVFSStore } from '../../../../store/project-vfs.store';
 import { isValidMultiplicity } from '../../../../core/domain/multiplicity.utils';
 import MultiplicitySelector from '../shared/MultiplicitySelector';
 import { isDiagramView } from '../../hooks/useVFSCanvasController';
+import { useTranslation } from 'react-i18next';
 
 type Navigability = boolean | undefined;
 
@@ -21,10 +22,11 @@ function NavigabilitySelector({
   value: Navigability;
   onChange: (v: Navigability) => void;
 }) {
+  const { t } = useTranslation();
   const opts: { key: string; v: Navigability; glyph: string; title: string }[] = [
-    { key: 'u', v: undefined, glyph: '—', title: 'Sin especificar' },
-    { key: 'n', v: true, glyph: '→', title: 'Navegable' },
-    { key: 'x', v: false, glyph: '✕', title: 'No navegable' },
+    { key: 'u', v: undefined, glyph: '—', title: 'ui.navUnspecified' },
+    { key: 'n', v: true, glyph: '→', title: 'ui.navNavigable' },
+    { key: 'x', v: false, glyph: '✕', title: 'ui.navNotNavigable' },
   ];
   return (
     <div className="flex rounded border border-[#2a3358] overflow-hidden w-max">
@@ -34,7 +36,7 @@ function NavigabilitySelector({
           <button
             key={o.key}
             type="button"
-            title={o.title}
+            title={t(o.title)}
             onClick={() => onChange(o.v)}
             className={
               'px-2.5 py-1 text-sm font-mono transition-colors ' +
@@ -52,6 +54,7 @@ function NavigabilitySelector({
 }
 
 export default function DomainAssociationPropsModal() {
+  const { t } = useTranslation();
   const { isOpen, editingId, closeModals, getEntity: getRelation, getOps, getModel, activeTabId } = useEditingEntity(
     'domain-association-props',
     (model, id) => model?.relations?.[id] ?? null,
@@ -157,37 +160,37 @@ export default function DomainAssociationPropsModal() {
         <div className="px-4 py-4 space-y-4">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wide text-[#94a3b8] mb-1.5">
-              Verb label <span className="text-[#475569] normal-case font-normal">(optional)</span>
+              {t('ui.verbLabel')} <span className="text-[#475569] normal-case font-normal">{t('ui.optional')}</span>
             </label>
             <input
               value={verb}
               onChange={(e) => setVerb(e.target.value)}
               autoFocus
-              placeholder="e.g. places, contains, manages"
+              placeholder={t('ui.eGPlacesContainsManages')}
               className="w-full bg-[#0f1419] border border-[#2a3358] rounded px-2.5 py-1.5 text-sm text-[#e2e8f0] placeholder-[#374151] focus:outline-none focus:border-[#f59e0b] transition-colors"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wide text-[#94a3b8] mb-1.5">
-              Source multiplicity
+              {t('ui.sourceMultiplicity')}
               <span className="ml-1 font-mono text-[#f59e0b] normal-case">({srcName})</span>
             </label>
             <MultiplicitySelector value={srcMul} onChange={setSrcMul} invalid={!srcMulValid} />
             <div className="flex items-center gap-2 mt-2">
-              <span className="text-[10px] uppercase tracking-wide text-[#64748b]">Navegabilidad</span>
+              <span className="text-[10px] uppercase tracking-wide text-[#64748b]">{t('ui.navigability')}</span>
               <NavigabilitySelector value={srcNav} onChange={setSrcNav} />
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wide text-[#94a3b8] mb-1.5">
-              Target multiplicity
+              {t('ui.targetMultiplicity')}
               <span className="ml-1 font-mono text-[#e2e8f0] normal-case">({tgtName})</span>
             </label>
             <MultiplicitySelector value={tgtMul} onChange={setTgtMul} invalid={!tgtMulValid} />
             <div className="flex items-center gap-2 mt-2">
-              <span className="text-[10px] uppercase tracking-wide text-[#64748b]">Navegabilidad</span>
+              <span className="text-[10px] uppercase tracking-wide text-[#64748b]">{t('ui.navigability')}</span>
               <NavigabilitySelector value={tgtNav} onChange={setTgtNav} />
             </div>
           </div>
@@ -199,21 +202,21 @@ export default function DomainAssociationPropsModal() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded text-xs text-red-400 hover:text-red-300 hover:bg-red-400/10 transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Delete
+            {t('ui.delete')}
           </button>
           <div className="flex gap-2">
             <button
               onClick={closeModals}
               className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8] hover:bg-[#1e2738] transition-colors"
             >
-              Cancel
+              {t('ui.cancel')}
             </button>
             <button
               onClick={handleSave}
               disabled={!canSave}
               className="px-3 py-1.5 rounded text-xs font-medium bg-[#f59e0b] hover:bg-[#d97706] text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              Save
+              {t('ui.save')}
             </button>
           </div>
         </div>

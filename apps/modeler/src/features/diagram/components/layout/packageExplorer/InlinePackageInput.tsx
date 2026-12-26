@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState } from "react";
+import { useTranslation } from 'react-i18next';
 
 interface InlinePackageInputProps {
   value: string;
@@ -19,6 +20,7 @@ export function InlinePackageInput({
   level = 0,
   parentPath
 }: InlinePackageInputProps) {
+  const { t } = useTranslation();
   // TODO: SSOT Migration - Package validation needs WorkspaceStore integration
   const packages: Array<{ id: string; name: string }> = [];
   
@@ -80,7 +82,7 @@ export function InlinePackageInput({
         }`}
       />
       {hasError && (
-        <p className="text-xs text-red-500 mt-1">A package with this name already exists.</p>
+        <p className="text-xs text-red-500 mt-1">{t('ui.aPackageWithThisNameAlready')}</p>
       )}
     </div>
   );

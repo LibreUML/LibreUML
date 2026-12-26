@@ -7,10 +7,12 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRGeneralOrdering, IRMessage } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 type End = 'SEND' | 'RECEIVE';
 
 export default function GeneralOrderingPropertiesModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'general-ordering-props' && !!editingId;
 
@@ -105,7 +107,7 @@ export default function GeneralOrderingPropertiesModal() {
       <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{title}</label>
       <div className="flex gap-2">
         <select className={selectCls} value={msgId} onChange={(e) => setMsg(e.target.value)}>
-          <option value="">— message —</option>
+          <option value="">{t('ui.message')}</option>
           {messages.map((m) => (
             <option key={m.id} value={m.id}>
               {m.label}
@@ -118,8 +120,8 @@ export default function GeneralOrderingPropertiesModal() {
           value={end}
           onChange={(e) => setEnd(e.target.value as End)}
         >
-          <option value="SEND">send</option>
-          <option value="RECEIVE">receive</option>
+          <option value="SEND">{t('ui.send')}</option>
+          <option value="RECEIVE">{t('ui.receive')}</option>
         </select>
       </div>
     </div>
@@ -141,8 +143,8 @@ export default function GeneralOrderingPropertiesModal() {
         {/* Header */}
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <div>
-            <p className="text-xs text-[#475569] font-mono italic">before → after</p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">General Ordering</h2>
+            <p className="text-xs text-[#475569] font-mono italic">{t('ui.beforeAfter')}</p>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('ui.generalOrdering')}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -165,7 +167,7 @@ export default function GeneralOrderingPropertiesModal() {
                        hover:text-red-400 hover:bg-[#1e2738] transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Delete
+            {t('ui.delete')}
           </button>
           <div className="flex gap-2">
             <button
@@ -173,14 +175,14 @@ export default function GeneralOrderingPropertiesModal() {
               className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                          hover:bg-[#1e2738] transition-colors"
             >
-              Cancel
+              {t('ui.cancel')}
             </button>
             <button
               onClick={handleSave}
               className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                          hover:bg-[#9499ff] text-white transition-colors"
             >
-              Save
+              {t('ui.save')}
             </button>
           </div>
         </div>

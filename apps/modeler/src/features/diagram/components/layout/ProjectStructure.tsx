@@ -76,6 +76,7 @@ function TreeItem({
   onOpenFile,
   inputRef,
 }: TreeItemProps) {
+  const { t } = useTranslation();
   const { project } = useVFSStore();
   const isExpanded = expandedFolders.has(node.id);
   const isEditing = editingNodeId === node.id;
@@ -153,7 +154,7 @@ function TreeItem({
                     onInlineNewFile(node.id);
                   }}
                   className="p-0.5 hover:bg-surface-secondary rounded transition-colors"
-                  title="New File"
+                  title={t('ui.newFile')}
                 >
                   <PlusSquare className="w-3.5 h-3.5 text-text-muted hover:text-text-primary" />
                 </button>
@@ -163,7 +164,7 @@ function TreeItem({
                     onInlineNewFolder(node.id);
                   }}
                   className="p-0.5 hover:bg-surface-secondary rounded transition-colors"
-                  title="New Folder"
+                  title={t('ui.newFolder')}
                 >
                   <FolderPlus className="w-3.5 h-3.5 text-text-muted hover:text-text-primary" />
                 </button>
@@ -236,7 +237,7 @@ function TreeItem({
           </span>
           {isStandaloneFile && (
             <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wide text-amber-500/80 bg-amber-500/10 border border-amber-500/20 rounded px-1 py-px leading-none">
-              solo
+              {t('ui.solo')}
             </span>
           )}
         </>
@@ -624,7 +625,7 @@ export default function ProjectStructure() {
           <button
             onClick={(e) => { e.stopPropagation(); toggleLeftPanel(); }}
             className="p-1 hover:bg-surface-hover rounded transition-colors"
-            title="Close Panel"
+            title={t('ui.closePanel')}
           >
             <PanelLeftClose className="w-3.5 h-3.5 text-text-muted" />
           </button>
@@ -676,21 +677,21 @@ export default function ProjectStructure() {
             <button
               onClick={(e) => { e.stopPropagation(); handleNewFileAtRoot(); }}
               className="p-1 hover:bg-surface-hover rounded transition-colors"
-              title="New File"
+              title={t('ui.newFile')}
             >
               <PlusSquare className="w-3.5 h-3.5 text-text-muted hover:text-text-primary" />
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); handleNewFolderAtRoot(); }}
               className="p-1 hover:bg-surface-hover rounded transition-colors"
-              title="New Folder"
+              title={t('ui.newFolder')}
             >
               <FolderPlus className="w-3.5 h-3.5 text-text-muted hover:text-text-primary" />
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); toggleLeftPanel(); }}
               className="p-1 hover:bg-surface-hover rounded transition-colors"
-              title="Close Panel"
+              title={t('ui.closePanel')}
             >
               <PanelLeftClose className="w-3.5 h-3.5 text-text-muted" />
             </button>
@@ -743,7 +744,7 @@ export default function ProjectStructure() {
             <div className="flex items-center gap-2">
               <ExternalLink className="w-3.5 h-3.5 text-amber-500/70" />
               <span className="text-xs font-semibold uppercase tracking-wider text-text-muted group-hover:text-text-primary transition-colors">
-                Standalone Files
+                {t('ui.standaloneFiles')}
               </span>
               <span className="text-[10px] font-mono text-text-muted/40 tabular-nums">
                 {standaloneNodes.length}
@@ -789,11 +790,11 @@ export default function ProjectStructure() {
                         </span>
                         {file.standalone ? (
                           <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wide text-amber-500/80 bg-amber-500/10 border border-amber-500/20 rounded px-1 py-px leading-none">
-                            solo
+                            {t('ui.solo')}
                           </span>
                         ) : (
                           <span className="shrink-0 text-[9px] font-semibold uppercase tracking-wide text-sky-500/80 bg-sky-500/10 border border-sky-500/20 rounded px-1 py-px leading-none">
-                            ext
+                            {t('ui.ext')}
                           </span>
                         )}
                       </>
@@ -823,7 +824,7 @@ export default function ProjectStructure() {
                 className="w-full px-3 py-1.5 text-left text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary flex items-center gap-2"
               >
                 <FileText className="w-3 h-3" />
-                Open File
+                {t('ui.openFile')}
               </button>
 
               {/* External file (from XMI/legacy import) → integrate elements into project */}
@@ -833,7 +834,7 @@ export default function ProjectStructure() {
                   className="w-full px-3 py-1.5 text-left text-xs text-emerald-400 hover:bg-surface-hover flex items-center gap-2"
                 >
                   <FolderPlus className="w-3 h-3" />
-                  Add File to Project
+                  {t('ui.addFileToProject')}
                 </button>
               )}
 
@@ -844,7 +845,7 @@ export default function ProjectStructure() {
                   className="w-full px-3 py-1.5 text-left text-xs text-emerald-400 hover:bg-surface-hover flex items-center gap-2"
                 >
                   <FolderPlus className="w-3 h-3" />
-                  Add to Project
+                  {t('ui.addToProject')}
                 </button>
               )}
 
@@ -855,7 +856,7 @@ export default function ProjectStructure() {
                   className="w-full px-3 py-1.5 text-left text-xs text-amber-400 hover:bg-surface-hover flex items-center gap-2"
                 >
                   <Unlink className="w-3 h-3" />
-                  Make Standalone
+                  {t('ui.makeStandalone')}
                 </button>
               )}
 
@@ -867,21 +868,21 @@ export default function ProjectStructure() {
             className="w-full px-3 py-1.5 text-left text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary flex items-center gap-2"
           >
             <Edit2 className="w-3 h-3" />
-            Rename
+            {t('ui.rename')}
           </button>
           <button
             onClick={handleEditDetails}
             className="w-full px-3 py-1.5 text-left text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary flex items-center gap-2"
           >
             <Edit3 className="w-3 h-3" />
-            Edit Details
+            {t('ui.editDetails')}
           </button>
           <button
             onClick={handleViewDescription}
             className="w-full px-3 py-1.5 text-left text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary flex items-center gap-2"
           >
             <Info className="w-3 h-3" />
-            View Description
+            {t('ui.viewDescription')}
           </button>
           {contextMenu.isFolder && (
             <>
@@ -890,14 +891,14 @@ export default function ProjectStructure() {
                 className="w-full px-3 py-1.5 text-left text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary flex items-center gap-2"
               >
                 <PlusSquare className="w-3 h-3" />
-                New File inside
+                {t('ui.newFileInside')}
               </button>
               <button
                 onClick={handleNewFolderInside}
                 className="w-full px-3 py-1.5 text-left text-xs text-text-secondary hover:bg-surface-hover hover:text-text-primary flex items-center gap-2"
               >
                 <FolderPlus className="w-3 h-3" />
-                New Folder inside
+                {t('ui.newFolderInside')}
               </button>
               <div className="border-t border-surface-border my-1" />
             </>
@@ -907,7 +908,7 @@ export default function ProjectStructure() {
             className="w-full px-3 py-1.5 text-left text-xs text-red-400 hover:bg-surface-hover flex items-center gap-2"
           >
             <Trash2 className="w-3 h-3" />
-            Delete
+            {t('ui.delete')}
           </button>
         </div>
       )}

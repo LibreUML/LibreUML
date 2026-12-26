@@ -11,6 +11,7 @@ const LANGUAGES = [
 ];
 
 export default function LanguageSwitcher() {
+  const { t } = useTranslation();
   const { i18n } = useTranslation();
   const setLanguage = useSettingsStore((s) => s.setLanguage);
   const currentLanguage = useSettingsStore((s) => s.language);
@@ -60,7 +61,7 @@ export default function LanguageSwitcher() {
       {open && (
         <ul
           role="listbox"
-          aria-label="Select language"
+          aria-label={t('ui.selectLanguage')}
           className="absolute right-0 top-full mt-1 w-32 bg-surface-secondary border border-surface-border rounded-lg shadow-lg py-1 z-50"
         >
           {LANGUAGES.map((lang) => (

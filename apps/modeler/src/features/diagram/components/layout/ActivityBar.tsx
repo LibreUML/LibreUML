@@ -85,7 +85,7 @@ export default function ActivityBar({ activeTab, onTabChange }: ActivityBarProps
 
       <ActivityBarIcon
         icon={<History className="w-5 h-5" />}
-        label="Undo History"
+        label={t('ui.undoHistory')}
         isActive={activeTab === "history"}
         onClick={() => handleTabClick("history")}
       />
@@ -111,7 +111,7 @@ export default function ActivityBar({ activeTab, onTabChange }: ActivityBarProps
         href="https://forms.gle/GBTnWcmEMV1EryMZ8"
         target="_blank"
         rel="noopener noreferrer"
-        title="Report Bug"
+        title={t('ui.reportBug')}
         className="w-10 h-10 flex items-center justify-center rounded-md text-text-muted hover:text-text-primary hover:bg-surface-hover transition-all duration-200"
       >
         <Bug className="w-5 h-5" />

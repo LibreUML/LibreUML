@@ -213,7 +213,7 @@ export function PackageItem({
               onChange={setNewChildName}
               onCommit={handleAddChildCommit}
               onCancel={handleAddChildCancel}
-              placeholder="subpackage"
+              placeholder={t('ui.subpackage')}
               level={level + 1}
               parentPath={node.fullPath}
             />

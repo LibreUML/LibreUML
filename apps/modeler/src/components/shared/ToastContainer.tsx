@@ -1,10 +1,12 @@
 import { createPortal } from "react-dom";
 import { X, Info } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useToastStore } from "../../store/toast.store";
 
 export default function ToastContainer() {
   const toasts = useToastStore((s) => s.toasts);
   const dismiss = useToastStore((s) => s.dismiss);
+  const { t: tr } = useTranslation();
 
   if (toasts.length === 0) return null;
 
@@ -20,7 +22,7 @@ export default function ToastContainer() {
           <button
             onClick={() => dismiss(t.id)}
             className="shrink-0 text-slate-600 hover:text-slate-300 transition-colors -mt-0.5"
-            title="Dismiss"
+            title={tr('ui.dismiss')}
           >
             <X className="w-3.5 h-3.5" />
           </button>

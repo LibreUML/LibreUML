@@ -7,8 +7,10 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRContinuation } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 export default function ContinuationPropertiesModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'continuation-props' && !!editingId;
 
@@ -82,7 +84,7 @@ export default function ContinuationPropertiesModal() {
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <div>
             <p className="text-xs text-[#475569] font-mono italic">continuation</p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">Continuation</h2>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('ui.continuation')}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -93,19 +95,19 @@ export default function ContinuationPropertiesModal() {
         </div>
 
         <div className="px-4 py-4">
-          <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Name</label>
+          <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.name')}</label>
           <input
             type="text"
             className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                        text-sm text-[#e2e8f0] placeholder-[#475569]
                        focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
-            placeholder="e.g. loggedIn"
+            placeholder={t('ui.eGLoggedin')}
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
           />
           <p className="mt-1 text-[10px] text-[#475569]">
-            Continuations with the same name mark a jump between flows.
+            {t('ui.continuationsWithTheSameNameMark')}
           </p>
         </div>
 
@@ -117,7 +119,7 @@ export default function ContinuationPropertiesModal() {
                        hover:text-red-400 hover:bg-[#1e2738] transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Delete
+            {t('ui.delete')}
           </button>
           <div className="flex gap-2">
             <button
@@ -125,14 +127,14 @@ export default function ContinuationPropertiesModal() {
               className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                          hover:bg-[#1e2738] transition-colors"
             >
-              Cancel
+              {t('ui.cancel')}
             </button>
             <button
               onClick={handleSave}
               className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                          hover:bg-[#9499ff] text-white transition-colors"
             >
-              Save
+              {t('ui.save')}
             </button>
           </div>
         </div>

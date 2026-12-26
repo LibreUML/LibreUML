@@ -82,8 +82,8 @@ export default function ErAttributesEditor({ rows, onChange, showPartialKey = tr
                 onChange={(e) => patch(r.id, { dataType: e.target.value })}
                 className="w-24 px-2 py-1 bg-[#0f1419] border border-[#2a3358] rounded text-[#e2e8f0] text-sm focus:outline-none focus:border-[#0d9488]"
               />
-              <button type="button" aria-label="up" onClick={() => move(r.id, -1)} className="p-1 text-[#64748b] hover:text-[#e2e8f0]"><ChevronUp className="w-3.5 h-3.5" /></button>
-              <button type="button" aria-label="down" onClick={() => move(r.id, 1)} className="p-1 text-[#64748b] hover:text-[#e2e8f0]"><ChevronDown className="w-3.5 h-3.5" /></button>
+              <button type="button" aria-label={t('ui.up')} onClick={() => move(r.id, -1)} className="p-1 text-[#64748b] hover:text-[#e2e8f0]"><ChevronUp className="w-3.5 h-3.5" /></button>
+              <button type="button" aria-label={t('ui.down')} onClick={() => move(r.id, 1)} className="p-1 text-[#64748b] hover:text-[#e2e8f0]"><ChevronDown className="w-3.5 h-3.5" /></button>
               <button type="button" aria-label={t('er.modal.removeAttribute')} onClick={() => onChange(rows.filter((x) => x.id !== r.id))} className="p-1 text-[#64748b] hover:text-red-400"><Trash2 className="w-3.5 h-3.5" /></button>
             </div>
             <div className="flex items-center gap-1.5 flex-wrap">

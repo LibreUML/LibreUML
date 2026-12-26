@@ -133,13 +133,13 @@ export function OpenFileModal() {
             </div>
             <div>
               <h2 className="text-base font-semibold text-text-primary">
-                Open File
+                {t('ui.openFile')}
               </h2>
               <p className="text-xs text-text-muted mt-0.5">
                 <span className="font-mono text-indigo-400">.luml</span>{' '}
-                diagram ·{' '}
+                {t('ui.diagram2')}{' '}
                 <span className="font-mono text-indigo-400">.luml.zip</span>{' '}
-                project ·{' '}
+                {t('ui.project')}{' '}
                 <span className="font-mono text-indigo-400">.xmi</span>
               </p>
             </div>
@@ -148,7 +148,7 @@ export function OpenFileModal() {
             onClick={handleClose}
             disabled={isProcessing}
             className="text-text-muted hover:text-text-primary transition-colors disabled:opacity-40"
-            aria-label="Close"
+            aria-label={t('ui.close')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -156,7 +156,7 @@ export function OpenFileModal() {
 
         {/* ── Choice question ───────────────────────────────────────────── */}
         <p className="text-sm text-text-secondary mb-4">
-          How would you like to open this file?
+          {t('ui.howWouldYouLikeToOpen')}
         </p>
 
         <div className="grid grid-cols-2 gap-3 mb-4">
@@ -171,10 +171,10 @@ export function OpenFileModal() {
             </div>
             <div>
               <p className="text-sm font-medium text-text-primary leading-tight">
-                Add to Project
+                {t('ui.addToProject')}
               </p>
               <p className="text-xs text-text-muted mt-1 leading-relaxed">
-                Nest inside the current project workspace
+                {t('ui.nestInsideTheCurrentProjectWorkspace')}
               </p>
             </div>
           </button>
@@ -190,10 +190,10 @@ export function OpenFileModal() {
             </div>
             <div>
               <p className="text-sm font-medium text-text-primary leading-tight">
-                Open Standalone
+                {t('ui.openStandalone')}
               </p>
               <p className="text-xs text-text-muted mt-1 leading-relaxed">
-                Open as a separate external file
+                {t('ui.openAsASeparateExternalFile')}
               </p>
             </div>
           </button>
@@ -224,7 +224,7 @@ export function OpenFileModal() {
             disabled={isProcessing}
             className="px-4 py-2 text-sm font-medium text-text-secondary bg-surface-secondary hover:bg-surface-border rounded-lg transition-colors disabled:opacity-50"
           >
-            {isProcessing ? 'Opening…' : 'Cancel'}
+            {isProcessing ? t('ui.opening') : t('ui.cancel')}
           </button>
         </div>
 

@@ -85,7 +85,7 @@ export default function AppMenubar() {
           <div className="flex items-center gap-2 font-bold text-sm no-drag mr-4 shrink-0">
             <img
               src="/logoTitle.svg"
-              alt="LibreUML Logo"
+              alt={t('ui.libreumlLogo')}
               className="w-6 h-6 object-contain drop-shadow-sm"
             />
             <span className="text-text-primary tracking-tight hidden sm:block">
@@ -144,7 +144,7 @@ export default function AppMenubar() {
                 onBlur={handleBlur}
                 onKeyDown={handleKeyDown}
                 className="bg-transparent text-center outline-none w-auto min-w-5 max-w-37.5 text-text-primary font-medium"
-                placeholder="ProjectName"
+                placeholder={t('ui.projectname')}
               />
             </div>
           ) : (
@@ -162,7 +162,7 @@ export default function AppMenubar() {
             <button
               onClick={() => setIsPropertiesOpen(true)}
               className="p-0.5 rounded hover:bg-white/10 text-[#64748b] hover:text-[#94a3b8] transition-colors"
-              title="Project Properties"
+              title={t('ui.projectProperties')}
             >
               <SlidersHorizontal className="w-3 h-3" />
             </button>
@@ -171,7 +171,7 @@ export default function AppMenubar() {
           {isDirty && (
             <div
               className="w-1.5 h-1.5 rounded-full bg-amber-400"
-              title="Unsaved changes"
+              title={t('ui.unsavedChanges')}
             />
           )}
         </div>
@@ -182,7 +182,7 @@ export default function AppMenubar() {
           <div className="flex items-center gap-0.5 px-2 border-r border-surface-border mr-0.5">
             <button
               onClick={toggleLeftPanel}
-              title={isLeftPanelOpen ? "Hide Left Panel" : "Show Left Panel"}
+              title={isLeftPanelOpen ? t('ui.hideLeftPanel') : t('ui.showLeftPanel')}
               className={`p-1.5 rounded transition-colors ${
                 isLeftPanelOpen
                   ? "text-blue-400 bg-white/10"
@@ -193,7 +193,7 @@ export default function AppMenubar() {
             </button>
             <button
               onClick={toggleBottomPanel}
-              title={isBottomPanelOpen ? "Hide Bottom Panel" : "Show Bottom Panel"}
+              title={isBottomPanelOpen ? t('ui.hideBottomPanel') : t('ui.showBottomPanel')}
               className={`p-1.5 rounded transition-colors ${
                 isBottomPanelOpen
                   ? "text-blue-400 bg-white/10"
@@ -204,7 +204,7 @@ export default function AppMenubar() {
             </button>
             <button
               onClick={toggleRightPanel}
-              title={isRightPanelOpen ? "Hide Right Panel" : "Show Right Panel"}
+              title={isRightPanelOpen ? t('ui.hideRightPanel') : t('ui.showRightPanel')}
               className={`p-1.5 rounded transition-colors ${
                 isRightPanelOpen
                   ? "text-blue-400 bg-white/10"

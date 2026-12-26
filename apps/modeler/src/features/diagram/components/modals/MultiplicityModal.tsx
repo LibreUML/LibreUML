@@ -78,26 +78,26 @@ export default function MultiplicityModal({
 
             <div>
               <label className="block text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1">
-                Rol
+                {t('ui.role')}
               </label>
               <input
                 type="text"
                 value={sourceRole}
                 onChange={(e) => setSourceRole(e.target.value)}
-                placeholder="nombre del rol..."
+                placeholder={t('ui.roleName')}
                 className="w-full bg-surface-secondary border border-surface-border rounded px-3 py-1.5 text-xs text-text-primary focus:outline-none focus:border-indigo-500 font-mono"
               />
             </div>
 
             <div>
               <label className="block text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1">
-                Multiplicidad
+                {t('ui.multiplicity')}
               </label>
               <input
                 type="text"
                 value={source}
                 readOnly
-                placeholder="Select..."
+                placeholder={t('ui.select')}
                 className="w-full bg-surface-secondary border border-surface-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none cursor-default font-mono text-center"
               />
             </div>
@@ -133,26 +133,26 @@ export default function MultiplicityModal({
 
             <div>
               <label className="block text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1">
-                Rol
+                {t('ui.role')}
               </label>
               <input
                 type="text"
                 value={targetRole}
                 onChange={(e) => setTargetRole(e.target.value)}
-                placeholder="nombre del rol..."
+                placeholder={t('ui.roleName')}
                 className="w-full bg-surface-secondary border border-surface-border rounded px-3 py-1.5 text-xs text-text-primary focus:outline-none focus:border-indigo-500 font-mono"
               />
             </div>
 
             <div>
               <label className="block text-[10px] font-bold text-text-muted uppercase tracking-wider mb-1">
-                Multiplicidad
+                {t('ui.multiplicity')}
               </label>
               <input
                 type="text"
                 value={target}
                 readOnly
-                placeholder="Select..."
+                placeholder={t('ui.select')}
                 className="w-full bg-surface-secondary border border-surface-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none cursor-default font-mono text-center"
               />
             </div>
@@ -192,7 +192,7 @@ export default function MultiplicityModal({
             />
             <Lock className="w-3 h-3 text-text-muted" />
             <span className="text-[11px] text-text-secondary font-medium">
-              Bloquear puntos de conexión
+              {t('ui.lockConnectionPoints')}
             </span>
           </label>
 

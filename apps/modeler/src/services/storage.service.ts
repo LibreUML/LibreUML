@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { ExportService } from "./export.service";
 
 interface DiagramJsonObject {
@@ -60,7 +61,7 @@ export const StorageService = {
         };
       } catch (error) {
         console.error("Error opening via Electron:", error);
-        alert("File is corrupt or invalid.");
+        alert(i18n.t('ui.fileCorrupt'));
         return null;
       }
     } else {

@@ -23,7 +23,7 @@ async function newDiagram(page: Page, type: RegExp) {
   await page.getByPlaceholder('Mi Proyecto UML').fill('Prueba');
   await page.getByRole('button', { name: 'Crear Proyecto', exact: true }).last().click();
   await page.getByRole('button', { name: 'No, gracias' }).click();
-  await page.getByRole('button', { name: 'New File' }).first().click();
+  await page.getByRole('button', { name: 'Nuevo archivo' }).first().click();
   await page.locator('#fileName').fill('dibujo');
   await page.getByRole('button', { name: type }).click();
   await page.getByRole('button', { name: 'Crear Diagrama' }).click();

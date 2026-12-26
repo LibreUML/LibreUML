@@ -7,6 +7,7 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRActivityNode } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 const KIND_LABEL: Record<string, string> = {
   LOOP_NODE: 'Loop',
@@ -28,6 +29,7 @@ const EXPANSION_MODES = ['PARALLEL', 'ITERATIVE', 'STREAM'] as const;
  * reason they never get this menu item in the first place.
  */
 export default function ActivityStructuredNodePropsModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'activity-structured-props' && !!editingId;
 
@@ -95,7 +97,7 @@ export default function ActivityStructuredNodePropsModal() {
           <div>
             <p className="text-xs text-[#475569] font-mono italic">{isExpansionRegion ? 'mode' : 'testExpression'}</p>
             <h2 className="text-sm font-semibold text-[#e2e8f0]">
-              {kindLabel} Properties{node.name ? ` — ${node.name}` : ''}
+              {kindLabel} {t('ui.properties')}{node.name ? ` — ${node.name}` : ''}
             </h2>
           </div>
           <button
@@ -109,7 +111,7 @@ export default function ActivityStructuredNodePropsModal() {
         <div className="px-4 py-4 space-y-4">
           {isExpansionRegion ? (
             <div>
-              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Mode</label>
+              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.mode')}</label>
               <select
                 className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                            text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
@@ -125,7 +127,7 @@ export default function ActivityStructuredNodePropsModal() {
           ) : (
             <div>
               <label className="block text-xs font-semibold text-[#94a3b8] mb-1">
-                {node.activityType === 'LOOP_NODE' ? 'Loop condition' : 'Test'}
+                {node.activityType === 'LOOP_NODE' ? t('ui.loopCondition') : t('ui.testCondition')}
               </label>
               <input
                 type="text"
@@ -146,14 +148,14 @@ export default function ActivityStructuredNodePropsModal() {
             className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                        hover:bg-[#1e2738] transition-colors"
           >
-            Cancel
+            {t('ui.cancel')}
           </button>
           <button
             onClick={handleSave}
             className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                        hover:bg-[#9499ff] text-white transition-colors"
           >
-            Save
+            {t('ui.save')}
           </button>
         </div>
       </div>

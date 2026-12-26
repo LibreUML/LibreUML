@@ -176,11 +176,11 @@ export default function HelpModal({ isOpen, onClose }: HelpModalProps) {
             <div className="mt-3 p-3 bg-surface-primary border border-surface-border rounded-lg space-y-1">
               <p className="text-xs font-semibold text-text-secondary mb-2">{t('help.passwordRequirements.examples')}</p>
               <p className="text-xs font-mono">
-                <span className="text-green-400 mr-2" aria-label="valid">✓</span>
+                <span className="text-green-400 mr-2" aria-label={t('ui.valid')}>✓</span>
                 {t('help.passwordRequirements.validExample')}
               </p>
               <p className="text-xs font-mono">
-                <span className="text-red-400 mr-2" aria-label="invalid">✗</span>
+                <span className="text-red-400 mr-2" aria-label={t('ui.invalid')}>✗</span>
                 {t('help.passwordRequirements.invalidExample')}
               </p>
             </div>

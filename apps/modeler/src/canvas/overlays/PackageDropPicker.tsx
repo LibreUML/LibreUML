@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 
 const PICKER_W = 224;
 
@@ -23,6 +24,7 @@ export default function PackageDropPicker({
   onSelect,
   onCancel,
 }: PackageDropPickerProps) {
+  const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -49,7 +51,7 @@ export default function PackageDropPicker({
       className="bg-surface-primary border border-surface-border rounded-md shadow-xl py-1 animate-in fade-in zoom-in-95 duration-100 flex flex-col overflow-hidden"
     >
       <div className="px-3 py-1.5 text-text-secondary text-xs font-medium border-b border-surface-border">
-        Nest in package
+        {t('ui.nestInPackage')}
       </div>
       {candidates.map((c) => (
         <button
@@ -68,7 +70,7 @@ export default function PackageDropPicker({
         className="w-full text-left px-4 py-2.5 text-sm text-text-secondary hover:bg-surface-hover hover:text-text-primary border-l-2 border-transparent hover:border-uml-class-border transition-colors italic"
         onClick={() => onSelect(null)}
       >
-        None (free-floating)
+        {t('ui.noneFreeFloating')}
       </button>
     </div>,
     document.body,

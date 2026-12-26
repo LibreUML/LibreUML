@@ -1,4 +1,5 @@
 import { MULTIPLICITY_PRESETS } from '../../../../core/domain/multiplicity.utils';
+import { useTranslation } from 'react-i18next';
 
 interface Props {
   value: string;
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export default function MultiplicitySelector({ value, onChange, invalid, accent = 'amber' }: Props) {
+  const { t } = useTranslation();
   const isAmber = accent === 'amber';
 
   const chipActive = isAmber
@@ -53,11 +55,11 @@ export default function MultiplicitySelector({ value, onChange, invalid, accent 
       <input
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="custom (e.g. 2..5)"
+        placeholder={t('ui.customEG25')}
         className={[inputBase, inputBorder].join(' ')}
       />
       {invalid && value && (
-        <p className="text-[10px] text-red-400">Invalid multiplicity notation</p>
+        <p className="text-[10px] text-red-400">{t('ui.invalidMultiplicityNotation')}</p>
       )}
     </div>
   );

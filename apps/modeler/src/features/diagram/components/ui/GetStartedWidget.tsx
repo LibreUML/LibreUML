@@ -30,7 +30,7 @@ export function GetStartedWidget({ onLoadTemplate }: GetStartedWidgetProps) {
         <button
           onClick={closeGetStarted}
           className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors"
-          aria-label="Close"
+          aria-label={t('ui.close')}
         >
           <X className="w-4 h-4" />
         </button>
@@ -47,7 +47,7 @@ export function GetStartedWidget({ onLoadTemplate }: GetStartedWidgetProps) {
           width="100%"
           height="158"
           src=""
-          title="LibreUML Tutorial"
+          title={t('ui.libreumlTutorial')}
           className="rounded-lg border border-surface-border bg-surface-secondary animate-pulse"
           allowFullScreen
         />

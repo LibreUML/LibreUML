@@ -42,8 +42,10 @@ import { useSettingsStore } from "../../../../store/settingsStore";
 import { useSyncStore } from "../../../../store/sync.store";
 import { injectXmiIntoVFS } from "../../../../services/openFileService";
 import { JavaImportService } from "../../../../services/javaImport.service";
+import { useTranslation } from 'react-i18next';
 
 function LegacyCloudMigrationBanner() {
+  const { t } = useTranslation();
   const legacyCloudDiagramId = useSyncStore((s) => s.legacyCloudDiagramId);
   const clearLegacyLink = useSyncStore((s) => s.clearLegacyLink);
 
@@ -52,14 +54,13 @@ function LegacyCloudMigrationBanner() {
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-2 bg-amber-500/15 border-b border-amber-500/30 text-sm text-amber-200">
       <span>
-        This project has an old single-diagram cloud save that is no longer compatible.
-        Use <strong>File → Save to Cloud</strong> to migrate to the new format.
+        {t('ui.thisProjectHasAnOldSingle')} <strong>{t('ui.fileSaveToCloud')}</strong> {t('ui.toMigrateToTheNewFormat')}
       </span>
       <button
         onClick={clearLegacyLink}
         className="shrink-0 px-2 py-0.5 rounded text-xs bg-amber-500/20 hover:bg-amber-500/40 transition-colors"
       >
-        Dismiss
+        {t('ui.dismiss')}
       </button>
     </div>
   );

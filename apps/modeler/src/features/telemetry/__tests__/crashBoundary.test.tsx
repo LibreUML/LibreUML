@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Sentry } from '../sentry.client';
 import CrashScreen from '../components/CrashScreen';
+import '../../../i18n/config';
 
 /** Throws on first render only, so "Try again" can recover it. */
 function Bomb({ armed }: { armed: boolean }) {

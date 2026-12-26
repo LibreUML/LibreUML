@@ -7,6 +7,7 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRActivityNode } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Action / CallOperation properties — the setter half of the action→operation
@@ -14,6 +15,7 @@ import type { IRActivityNode } from '../../../../core/domain/vfs/vfs.types';
  * lives in ActionShape; this is where it gets picked.
  */
 export default function ActivityActionPropsModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'activity-action-props' && !!editingId;
 
@@ -93,7 +95,7 @@ export default function ActivityActionPropsModal() {
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <div>
             <p className="text-xs text-[#475569] font-mono italic">callsOperationId</p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">Action Properties</h2>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('ui.actionProperties')}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -105,7 +107,7 @@ export default function ActivityActionPropsModal() {
 
         <div className="px-4 py-4 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Calls operation</label>
+            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.callsOperation')}</label>
             <select
               className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                          text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
@@ -113,7 +115,7 @@ export default function ActivityActionPropsModal() {
               onChange={(e) => setCallsOperationId(e.target.value)}
               autoFocus
             >
-              <option value="">— none —</option>
+              <option value="">{t('ui.none')}</option>
               {operations.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.label}
@@ -122,7 +124,7 @@ export default function ActivityActionPropsModal() {
             </select>
             {operations.length === 0 && (
               <p className="mt-1 text-[10px] text-[#475569]">
-                Add an operation to a class or interface first.
+                {t('ui.addAnOperationToAClass')}
               </p>
             )}
           </div>
@@ -134,14 +136,14 @@ export default function ActivityActionPropsModal() {
             className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                        hover:bg-[#1e2738] transition-colors"
           >
-            Cancel
+            {t('ui.cancel')}
           </button>
           <button
             onClick={handleSave}
             className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                        hover:bg-[#9499ff] text-white transition-colors"
           >
-            Save
+            {t('ui.save')}
           </button>
         </div>
       </div>

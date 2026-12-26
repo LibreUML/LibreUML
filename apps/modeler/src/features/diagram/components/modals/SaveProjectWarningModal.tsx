@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { X, AlertTriangle, FolderPlus, HelpCircle, CheckCircle2 } from "lucide-react";
 import { addStandaloneToProject } from "../../actions/addStandaloneToProject";
+import { useTranslation } from 'react-i18next';
 
 export interface StandaloneFileRef {
   id: string;
@@ -21,6 +22,7 @@ export default function SaveProjectWarningModal({
   onClose,
   onConfirm,
 }: SaveProjectWarningModalProps) {
+  const { t } = useTranslation();
   const [showWhy, setShowWhy] = useState(false);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -51,7 +53,7 @@ export default function SaveProjectWarningModal({
               <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
             )}
             <h2 className="text-base font-semibold text-[#e2e8f0]">
-              {allClear ? "Ready to Save" : "Standalone Files Excluded"}
+              {allClear ? t('ui.readyToSave') : t('ui.standaloneExcluded')}
             </h2>
           </div>
           <button
@@ -64,17 +66,14 @@ export default function SaveProjectWarningModal({
 
         {allClear ? (
           <p className="text-sm text-[#94a3b8] mb-5 leading-relaxed">
-            All standalone files have been added to the project. Everything will
-            be included in the saved package.
+            {t('ui.allStandaloneFilesHaveBeenAdded')}
           </p>
         ) : (
           <>
             <p className="text-sm text-[#94a3b8] mb-2 leading-relaxed">
-              These files are standalone, so they will{" "}
-              <span className="text-amber-400 font-medium">NOT</span> be saved in
-              the project package. Add them to the project to include them, or
-              export each one individually as a{" "}
-              <code className="text-[#7C83FF]">.luml</code> file.
+              {t('ui.theseFilesAreStandaloneSoThey')}{" "}
+              <span className="text-amber-400 font-medium">{t('ui.not')}</span> {t('ui.beSavedInTheProjectPackage')}{" "}
+              <code className="text-[#7C83FF]">.luml</code> {t('ui.file')}
             </p>
 
             <button
@@ -83,24 +82,19 @@ export default function SaveProjectWarningModal({
               className="flex items-center gap-1.5 text-xs text-[#64748b] hover:text-[#94a3b8] transition-colors mb-3"
             >
               <HelpCircle className="w-3.5 h-3.5" />
-              {showWhy ? "Hide details" : "What is a standalone file?"}
+              {showWhy ? t('ui.hideDetails') : t('ui.whatIsStandalone')}
             </button>
 
             {showWhy && (
               <div className="mb-4 p-3 rounded-md bg-[#0d1117] border border-[#1e2738] text-xs text-[#94a3b8] leading-relaxed space-y-2">
                 <p>
-                  A <span className="text-[#cbd5e1] font-medium">standalone</span>{" "}
-                  diagram is isolated from the shared project model: it keeps its
-                  own private elements instead of drawing from the project's
-                  workspace.
+                  A <span className="text-[#cbd5e1] font-medium">{t('ui.standalone')}</span>{" "}
+                  {t('ui.diagramIsIsolatedFromTheShared')}
                 </p>
                 <p>
-                  Because the project package (
-                  <code className="text-[#7C83FF]">.luml.zip</code>) only exports
-                  the shared model, standalone diagrams are left out.{" "}
-                  <span className="text-[#cbd5e1]">Add to Project</span> merges a
-                  diagram's private elements back into the shared model so it
-                  saves with everything else.
+                  {t('ui.becauseTheProjectPackage')}
+                  <code className="text-[#7C83FF]">.luml.zip</code>{t('ui.onlyExportsTheSharedModelStandalone')}{" "}
+                  <span className="text-[#cbd5e1]">{t('ui.addToProject')}</span> {t('ui.mergesADiagramSPrivateElements')}
                 </p>
               </div>
             )}
@@ -119,7 +113,7 @@ export default function SaveProjectWarningModal({
                     className="shrink-0 flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/10 transition-colors opacity-80 group-hover:opacity-100"
                   >
                     <FolderPlus className="w-3 h-3" />
-                    Add to Project
+                    {t('ui.addToProject')}
                   </button>
                 </li>
               ))}
@@ -133,14 +127,14 @@ export default function SaveProjectWarningModal({
             onClick={onClose}
             className="px-4 py-2 text-sm font-medium text-[#cbd5e1] bg-[#1e2738] hover:bg-[#2a3358] rounded-lg transition-colors"
           >
-            Cancel
+            {t('ui.cancel')}
           </button>
           <button
             type="button"
             onClick={() => { onConfirm(); onClose(); }}
             className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition-colors"
           >
-            {allClear ? "Save Project" : "Save Project Anyway"}
+            {allClear ? t('ui.saveProject') : t('ui.saveProjectAnyway')}
           </button>
         </div>
       </div>

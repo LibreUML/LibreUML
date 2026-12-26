@@ -4,8 +4,10 @@ import { X } from 'lucide-react';
 import { useEditingEntity } from '../../../../store/useEditingEntity';
 import NameOnlyAttributeList, { type NameOnlyAttr } from '../shared/NameOnlyAttributeList';
 import type { IRDomainEntity, IRDomainAttribute } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 export default function DomainEntityPropsModal() {
+  const { t } = useTranslation();
   const { isOpen, editingId, closeModals, getEntity, getOps, getModel } = useEditingEntity(
     'domain-entity-props',
     (model, id) => model?.domainEntities?.[id] ?? null,
@@ -61,7 +63,7 @@ export default function DomainEntityPropsModal() {
       >
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358] shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[#f59e0b] text-xs font-mono shrink-0">Entity:</span>
+            <span className="text-[#f59e0b] text-xs font-mono shrink-0">{t('ui.entity')}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -80,13 +82,13 @@ export default function DomainEntityPropsModal() {
         <div className="px-4 py-4 space-y-4 overflow-y-auto">
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wide text-[#94a3b8] mb-1.5">
-              Documentation
+              {t('ui.documentation')}
             </label>
             <textarea
               value={documentation}
               onChange={(e) => setDocumentation(e.target.value)}
               rows={2}
-              placeholder="Optional description..."
+              placeholder={t('ui.optionalDescription')}
               className="w-full px-2.5 py-1.5 bg-[#0f1419] border border-[#2a3358] rounded text-[#e2e8f0] text-sm placeholder-[#374151] focus:outline-none focus:border-[#f59e0b] resize-none transition-colors"
             />
           </div>
@@ -99,13 +101,13 @@ export default function DomainEntityPropsModal() {
             onClick={closeModals}
             className="px-3 py-1.5 text-sm text-[#94a3b8] bg-[#1e2738] hover:bg-[#2a3358] rounded-lg transition-colors"
           >
-            Cancel
+            {t('ui.cancel')}
           </button>
           <button
             onClick={handleSave}
             className="px-3 py-1.5 text-sm text-white bg-[#f59e0b] hover:bg-[#d97706] rounded-lg transition-colors"
           >
-            Save
+            {t('ui.save')}
           </button>
         </div>
       </div>

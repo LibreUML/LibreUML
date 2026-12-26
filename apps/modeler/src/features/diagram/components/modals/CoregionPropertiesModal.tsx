@@ -7,8 +7,10 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRCoregion, IRLifeline } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 export default function CoregionPropertiesModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'coregion-props' && !!editingId;
 
@@ -109,8 +111,8 @@ export default function CoregionPropertiesModal() {
         {/* Header */}
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <div>
-            <p className="text-xs text-[#475569] font-mono italic">[ ] unordered</p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">Coregion</h2>
+            <p className="text-xs text-[#475569] font-mono italic">{t('ui.unordered')}</p>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('ui.coregion')}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -122,9 +124,9 @@ export default function CoregionPropertiesModal() {
 
         <div className="px-4 py-4 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Lifeline</label>
+            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.lifeline')}</label>
             <select className={numCls} value={lifelineId} onChange={(e) => setLifelineId(e.target.value)}>
-              <option value="">— lifeline —</option>
+              <option value="">{t('ui.lifeline2')}</option>
               {lifelines.map((ll) => (
                 <option key={ll.id} value={ll.id}>
                   {ll.label}
@@ -135,7 +137,7 @@ export default function CoregionPropertiesModal() {
 
           <div className="flex gap-2">
             <div className="flex-1">
-              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">From slot</label>
+              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.fromSlot')}</label>
               <input
                 type="number"
                 min={0}
@@ -146,7 +148,7 @@ export default function CoregionPropertiesModal() {
               />
             </div>
             <div className="flex-1">
-              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">To slot</label>
+              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.toSlot')}</label>
               <input
                 type="number"
                 min={0}
@@ -158,7 +160,7 @@ export default function CoregionPropertiesModal() {
             </div>
           </div>
           <p className="text-[10px] text-[#475569]">
-            Brackets the lifeline between two message boundaries (0 = top). {messageCount} message(s).
+            {t('ui.bracketsTheLifelineBetweenTwoMessage')} {messageCount} {t('ui.messageS')}
           </p>
         </div>
 
@@ -170,7 +172,7 @@ export default function CoregionPropertiesModal() {
                        hover:text-red-400 hover:bg-[#1e2738] transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Delete
+            {t('ui.delete')}
           </button>
           <div className="flex gap-2">
             <button
@@ -178,14 +180,14 @@ export default function CoregionPropertiesModal() {
               className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                          hover:bg-[#1e2738] transition-colors"
             >
-              Cancel
+              {t('ui.cancel')}
             </button>
             <button
               onClick={handleSave}
               className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                          hover:bg-[#9499ff] text-white transition-colors"
             >
-              Save
+              {t('ui.save')}
             </button>
           </div>
         </div>

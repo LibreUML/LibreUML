@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
+import '../../../../../i18n/config';
 import SaveProjectWarningModal from '../SaveProjectWarningModal';
 import { useVFSStore } from '../../../../../store/project-vfs.store';
 import { useModelStore } from '../../../../../store/model.store';

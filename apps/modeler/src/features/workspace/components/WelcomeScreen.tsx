@@ -106,7 +106,7 @@ export default function WelcomeScreen({ onOpenProject: _onOpenProject }: Welcome
   const handleOpenProject = () => {
     if (activeProject) {
       if (!window.confirm(
-        "Opening a new project will overwrite your current workspace.\n\nAny unsaved changes will be lost.\n\nDo you want to continue?"
+        t('ui.confirmOverwriteWorkspace')
       )) return;
     }
     lumlInputRef.current?.click();
@@ -119,9 +119,9 @@ export default function WelcomeScreen({ onOpenProject: _onOpenProject }: Welcome
       await openLumlFile(file, "standalone");
     } catch (err) {
       if (err instanceof ProjectImportError) {
-        alert(`Import failed:\n\n${err.message}`);
+        alert(t('ui.importFailed', { message: err.message, interpolation: { escapeValue: false } }));
       } else {
-        alert("Import failed: an unexpected error occurred.");
+        alert(t('ui.importFailedUnexpected'));
         console.error("[LibreUML] Project import error:", err);
       }
     }
@@ -151,7 +151,7 @@ export default function WelcomeScreen({ onOpenProject: _onOpenProject }: Welcome
         onChange={handleLumlFileSelected}
         accept=".luml.zip,.luml"
         style={{ display: "none" }}
-        aria-label="Open LibreUML project"
+        aria-label={t('ui.openLibreumlProject')}
       />
 
       {/* ── TOP BANNER ─────────────────────────────────────────────────── */}
@@ -174,7 +174,7 @@ export default function WelcomeScreen({ onOpenProject: _onOpenProject }: Welcome
           <button
             onClick={toggleTheme}
             className="p-2 rounded-lg hover:bg-surface-hover transition-colors"
-            title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            title={theme === "dark" ? t('ui.switchToLight') : t('ui.switchToDark')}
           >
             {theme === "dark"
               ? <Sun className="w-4 h-4 text-text-muted" />
@@ -186,7 +186,7 @@ export default function WelcomeScreen({ onOpenProject: _onOpenProject }: Welcome
             <button
               onClick={() => setShowLanguageMenu(!showLanguageMenu)}
               className="p-2 rounded-lg hover:bg-surface-hover transition-colors"
-              title="Change Language"
+              title={t('ui.changeLanguage')}
             >
               <Globe className="w-4 h-4 text-text-muted" />
             </button>
@@ -228,7 +228,7 @@ export default function WelcomeScreen({ onOpenProject: _onOpenProject }: Welcome
         <div className="w-[30%] shrink-0 flex flex-col items-start justify-center px-12 py-10 border-r border-surface-border/40">
           <img
             src="/logoTitle.svg"
-            alt="LibreUML Logo"
+            alt={t('ui.libreumlLogo')}
             className="w-14 h-14 object-contain"
           />
           <h1 className="text-4xl font-bold text-text-primary mt-5 mb-2 tracking-tight">

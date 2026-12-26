@@ -7,8 +7,10 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRInteractionUse, VFSFile } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 export default function InteractionUsePropertiesModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'interaction-use-props' && !!editingId;
 
@@ -107,7 +109,7 @@ export default function InteractionUsePropertiesModal() {
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <div>
             <p className="text-xs text-[#475569] font-mono italic">ref</p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">Interaction Use</h2>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('ui.interactionUse')}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -122,7 +124,7 @@ export default function InteractionUsePropertiesModal() {
           {targets.length > 0 && (
             <div>
               <label className="block text-xs font-semibold text-[#94a3b8] mb-1">
-                Referenced diagram
+                {t('ui.referencedDiagram')}
               </label>
               <select
                 className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
@@ -130,7 +132,7 @@ export default function InteractionUsePropertiesModal() {
                 value={referencedDiagramId}
                 onChange={(e) => handlePickTarget(e.target.value)}
               >
-                <option value="">— none —</option>
+                <option value="">{t('ui.none')}</option>
                 {targets.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -143,14 +145,14 @@ export default function InteractionUsePropertiesModal() {
           {/* Display label */}
           <div>
             <label className="block text-xs font-semibold text-[#94a3b8] mb-1">
-              Label
+              {t('ui.label')}
             </label>
             <input
               type="text"
               className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                          text-sm text-[#e2e8f0] placeholder-[#475569]
                          focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
-              placeholder="e.g. Authenticate User"
+              placeholder={t('ui.eGAuthenticateUser')}
               value={referencedName}
               onChange={(e) => setReferencedName(e.target.value)}
               autoFocus
@@ -166,7 +168,7 @@ export default function InteractionUsePropertiesModal() {
                        hover:text-red-400 hover:bg-[#1e2738] transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Delete
+            {t('ui.delete')}
           </button>
           <div className="flex gap-2">
             <button
@@ -174,14 +176,14 @@ export default function InteractionUsePropertiesModal() {
               className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                          hover:bg-[#1e2738] transition-colors"
             >
-              Cancel
+              {t('ui.cancel')}
             </button>
             <button
               onClick={handleSave}
               className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                          hover:bg-[#9499ff] text-white transition-colors"
             >
-              Save
+              {t('ui.save')}
             </button>
           </div>
         </div>

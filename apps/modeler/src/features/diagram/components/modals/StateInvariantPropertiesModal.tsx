@@ -7,8 +7,10 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRStateInvariant } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 export default function StateInvariantPropertiesModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'state-invariant-props' && !!editingId;
 
@@ -84,7 +86,7 @@ export default function StateInvariantPropertiesModal() {
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <div>
             <p className="text-xs text-[#475569] font-mono italic">state invariant</p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">State Invariant</h2>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{t('ui.stateInvariant')}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -95,7 +97,7 @@ export default function StateInvariantPropertiesModal() {
         </div>
 
         <div className="px-4 py-4 space-y-2">
-          <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Constraint</label>
+          <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.constraint')}</label>
           <div className="flex items-center gap-1">
             <span className="text-sm text-[#64748b]">{'{'}</span>
             <input
@@ -103,7 +105,7 @@ export default function StateInvariantPropertiesModal() {
               className="flex-1 bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                          text-sm text-[#e2e8f0] placeholder-[#475569]
                          focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
-              placeholder="e.g. balance > 0"
+              placeholder={t('ui.eGBalance0')}
               value={constraint}
               onChange={(e) => setConstraint(e.target.value)}
               autoFocus
@@ -120,7 +122,7 @@ export default function StateInvariantPropertiesModal() {
                        hover:text-red-400 hover:bg-[#1e2738] transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            Delete
+            {t('ui.delete')}
           </button>
           <div className="flex gap-2">
             <button
@@ -128,14 +130,14 @@ export default function StateInvariantPropertiesModal() {
               className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                          hover:bg-[#1e2738] transition-colors"
             >
-              Cancel
+              {t('ui.cancel')}
             </button>
             <button
               onClick={handleSave}
               className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                          hover:bg-[#9499ff] text-white transition-colors"
             >
-              Save
+              {t('ui.save')}
             </button>
           </div>
         </div>

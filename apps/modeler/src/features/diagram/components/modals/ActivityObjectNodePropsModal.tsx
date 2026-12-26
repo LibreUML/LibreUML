@@ -7,6 +7,7 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { ActivityParameterDirection, IRActivityNode } from '../../../../core/domain/vfs/vfs.types';
+import { useTranslation } from 'react-i18next';
 
 /**
  * Object node properties — the setter half of the node→classifier trace
@@ -24,6 +25,7 @@ import type { ActivityParameterDirection, IRActivityNode } from '../../../../cor
  * picker plus a direction (in/out/inout) select, shown only for that kind.
  */
 export default function ActivityObjectNodePropsModal() {
+  const { t } = useTranslation();
   const { activeModal, editingId, closeModals } = useUiStore();
   const isOpen = activeModal === 'activity-objectnode-props' && !!editingId;
 
@@ -105,7 +107,7 @@ export default function ActivityObjectNodePropsModal() {
         <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#2a3358]">
           <div>
             <p className="text-xs text-[#475569] font-mono italic">classifierId</p>
-            <h2 className="text-sm font-semibold text-[#e2e8f0]">{titlePrefix} Properties{node.name ? ` — ${node.name}` : ''}</h2>
+            <h2 className="text-sm font-semibold text-[#e2e8f0]">{titlePrefix} {t('ui.properties')}{node.name ? ` — ${node.name}` : ''}</h2>
           </div>
           <button
             onClick={closeModals}
@@ -118,7 +120,7 @@ export default function ActivityObjectNodePropsModal() {
         <div className="px-4 py-4 space-y-4">
           {isParameterNode && (
             <div>
-              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Direction</label>
+              <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.direction')}</label>
               <select
                 data-testid="parameter-direction"
                 className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
@@ -134,7 +136,7 @@ export default function ActivityObjectNodePropsModal() {
             </div>
           )}
           <div>
-            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">Classifier</label>
+            <label className="block text-xs font-semibold text-[#94a3b8] mb-1">{t('ui.classifier')}</label>
             <select
               className="w-full bg-[#0f1623] border border-[#2a3358] rounded px-3 py-1.5
                          text-sm text-[#e2e8f0] focus:outline-none focus:ring-1 focus:ring-[#7C83FF]"
@@ -142,7 +144,7 @@ export default function ActivityObjectNodePropsModal() {
               onChange={(e) => setClassifierId(e.target.value)}
               autoFocus={!isParameterNode}
             >
-              <option value="">— none —</option>
+              <option value="">{t('ui.none')}</option>
               {candidates.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -151,7 +153,7 @@ export default function ActivityObjectNodePropsModal() {
             </select>
             {candidates.length === 0 && (
               <p className="mt-1 text-[10px] text-[#475569]">
-                Create a class, interface, enum or data type somewhere in the project first.
+                {t('ui.createAClassInterfaceEnumOr')}
               </p>
             )}
           </div>
@@ -163,14 +165,14 @@ export default function ActivityObjectNodePropsModal() {
             className="px-3 py-1.5 rounded text-xs text-[#64748b] hover:text-[#94a3b8]
                        hover:bg-[#1e2738] transition-colors"
           >
-            Cancel
+            {t('ui.cancel')}
           </button>
           <button
             onClick={handleSave}
             className="px-3 py-1.5 rounded text-xs font-medium bg-[#7C83FF]
                        hover:bg-[#9499ff] text-white transition-colors"
           >
-            Save
+            {t('ui.save')}
           </button>
         </div>
       </div>

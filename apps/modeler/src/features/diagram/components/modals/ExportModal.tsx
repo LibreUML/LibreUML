@@ -353,7 +353,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
               {isVFSMode && diagramFiles.length > 0 && (
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-text-secondary uppercase tracking-wider">
-                    Diagram
+                    {t('ui.diagram')}
                   </label>
                   <div className="relative">
                     <select
@@ -600,7 +600,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
                       >
                         <img
                           src={previewUrl}
-                          alt="Export preview"
+                          alt={t('ui.exportPreview')}
                           className="w-full max-h-52 object-contain block"
                         />
                       </div>
@@ -668,7 +668,7 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
               </p>
 
               <div className="p-3 bg-surface-secondary border border-surface-border rounded-lg text-xs text-text-muted mb-6">
-                <strong>💡 Tip:</strong>{" "}
+                <strong>{t('ui.tip')}</strong>{" "}
                 {t("modals.export.svgTip") ||
                   "If it looks broken, try opening the .svg file in your web browser (Chrome, Edge, etc)."}
               </div>

@@ -343,7 +343,7 @@ export default function RightSidebar() {
           <button
             onClick={(e) => { e.stopPropagation(); toggleRightPanel(); }}
             className="p-1 hover:bg-surface-hover rounded transition-colors opacity-0 group-hover:opacity-100"
-            title="Close Panel"
+            title={t('ui.closePanel')}
           >
             <PanelRightClose className="w-3.5 h-3.5 text-text-muted" />
           </button>
