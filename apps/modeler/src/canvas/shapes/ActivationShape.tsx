@@ -55,7 +55,7 @@ export default function ActivationShape({
       y={y}
       opacity={opacity}
       visible={visible}
-      listening={true}
+      listening={!vm.derived}
       onClick={(e) => {
         e.cancelBubble = true;
         onNodeClick?.(vm.id, e.evt.ctrlKey || e.evt.metaKey);

@@ -270,7 +270,7 @@ describe('buildSequenceDiagramNodes', () => {
       edges: [],
     };
     const result = buildSequenceDiagramNodes(makeCtx(model, view));
-    const activationNode = result.find((n) => n.type === 'umlActivation');
+    const activationNode = result.find((n) => n.id === 'act-act1');
     expect(activationNode).toBeDefined();
     if (activationNode && isActivationViewModel(activationNode.data)) {
       expect(activationNode.data.isOpen).toBe(true);
@@ -300,7 +300,7 @@ describe('buildSequenceDiagramNodes', () => {
       id: 'act1', kind: 'ACTIVATION', name: '', lifelineId: 'll2', startMessageId: 'm1', endMessageId: 'm2',
     };
     const shortModel = makeModel({ lifelines: { ll1, ll2 }, messages: { m1: sm1, m2: sm2 }, activations: { act1: shortAct } });
-    const shortNode = buildSequenceDiagramNodes(makeCtx(shortModel, view)).find((n) => n.type === 'umlActivation');
+    const shortNode = buildSequenceDiagramNodes(makeCtx(shortModel, view)).find((n) => n.id === 'act-act1');
 
     // LONG span: same open, but closes three bands later (more nested content).
     const lm1 = makeMessage('m1', 'll1', 'll2', 1);
@@ -312,7 +312,7 @@ describe('buildSequenceDiagramNodes', () => {
     };
     const longModel = makeModel({ lifelines: { ll1, ll2 }, messages: { m1: lm1, m2: lm2, m3: lm3, m4: lm4 }, activations: { act1: longAct } });
     const longResult = buildSequenceDiagramNodes(makeCtx(longModel, view));
-    const longNode = longResult.find((n) => n.type === 'umlActivation');
+    const longNode = longResult.find((n) => n.id === 'act-act1');
 
     expect(shortNode).toBeDefined();
     expect(longNode).toBeDefined();

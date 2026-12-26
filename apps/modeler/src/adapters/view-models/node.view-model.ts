@@ -304,6 +304,8 @@ export interface ActivationViewModel {
   height: number;
   isOpen: boolean;
   nestingDepth: number;
+  /** Worked out from the messages: there is no element behind it to select or delete. */
+  derived?: boolean;
 }
 
 // Mirror of FragmentKind (vfs.types.ts) — the 12 UML 2.5 InteractionOperatorKind.

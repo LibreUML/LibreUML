@@ -39,6 +39,7 @@ import {
   fragmentHorizontalBounds,
   computeHierarchicalNumbers,
 } from './sequenceLayout';
+import { findRootExecutions } from './sequenceRootExecutions';
 import { buildFragmentNodes, buildInteractionUseNodes, buildContinuationNodes } from './sequenceContainers';
 
 // Callers of the builder also read its layout.
@@ -269,10 +270,19 @@ export function buildSequenceDiagramNodes(ctx: NodeBuilderContext) {
     return geometricDepthFor(act);
   };
 
+  const rootExecutions = findRootExecutions(allMessages).filter((root) =>
+    lifelineViewNodes.some((vn) => vn.elementId === root.lifelineId),
+  );
+  const rootLifelines = new Set(rootExecutions.map((root) => root.lifelineId));
+
   // Resolve every depth once. It feeds two sort comparators and the view model,
   // and the geometric fallback scans all activations — recomputing it inside a
   // comparator made this quadratic in the number of bars.
-  const depthById = new Map(allActivations.map((act) => [act.id, computeNestingDepth(act)]));
+  // A call back into the lifeline that started it all sits one level inside its bar.
+  const depthById = new Map(allActivations.map((act) => [
+    act.id,
+    computeNestingDepth(act) + (rootLifelines.has(act.lifelineId) ? 1 : 0),
+  ]));
   const depthOf = (act: IRActivation): number => depthById.get(act.id) ?? 0;
 
   // Raw vertical span of each bar from its own start/end (open bars extend by a
@@ -325,6 +335,37 @@ export function buildSequenceDiagramNodes(ctx: NodeBuilderContext) {
     const need = finalBottomY.get(act.id)! + CHILD_CONTAINMENT_PAD;
     if (finalBottomY.get(parentId)! < need) finalBottomY.set(parentId, need);
   }
+
+  const rootNodes = rootExecutions.map(({ lifelineId, firstSlot, lastSlot }) => {
+    const topY = messageYForIndex(firstSlot, slotLayout);
+    const ownEnd = lastSlot > firstSlot
+      ? messageYForIndex(lastSlot, slotLayout)
+      : topY + MESSAGE_BAND_H + ACTIVATION_END_PAD;
+    // It encloses whatever runs inside it.
+    const nested = allActivations
+      .filter((act) => act.lifelineId === lifelineId)
+      .map((act) => finalBottomY.get(act.id)! + CHILD_CONTAINMENT_PAD);
+    const id = `act-root-${lifelineId}`;
+
+    const viewModel: ActivationViewModel = {
+      __brand: 'activation',
+      id,
+      domainId: lifelineId,
+      width: ACTIVATION_W,
+      height: Math.max(ownEnd, ...nested) - topY,
+      isOpen: false,
+      nestingDepth: 0,
+      derived: true,
+    };
+
+    return {
+      id,
+      type: 'umlActivation',
+      position: { x: lifelineCenterX.get(lifelineId) ?? 0, y: topY },
+      data: viewModel,
+      domainId: lifelineId,
+    };
+  });
 
   // Render shallow bars first so deeper (nested self-calls / re-entrant calls)
   // paint ON TOP of their parent — otherwise a parent emitted later would cover
@@ -680,6 +721,7 @@ export function buildSequenceDiagramNodes(ctx: NodeBuilderContext) {
     ...interactionUseNodes,
     ...lifelineNodes,
     ...coregionNodes,
+    ...rootNodes,
     ...activationNodes,
     ...messageNodes,
     ...stateInvariantNodes,
