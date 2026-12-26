@@ -263,7 +263,8 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
     }
     if (format === "xmi") {
       const diagramType = (selectedVFSFile as VFSFile & { diagramType?: string } | undefined)?.diagramType;
-      const effectiveModel = model ?? (selectedVFSFile as any)?.localModel;
+      // A standalone file draws the model it carries, not the project's.
+      const effectiveModel = selectedVFSFile?.standalone ? selectedVFSFile.localModel : model;
       if (!effectiveModel) {
         alert("No semantic model loaded. Cannot export.");
         return;
