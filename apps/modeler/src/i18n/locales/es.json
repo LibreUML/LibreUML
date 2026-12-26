@@ -215,7 +215,8 @@
     "expandAll": "Expandir Todo",
     "collapseAll": "Contraer Todo",
     "emptyPackage": "vacío",
-    "noPackage": "(Sin Paquete)"
+    "noPackage": "(Sin Paquete)",
+    "otherDiagrams": "Otros diagramas"
   },
   "contextMenu": {
     "pane": {

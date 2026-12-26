@@ -215,7 +215,8 @@
     "expandAll": "Expand All",
     "collapseAll": "Collapse All",
     "emptyPackage": "empty",
-    "noPackage": "(No Package)"
+    "noPackage": "(No Package)",
+    "otherDiagrams": "Other diagrams"
   },
   "contextMenu": {
     "pane": {

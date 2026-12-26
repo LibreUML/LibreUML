@@ -74,8 +74,6 @@ export default function ToolPalette() {
   // the diagram opts out entirely via hideForeignTools.
   const showForeign = showDensityPill ? density === 'all' && !hideForeign : !hideForeign;
 
-  // Native node tools first; foreign ones (when shown) are dimmed and sorted
-  // last, and dropping one triggers the cross-diagram guard in useKonvaDnD.
   const archAllowed = useMemo(() => {
     if (diagramType !== 'ARCHITECTURE_DIAGRAM' || !activeTabId || !project) return null;
     const node = project.nodes[activeTabId];
@@ -83,16 +81,22 @@ export default function ToolPalette() {
     return archToolIdsFor(isDiagramView(content) ? content : null);
   }, [diagramType, activeTabId, project]);
 
+  // The diagram's own tools. Those of other diagram types live apart, in a
+  // section that starts closed: dropping one asks first (useKonvaDnD).
   const nodeTools = useMemo(() => {
     // An architecture diagram offers only what its level can create (a component has no place on a context).
     if (archAllowed) return registry.tools.nodes.filter((tool) => archAllowed.has(tool.id));
-    if (!showForeign) return registry.tools.nodes;
-    return [...getAllTools().nodes].sort((a, b) => {
-      const aForeign = nativeNodeIds.has(a.id) ? 0 : 1;
-      const bForeign = nativeNodeIds.has(b.id) ? 0 : 1;
-      return aForeign - bForeign;
-    });
-  }, [archAllowed, showForeign, registry, nativeNodeIds]);
+    return registry.tools.nodes;
+  }, [archAllowed, registry]);
+
+  const foreignTools = useMemo(
+    () => (archAllowed || !showForeign ? [] : getAllTools().nodes.filter((tool) => !nativeNodeIds.has(tool.id))),
+    [archAllowed, showForeign, nativeNodeIds],
+  );
+
+  // Asking for "all" on a diagram with the density pill is asking to see them.
+  const [foreignToggled, setForeignToggled] = useState<boolean | null>(null);
+  const isForeignOpen = foreignToggled ?? density === 'all';
 
   const armedFragmentKind = useSequenceToolStore((s) => s.armedFragmentKind);
   const toggleArmFragment = useSequenceToolStore((s) => s.toggleArm);
@@ -172,7 +176,7 @@ export default function ToolPalette() {
         )}
 
         <CollapsibleSection
-          title="Nodes"
+          title={t("sidebar.nodes.title")}
           isOpen={isNodesOpen}
           setIsOpen={setIsNodesOpen}
         >
@@ -185,8 +189,6 @@ export default function ToolPalette() {
                 label={tool.translationKey ? t(tool.translationKey) : tool.label}
                 color={tool.color || 'var(--color-uml-class-border)'}
                 onDragStart={onDragStart}
-                isForeign={!nativeNodeIds.has(tool.id)}
-                foreignHint={t("sidebar.otherDiagram")}
               />
             ))}
           </div>
@@ -242,6 +244,33 @@ export default function ToolPalette() {
           setIsOpen={setIsStructureOpen}
           onInsert={(tool) => insertStructureTool(tool.id)}
         />
+
+        {foreignTools.length > 0 && (
+          <>
+            <div className="mx-4 my-2 h-px bg-surface-border/30" />
+            <CollapsibleSection
+              title={t("sidebar.otherDiagrams")}
+              isOpen={isForeignOpen}
+              setIsOpen={setForeignToggled}
+              unmountWhenClosed
+            >
+              <div className="flex flex-col gap-2 px-3">
+                {foreignTools.map((tool) => (
+                  <DraggableItem
+                    key={tool.id}
+                    type={tool.id as stereotype}
+                    icon={tool.icon}
+                    label={tool.translationKey ? t(tool.translationKey) : tool.label}
+                    color={tool.color || 'var(--color-uml-class-border)'}
+                    onDragStart={onDragStart}
+                    isForeign
+                    foreignHint={t("sidebar.otherDiagram")}
+                  />
+                ))}
+              </div>
+            </CollapsibleSection>
+          </>
+        )}
       </div>
     </div>
   );
@@ -372,6 +401,8 @@ interface CollapsibleSectionProps {
   isOpen: boolean;
   setIsOpen: (v: boolean) => void;
   children: React.ReactNode;
+  /** Leaves closed content out of the page, so it cannot be reached by keyboard. */
+  unmountWhenClosed?: boolean;
 }
 
 function CollapsibleSection({
@@ -379,11 +410,13 @@ function CollapsibleSection({
   isOpen,
   setIsOpen,
   children,
+  unmountWhenClosed = false,
 }: CollapsibleSectionProps) {
   return (
     <div className="flex flex-col">
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
         className="flex items-center justify-between px-4 py-3 text-xs font-bold text-text-muted uppercase tracking-wider hover:text-text-primary transition-colors group"
       >
         <span>{title}</span>
@@ -397,7 +430,7 @@ function CollapsibleSection({
       <div
         className={`overflow-visible transition-all duration-300 ease-in-out ${isOpen ? "max-h-[2000px] opacity-100" : "max-h-0 opacity-0"}`}
       >
-        {children}
+        {unmountWhenClosed && !isOpen ? null : children}
       </div>
     </div>
   );
