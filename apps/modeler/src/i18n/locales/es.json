@@ -1570,7 +1570,8 @@
           "Click en 'File' → 'Export'",
           "Selecciona 'XMI (ISO 19505)'",
           "Verifica el destino del archivo",
-          "El XMI es compatible con Enterprise Architect, Astah, ArchiMate"
+          "El XMI es compatible con Enterprise Architect, Astah, ArchiMate",
+          "Los enlaces entre elementos viajan en el archivo: la clase de cada actor o entidad de dominio (como «trace»), lo que representa cada línea de vida y la operación que llama cada mensaje. Al importar un XMI de casos de uso, el actor vuelve enlazado con su clase"
         ],
         "tip": "Asegúrate de que los conceptos usados cumplan ISO 19505 para máxima compatibilidad."
       },

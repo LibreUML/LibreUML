@@ -10,6 +10,7 @@
 import type { SemanticModel, IRRelation } from '../core/domain/vfs/vfs.types';
 import type { DiagramView } from '../core/domain/vfs/vfs.types';
 import { esc, xmiId, xmiHeader, xmiFooter, downloadXml } from './xmi/xmiHelpers';
+import { referencedElements, traceXmi } from './xmi/referencedElements';
 
 function serializeDomainEntity(
   entityId: string,
@@ -47,7 +48,7 @@ function serializeAssociation(rel: IRRelation): string {
   ].join('\n');
 }
 
-function buildDomainModelXmi(
+export function buildDomainModelXmi(
   model: SemanticModel,
   diagramView: DiagramView | null,
   diagramName: string,
@@ -86,6 +87,20 @@ function buildDomainModelXmi(
 
   for (const assoc of associations) {
     lines.push(serializeAssociation(assoc));
+  }
+
+  // The classes that implement the concepts share their names, so they sit in a
+  // package of their own.
+  const linked = entities.filter((e) => e.classId && model.classes[e.classId]);
+  const classes = referencedElements(model, linked.map((e) => e.classId));
+  if (linked.length > 0) {
+    lines.push(
+      ...classes.primitives,
+      `  <packagedElement xmi:type="uml:Package" xmi:id="design_${xmiId(model.id)}" name="design">`,
+      ...classes.elements,
+      `  </packagedElement>`,
+      ...linked.map((e) => traceXmi(e.classId!, e.id)),
+    );
   }
 
   lines.push(...xmiFooter());

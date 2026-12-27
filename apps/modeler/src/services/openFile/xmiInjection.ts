@@ -17,6 +17,33 @@ import {
   findDiagramsFolderId,
 } from './context';
 
+type ParsedClass = ReturnType<typeof XmiImporterService.import>['nodes'][number]['data'];
+
+/** The members of a parsed classifier, as new elements of the model. */
+function membersOf(attributes: ParsedClass['attributes'], methods: ParsedClass['methods']) {
+  const irAttrs: IRAttribute[] = attributes.map((a) => ({
+    id: crypto.randomUUID(),
+    kind: 'ATTRIBUTE' as const,
+    name: a.name,
+    type: a.type,
+    visibility: mapVisibility(a.visibility),
+    multiplicity: a.isArray ? '0..*' : undefined,
+  }));
+
+  const irOps: IROperation[] = methods.map((m) => ({
+    id: crypto.randomUUID(),
+    kind: 'OPERATION' as const,
+    name: m.name,
+    returnType: m.returnType || 'void',
+    visibility: mapVisibility(m.visibility),
+    parameters: m.parameters.map((p) => ({ name: p.name, type: p.type, isArray: p.isArray ?? false })),
+    isReturnArray: false,
+    isStatic: m.isStatic ?? false,
+  }));
+
+  return { irAttrs, irOps };
+}
+
 // ─── XMI injection ────────────────────────────────────────────────────────────
 
 /**
@@ -53,25 +80,7 @@ export async function injectXmiIntoVFS(
   for (const node of nodes) {
     const { label, attributes, methods, stereotype } = node.data;
 
-    const irAttrs: IRAttribute[] = attributes.map((a) => ({
-      id: crypto.randomUUID(),
-      kind: 'ATTRIBUTE' as const,
-      name: a.name,
-      type: a.type,
-      visibility: mapVisibility(a.visibility),
-      multiplicity: a.isArray ? '0..*' : undefined,
-    }));
-
-    const irOps: IROperation[] = methods.map((m) => ({
-      id: crypto.randomUUID(),
-      kind: 'OPERATION' as const,
-      name: m.name,
-      returnType: m.returnType || 'void',
-      visibility: mapVisibility(m.visibility),
-      parameters: m.parameters.map((p) => ({ name: p.name, type: p.type, isArray: p.isArray ?? false })),
-      isReturnArray: false,
-      isStatic: m.isStatic ?? false,
-    }));
+    const { irAttrs, irOps } = membersOf(attributes, methods);
 
     let elementId: string;
 
@@ -208,8 +217,9 @@ export async function injectUseCaseXmiIntoVFS(
 ): Promise<void> {
   ensureContext(mode, fileName);
 
-  const { actors, useCases, systemBoundaries, relations, positions } =
+  const { actors, useCases, systemBoundaries, relations, actorClasses, positions } =
     UseCaseXmiImporter.import(xmiContent);
+  const parsedClasses = actorClasses.length > 0 ? XmiImporterService.import(xmiContent).nodes : [];
 
   // ── Add all elements to the global SemanticModel in one undo transaction ──
   withUndo('model', `Import use case diagram: ${fileName}`, 'global', (draft) => {
@@ -223,6 +233,26 @@ export async function injectUseCaseXmiIntoVFS(
     for (const s of systemBoundaries) draft.model.systemBoundaries[s.id] = s as IRSystemBoundary;
     for (const r of relations) {
       draft.model.relations[r.id] = r as IRRelation;
+    }
+    // A traced class the model already has is that class, not a second one.
+    for (const { actorId, classRef } of actorClasses) {
+      const parsed = parsedClasses.find((n) => n.id === classRef)?.data;
+      const actor = draft.model.actors[actorId];
+      if (!parsed || !actor) continue;
+      let classId = Object.values(draft.model.classes).find((c) => c.name === parsed.label)?.id;
+      if (!classId) {
+        classId = crypto.randomUUID();
+        const { irAttrs, irOps } = membersOf(parsed.attributes, parsed.methods);
+        for (const attribute of irAttrs) draft.model.attributes[attribute.id] = attribute;
+        for (const operation of irOps) draft.model.operations[operation.id] = operation;
+        draft.model.classes[classId] = {
+          id: classId, kind: 'CLASS', name: parsed.label, visibility: 'public',
+          attributeIds: irAttrs.map((a) => a.id), operationIds: irOps.map((o) => o.id),
+          ...(parsed.stereotype === 'abstract' ? { isAbstract: true } : {}),
+          ...(mode === 'standalone' ? { isExternal: true } : {}),
+        };
+      }
+      actor.classId = classId;
     }
     draft.model.updatedAt = Date.now();
   });

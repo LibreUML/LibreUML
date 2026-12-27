@@ -38,6 +38,7 @@ import type {
   ActivityNodeKind,
 } from '../core/domain/vfs/vfs.types';
 import { esc, xmiId, xmiHeader, xmiFooter, downloadXml } from './xmi/xmiHelpers';
+import { ownerOfOperation, referencedElements } from './xmi/referencedElements';
 
 /** Activity node kind → UML 2.5.1 metaclass (spec §14.3). */
 const NODE_METACLASS: Record<ActivityNodeKind, string> = {
@@ -293,7 +294,17 @@ export function buildActivityDiagramXmi(
   const activityName = activity?.name || diagramName;
   const activityId = activity?.id ?? `activity_${xmiId(model.id)}`;
 
+  // What the traces below point at goes in the file with them.
+  const referenced = referencedElements(model, [
+    ...nodes.map((n) => (CLASSIFIER_TRACED_TYPES.has(n.activityType) ? n.classifierId : undefined)),
+    ...nodes.map((n) => (n.activityType === 'CALL_OPERATION' && n.callsOperationId
+      ? ownerOfOperation(model, n.callsOperationId) : undefined)),
+    ...partitions.map((p) => p.representsId),
+    activity?.realizesUseCaseId,
+  ]);
+
   const lines: string[] = xmiHeader(model.id, diagramName);
+  lines.push(...referenced.primitives, ...referenced.elements);
   lines.push(
     `  <packagedElement xmi:type="uml:Activity" xmi:id="${xmiId(activityId)}" name="${esc(activityName)}">`,
   );

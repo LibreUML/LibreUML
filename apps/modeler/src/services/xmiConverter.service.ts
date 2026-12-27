@@ -79,6 +79,15 @@ export class XmiConverterService {
   }
 
 
+  /** Classifiers on their own, for a document of another diagram that points at them. */
+  public static serializeClassifiers(nodes: DomainNode[]): { primitives: string[]; elements: string[] } {
+    const ids = new Set(nodes.map((n) => n.id));
+    const elements = nodes.map((node) => this.serializeClassifier(node, nodes, [], ids)).filter(Boolean);
+    const usesPrimitive = elements.some((xml) => xml.includes(' type="PT_'));
+    return { primitives: usesPrimitive ? [this.serializePrimitiveTypes()] : [], elements };
+  }
+
+
   public static downloadXmi(
     diagramId: string,
     diagramName: string,

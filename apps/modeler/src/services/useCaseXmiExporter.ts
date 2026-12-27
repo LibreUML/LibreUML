@@ -12,6 +12,7 @@
 import type { SemanticModel, IRActor, IRUseCase, IRSystemBoundary, IRRelation } from '../core/domain/vfs/vfs.types';
 import type { DiagramView } from '../core/domain/vfs/vfs.types';
 import { esc, xmiId, xmiHeader, xmiFooter, downloadXml } from './xmi/xmiHelpers';
+import { referencedElements, traceXmi } from './xmi/referencedElements';
 
 // ─── Serializers ──────────────────────────────────────────────────────────────
 
@@ -196,6 +197,12 @@ export function buildUseCaseDiagramXmi(
   for (const assoc of associations) {
     lines.push(serializeAssociation(assoc));
   }
+
+  // The classes behind the actors, and the links to them.
+  const linked = actors.filter((a) => a.classId && model.classes[a.classId]);
+  const classes = referencedElements(model, linked.map((a) => a.classId));
+  lines.push(...classes.primitives, ...classes.elements);
+  lines.push(...linked.map((a) => traceXmi(a.classId!, a.id)));
 
   lines.push(...xmiFooter());
 

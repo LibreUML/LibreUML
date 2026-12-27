@@ -37,6 +37,7 @@ import type {
   FragmentKind,
 } from '../core/domain/vfs/vfs.types';
 import { esc, xmiId, xmiHeader, xmiFooter, downloadXml } from './xmi/xmiHelpers';
+import { ownerOfOperation, referencedElements } from './xmi/referencedElements';
 
 /** XMI id of a lifeline's PartDecomposition fragment (C5). */
 function partDecompositionId(lifelineId: string): string {
@@ -57,9 +58,21 @@ function interactionOperator(kind: FragmentKind): string {
 
 // ─── Serializers ──────────────────────────────────────────────────────────────
 
-function serializeLifeline(ll: IRLifeline): string {
-  const name = ll.alias || ll.name || 'lifeline';
-  const represents = ll.represents ? ` represents="${xmiId(ll.represents)}"` : '';
+const lifelineName = (ll: IRLifeline) => ll.alias || ll.name || 'lifeline';
+
+/**
+ * A lifeline represents a part, not a type: the interaction owns a property of
+ * the class (or actor) for each lifeline that stands for one.
+ */
+const partId = (ll: IRLifeline) => `part_${xmiId(ll.id)}`;
+
+function serializePart(ll: IRLifeline): string {
+  return `    <ownedAttribute xmi:type="uml:Property" xmi:id="${partId(ll)}" name="${esc(lifelineName(ll))}" type="${xmiId(ll.represents!)}"/>`;
+}
+
+function serializeLifeline(ll: IRLifeline, typed: boolean): string {
+  const name = lifelineName(ll);
+  const represents = typed ? ` represents="${partId(ll)}"` : '';
   // C5: a decomposed lifeline points at its PartDecomposition fragment.
   const decomposed = ll.decomposedAs ? ` decomposedAs="${partDecompositionId(ll.id)}"` : '';
   return `    <lifeline xmi:id="${xmiId(ll.id)}" name="${esc(name)}"${represents}${decomposed}/>`;
@@ -102,7 +115,7 @@ function messageEnds(msg: IRMessage): {
   return { sendEvent, receiveEvent, occurrences };
 }
 
-function serializeMessage(msg: IRMessage, sendEvent?: string, receiveEvent?: string): string {
+function serializeMessage(msg: IRMessage, sendEvent?: string, receiveEvent?: string, signature?: string): string {
   const messageKind = msg.isFound ? 'found' : msg.isLost ? 'lost' : 'complete';
   // C8: a per-message guard has no home on the UML Message metaclass, so we fold
   // it into the name as `[guard] name` — matching the on-canvas label so the
@@ -118,6 +131,7 @@ function serializeMessage(msg: IRMessage, sendEvent?: string, receiveEvent?: str
     `messageKind="${messageKind}"`,
     sendEvent ? `sendEvent="${sendEvent}"` : '',
     receiveEvent ? `receiveEvent="${receiveEvent}"` : '',
+    signature ? `signature="${xmiId(signature)}"` : '',
   ].filter(Boolean).join(' ');
   return `    <message ${attrs}/>`;
 }
@@ -317,13 +331,32 @@ export function buildSequenceDiagramXmi(
   );
   const decomposedLifelines = lifelines.filter((ll) => !!ll.decomposedAs);
 
+  /** The operation a message calls, when a class or interface still declares it. */
+  const signatureOf = (msg: IRMessage) =>
+    msg.operationId && model.operations[msg.operationId] && ownerOfOperation(model, msg.operationId)
+      ? msg.operationId
+      : undefined;
+
+  const referenced = referencedElements(model, [
+    ...lifelines.map((ll) => ll.represents),
+    ...messages.map((m) => {
+      const operationId = signatureOf(m);
+      return operationId && ownerOfOperation(model, operationId);
+    }),
+  ]);
+
   const lines: string[] = xmiHeader(model.id, diagramName);
+  lines.push(...referenced.primitives, ...referenced.elements);
   lines.push(
     `  <packagedElement xmi:type="uml:Interaction" xmi:id="interaction_${xmiId(model.id)}" name="${esc(diagramName)}">`,
   );
 
-  // Lifelines first.
-  for (const ll of lifelines) lines.push(serializeLifeline(ll));
+  // Lifelines first, after the parts they stand for.
+  const typed = new Set(lifelines.filter((ll) => ll.represents && (
+    model.classes[ll.represents] || model.interfaces[ll.represents] || model.actors?.[ll.represents]
+  )).map((ll) => ll.id));
+  for (const ll of lifelines) if (typed.has(ll.id)) lines.push(serializePart(ll));
+  for (const ll of lifelines) lines.push(serializeLifeline(ll, typed.has(ll.id)));
 
   // Occurrence-spec fragments for message ends, in chronological order. The
   // ends map lets general orderings and timing constraints reference the exact
@@ -334,7 +367,8 @@ export function buildSequenceDiagramXmi(
     const { sendEvent, receiveEvent, occurrences } = messageEnds(msg);
     endsByMsg.set(msg.id, { sendEvent, receiveEvent });
     lines.push(...occurrences);
-    messageElements.push(serializeMessage(msg, sendEvent, receiveEvent));
+    const operationId = signatureOf(msg);
+    messageElements.push(serializeMessage(msg, sendEvent, receiveEvent, operationId));
   }
 
   /** Resolve a message-end to its occurrence-spec (or gate) id, when in scope. */

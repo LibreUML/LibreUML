@@ -26,6 +26,8 @@ export interface ParsedUseCaseDiagram {
   useCases: IRUseCase[];
   systemBoundaries: IRSystemBoundary[];
   relations: IRRelation[];
+  /** Actors traced to a class of the file: `classRef` is the class's xmi:id. */
+  actorClasses: { actorId: string; classRef: string }[];
   /** Canvas positions keyed by element id (new UUID). */
   positions: Map<string, { x: number; y: number; width?: number; height?: number }>;
 }
@@ -258,6 +260,21 @@ export class UseCaseXmiImporter {
       }
     }
 
-    return { actors, useCases, systemBoundaries, relations, positions };
+    // ── Actor ↔ class traces ─────────────────────────────────────────────────
+
+    const classRefs = new Set(
+      elements.filter((el) => attr(el, 'xmi:type') === 'uml:Class').map((el) => attr(el, 'xmi:id')),
+    );
+    const actorIds = new Set(actors.map((a) => a.id));
+    const actorClasses = elements
+      .filter((el) => attr(el, 'xmi:type') === 'uml:Abstraction')
+      .flatMap((el) => {
+        const ends = [attr(el, 'client'), attr(el, 'supplier')];
+        const classRef = ends.find((end) => end && classRefs.has(end));
+        const actorId = ends.map((end) => (end ? resolve(end) : null)).find((id) => id && actorIds.has(id));
+        return classRef && actorId ? [{ actorId, classRef }] : [];
+      });
+
+    return { actors, useCases, systemBoundaries, relations, actorClasses, positions };
   }
 }
