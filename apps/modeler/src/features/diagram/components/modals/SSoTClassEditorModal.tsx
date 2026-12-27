@@ -5,10 +5,7 @@ import { useModelStore } from "../../../../store/model.store";
 import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useToastStore } from "../../../../store/toast.store";
-import { standaloneModelOps } from "../../../../store/standaloneModelOps";
-import { replaceMembers } from "../../../../store/modelOps/classifierOps";
-import { followRename } from "../../../../store/modelOps/classLink";
-import { undoTransaction } from "../../../../core/undo/undoBridge";
+import { undoTransaction, withUndo } from "../../../../core/undo/undoBridge";
 import { computeNewRelations } from "../../utils/autoConnect";
 import { isDiagramView } from "../../hooks/useVFSCanvasController";
 import ClassEditorModal from "./ClassEditorModal";
@@ -30,6 +27,7 @@ import type {
   VFSFile,
 } from "../../../../core/domain/vfs/vfs.types";
 import { draftFile } from '../../../../store/draftFile';
+import { applyClassifierEdit, type ClassifierEdit } from '../../../../store/classifierEdit';
 
 type ResolvedElement =
   | { kind: "CLASS"; data: IRClass }
@@ -151,6 +149,8 @@ function toIrMembers(newData: UmlClassData): {
   return { attributes, operations };
 }
 
+const KIND_LABEL = { CLASS: 'Class', INTERFACE: 'Interface', ENUM: 'Enum' } as const;
+
 export default function SSoTClassEditorModal() {
   const { activeModal, editingId, closeModals } = useUiStore();
   const model = useModelStore((s) => s.model);
@@ -201,116 +201,62 @@ export default function SSoTClassEditorModal() {
   const handleSave = (newData: UmlClassData) => {
     if (!activeModel) return;
 
+    const edit: ClassifierEdit = {
+      ...toIrMembers(newData),
+      name: newData.label,
+      packageName: newData.package || undefined,
+      literals: (newData.literals ?? []).map((l) => ({
+        name: l.name,
+        ...(l.value !== undefined && l.value !== '' ? { value: l.value } : {}),
+      })),
+    };
+    const label = `Edit ${KIND_LABEL[element.kind]}: ${element.data.name}`;
+
     if (isStandalone && activeTabId) {
-      // Standalone path: all mutations route through standaloneModelOps.
-      // autoConnectByAttributeType is skipped — it reads/writes global ModelStore.
-      const ops = standaloneModelOps(activeTabId);
-      if (element.kind === "CLASS") {
-        ops.updateClass(editingId, { name: newData.label });
-        const { attributes, operations } = toIrMembers(newData);
-        ops.setElementMembers(editingId, attributes, operations);
-      } else if (element.kind === "INTERFACE") {
-        ops.updateInterface(editingId, { name: newData.label });
-        const { attributes, operations } = toIrMembers(newData);
-        ops.setElementMembers(editingId, attributes, operations);
-      } else {
-        ops.updateEnum(editingId, {
-          name: newData.label,
-          literals: (newData.literals ?? []).map((l) => ({
-            name: l.name,
-            ...(l.value !== undefined && l.value !== '' ? { value: l.value } : {}),
-          })),
-        });
-      }
-      ops.setElementPackage(editingId, newData.package || undefined);
+      // autoConnectByAttributeType is skipped: it reads and writes the project model.
+      withUndo('vfs', label, activeTabId, (draft) => {
+        const node = draftFile(draft, activeTabId);
+        if (!node?.localModel || !draft.project) return;
+        applyClassifierEdit(node.localModel, editingId, edit);
+        // The autosave and the cloud sync watch these two stamps.
+        node.updatedAt = Date.now();
+        draft.project.updatedAt = node.updatedAt;
+      });
     } else {
-      // Global model path: single undoTransaction so one Ctrl+Z undoes the full edit.
       if (!model) return;
-      const pkg = newData.package || undefined;
+      // Worked out from the state before the edit, which it then goes in with.
+      const newRelations = element.kind === "CLASS" ? computeNewRelations(editingId, edit.attributes) : [];
 
-      if (element.kind === "CLASS") {
-        const { attributes, operations } = toIrMembers(newData);
-        // Pre-compute auto-connect data from current state before any mutation.
-        const newRelations = computeNewRelations(editingId, attributes);
-
-        undoTransaction({
-          label: `Edit Class: ${element.data.name}`,
-          scope: 'global',
-          mutations: [
-            {
-              store: 'model',
-              mutate: (draft) => {
-                const model = draft.model;
-                if (!model) return;
-                const cls = model.classes[editingId];
-                if (!cls) return;
-                const before = cls.name;
-                cls.name = newData.label;
-                followRename(model, editingId, before, cls.name);
-                if (pkg !== undefined) cls.packageName = pkg;
-                replaceMembers(model, cls, attributes, operations);
-                for (const { relationId, kind, targetElementId } of newRelations) {
-                  model.relations[relationId] = {
-                    id: relationId, kind, sourceId: editingId, targetId: targetElementId,
-                  };
-                }
-                model.updatedAt = Date.now();
-              },
-            },
-            {
-              store: 'vfs',
-              mutate: (draft) => {
-                if (!activeTabId || newRelations.length === 0) return;
-                const node = draftFile(draft, activeTabId);
-                if (!node || !isDiagramView(node.content)) return;
-                for (const { viewEdge } of newRelations) {
-                  node.content.edges.push(viewEdge);
-                }
-              },
-            },
-          ],
-        });
-      } else if (element.kind === "INTERFACE") {
-        const { attributes, operations } = toIrMembers(newData);
-        undoTransaction({
-          label: `Edit Interface: ${element.data.name}`,
-          scope: 'global',
-          mutations: [{
+      undoTransaction({
+        label,
+        scope: 'global',
+        mutations: [
+          {
             store: 'model',
             mutate: (draft) => {
               const model = draft.model;
               if (!model) return;
-              const iface = model.interfaces[editingId];
-              if (!iface) return;
-              iface.name = newData.label;
-              if (pkg !== undefined) iface.packageName = pkg;
-              replaceMembers(model, iface, attributes, operations);
-              model.updatedAt = Date.now();
+              applyClassifierEdit(model, editingId, edit);
+              for (const { relationId, kind, targetElementId } of newRelations) {
+                model.relations[relationId] = {
+                  id: relationId, kind, sourceId: editingId, targetId: targetElementId,
+                };
+              }
             },
-          }],
-        });
-      } else {
-        const literals = (newData.literals ?? []).map((l) => ({
-          name: l.name,
-          ...(l.value !== undefined && l.value !== '' ? { value: l.value } : {}),
-        }));
-        undoTransaction({
-          label: `Edit Enum: ${element.data.name}`,
-          scope: 'global',
-          mutations: [{
-            store: 'model',
+          },
+          {
+            store: 'vfs',
             mutate: (draft) => {
-              if (!draft.model) return;
-              const enm = draft.model.enums[editingId];
-              if (!enm) return;
-              enm.name = newData.label;
-              if (pkg !== undefined) enm.packageName = pkg;
-              enm.literals = literals;
-              draft.model.updatedAt = Date.now();
+              if (!activeTabId || newRelations.length === 0) return;
+              const node = draftFile(draft, activeTabId);
+              if (!node || !isDiagramView(node.content)) return;
+              for (const { viewEdge } of newRelations) {
+                node.content.edges.push(viewEdge);
+              }
             },
-          }],
-        });
-      }
+          },
+        ],
+      });
     }
 
     showToast(i18n.t('toast.classSaved', { name: newData.label }));
