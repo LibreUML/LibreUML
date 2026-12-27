@@ -18,6 +18,7 @@ import type {
   IRContinuation,
 } from '../domain/vfs/vfs.types';
 import { MULTI_OPERAND_FRAGMENT_KINDS } from '../domain/vfs/vfs.types';
+import { lifelineSubject } from '../domain/vfs/lifelineSubjects';
 
 export class SequenceDiagramValidator implements BaseValidator {
   validateConnection(
@@ -404,10 +405,7 @@ function resolveOperationOwner(
   model: SemanticModel,
   representsId: string | undefined,
 ): IRClass | IRInterface | null {
-  if (!representsId) return null;
-  if (model.classes[representsId]) return model.classes[representsId];
-  if (model.interfaces[representsId]) return model.interfaces[representsId];
-  return null;
+  return lifelineSubject(model, representsId)?.classifier ?? null;
 }
 
 export const sequenceDiagramValidator = new SequenceDiagramValidator();

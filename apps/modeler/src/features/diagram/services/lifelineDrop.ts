@@ -1,7 +1,8 @@
 /**
- * A class, interface or actor dragged from the explorer onto a sequence diagram
- * becomes a lifeline that represents it.
+ * A class, interface, actor or object dragged from an explorer onto a sequence
+ * diagram becomes a lifeline that represents it.
  */
+import { lifelineSubject } from '../../../core/domain/vfs/lifelineSubjects';
 import { useVFSStore } from '../../../store/project-vfs.store';
 import { useModelStore } from '../../../store/model.store';
 import { getLocalModel } from '../../../store/standaloneModelOps';
@@ -11,14 +12,16 @@ import { isDiagramView } from '../hooks/useVFSCanvasController';
 
 export interface LifelineDropInput {
   activeTabId: string;
-  /** The drag payload: JSON with the element's id. */
-  raw: string;
+  elementId: string;
   /** Where the pointer was released, in canvas coordinates. */
   canvasX: number;
 }
 
-/** Returns the element's name when it already has a lifeline here, otherwise null. */
-export function dropAsLifeline({ activeTabId, raw, canvasX }: LifelineDropInput): string | null {
+/**
+ * 'created', or the element's name when it already has a lifeline here; null
+ * when the drag is something else and is for someone else to handle.
+ */
+export function dropAsLifeline({ activeTabId, elementId, canvasX }: LifelineDropInput): 'created' | { duplicate: string } | null {
   const freshProject = useVFSStore.getState().project;
   if (!freshProject) return null;
   const freshFileNode = freshProject.nodes[activeTabId];
@@ -31,38 +34,17 @@ export function dropAsLifeline({ activeTabId, raw, canvasX }: LifelineDropInput)
   const freshView = freshContent as DiagramView;
   const isStandaloneFile = (freshFileNode as VFSFile).standalone === true;
 
-  let parsed: { elementId: string };
-  try { parsed = JSON.parse(raw); }
-  catch { return null; }
-  const { elementId } = parsed;
-
   const model = isStandaloneFile ? getLocalModel(activeTabId) : useModelStore.getState().model;
-  if (!model) return null;
-
-  // Infer participantKind and display name from the element type.
-  type ParticipantKind = 'CLASS' | 'INTERFACE' | 'ACTOR' | 'ANONYMOUS';
-  let participantKind: ParticipantKind = 'ANONYMOUS';
-  let elementName = 'Lifeline';
-
-  if (model.classes[elementId]) {
-    participantKind = 'CLASS';
-    elementName = model.classes[elementId].name;
-  } else if (model.interfaces[elementId]) {
-    participantKind = 'INTERFACE';
-    elementName = model.interfaces[elementId].name;
-  } else if (model.actors[elementId]) {
-    participantKind = 'ACTOR';
-    elementName = model.actors[elementId].name;
-  }
+  const subject = model && lifelineSubject(model, elementId);
+  if (!subject) return null;
+  const { name: elementName, participantKind } = subject;
 
   // Duplicate check: any existing lifeline in this diagram that represents the same element.
   const isDuplicate = freshView.nodes.some((vn) => {
     const ll = model.lifelines?.[vn.elementId];
     return ll?.represents === elementId;
   });
-  if (isDuplicate) {
-    return elementName;
-  }
+  if (isDuplicate) return { duplicate: subject.label };
 
   // The head (140px wide) is centred on the pointer, at the top of the diagram.
   const lifelineX = canvasX - 70;
@@ -126,5 +108,5 @@ export function dropAsLifeline({ activeTabId, raw, canvasX }: LifelineDropInput)
       ],
     });
   }
-  return null;
+  return 'created';
 }

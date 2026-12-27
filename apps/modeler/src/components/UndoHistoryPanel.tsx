@@ -3,17 +3,19 @@ import { useWorkspaceStore } from '../store/workspace.store';
 import { useUndoManager } from '../core/undo/useUndoManager';
 import { undoManager } from '../core/undo/instance';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { undoLabel } from '../utils/undoLabel';
 
-function formatTime(timestamp: number): string {
+function formatTime(timestamp: number, t: TFunction, language: string): string {
   const diff = Date.now() - timestamp;
-  if (diff < 60_000) return 'Just now';
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m ago`;
-  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)}h ago`;
-  return new Date(timestamp).toLocaleDateString();
+  if (diff < 60_000) return t('undoStep.time.now');
+  if (diff < 3_600_000) return t('undoStep.time.minutes', { n: Math.floor(diff / 60_000) });
+  if (diff < 86_400_000) return t('undoStep.time.hours', { n: Math.floor(diff / 3_600_000) });
+  return new Date(timestamp).toLocaleDateString(language);
 }
 
 export default function UndoHistoryPanel() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
   const { undoStack, redoStack } = useUndoManager(undoManager, activeTabId ?? undefined);
 
@@ -39,13 +41,13 @@ export default function UndoHistoryPanel() {
                   <div
                     key={entry.id}
                     className="flex items-center justify-between px-3 py-1 hover:bg-surface-hover"
-                    title={entry.label}
+                    title={undoLabel(entry.label, t)}
                   >
                     <span className="text-[11px] text-text-primary truncate flex-1 mr-2">
-                      {entry.label}
+                      {undoLabel(entry.label, t)}
                     </span>
                     <span className="text-[10px] text-text-muted/50 shrink-0 tabular-nums">
-                      {formatTime(entry.timestamp)}
+                      {formatTime(entry.timestamp, t, i18n.language)}
                     </span>
                   </div>
                 ))}
@@ -66,13 +68,13 @@ export default function UndoHistoryPanel() {
                   <div
                     key={entry.id}
                     className="flex items-center justify-between px-3 py-1"
-                    title={entry.label}
+                    title={undoLabel(entry.label, t)}
                   >
                     <span className="text-[11px] text-text-primary truncate flex-1 mr-2">
-                      {entry.label}
+                      {undoLabel(entry.label, t)}
                     </span>
                     <span className="text-[10px] text-text-muted/50 shrink-0 tabular-nums">
-                      {formatTime(entry.timestamp)}
+                      {formatTime(entry.timestamp, t, i18n.language)}
                     </span>
                   </div>
                 ))}

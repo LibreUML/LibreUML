@@ -7,6 +7,7 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
 import type { IRLifeline, VFSFile } from '../../../../core/domain/vfs/vfs.types';
+import { lifelineSubject } from '../../../../core/domain/vfs/lifelineSubjects';
 import { useTranslation } from 'react-i18next';
 import { useResetOn } from '../../../../hooks/useResetOn';
 
@@ -78,6 +79,8 @@ export default function LifelinePropertiesModal() {
         ...Object.values(model.classes).sort(byName).map((c) => ({ id: c.id, label: c.name })),
         ...Object.values(model.interfaces).sort(byName).map((i) => ({ id: i.id, label: `«interface» ${i.name}` })),
         ...Object.values(model.actors ?? {}).sort(byName).map((a) => ({ id: a.id, label: `«actor» ${a.name}` })),
+        ...Object.values(model.objectInstances ?? {}).sort(byName)
+          .map((o) => ({ id: o.id, label: lifelineSubject(model, o.id)?.label ?? o.name })),
       ]
     : [];
   // A class can be made from a lifeline once it has a name of its own.

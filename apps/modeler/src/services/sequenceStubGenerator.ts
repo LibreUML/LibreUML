@@ -17,6 +17,7 @@ import type {
   IRParameter,
   IRAttribute,
 } from '../core/domain/vfs/vfs.types';
+import { lifelineSubject } from '../core/domain/vfs/lifelineSubjects';
 
 export interface StubPlan {
   classifierId: string;
@@ -79,7 +80,7 @@ export function deriveOperationStubs(
     const lifeline = model.lifelines?.[msg.targetLifelineId];
     if (!lifeline?.represents) continue;
 
-    const owner = model.classes[lifeline.represents] ?? model.interfaces[lifeline.represents];
+    const owner = lifelineSubject(model, lifeline.represents)?.classifier;
     if (!owner) continue;
 
     if (!byClassifier.has(owner.id)) {

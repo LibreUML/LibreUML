@@ -1,5 +1,6 @@
 import { standaloneModelOps } from '../../../../store/standaloneModelOps';
 import { useModelStore } from '../../../../store/model.store';
+import { lifelineSubject } from '../../../../core/domain/vfs/lifelineSubjects';
 import type {
   IRLifeline,
   IRMessage,
@@ -64,14 +65,7 @@ function resolveLifelineDisplayName(
   ll: IRLifeline,
   ctx: NodeBuilderContext,
 ): string {
-  if (ll.alias) return ll.alias;
-  if (ll.represents) {
-    const resolved = resolveSemanticElement(ctx.model, ll.represents);
-    if (resolved.element && 'name' in resolved.element) {
-      return resolved.element.name;
-    }
-  }
-  return ll.name || 'Lifeline';
+  return ll.alias || lifelineSubject(ctx.model, ll.represents)?.label || ll.name || 'Lifeline';
 }
 
 function participantKindFromIR(k: IRLifeline['participantKind']): LifelineParticipantKindVM {

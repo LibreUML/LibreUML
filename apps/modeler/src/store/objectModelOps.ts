@@ -6,6 +6,7 @@
  * own or inherited), all by id: renaming either is seen at once.
  */
 import type { IRAttribute, IRObjectInstance, SemanticModel } from '../core/domain/vfs/vfs.types';
+import { followObjectClass } from './modelOps/lifelineSubject';
 
 const ASSOCIATIONS = new Set(['ASSOCIATION', 'AGGREGATION', 'COMPOSITION']);
 
@@ -66,6 +67,7 @@ export function applyUpdateObject(
     next.slots = fittingSlots(model, next.classifierId, patch.slots ?? current.slots);
   }
   model.objectInstances![id] = next;
+  if (next.classifierId !== current.classifierId) followObjectClass(model, id);
   model.updatedAt = Date.now();
 }
 

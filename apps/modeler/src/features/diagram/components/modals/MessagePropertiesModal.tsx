@@ -6,7 +6,8 @@ import { useModelStore } from '../../../../store/model.store';
 import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, getLocalModel } from '../../../../store/standaloneModelOps';
-import type { IRMessage, IRLifeline, IRClass, IRInterface, MessageKind, VFSFile, DiagramView } from '../../../../core/domain/vfs/vfs.types';
+import type { IRMessage, IRLifeline, MessageKind, VFSFile, DiagramView } from '../../../../core/domain/vfs/vfs.types';
+import { lifelineSubject } from '../../../../core/domain/vfs/lifelineSubjects';
 import { useTranslation } from 'react-i18next';
 import { useResetOn } from '../../../../hooks/useResetOn';
 
@@ -50,9 +51,7 @@ export default function MessagePropertiesModal() {
     if (!lifeline.represents) return [];
     const model = getModel();
     if (!model) return [];
-    const classifier =
-      (model.classes as Record<string, IRClass>)[lifeline.represents] ??
-      (model.interfaces as Record<string, IRInterface>)[lifeline.represents];
+    const classifier = lifelineSubject(model, lifeline.represents)?.classifier;
     if (!classifier) return [];
     return (classifier.operationIds ?? []).flatMap((opId) => {
       const op = model.operations?.[opId];

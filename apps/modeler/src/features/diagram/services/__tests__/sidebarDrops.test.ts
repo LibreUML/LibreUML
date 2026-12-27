@@ -73,22 +73,39 @@ describe.each([
   it('turns a class into a lifeline once', () => {
     const { ops, model } = seed(standalone, 'SEQUENCE_DIAGRAM');
     const id = ops.createClass({ name: 'Order', attributeIds: [], operationIds: [] });
-    const input = { activeTabId: FILE, raw: JSON.stringify({ elementId: id }), canvasX: 300 };
+    const input = { activeTabId: FILE, elementId: id, canvasX: 300 };
 
-    expect(dropAsLifeline(input)).toBeNull();
+    expect(dropAsLifeline(input)).toBe('created');
     const [lifeline] = Object.values(model().lifelines ?? {});
     expect(lifeline).toMatchObject({ name: 'Order', participantKind: 'CLASS', represents: id });
     expect(view().nodes[0]).toMatchObject({ elementId: lifeline.id, x: 230, y: 0 });
 
-    expect(dropAsLifeline(input)).toBe('Order');
+    expect(dropAsLifeline(input)).toEqual({ duplicate: 'Order' });
     expect(view().nodes).toHaveLength(1);
+  });
+
+  it('turns an object into a lifeline that stands for it', () => {
+    const { ops, model } = seed(standalone, 'SEQUENCE_DIAGRAM');
+    const classId = ops.createClass({ name: 'Order', attributeIds: [], operationIds: [] });
+    const elementId = ops.createObject({ name: 'first', classifierId: classId });
+
+    expect(dropAsLifeline({ activeTabId: FILE, elementId, canvasX: 0 })).toBe('created');
+    expect(Object.values(model().lifelines ?? {})[0]).toMatchObject({ name: 'first', represents: elementId });
+    expect(dropAsLifeline({ activeTabId: FILE, elementId, canvasX: 0 })).toEqual({ duplicate: 'first : Order' });
+  });
+
+  it('leaves what no lifeline stands for to someone else', () => {
+    const { ops, model } = seed(standalone, 'SEQUENCE_DIAGRAM');
+    const elementId = ops.createEnum({ name: 'Colour', literals: [] });
+    expect(dropAsLifeline({ activeTabId: FILE, elementId, canvasX: 0 })).toBeNull();
+    expect(model().lifelines ?? {}).toEqual({});
   });
 
   it('ignores a class dropped outside a sequence diagram', () => {
     const { ops, model } = seed(standalone);
     const id = ops.createClass({ name: 'Order', attributeIds: [], operationIds: [] });
 
-    expect(dropAsLifeline({ activeTabId: FILE, raw: JSON.stringify({ elementId: id }), canvasX: 0 })).toBeNull();
+    expect(dropAsLifeline({ activeTabId: FILE, elementId: id, canvasX: 0 })).toBeNull();
     expect(model().lifelines ?? {}).toEqual({});
   });
 });

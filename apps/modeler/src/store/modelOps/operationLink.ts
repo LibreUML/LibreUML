@@ -3,6 +3,7 @@
  * that showed an operation's name keeps showing it when it is renamed.
  */
 import type { DiagramView, SemanticModel } from '../../core/domain/vfs/vfs.types';
+import { lifelineSubject } from '../../core/domain/vfs/lifelineSubjects';
 
 /** "pay" and "pay(total)" follow a rename of `pay`; any other wording is the author's. */
 function renamed(label: string, before: string, after: string): string {
@@ -34,7 +35,7 @@ export function unlinkedCalls(
     if (message.operationId || (message.messageKind !== 'SYNC' && message.messageKind !== 'ASYNC')) return [];
     if (drawn && !drawn.has(message.targetLifelineId)) return [];
     const target = model.lifelines?.[message.targetLifelineId]?.represents;
-    const owner = target ? model.classes[target] ?? model.interfaces[target] : undefined;
+    const owner = lifelineSubject(model, target)?.classifier;
     const name = (message.name ?? '').trim();
     const operationId = owner?.operationIds.find((id) => {
       const operation = model.operations[id]?.name;

@@ -38,6 +38,7 @@ import type {
 } from '../core/domain/vfs/vfs.types';
 import { esc, xmiId, xmiHeader, xmiFooter, downloadXml } from './xmi/xmiHelpers';
 import { ownerOfOperation, referencedElements } from './xmi/referencedElements';
+import { lifelineSubject } from '../core/domain/vfs/lifelineSubjects';
 
 /** XMI id of a lifeline's PartDecomposition fragment (C5). */
 function partDecompositionId(lifelineId: string): string {
@@ -62,12 +63,13 @@ const lifelineName = (ll: IRLifeline) => ll.alias || ll.name || 'lifeline';
 
 /**
  * A lifeline represents a part, not a type: the interaction owns a property of
- * the class (or actor) for each lifeline that stands for one.
+ * the class (or actor) for each lifeline that stands for one, or for an object
+ * of it.
  */
 const partId = (ll: IRLifeline) => `part_${xmiId(ll.id)}`;
 
-function serializePart(ll: IRLifeline): string {
-  return `    <ownedAttribute xmi:type="uml:Property" xmi:id="${partId(ll)}" name="${esc(lifelineName(ll))}" type="${xmiId(ll.represents!)}"/>`;
+function serializePart(ll: IRLifeline, typeId: string): string {
+  return `    <ownedAttribute xmi:type="uml:Property" xmi:id="${partId(ll)}" name="${esc(lifelineName(ll))}" type="${xmiId(typeId)}"/>`;
 }
 
 function serializeLifeline(ll: IRLifeline, typed: boolean): string {
@@ -337,8 +339,14 @@ export function buildSequenceDiagramXmi(
       ? msg.operationId
       : undefined;
 
+  /** The type of the part a lifeline stands for: an actor, a class or an interface. */
+  const partType = (ll: IRLifeline): string | undefined => {
+    const subject = lifelineSubject(model, ll.represents);
+    return subject?.participantKind === 'ACTOR' ? ll.represents : subject?.classifier?.id;
+  };
+
   const referenced = referencedElements(model, [
-    ...lifelines.map((ll) => ll.represents),
+    ...lifelines.map(partType),
     ...messages.map((m) => {
       const operationId = signatureOf(m);
       return operationId && ownerOfOperation(model, operationId);
@@ -352,11 +360,11 @@ export function buildSequenceDiagramXmi(
   );
 
   // Lifelines first, after the parts they stand for.
-  const typed = new Set(lifelines.filter((ll) => ll.represents && (
-    model.classes[ll.represents] || model.interfaces[ll.represents] || model.actors?.[ll.represents]
-  )).map((ll) => ll.id));
-  for (const ll of lifelines) if (typed.has(ll.id)) lines.push(serializePart(ll));
-  for (const ll of lifelines) lines.push(serializeLifeline(ll, typed.has(ll.id)));
+  for (const ll of lifelines) {
+    const typeId = partType(ll);
+    if (typeId) lines.push(serializePart(ll, typeId));
+  }
+  for (const ll of lifelines) lines.push(serializeLifeline(ll, !!partType(ll)));
 
   // Occurrence-spec fragments for message ends, in chronological order. The
   // ends map lets general orderings and timing constraints reference the exact

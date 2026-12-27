@@ -72,6 +72,19 @@ const named = (xmi: string, type: string) =>
   parse(xmi).filter((el) => el.getAttribute('xmi:type') === type).map((el) => el.getAttribute('name'));
 
 describe('what each export points at is in the file', () => {
+  it('sequence: a lifeline for an object is a part typed by its class', () => {
+    const withObject = {
+      ...model,
+      objectInstances: { ana: { id: 'ana', kind: 'OBJECT_INSTANCE', name: 'ana', classifierId: 'c', slots: {} } },
+      lifelines: { l1: { id: 'l1', kind: 'LIFELINE', name: 'ana', participantKind: 'CLASS', represents: 'ana' } },
+      messages: {},
+    } as unknown as SemanticModel;
+    const xmi = buildSequenceDiagramXmi(withObject, view('l1'), 'Seq');
+    expect(dangling(xmi)).toEqual([]);
+    const part = element(xmi, element(xmi, 'l1')!.getAttribute('represents')!)!;
+    expect([part.getAttribute('name'), element(xmi, part.getAttribute('type')!)!.getAttribute('name')]).toEqual(['ana', 'Customer']);
+  });
+
   it('use case: the class behind an actor, traced to it, and nothing else', () => {
     const xmi = buildUseCaseDiagramXmi(model, view('a', 'b', 'u'), 'Cases');
     expect(dangling(xmi)).toEqual([]);

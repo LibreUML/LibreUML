@@ -50,6 +50,31 @@ test('a lifeline is told which class it stands for, from its menu', async ({ pag
     (window.__libreumlE2E as unknown as { stageTexts: () => string[] }).stageTexts().join('|'))).toContain('Invoice');
 });
 
+test('an object and a class dragged from the model explorer become lifelines', async ({ page }) => {
+  await load(page, 'SEQUENCE_DIAGRAM', 'l', {
+    classes: { c: { id: 'c', kind: 'CLASS', name: 'Invoice', attributeIds: [], operationIds: [] } },
+    objectInstances: { o: { id: 'o', kind: 'OBJECT_INSTANCE', name: 'first', classifierId: 'c', slots: {} } },
+    lifelines: { l: { id: 'l', kind: 'LIFELINE', name: 'Lifeline 1', alias: 'Lifeline 1', participantKind: 'ANONYMOUS' } },
+    messages: {}, activations: {}, interactionFragments: {},
+  });
+  const texts = () => page.evaluate(() => (window.__libreumlE2E as unknown as { stageTexts: () => string[] }).stageTexts());
+  for (const [id, x] of [['o', 520], ['c', 760]] as const) {
+    await page.evaluate(([elementId, clientX]) => {
+      const data = new DataTransfer();
+      data.setData('application/libreuml-existing-node', elementId as string);
+      const init = { bubbles: true, cancelable: true, clientX: clientX as number, clientY: 420, dataTransfer: data };
+      const target = document.elementFromPoint(clientX as number, 420)!;
+      target.dispatchEvent(new DragEvent('dragover', init));
+      target.dispatchEvent(new DragEvent('drop', init));
+    }, [id, x] as const);
+  }
+  await expect.poll(texts).toEqual(expect.arrayContaining(['first : Invoice', 'Invoice']));
+  await page.waitForTimeout(300); // the canvas paints on the next frame
+  await page.screenshot({ path: 'test-results/shots/lifeline-object.png' });
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => Object.keys(await dump(page, 'lifelines')).length).toBe(2);
+});
+
 test('a domain entity gets a class from its panel', async ({ page }) => {
   await load(page, 'DOMAIN_MODEL_DIAGRAM', 'e', {
     domainEntities: { e: { id: 'e', kind: 'DOMAIN_ENTITY', name: 'Order', attributeIds: ['n'] } },

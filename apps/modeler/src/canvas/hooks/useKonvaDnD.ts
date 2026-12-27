@@ -665,6 +665,15 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         return;
       }
 
+      // On a sequence diagram it is what a new lifeline stands for.
+      const asLifeline = activeTabId && dragged
+        ? dropAsLifeline({ activeTabId, elementId: dragged, canvasX: point.x })
+        : null;
+      if (asLifeline) {
+        if (asLifeline !== 'created') showToast(i18n.t('toast.alreadyInDiagram', { name: asLifeline.duplicate }));
+        return;
+      }
+
       const existingElementId = event.dataTransfer.getData(DRAG_TYPE_EXISTING);
       if (existingElementId) {
         const existingNode = checkDuplicateElement(existingElementId);
@@ -711,17 +720,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         return;
       }
 
-      // ── Sidebar class/interface/actor → new Lifeline (Sequence Diagrams only) ──
-      const sidebarClassRaw = event.dataTransfer.getData(SIDEBAR_DND_TYPE);
-      if (sidebarClassRaw) {
-        const stage = stageRef.current;
-        if (!activeTabId || !stage) return;
-        const rect = stage.container().getBoundingClientRect();
-        const canvasX = (event.clientX - rect.left - stage.x()) / stage.scaleX();
-        const duplicate = dropAsLifeline({ activeTabId, raw: sidebarClassRaw, canvasX });
-        if (duplicate) showToast(i18n.t('toast.alreadyInDiagram', { name: duplicate }));
-        return;
-      }
+      if (hasSidebarClass) return;
 
       const stereotype = event.dataTransfer.getData(DRAG_TYPE_NEW) as stereotype;
 

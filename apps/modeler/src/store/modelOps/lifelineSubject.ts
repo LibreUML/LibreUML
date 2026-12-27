@@ -1,5 +1,6 @@
-/** What a lifeline stands for: a class, an interface or an actor of the model. */
+/** Telling a lifeline what it stands for. */
 import type { IRLifeline, SemanticModel } from '../../core/domain/vfs/vfs.types';
+import { lifelineSubject } from '../../core/domain/vfs/lifelineSubjects';
 
 /** The names the palette hands out: they say nothing, so the subject's name replaces them. */
 const HANDED_OUT = /^(Lifeline|Actor)( \d+)?$/;
@@ -12,18 +13,13 @@ export function applyLifelineSubject(model: SemanticModel, lifelineId: string, s
   const lifeline: IRLifeline | undefined = model.lifelines?.[lifelineId];
   if (!lifeline || lifeline.represents === subjectId) return;
 
-  const classifier = subjectId ? model.classes[subjectId] ?? model.interfaces[subjectId] : undefined;
-  const actor = subjectId ? model.actors?.[subjectId] : undefined;
-  const subject = classifier ?? actor;
+  const subject = lifelineSubject(model, subjectId);
   if (subjectId && !subject) return;
-
-  const previous = lifeline.represents
-    ? model.classes[lifeline.represents] ?? model.interfaces[lifeline.represents] ?? model.actors?.[lifeline.represents]
-    : undefined;
+  const previous = lifelineSubject(model, lifeline.represents);
 
   if (subject) {
     lifeline.represents = subjectId;
-    lifeline.participantKind = actor ? 'ACTOR' : model.interfaces[subjectId!] ? 'INTERFACE' : 'CLASS';
+    lifeline.participantKind = subject.participantKind;
     if (!lifeline.alias || HANDED_OUT.test(lifeline.alias) || lifeline.alias === subject.name) {
       delete lifeline.alias;
       lifeline.name = subject.name;
@@ -34,10 +30,21 @@ export function applyLifelineSubject(model: SemanticModel, lifelineId: string, s
     // It keeps the name it was showing.
     if (!lifeline.alias && previous) lifeline.name = previous.name;
   }
+  dropForeignCalls(model, lifeline);
+}
 
-  const operations = new Set(classifier?.operationIds ?? []);
+/** Calls on the lifeline to operations its subject does not declare lose that link. */
+function dropForeignCalls(model: SemanticModel, lifeline: IRLifeline): void {
+  const operations = new Set(lifelineSubject(model, lifeline.represents)?.classifier?.operationIds ?? []);
   for (const message of Object.values(model.messages ?? {})) {
-    if (message.targetLifelineId !== lifelineId || !message.operationId) continue;
+    if (message.targetLifelineId !== lifeline.id || !message.operationId) continue;
     if (!operations.has(message.operationId)) delete message.operationId;
+  }
+}
+
+/** An object changed class: the lifelines that stand for it take other calls now. */
+export function followObjectClass(model: SemanticModel, objectId: string): void {
+  for (const lifeline of Object.values(model.lifelines ?? {})) {
+    if (lifeline.represents === objectId) dropForeignCalls(model, lifeline);
   }
 }
