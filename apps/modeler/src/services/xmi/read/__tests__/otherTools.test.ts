@@ -49,6 +49,20 @@ describe('Enterprise Architect', () => {
     expect([...model.interactionFragments!.EAID_CF.coveredLifelineIds].sort()).toEqual(['EAID_LL1', 'EAID_LL2']);
   });
 
+  it('reads the literals of an enumeration, which it writes as attributes', () => {
+    const { model, unread } = readXmi(`<xmi:XMI xmi:version="2.1" xmlns:uml="http://schema.omg.org/spec/UML/2.1" xmlns:xmi="http://schema.omg.org/spec/XMI/2.1">
+      <xmi:Documentation exporter="Enterprise Architect" exporterVersion="6.5"/>
+      <uml:Model xmi:type="uml:Model" name="EA_Model">
+        <packagedElement xmi:type="uml:Enumeration" xmi:id="EAID_E" name="HistoryKind">
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_1" name="KEEP_LAST"><type xmi:idref="EAJava_int"/></ownedAttribute>
+          <ownedAttribute xmi:type="uml:Property" xmi:id="EAID_2" name="KEEP_ALL"><type xmi:idref="EAJava_int"/></ownedAttribute>
+        </packagedElement>
+      </uml:Model>
+    </xmi:XMI>`, '');
+    expect(model.enums.EAID_E.literals).toEqual([{ name: 'KEEP_LAST' }, { name: 'KEEP_ALL' }]);
+    expect([...unread]).toEqual([]);
+  });
+
   it('leaves out its own type library and says what it could not read', () => {
     expect(names(model.packages)).toEqual(['Shop']);
     expect(Object.fromEntries(unread)).toEqual({ InformationFlow: 1 });

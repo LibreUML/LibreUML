@@ -89,7 +89,8 @@ export function readClassifier(reading: Reading, el: Element, packageName: strin
   if (type === 'Enumeration') {
     model.enums[id] = {
       ...base, kind: 'ENUM', visibility: visibility(el),
-      literals: file.children(el, 'ownedLiteral').map((l) => {
+      // Enterprise Architect writes them as attributes.
+      literals: file.children(el, 'ownedLiteral', 'ownedAttribute').map((l) => {
         const value = file.text(file.children(file.take(l), 'specification')[0]);
         return { name: l.getAttribute('name') ?? '', ...(value ? { value } : {}) };
       }),
