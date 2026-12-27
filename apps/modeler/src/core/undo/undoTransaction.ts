@@ -1,6 +1,7 @@
 import { produceWithPatches } from 'immer';
 import type { StoreDrafts, StoreKey, StoreMutation, StorePatchSet } from './types';
 import type { UndoManager } from './UndoManager';
+import { applyDerivedChanges } from './derivedChanges';
 
 export interface TransactionSpec {
   label: string;
@@ -28,11 +29,19 @@ export function undoTransaction(
 
     if (patches.length === 0) continue;
 
+    const [finalState, derived, inverseDerived] = produceWithPatches(nextState as object, (draft: object) =>
+      applyDerivedChanges(mutation.store, currentState, nextState, draft));
+
     manager.pause();
-    store.setState(nextState);
+    store.setState(finalState);
     manager.resume();
 
-    patchSets.push({ store: mutation.store, patches, inversePatches });
+    patchSets.push({
+      store: mutation.store,
+      patches: [...patches, ...derived],
+      // Undone in the reverse order of how they were made.
+      inversePatches: [...inverseDerived, ...inversePatches],
+    });
   }
 
   if (patchSets.length > 0) {

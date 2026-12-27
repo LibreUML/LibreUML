@@ -5,6 +5,7 @@
  * SemanticModel (global or a standalone's localModel) with no React/store.
  */
 import { describe, it, expect } from 'vitest';
+import '../../../../i18n/config';
 import { validateModel } from '../validateModel';
 import type { SemanticModel } from '../../../../core/domain/vfs/vfs.types';
 

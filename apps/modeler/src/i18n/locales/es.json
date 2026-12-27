@@ -3011,7 +3011,11 @@
     "actorNamesake": "El actor «{{name}}» y la clase «{{name}}» se llaman igual pero no están vinculados.",
     "entityNamesake": "La entidad de dominio «{{name}}» y la clase «{{name}}» se llaman igual pero no están vinculadas.",
     "link": "Vincular",
-    "notTheSame": "No son lo mismo"
+    "notTheSame": "No son lo mismo",
+    "duplicateElement": "Nombre repetido: {{name}} (sin paquete)",
+    "duplicateElementInPackage": "Nombre repetido: {{name}} en el paquete {{pkg}}",
+    "duplicateAttribute": "Atributo repetido: {{name}} en {{owner}}",
+    "duplicateOperation": "Operación repetida: {{signature}} en {{owner}}"
   },
   "lifeline": {
     "properties": "Propiedades de la línea de vida",

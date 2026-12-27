@@ -13,6 +13,8 @@ export interface IRPackage extends IRElement {
 export interface IRAttribute extends IRElement {
   kind: 'ATTRIBUTE';
   type: string;
+  /** The classifiers the type names, by name: what keeps the text true after a rename. */
+  typeRefs?: Record<string, string>;
   multiplicity?: string;
   defaultValue?: string;
   isDerived?: boolean;
@@ -30,6 +32,8 @@ export interface IRParameter {
 export interface IROperation extends IRElement {
   kind: 'OPERATION';
   returnType?: string;
+  /** As on attributes, for the return type and the parameter types together. */
+  typeRefs?: Record<string, string>;
   parameters: IRParameter[];
   isReturnArray?: boolean;
   isQuery?: boolean;

@@ -20,6 +20,15 @@ const BELONGS_TO = [
   'parentNodeId', 'parentComponentId',
 ];
 
+/** A reference to a class left out of the export would point nowhere. */
+function withoutOutsideRefs(entry: Entry, included: Set<string>): Entry {
+  const refs = entry.typeRefs as Record<string, string> | undefined;
+  if (!refs || Object.values(refs).every((id) => included.has(id))) return entry;
+  const kept = Object.entries(refs).filter(([, id]) => included.has(id));
+  const { typeRefs: _dropped, ...rest } = entry;
+  return kept.length > 0 ? { ...rest, typeRefs: Object.fromEntries(kept) } : rest;
+}
+
 export function extractDiagramModel(view: DiagramView, model: SemanticModel): SemanticModel {
   const source = model as unknown as Record<string, Record<string, Entry> | undefined>;
   const index = new Map<string, { collection: string; entry: Entry }>();
@@ -36,10 +45,12 @@ export function extractDiagramModel(view: DiagramView, model: SemanticModel): Se
     included.add(id);
     queue.push(id);
   };
-  /** Every id an included value names. */
+  /** Every id an included value names. A type mentions classes without owning them. */
   const follow = (value: unknown) => {
     if (typeof value === 'string') include(value);
-    else if (value && typeof value === 'object') Object.values(value).forEach(follow);
+    else if (value && typeof value === 'object') {
+      for (const [key, inner] of Object.entries(value)) if (key !== 'typeRefs') follow(inner);
+    }
   };
 
   // What the diagram shows — and, for architecture, what it opens and hides.
@@ -95,7 +106,7 @@ export function extractDiagramModel(view: DiagramView, model: SemanticModel): Se
   }
   for (const id of included) {
     const { collection, entry } = index.get(id)!;
-    ((partial[collection] ??= {}) as Record<string, Entry>)[id] = entry;
+    ((partial[collection] ??= {}) as Record<string, Entry>)[id] = withoutOutsideRefs(entry, included);
   }
   const packageNames = [...new Set(
     [...included].map((id) => index.get(id)!.entry.packageName).filter((n): n is string => typeof n === 'string' && !!n),

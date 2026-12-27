@@ -3011,7 +3011,11 @@
     "actorNamesake": "Actor “{{name}}” and class “{{name}}” share a name but are not linked.",
     "entityNamesake": "Domain entity “{{name}}” and class “{{name}}” share a name but are not linked.",
     "link": "Link",
-    "notTheSame": "Not the same"
+    "notTheSame": "Not the same",
+    "duplicateElement": "Duplicate element: {{name}} (no package)",
+    "duplicateElementInPackage": "Duplicate element: {{name}} in package {{pkg}}",
+    "duplicateAttribute": "Duplicate attribute: {{name}} in {{owner}}",
+    "duplicateOperation": "Duplicate operation: {{signature}} in {{owner}}"
   },
   "lifeline": {
     "properties": "Lifeline properties",

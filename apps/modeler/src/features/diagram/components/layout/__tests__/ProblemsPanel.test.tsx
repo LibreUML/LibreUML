@@ -7,6 +7,8 @@
  * disappears) and that clicking a row navigates via openTab.
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import i18n from 'i18next';
+import en from '../../../../../i18n/locales/en.json';
 import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import ProblemsPanel from '../ProblemsPanel';
 import { useVFSStore } from '../../../../../store/project-vfs.store';
@@ -18,6 +20,9 @@ import type {
   VFSFile,
   LibreUMLProject,
 } from '../../../../../core/domain/vfs/vfs.types';
+
+// The panel's own strings are mocked; the messages it lists come translated.
+await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string) => k, i18n: { language: 'en' } }),

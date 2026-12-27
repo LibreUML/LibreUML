@@ -1,4 +1,8 @@
+import i18n from 'i18next';
 import type { SemanticModel } from '../../../core/domain/vfs/vfs.types';
+
+const text = (key: string, values: Record<string, string>) =>
+  i18n.t(`problems.${key}`, { ...values, interpolation: { escapeValue: false } }) as string;
 
 export interface ModelValidation {
   errors: string[];
@@ -43,9 +47,7 @@ export function validateModel(model: SemanticModel | null | undefined): ModelVal
     if (count > 1) {
       const [name, pkg] = key.split('\x00');
       errors.push(
-        pkg
-          ? `Duplicate element: ${name} in package ${pkg}`
-          : `Duplicate element: ${name} (no package)`,
+        pkg ? text('duplicateElementInPackage', { name, pkg }) : text('duplicateElement', { name }),
       );
     }
   }
@@ -61,7 +63,7 @@ export function validateModel(model: SemanticModel | null | undefined): ModelVal
     }
     for (const [name, count] of seen) {
       if (count > 1) {
-        errors.push(`Duplicate attribute: ${name} in ${ownerName}`);
+        errors.push(text('duplicateAttribute', { name, owner: ownerName }));
       }
     }
   };
@@ -78,7 +80,7 @@ export function validateModel(model: SemanticModel | null | undefined): ModelVal
     }
     for (const [sig, count] of seen) {
       if (count > 1) {
-        errors.push(`Duplicate operation: ${sig} in ${ownerName}`);
+        errors.push(text('duplicateOperation', { signature: sig, owner: ownerName }));
       }
     }
   };
