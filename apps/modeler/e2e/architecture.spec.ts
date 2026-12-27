@@ -86,13 +86,16 @@ test('a container diagram says its title and bounds the system it opens', async 
 });
 
 /** Right-clicks a node, retrying while a fresh diagram still misses the first click. */
+// The floating toolbar offers some of the same actions, as icons with an aria-label.
+const menuItem = (page: Page, item: string) =>
+  page.getByRole('button', { name: item }).and(page.locator(':not([aria-label])'));
+
 async function openMenu(page: Page, id: string, item: string) {
   await expect.poll(async () => (await nodeRect(page, id))?.width ?? 0).toBeGreaterThan(0);
   const at = nodeCenter((await nodeRect(page, id))!);
   await expect(async () => {
     await page.mouse.click(at.x, at.y, { button: 'right' });
-    // The floating toolbar offers some of the same actions, as icons with an aria-label.
-    await expect(page.getByRole('button', { name: item }).and(page.locator(':not([aria-label])'))).toBeVisible({ timeout: 1000 });
+    await expect(menuItem(page, item)).toBeVisible({ timeout: 1000 });
   }).toPass();
 }
 
@@ -115,7 +118,7 @@ for (const standalone of [false, true]) {
     await openMenu(page, 'vn-user', 'Remove from Diagram');
     await expect(page.getByRole('button', { name: 'Edit Note' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Duplicate' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Remove from Diagram' }).click();
+    await menuItem(page, 'Remove from Diagram').click();
 
     await gone(page, 'vn-user');
     expect(await present(page)).toContain('Customer');
