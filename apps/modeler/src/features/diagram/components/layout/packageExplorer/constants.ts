@@ -23,6 +23,8 @@ export const CLASS_ICON_CONFIG: Record<stereotype, { bg: string; letter: string;
   dp_environment: { bg: "#38BDF8", letter: "E", color: "#001f2e" },
   dp_artifact: { bg: "#A5B4FC", letter: "A", color: "#111033" },
   dp_component: { bg: "#C4B5FD", letter: "C", color: "#1e1b33" },
+  ob_object: { bg: "#FBBF24", letter: "O", color: "#1c1917" },
+  object_instance: { bg: "#FBBF24", letter: "O", color: "#1c1917" },
   cm_component: { bg: "#C4B5FD", letter: "C", color: "#1e1b33" },
   cm_interface: { bg: "#C4B5FD", letter: "I", color: "#1e1b33" },
   component_interface: { bg: "#C4B5FD", letter: "I", color: "#1e1b33" },

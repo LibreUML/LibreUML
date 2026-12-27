@@ -26,11 +26,13 @@ import StateShape from './shapes/StateShape';
 import DeploymentNodeShape from './shapes/DeploymentNodeShape';
 import ArtifactShape from './shapes/ArtifactShape';
 import InterfaceBallShape from './shapes/InterfaceBallShape';
+import ObjectInstanceShape from './shapes/ObjectInstanceShape';
+import { objectSize } from './engine/objectSizes';
 import { BALL_SIZE } from './engine/deploymentSizes';
 import ComponentShape from './shapes/ComponentShape';
 import { artifactSize, componentSize, deploymentNodeSize } from './engine/deploymentSizes';
 import PseudostateShape from './shapes/PseudostateShape';
-import type { ArtifactViewModel, ComponentViewModel, DeploymentNodeViewModel, InterfaceBallViewModel, PseudostateViewModel, StateViewModel } from '../adapters/view-models/node.view-model';
+import type { ArtifactViewModel, ComponentViewModel, DeploymentNodeViewModel, InterfaceBallViewModel, ObjectInstanceViewModel, PseudostateViewModel, StateViewModel } from '../adapters/view-models/node.view-model';
 import { pseudostateSize, stateSize } from './engine/stateSizes';
 import DecisionShape, { getDecisionShapeSize } from './shapes/DecisionShape';
 import ForkJoinShape, { getForkJoinShapeSize } from './shapes/ForkJoinShape';
@@ -530,6 +532,18 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
     size: () => ({ width: BALL_SIZE, height: BALL_SIZE }),
     render: (vm, { key, common }) => <InterfaceBallShape key={key} viewModel={vm} {...common} />,
     editor: 'inlineRename',
+    resize: 'systemBoundary',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
+
+  // Double-click opens its slots, which is what an object is edited for.
+  objectInstance: describe<ObjectInstanceViewModel>({
+    size: objectSize,
+    render: (vm, { key, common }) => <ObjectInstanceShape key={key} viewModel={vm} {...common} />,
+    editor: 'openProps',
     resize: 'systemBoundary',
     draggable: true,
     dragAxis: 'free',

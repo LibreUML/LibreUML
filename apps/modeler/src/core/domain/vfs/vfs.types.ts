@@ -296,6 +296,7 @@ export type SemanticKind =
   | 'NODE'
   | 'ARTIFACT'
   | 'COMPONENT'
+  | 'OBJECT_INSTANCE'
   | 'ER_ENTITY'
   | 'ER_ATTRIBUTE'
   | 'ER_RELATIONSHIP'
@@ -325,6 +326,7 @@ export interface ResolvedElement {
     | IRNode
     | IRArtifact
     | IRComponent
+    | IRObjectInstance
     | IRErEntity
     | IRErAttribute
     | IRErRelationship

@@ -7,6 +7,7 @@ import { ARCH_TOOLS, DEFAULT_ARCH_VIEWPOINT, archDefaultName, archParentFor } fr
 import { applyCreateErSpecialization, applyCreateErEntity, applyCreateErRelationship } from '../../store/erModelOps';
 import { getOrCreateActivityId, applyCreateActivityNode, applyCreateActivityPartition } from '../../store/activityModelOps';
 import { getOrCreateStateMachineId, applyCreateStateVertex } from '../../store/stateMachineModelOps';
+import { applyCreateObject } from '../../store/objectModelOps';
 import { applyCreateArtifact, applyCreateComponent, applyCreateDeploymentNode } from '../../store/deploymentModelOps';
 import type { DeploymentNodeKind } from '../../core/domain/vfs/vfs.types';
 import { DEFAULT_PARTITION_WIDTH } from '../engine/partitionLayout';
@@ -408,6 +409,12 @@ export const VFS_DROP_CONFIG: Partial<Record<stereotype, DropConfig>> = {
     getNextName: (model) => getNextVFSName(Object.values(model.components ?? {}).map((c) => c.name), 'Component'),
     applyToModelDraft: (m, id, name) => applyCreateComponent(m, id, { name }),
     applyToLocalModelDraft: (lm, id, name) => applyCreateComponent(lm, id, { name }),
+  },
+  ob_object: {
+    standsAlone: true,
+    getNextName: (model) => getNextVFSName(Object.values(model.objectInstances ?? {}).map((o) => o.name), 'Object'),
+    applyToModelDraft: (m, id, name) => applyCreateObject(m, id, { name }),
+    applyToLocalModelDraft: (lm, id, name) => applyCreateObject(lm, id, { name }),
   },
   cm_interface: {
     standsAlone: true,

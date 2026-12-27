@@ -174,7 +174,8 @@
       "dpEnvironment": "Entorno de ejecución",
       "dpArtifact": "Artefacto",
       "dpComponent": "Componente",
-      "cmInterface": "Interfaz"
+      "cmInterface": "Interfaz",
+      "obObject": "Objeto"
     },
     "connections": {
       "title": "Conexiones",
@@ -203,7 +204,8 @@
       "deploy": "«deploy» (despliegue)",
       "manifest": "«manifest» (manifiesta)",
       "provides": "Proporciona",
-      "requires": "Requiere"
+      "requires": "Requiere",
+      "link": "Enlace"
     },
     "otherDiagram": "de otro diagrama",
     "fragments": {
@@ -251,7 +253,8 @@
       "state": "Estados",
       "deploymentNode": "Nodos",
       "artifact": "Artefactos",
-      "component": "Componentes"
+      "component": "Componentes",
+      "object": "Objetos"
     }
   },
   "contextMenu": {
@@ -286,7 +289,8 @@
       "addDevice": "Añadir dispositivo",
       "addEnvironment": "Añadir entorno de ejecución",
       "addArtifact": "Añadir artefacto",
-      "addComponent": "Añadir componente"
+      "addComponent": "Añadir componente",
+      "addObject": "Añadir objeto"
     },
     "node": {
       "duplicate": "Duplicar",
@@ -321,7 +325,8 @@
       "addReply": "Agregar respuesta",
       "stateProperties": "Propiedades…",
       "deploymentProperties": "Propiedades",
-      "lifelineProperties": "Propiedades…"
+      "lifelineProperties": "Propiedades…",
+      "objectProperties": "Propiedades del objeto"
     },
     "edge": {
       "reverse": "Invertir Dirección ⇄",
@@ -1041,7 +1046,8 @@
       "STATE": "estado",
       "DEPLOYMENT_NODE": "Nodo",
       "ARTIFACT": "Artefacto",
-      "COMPONENT": "Componente"
+      "COMPONENT": "Componente",
+      "OBJECT_INSTANCE": "Objeto"
     }
   },
   "openFileModal": {
@@ -1538,6 +1544,10 @@
         "example": "`Pedidos` proporciona la interfaz `IPedidos` (bola) y requiere `IPagos` (enchufe), que proporciona `Facturación`.",
         "iso_rules": "UML 2.5 §11.6: un componente esconde su interior y se relaciona con los demás por sus interfaces proporcionadas y requeridas.",
         "image_alt": "Diagrama de componentes UML"
+      },
+      "object_diagram": {
+        "title": "Diagrama de objetos",
+        "description": "Una foto del sistema en un momento dado: objetos concretos, los valores de sus atributos y los enlaces entre ellos. Sirve para comprobar con ejemplos que el diagrama de clases dice lo que quieres."
       }
     },
     "features": {
@@ -1700,6 +1710,11 @@
           "Entre dos componentes, usa «Dependencia»"
         ],
         "tip": "El panel de Problemas avisa de las interfaces que alguien requiere y nadie proporciona. Son los mismos componentes que usa el diagrama de despliegue."
+      },
+      "object_diagram": {
+        "title": "Objetos y enlaces",
+        "description": "Instancias de las clases del modelo, con sus valores.",
+        "how_to": "Arrastra una clase desde el explorador para crear un objeto de ella, o usa la paleta. Doble clic en el objeto para elegir su clase y dar valor a sus atributos. Une dos objetos para enlazarlos; Problemas avisa si ninguna asociación de sus clases lo permite."
       }
     }
   },
@@ -3019,6 +3034,21 @@
       "notComponent": "Esto no se puede unir en un diagrama de componentes",
       "unnamed": "Hay un elemento sin nombre",
       "unprovided": "La interfaz «{{name}}» se requiere pero ningún componente la proporciona"
+    }
+  },
+  "object": {
+    "kicker": "Objeto",
+    "name": "Nombre del objeto",
+    "anonymous": "(anónimo)",
+    "classifier": "Clase",
+    "noClassifier": "Sin clase",
+    "noValue": "sin valor",
+    "noSlots": "Sin atributos que rellenar. Elige una clase que tenga atributos.",
+    "validation": {
+      "linksObjects": "Un enlace une dos objetos",
+      "unnamed": "El objeto no tiene nombre ni clase",
+      "unbackedLink": "El enlace entre «{{from}}» y «{{to}}» no tiene una asociación entre sus clases que lo permita",
+      "notInstantiable": "Solo una clase no abstracta puede tener objetos"
     }
   }
 }

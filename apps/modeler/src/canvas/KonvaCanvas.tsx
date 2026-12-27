@@ -1161,6 +1161,7 @@ export default function KonvaCanvas() {
       if (activeModel.nodes?.[viewNode.elementId]) return 'DEPLOYMENT_NODE';
       if (activeModel.artifacts?.[viewNode.elementId]) return 'ARTIFACT';
       if (activeModel.components?.[viewNode.elementId]) return 'COMPONENT';
+      if (activeModel.objectInstances?.[viewNode.elementId]) return 'OBJECT_INSTANCE';
       if (activeModel.erEntities?.[viewNode.elementId]) return 'ER_ENTITY';
       if (activeModel.erRelationships?.[viewNode.elementId]) return 'ER_RELATIONSHIP';
       if (activeModel.erAttributes?.[viewNode.elementId]) return 'ER_ATTRIBUTE';

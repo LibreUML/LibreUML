@@ -523,8 +523,12 @@ export function useCanvasEventHandlers({
       const contract = !sourceIsNote && !targetIsNote && activeModel
         ? interfaceLine(activeModel, sourceElementId, targetElementId, TOOL_TO_RELATION_KIND[rawMode ?? ''])
         : undefined;
+      // Objects are joined by links, whatever tool the class diagram left picked.
+      const isLink = !!activeModel?.objectInstances?.[sourceElementId] && !!activeModel.objectInstances[targetElementId];
       const kind: RelationKind =
-        contract
+        isLink
+          ? 'ASSOCIATION'
+          : contract
           ? contract.kind
           : deploymentKind
           ? deploymentKind

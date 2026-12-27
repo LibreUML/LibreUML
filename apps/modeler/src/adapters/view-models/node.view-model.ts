@@ -769,6 +769,7 @@ export type AnyNodeViewModel =
   | DeploymentNodeViewModel
   | ArtifactViewModel
   | InterfaceBallViewModel
+  | ObjectInstanceViewModel
   | ComponentViewModel;
 
 
@@ -880,6 +881,27 @@ export interface InterfaceBallViewModel {
 
 export function isInterfaceBallViewModel(vm: AnyNodeViewModel): vm is InterfaceBallViewModel {
   return '__brand' in vm && vm.__brand === 'interfaceBall';
+}
+
+/** An instance on an object diagram (UML 2.5 §9.8). */
+export interface ObjectInstanceViewModel {
+  __brand: 'objectInstance';
+  id: string;
+  domainId: string;
+  label: string;
+  classifierName?: string;
+  slots: { name: string; value: string }[];
+  colorOverride?: string;
+  borderWidthOverride?: number;
+  borderStyleOverride?: 'solid' | 'dashed' | 'dotted';
+  fontFamilyOverride?: string;
+  fontSizeOverride?: number;
+  onRename: (name: string) => void;
+  onOpenProps: () => void;
+}
+
+export function isObjectInstanceViewModel(vm: AnyNodeViewModel): vm is ObjectInstanceViewModel {
+  return '__brand' in vm && vm.__brand === 'objectInstance';
 }
 
 /** A node, an artifact or a component of a deployment diagram. */

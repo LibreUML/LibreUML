@@ -171,6 +171,27 @@ const CASES: Case[] = [
     expected: { components: 2, interfaces: 1, relations: 1 },
   },
   {
+    // An object keeps its class and the values it inherits attributes for.
+    type: 'OBJECT_DIAGRAM',
+    model: {
+      classes: {
+        person: { id: 'person', kind: 'CLASS', name: 'Person', attributeIds: ['born'], operationIds: [] },
+        client: { id: 'client', kind: 'CLASS', name: 'Client', attributeIds: [], operationIds: [] },
+      },
+      attributes: { born: { id: 'born', kind: 'ATTRIBUTE', name: 'born', type: 'int', visibility: 'private' } },
+      objectInstances: {
+        ana: { id: 'ana', kind: 'OBJECT_INSTANCE', name: 'ana', classifierId: 'client', slots: { born: '1990' } },
+        bob: { id: 'bob', kind: 'OBJECT_INSTANCE', name: 'bob', slots: {} },
+      },
+      relations: {
+        g: { id: 'g', kind: 'GENERALIZATION', sourceId: 'client', targetId: 'person' },
+        l: { id: 'l', kind: 'ASSOCIATION', sourceId: 'ana', targetId: 'bob' },
+      },
+    },
+    view: { nodes: [node('ana'), node('bob', 300)], edges: [edge('l')] },
+    expected: { objectInstances: 2, classes: 2, attributes: 1, relations: 2 },
+  },
+  {
     type: 'SEQUENCE_DIAGRAM',
     model: {
       lifelines: { l1: { id: 'l1', name: 'a' }, l2: { id: 'l2', name: 'b' } },

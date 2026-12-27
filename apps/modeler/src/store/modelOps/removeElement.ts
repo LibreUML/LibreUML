@@ -40,6 +40,7 @@ export function elementName(model: SemanticModel, id: string): string | undefine
     model.useCases, model.systemBoundaries, model.ucModules, model.domainEntities, model.activityNodes,
     model.activityPartitions, model.stateVertices, model.nodes, model.artifacts, model.components,
     model.lifelines, model.erEntities, model.erRelationships, model.erAttributes, model.erSpecializations,
+    model.objectInstances,
   ];
   for (const collection of named) {
     const element = collection?.[id] as { name?: string; vertexType?: string; activityType?: string } | undefined;
@@ -84,6 +85,14 @@ export function unlinkRemoved(model: SemanticModel, gone: Set<string>, names: Ma
   }
   for (const subject of [...values(model.actors), ...values(model.domainEntities)]) {
     if (has(subject.classId)) delete subject.classId;
+  }
+  for (const object of values(model.objectInstances)) {
+    if (has(object.classifierId)) {
+      delete object.classifierId;
+      object.slots = {};
+    } else if (Object.keys(object.slots ?? {}).some(has)) {
+      object.slots = Object.fromEntries(Object.entries(object.slots).filter(([id]) => !gone.has(id)));
+    }
   }
   for (const component of values(model.components)) {
     if (component.providedInterfaces?.some(has)) {
@@ -146,6 +155,8 @@ export function removeElement(model: SemanticModel, id: string): Removal {
   } else if (model.lifelines?.[id]) {
     delete model.lifelines[id];
     cascadeDeleteLifeline(model, id);
+  } else if (model.objectInstances?.[id]) {
+    delete model.objectInstances[id];
   } else if (model.domainEntities?.[id]) {
     for (const attributeId of model.domainEntities[id].attributeIds) delete model.domainAttributes?.[attributeId];
     delete model.domainEntities[id];

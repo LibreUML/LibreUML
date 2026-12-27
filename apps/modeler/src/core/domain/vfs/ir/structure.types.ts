@@ -3,7 +3,9 @@ import type { IRElement } from './base.types';
 
 export interface IRObjectInstance extends IRElement {
   kind: 'OBJECT_INSTANCE';
-  classifierId: string;
+  /** The class it is an instance of; an object may have none. */
+  classifierId?: string;
+  /** The value of each slot, by the id of its attribute. */
   slots: Record<string, string>;
 }
 

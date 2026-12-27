@@ -52,6 +52,7 @@ function getElementName(model: SemanticModel, elementId: string): string {
     model.enums[elementId]?.name ??
     model.packages[elementId]?.name ??
     deploymentElement(model, elementId)?.name ??
+    model.objectInstances?.[elementId]?.name ??
     model.activityNodes?.[elementId]?.name ??
     // Pseudostates have no name of their own.
     (model.stateVertices?.[elementId]?.name || model.stateVertices?.[elementId]?.vertexType) ??
@@ -133,7 +134,8 @@ export default function VfsEdgeActionModal() {
   // A flow, a transition or a deployment line is what it joins: only the class kinds can be swapped.
   const kindIsFixed =
     !isPackageRelation && !isUseCaseRelation &&
-    (!CLASS_RELATION_KINDS.includes(relation.kind) || !!deploymentElement(activeModel, relation.sourceId));
+    (!CLASS_RELATION_KINDS.includes(relation.kind) || !!deploymentElement(activeModel, relation.sourceId) ||
+      !!activeModel.objectInstances?.[relation.sourceId]);
 
   const sourceName = getElementName(activeModel, relation.sourceId);
   const targetName = getElementName(activeModel, relation.targetId);

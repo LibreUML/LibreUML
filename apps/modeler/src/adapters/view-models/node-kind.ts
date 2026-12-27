@@ -48,6 +48,7 @@ export type NodeKind =
   | 'deploymentNode'
   | 'artifact'
   | 'interfaceBall'
+  | 'objectInstance'
   | 'component';
 
 /** Every kind, for exhaustiveness checks over descriptor tables. */
@@ -89,6 +90,7 @@ export const ALL_NODE_KINDS: readonly NodeKind[] = [
   'deploymentNode',
   'artifact',
   'interfaceBall',
+  'objectInstance',
   'component',
 ] as const;
 

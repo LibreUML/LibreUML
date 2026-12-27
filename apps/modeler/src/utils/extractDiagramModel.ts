@@ -6,6 +6,7 @@
  */
 import type { DiagramView, SemanticModel } from '../core/domain/vfs/vfs.types';
 import { MODEL_ELEMENT_COLLECTIONS } from './mergeStandaloneModel';
+import { lineageOf } from '../store/objectModelOps';
 
 type Entry = Record<string, unknown>;
 
@@ -61,6 +62,10 @@ export function extractDiagramModel(view: DiagramView, model: SemanticModel): Se
     while (queue.length > 0) {
       const { collection, entry } = index.get(queue.pop()!)!;
       if (!MEMBER_LISTS.has(collection)) follow(entry);
+      // An object has the slots its class inherits, so the parents travel too.
+      if (collection === 'objectInstances' && entry.classifierId) {
+        lineageOf(model, entry.classifierId as string).forEach(include);
+      }
     }
     const before = included.size;
     for (const [id, { collection, entry }] of index) {

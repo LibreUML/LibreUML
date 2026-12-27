@@ -64,6 +64,7 @@ import {
   isComponentViewModel,
   isDeploymentViewModel,
   isInterfaceBallViewModel,
+  isObjectInstanceViewModel,
   isBoxHolder,
   isPseudostateViewModel,
   isArchElementViewModel,
@@ -198,6 +199,7 @@ export function resolveStereotype(vm: AnyNodeViewModel): stereotype {
   if (isStateViewModel(vm) || isPseudostateViewModel(vm)) return 'state_vertex';
   if (isDeploymentViewModel(vm)) return 'deployment_element';
   if (isInterfaceBallViewModel(vm)) return 'component_interface';
+  if (isObjectInstanceViewModel(vm)) return 'object_instance';
   if (isErEntityViewModel(vm)) return 'er_entity';
   if (isErRelationshipViewModel(vm)) return 'er_relationship';
   if (isErAttributeViewModel(vm)) return 'er_attribute';
@@ -617,6 +619,7 @@ export function useConnectionDraw({
       if (s === 'state_vertex' || t === 'state_vertex') {
         return s === t && canTransition(vertexKindOf(srcNode.data), vertexKindOf(tgtNode.data));
       }
+      if (s === 'object_instance' || t === 'object_instance') return s === t;
       if (s === 'component_interface' || t === 'component_interface') {
         // Either end may be the start: the line is turned to leave the component.
         return [srcNode, tgtNode].some((n) => isComponentViewModel(n.data));
@@ -804,7 +807,7 @@ export function useConnectionDraw({
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else if (ACTIVITY_STEREOTYPES.has(srcStereotype) || ACTIVITY_STEREOTYPES.has(tgtStereotype)) {
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
-              } else if (srcStereotype === 'component_interface' || tgtStereotype === 'component_interface') {
+              } else if (srcStereotype === 'object_instance' || srcStereotype === 'component_interface' || tgtStereotype === 'component_interface') {
                 if (computeSnapValidity(src.nodeId, tgtNodeId)) onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else if (srcStereotype === 'deployment_element' || tgtStereotype === 'deployment_element') {
                 // onConnect owns the deployment rules and their toasts.

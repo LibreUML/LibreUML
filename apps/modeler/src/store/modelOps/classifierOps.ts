@@ -25,7 +25,7 @@ export function replaceMembers(
   attributes: IRAttribute[],
   operations: IROperation[],
 ): void {
-  const removed = new Set<string>(owner.operationIds);
+  const removed = new Set<string>([...owner.operationIds, ...(owner.attributeIds ?? [])]);
   const names = new Map(owner.operationIds.map((id) => [id, model.operations[id]?.name]));
   for (const id of owner.attributeIds ?? []) delete model.attributes[id];
   for (const id of owner.operationIds) delete model.operations[id];
@@ -33,6 +33,7 @@ export function replaceMembers(
   for (const operation of operations) model.operations[operation.id] = operation;
   owner.attributeIds = attributes.map((a) => a.id);
   owner.operationIds = operations.map((o) => o.id);
+  for (const attribute of attributes) removed.delete(attribute.id);
   for (const operation of operations) {
     removed.delete(operation.id);
     const before = names.get(operation.id);

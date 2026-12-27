@@ -297,6 +297,7 @@ describe('node kind behaviour matrix', () => {
     artifact: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     component: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'holder' },
     interfaceBall: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
+    objectInstance: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     pseudostate: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
   };
 
@@ -331,7 +332,7 @@ describe('node kind behaviour matrix', () => {
       (k) => NODE_KIND_DESCRIPTORS[k].editor === 'openProps',
     );
     expect(deferring.sort()).toEqual(
-      ['actor', 'activation', 'archElement', 'domainEntity', 'erAttribute', 'erEntity', 'erRelationship', 'erSpecialization', 'systemBoundary', 'ucModule'].sort(),
+      ['actor', 'activation', 'archElement', 'domainEntity', 'erAttribute', 'erEntity', 'erRelationship', 'erSpecialization', 'objectInstance', 'systemBoundary', 'ucModule'].sort(),
     );
     expect(editors).toHaveLength(ALL_NODE_KINDS.length);
   });

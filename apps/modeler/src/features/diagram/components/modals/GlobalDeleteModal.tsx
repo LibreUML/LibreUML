@@ -15,6 +15,7 @@ import type {
   IRNode,
   IRArtifact,
   IRComponent,
+  IRObjectInstance,
   SemanticModel,
 } from "../../../../core/domain/vfs/vfs.types";
 import { deleteElement } from "../../actions/deleteElement";
@@ -31,7 +32,8 @@ type EditableElement =
   | { kind: "STATE"; data: IRStateVertex }
   | { kind: "DEPLOYMENT_NODE"; data: IRNode }
   | { kind: "ARTIFACT"; data: IRArtifact }
-  | { kind: "COMPONENT"; data: IRComponent };
+  | { kind: "COMPONENT"; data: IRComponent }
+  | { kind: "OBJECT_INSTANCE"; data: IRObjectInstance };
 
 function resolveElement(model: SemanticModel, id: string): EditableElement | null {
   if (model.classes[id]) return { kind: "CLASS", data: model.classes[id] };
@@ -44,6 +46,7 @@ function resolveElement(model: SemanticModel, id: string): EditableElement | nul
   if (model.nodes?.[id]) return { kind: "DEPLOYMENT_NODE", data: model.nodes[id] };
   if (model.artifacts?.[id]) return { kind: "ARTIFACT", data: model.artifacts[id] };
   if (model.components?.[id]) return { kind: "COMPONENT", data: model.components[id] };
+  if (model.objectInstances?.[id]) return { kind: "OBJECT_INSTANCE", data: model.objectInstances[id] };
   return null;
 }
 

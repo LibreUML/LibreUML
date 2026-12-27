@@ -53,6 +53,7 @@ export type ActiveModal =
   | "self-message-warning"
   | "control-flow-props"
   | "deployment-props"
+  | "object-props"
   | "deployment-line-props"
   | "state-props"
   | "transition-props"
@@ -129,6 +130,7 @@ interface UiStoreState {
   openControlFlowProps: (edgeId: string) => void;
   openStateProps: (elementId: string) => void;
   openDeploymentProps: (elementId: string) => void;
+  openObjectProps: (elementId: string) => void;
   openDeploymentLineProps: (relationId: string) => void;
   openTransitionProps: (relationId: string) => void;
   openStateMachineProps: (machineId: string) => void;
@@ -300,6 +302,7 @@ export const useUiStore = create<UiStoreState>((set) => ({
   openControlFlowProps: (edgeId) => set({ activeModal: "control-flow-props", editingId: edgeId }),
   openStateProps: (elementId) => set({ activeModal: "state-props", editingId: elementId }),
   openDeploymentProps: (elementId) => set({ activeModal: "deployment-props", editingId: elementId }),
+  openObjectProps: (elementId) => set({ activeModal: "object-props", editingId: elementId }),
   openDeploymentLineProps: (relationId) => set({ activeModal: "deployment-line-props", editingId: relationId }),
   openTransitionProps: (relationId) => set({ activeModal: "transition-props", editingId: relationId }),
   openStateMachineProps: (machineId) => set({ activeModal: "state-machine-props", editingId: machineId }),

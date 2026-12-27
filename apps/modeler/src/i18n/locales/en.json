@@ -174,7 +174,8 @@
       "dpEnvironment": "Execution environment",
       "dpArtifact": "Artifact",
       "dpComponent": "Component",
-      "cmInterface": "Interface"
+      "cmInterface": "Interface",
+      "obObject": "Object"
     },
     "connections": {
       "title": "Connections",
@@ -203,7 +204,8 @@
       "deploy": "«deploy»",
       "manifest": "«manifest»",
       "provides": "Provides",
-      "requires": "Requires"
+      "requires": "Requires",
+      "link": "Link"
     },
     "otherDiagram": "from another diagram",
     "fragments": {
@@ -251,7 +253,8 @@
       "state": "States",
       "deploymentNode": "Nodes",
       "artifact": "Artifacts",
-      "component": "Components"
+      "component": "Components",
+      "object": "Objects"
     }
   },
   "contextMenu": {
@@ -286,7 +289,8 @@
       "addDevice": "Add device",
       "addEnvironment": "Add execution environment",
       "addArtifact": "Add artifact",
-      "addComponent": "Add Component"
+      "addComponent": "Add Component",
+      "addObject": "Add object"
     },
     "node": {
       "duplicate": "Duplicate",
@@ -321,7 +325,8 @@
       "addReply": "Add Reply",
       "stateProperties": "Properties…",
       "deploymentProperties": "Properties",
-      "lifelineProperties": "Properties…"
+      "lifelineProperties": "Properties…",
+      "objectProperties": "Object properties"
     },
     "edge": {
       "reverse": "Reverse Direction ⇄",
@@ -1041,7 +1046,8 @@
       "STATE": "state",
       "DEPLOYMENT_NODE": "Node",
       "ARTIFACT": "Artifact",
-      "COMPONENT": "Component"
+      "COMPONENT": "Component",
+      "OBJECT_INSTANCE": "Object"
     }
   },
   "openFileModal": {
@@ -1538,6 +1544,10 @@
         "example": "`Orders` provides the interface `IOrders` (ball) and requires `IPayments` (socket), which `Billing` provides.",
         "iso_rules": "UML 2.5 §11.6: a component hides its insides and relates to others through its provided and required interfaces.",
         "image_alt": "UML Component Diagram"
+      },
+      "object_diagram": {
+        "title": "Object diagram",
+        "description": "A snapshot of the system at one moment: concrete objects, the values of their attributes and the links between them. It checks with examples that the class diagram says what you mean."
       }
     },
     "features": {
@@ -1700,6 +1710,11 @@
           "Between two components, use «Dependency»"
         ],
         "tip": "The Problems panel warns about interfaces that someone requires and nobody provides. These are the same components the deployment diagram uses."
+      },
+      "object_diagram": {
+        "title": "Objects and links",
+        "description": "Instances of the classes in the model, with their values.",
+        "how_to": "Drag a class from the explorer to create an object of it, or use the palette. Double-click the object to choose its class and give its attributes values. Join two objects to link them; Problems warns if no association of their classes allows it."
       }
     }
   },
@@ -3019,6 +3034,21 @@
       "notComponent": "These cannot be joined on a component diagram",
       "unnamed": "An element has no name",
       "unprovided": "Interface «{{name}}» is required but no component provides it"
+    }
+  },
+  "object": {
+    "kicker": "Object",
+    "name": "Object name",
+    "anonymous": "(anonymous)",
+    "classifier": "Class",
+    "noClassifier": "No class",
+    "noValue": "no value",
+    "noSlots": "No attributes to fill in. Choose a class that has attributes.",
+    "validation": {
+      "linksObjects": "A link joins two objects",
+      "unnamed": "The object has neither a name nor a class",
+      "unbackedLink": "No association of their classes allows the link between “{{from}}” and “{{to}}”",
+      "notInstantiable": "Only a class that is not abstract can have objects"
     }
   }
 }

@@ -5,6 +5,7 @@ import { buildActivityDiagramNodes } from './activityDiagramNodes';
 import { buildArchitectureDiagramNodes } from './architectureDiagram';
 import { buildClassDiagramNodes } from './classDiagramNodes';
 import { buildComponentDiagramNodes } from './componentDiagramNodes';
+import { buildObjectDiagramNodes } from './objectDiagramNodes';
 import { buildDomainModelNodes } from './domainModelNodes';
 import { buildErDiagramNodes } from './erDiagramNodes';
 import { buildSequenceDiagramNodes } from './sequenceDiagramNodes';
@@ -18,7 +19,7 @@ type NodeBuilder = (ctx: NodeBuilderContext) => VFSCanvasNode[];
 const NODE_BUILDERS: Partial<Record<string, NodeBuilder>> = {
   CLASS_DIAGRAM:     (ctx) => buildClassDiagramNodes(ctx) as VFSCanvasNode[],
   PACKAGE_DIAGRAM:   (ctx) => buildClassDiagramNodes(ctx) as VFSCanvasNode[],
-  OBJECT_DIAGRAM:    (ctx) => buildClassDiagramNodes(ctx) as VFSCanvasNode[],
+  OBJECT_DIAGRAM:    (ctx) => buildObjectDiagramNodes(ctx) as unknown as VFSCanvasNode[],
   USE_CASE_DIAGRAM:  (ctx) => buildUseCaseDiagramNodes(ctx) as VFSCanvasNode[],
   DOMAIN_MODEL_DIAGRAM: (ctx) => buildDomainModelNodes(ctx) as VFSCanvasNode[],
   SEQUENCE_DIAGRAM:  (ctx) => buildSequenceDiagramNodes(ctx) as VFSCanvasNode[],

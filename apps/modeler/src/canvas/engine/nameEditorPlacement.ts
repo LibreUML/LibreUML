@@ -16,6 +16,7 @@ import {
   isDeploymentNodeViewModel,
   isArtifactViewModel,
   isInterfaceBallViewModel,
+  isObjectInstanceViewModel,
   isComponentViewModel,
   isSystemBoundaryViewModel,
   isUCModuleViewModel,
@@ -68,6 +69,7 @@ export function nameEditorPlacement(
   }
   // The name line, under the keyword when there is one.
   if (isDeploymentNodeViewModel(vm)) return { x: x + 8, y: y + DP_PAD_Y + (NODE_KEYWORD[vm.nodeType] ? DP_LINE_H : 0) - 3 };
+  if (isObjectInstanceViewModel(vm)) return { x: x + 8, y: y + 6 };
   if (isInterfaceBallViewModel(vm)) return { x: x - 40, y: y + BALL_SIZE };
   if (isArtifactViewModel(vm) || isComponentViewModel(vm)) return { x: x + 8, y: y + DP_PAD_Y + DP_LINE_H - 3 };
   // The caption sits below the pin square.

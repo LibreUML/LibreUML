@@ -5,6 +5,7 @@ import { VFS_DROP_CONFIG } from './dropConfig';
 import { placePackage, placePackageHierarchy } from '../../features/diagram/services/packagePlacement';
 import { dropPackage } from '../../features/diagram/services/packageDrop';
 import { dropAsLifeline } from '../../features/diagram/services/lifelineDrop';
+import { dropAsObject } from '../../features/diagram/services/objectDrop';
 import { getPackageShapeSize } from '../shapes/PackageShape';
 import type { PackageViewModel } from '../../adapters/view-models/node.view-model';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +37,12 @@ export const DRAG_TYPE_NEW = 'application/libreuml-node' as const;
 export const DRAG_TYPE_EXISTING = 'application/libreuml-existing-node' as const;
 export const DRAG_TYPE_PACKAGE = 'application/libreuml-package' as const;
 export const SIDEBAR_DND_TYPE = 'application/libreuml-sidebar-class' as const;
+
+/** The element a package explorer drag carries, if it is one. */
+function draggedElementId(raw: string): string {
+  try { return (JSON.parse(raw) as { elementId?: string }).elementId ?? ''; }
+  catch { return ''; }
+}
 
 export interface UseKonvaDnDParams {
   stageRef: React.RefObject<Konva.Stage | null>;
@@ -647,6 +654,14 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
         const outcome = dropPackage({ activeTabId, packageFullPath: packageData, position });
         if (outcome.kind === 'already-drawn') showToast(i18n.t('toast.packageOnCanvasDrag', { name: packageData }));
         if (outcome.kind === 'ask') setHierarchyModal({ isOpen: true, ...outcome.question });
+        return;
+      }
+
+      // A class dropped on an object diagram is an object of it, from either explorer.
+      const dragged = event.dataTransfer.getData(DRAG_TYPE_EXISTING) || draggedElementId(event.dataTransfer.getData(SIDEBAR_DND_TYPE));
+      const asObject = activeTabId && dragged ? dropAsObject(activeTabId, dragged, point) : null;
+      if (asObject) {
+        if (asObject === 'refused') showToast(i18n.t('object.validation.notInstantiable'));
         return;
       }
 

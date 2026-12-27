@@ -47,7 +47,7 @@ const DIAGRAM_TYPE_CONFIG: DiagramTypeConfig[] = [
   { type: "COMPONENT_DIAGRAM",     icon: Puzzle,          enabled: true  },
   { type: "DEPLOYMENT_DIAGRAM",    icon: Server,          enabled: true  },
   { type: "PACKAGE_DIAGRAM",       icon: Package,         enabled: false },
-  { type: "OBJECT_DIAGRAM",        icon: Database,        enabled: false },
+  { type: "OBJECT_DIAGRAM",        icon: Database,        enabled: true  },
 ];
 
 interface CreateFileModalProps {

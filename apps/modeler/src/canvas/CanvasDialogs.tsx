@@ -9,6 +9,7 @@ import ExtendEdgePropsModal from '../features/diagram/components/modals/ExtendEd
 import ControlFlowPropsModal from '../features/diagram/components/modals/ControlFlowPropsModal';
 import StateMachineModals from '../features/diagram/components/modals/StateMachineModals';
 import DeploymentModals from '../features/diagram/components/modals/DeploymentModals';
+import ObjectModals from '../features/diagram/components/modals/ObjectModals';
 import DomainEntityPropsModal from '../features/diagram/components/modals/DomainEntityPropsModal';
 import ErEntityPropsModal from '../features/diagram/components/modals/ErEntityPropsModal';
 import ErRelationshipPropsModal from '../features/diagram/components/modals/ErRelationshipPropsModal';
@@ -47,6 +48,7 @@ export default function CanvasDialogs({ locateLine }: { locateLine: ComponentPro
       <ControlFlowPropsModal />
       <StateMachineModals />
       <DeploymentModals />
+      <ObjectModals />
       <DomainEntityPropsModal />
       <ErEntityPropsModal />
       <ErRelationshipPropsModal />

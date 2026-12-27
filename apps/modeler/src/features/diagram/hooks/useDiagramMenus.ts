@@ -453,6 +453,13 @@ export const useDiagramMenus = ({
             { label: t("contextMenu.pane.cleanCanvas"),     onClick: onClearCanvas, danger: true },
           ];
         }
+        if (diagramType === "OBJECT_DIAGRAM") {
+          return [
+            { label: t("contextMenu.pane.addObject"),   onClick: () => onAddFromPalette("ob_object", pos()) },
+            { label: t("contextMenu.pane.addNote"),     onClick: () => addVFSNode("NOTE", pos()) },
+            { label: t("contextMenu.pane.cleanCanvas"), onClick: onClearCanvas, danger: true },
+          ];
+        }
         if (diagramType === "COMPONENT_DIAGRAM") {
           const add = (stereotype: stereotype) => () => onAddFromPalette(stereotype, pos());
           return [
@@ -614,13 +621,14 @@ export const useDiagramMenus = ({
           || (!!effectiveType?.startsWith("SM_") && effectiveType !== "SM_STATE");
         const isStateType = effectiveType === "SM_STATE";
         const isDeploymentType = ["DEPLOYMENT_NODE", "ARTIFACT", "COMPONENT"].includes(effectiveType ?? "");
+        const isObjectType = effectiveType === "OBJECT_INSTANCE";
         const isNodeExternal = getIsNodeExternal(nodeId);
 
         const baseOptions: { label: string; onClick: () => void; danger?: boolean; icon?: string }[] = [];
 
         if (!isPackageType && !isNoteType && !isLifelineType && !isActivityPartitionType && !isLabellessActivityType && !isErType) {
           baseOptions.push({
-            label: (isStateType || isDeploymentType || isUseCaseNodeType || isDomainEntityType || isActivityActionType || isActivityObjectNodeType || isActivityPinType || isActivityStructuredType) ? t("contextMenu.node.rename") : t("contextMenu.node.edit"),
+            label: (isStateType || isDeploymentType || isObjectType || isUseCaseNodeType || isDomainEntityType || isActivityActionType || isActivityObjectNodeType || isActivityPinType || isActivityStructuredType) ? t("contextMenu.node.rename") : t("contextMenu.node.edit"),
             onClick: () => onEditNode(nodeId),
           });
         }
@@ -631,6 +639,16 @@ export const useDiagramMenus = ({
             baseOptions.push({
               label: t("contextMenu.node.stateProperties"),
               onClick: () => useUiStore.getState().openStateProps(elementId),
+            });
+          }
+        }
+
+        if (isObjectType) {
+          const elementId = getElementId(nodeId);
+          if (elementId) {
+            baseOptions.push({
+              label: t("contextMenu.node.objectProperties"),
+              onClick: () => useUiStore.getState().openObjectProps(elementId),
             });
           }
         }

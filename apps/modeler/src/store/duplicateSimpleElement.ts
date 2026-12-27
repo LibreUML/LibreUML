@@ -1,12 +1,12 @@
 /**
  * Duplicating the elements that are one record, with nothing of theirs stored
- * apart: actors, use cases, system boundaries and activity nodes.
+ * apart: actors, use cases, system boundaries, activity nodes and objects.
  */
 
 import type { SemanticModel } from '../core/domain/vfs/vfs.types';
 import { withoutClassLink } from './modelOps/classLink';
 
-const SIMPLE = ['actors', 'useCases', 'systemBoundaries', 'activityNodes'] as const;
+const SIMPLE = ['actors', 'useCases', 'systemBoundaries', 'activityNodes', 'objectInstances'] as const;
 
 type Named = { id: string; name: string };
 

@@ -36,6 +36,7 @@ import type {
   IRStateVertex,
   IRNode,
   IRArtifact,
+  IRObjectInstance,
   IRComponent,
   IRErAttribute,
   IRErRelationship,
@@ -264,6 +265,13 @@ export function resolvedElementToDomainNode(
         documentation: n.documentation, createdAt: NOW, updatedAt: NOW,
       } as DomainNode;
     }
+    case 'OBJECT_INSTANCE': {
+      const o = element as IRObjectInstance;
+      return {
+        id: o.id, type: 'OBJECT_INSTANCE', name: o.name, classifierId: o.classifierId,
+        createdAt: NOW, updatedAt: NOW,
+      } as unknown as DomainNode;
+    }
     case 'ARTIFACT': {
       const a = element as IRArtifact;
       return {
@@ -306,6 +314,7 @@ const PASSTHROUGH_EDGE_KINDS: Partial<Record<DiagramType, Set<string>>> = {
   STATE_MACHINE_DIAGRAM: new Set(['TRANSITION']),
   DEPLOYMENT_DIAGRAM: new Set(['ASSOCIATION', 'DEPLOYMENT', 'MANIFESTATION', 'DEPENDENCY']),
   COMPONENT_DIAGRAM: new Set(['REALIZATION', 'USAGE', 'DEPENDENCY']),
+  OBJECT_DIAGRAM: new Set(['ASSOCIATION']),
 };
 
 /**
