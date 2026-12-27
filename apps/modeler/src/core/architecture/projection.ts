@@ -67,6 +67,11 @@ export interface ProjectOptions {
    * parent just because its end was hidden.
    */
   hidden?: readonly string[];
+  /**
+   * What a partial view is for. It shows these, and whoever outside the scope
+   * talks to them; anything else of the level is left out, now and later.
+   */
+  only?: readonly string[];
   /** The story told, on a level that tells one. */
   scenarioId?: string | null;
 }
@@ -100,13 +105,23 @@ export function project(
   const focus = !!level.focus && scope !== null;
   const members = focus ? [scope!] : membersOf(model, viewpoint, level, scope);
   const neighbours = scope ? neighboursOf(model, level, scope, options.pinned ?? []) : [];
+  // Lines are worked out with everything present and then filtered.
+  const lines = liftRelations(model, [...members, ...neighbours], focus ? null : scope);
   const hidden = new Set(options.hidden ?? []);
+  if (options.only) {
+    const chosen = new Set(options.only);
+    const kept = new Set(members.filter((e) => chosen.has(e.id)).map((e) => e.id));
+    // Around the one subject of a diagram everything talks to it: only the chosen stay.
+    const talks = new Set(focus ? [] : lines.flatMap((r) => [
+      ...(kept.has(r.sourceId) ? [r.targetId] : []), ...(kept.has(r.targetId) ? [r.sourceId] : []),
+    ]));
+    for (const e of members) if (!kept.has(e.id)) hidden.add(e.id);
+    for (const e of neighbours) if (!chosen.has(e.id) && !talks.has(e.id)) hidden.add(e.id);
+  }
   // The subject of a diagram cannot be taken off it.
   if (focus) hidden.delete(scope!.id);
   const visible = (e: ArchElement) => !hidden.has(e.id);
-  // Lines are worked out with everything present and then filtered.
-  const relations = liftRelations(model, [...members, ...neighbours], focus ? null : scope)
-    .filter((r) => !hidden.has(r.sourceId) && !hidden.has(r.targetId));
+  const relations = lines.filter((r) => !hidden.has(r.sourceId) && !hidden.has(r.targetId));
 
   return {
     ok: true,
@@ -186,18 +201,23 @@ function projectNested(
 ): ProjectionResult {
   const types = new Set(level.memberTypes);
   const hidden = new Set(options.hidden ?? []);
+  // A chosen box comes with what holds it and with what it holds.
+  const chosen = options.only && new Set(options.only);
+  const holding = new Set([...(chosen ?? [])].flatMap((id) => ancestorsOf(model, id).map((a) => a.id)));
   const children = childIndex(model);
   const members: ArchElement[] = [];
   const seen = new Set([scope.id]);
-  const walk = (holder: string) => {
+  const walk = (holder: string, whole: boolean) => {
     for (const e of children.get(holder) ?? []) {
       if (seen.has(e.id) || hidden.has(e.id) || !types.has(e.type)) continue;
+      const all = whole || !!chosen?.has(e.id);
+      if (!all && !holding.has(e.id)) continue;
       seen.add(e.id);
       members.push(e);
-      walk(e.id);
+      walk(e.id, all);
     }
   };
-  walk(scope.id);
+  walk(scope.id, !chosen);
 
   return {
     ok: true,

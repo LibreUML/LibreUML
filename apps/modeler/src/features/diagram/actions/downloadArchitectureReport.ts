@@ -40,6 +40,7 @@ export function buildArchitectureReport(strings?: ReportStrings): { fileName: st
         level: view?.archLevel ?? 'CONTEXT',
         scopeId: view?.archScopeId ?? null,
         hiddenIds: Object.keys(view?.archHidden ?? {}),
+        onlyIds: view?.archOnly,
       };
     });
 

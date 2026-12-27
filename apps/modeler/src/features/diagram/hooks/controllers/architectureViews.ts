@@ -15,6 +15,8 @@ export interface ArchViewRef {
   /** The element it opens. Absent on the landscape and on a scenario. */
   scopeId?: string;
   scenarioId?: string;
+  /** It shows part of its level (see `DiagramView.archOnly`). */
+  partial?: boolean;
 }
 
 type Nodes = Record<string, VFSFolder | VFSFile>;
@@ -30,7 +32,9 @@ export function archViewOf(node: VFSFolder | VFSFile | undefined): ArchViewRef |
   const view = contentOf(file);
   if (file.diagramType === 'ARCHITECTURE_DIAGRAM') {
     if (view.archScenarioId) return { file, level: 'DYNAMIC', scenarioId: view.archScenarioId };
-    return { file, level: (view.archLevel ?? 'CONTEXT') as ViewLevel, scopeId: view.archScopeId };
+    return {
+      file, level: (view.archLevel ?? 'CONTEXT') as ViewLevel, scopeId: view.archScopeId, ...(view.archOnly ? { partial: true } : {}),
+    };
   }
   return file.diagramType === 'CLASS_DIAGRAM' && view.archCodeOf ? { file, level: 'CODE', scopeId: view.archCodeOf } : null;
 }
@@ -44,8 +48,18 @@ export function archViews(nodes: Nodes): ArchViewRef[] {
 
 // ── Names ────────────────────────────────────────────────────────────────────
 
+/** A partial view is named after what it is about: `Shop · Web, Payments +2`. */
+export function partialViewName(view: Pick<DiagramView, 'archOnly' | 'archScopeId'>, model: SemanticModel): string | null {
+  const names = (view.archOnly ?? []).flatMap((id) => model.archElements?.[id]?.name ?? []);
+  if (names.length === 0) return null;
+  const about = names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', ');
+  const scope = view.archScopeId ? model.archElements?.[view.archScopeId]?.name : undefined;
+  return scope ? `${scope} · ${about}` : about;
+}
+
 /** The name a view takes from what it shows; null for one only its author names. */
 export function derivedViewName(ref: ArchViewRef, model: SemanticModel): string | null {
+  if (ref.partial) return partialViewName(contentOf(ref.file), model);
   if (ref.level === 'DYNAMIC') return model.archScenarios?.[ref.scenarioId!]?.name ?? null;
   if (ref.level === 'CONTEXT') return null;
   const element = ref.scopeId ? model.archElements?.[ref.scopeId] : undefined;
@@ -86,6 +100,20 @@ export function planViewRenames(nodes: Nodes, model: SemanticModel): ViewRename[
   });
 }
 
+/** What a partial view repeats of the view of its whole level, if the project has one. */
+export function drawnOnWholeLevel(nodes: Nodes, file: VFSFile): Set<string> {
+  const ref = archViewOf(file);
+  const whole = ref?.partial ? archViews(nodes).find((v) => !v.partial && v.level === ref.level && v.scopeId === ref.scopeId) : undefined;
+  return new Set(whole ? (contentOf(whole.file).nodes ?? []).map((n) => n.elementId) : []);
+}
+
+/** A partial view's name where its scope has just been said. */
+function shortPartName(ref: ArchViewRef, model: SemanticModel): string {
+  const scope = ref.scopeId ? model.archElements?.[ref.scopeId]?.name : undefined;
+  const automatic = derivedViewName(ref, model) === ref.file.name;
+  return scope && automatic ? ref.file.name.slice(scope.length + ' · '.length) : ref.file.name;
+}
+
 // ── Path ─────────────────────────────────────────────────────────────────────
 
 /** The element and its owners, outermost first: system, container, component. */
@@ -115,11 +143,14 @@ export function archPath(nodes: Nodes, model: SemanticModel, fileId: string): Pa
   const here = views.find((v) => v.file.id === fileId);
   if (!here) return [];
 
-  const landscape = here.level === 'CONTEXT' ? here : views.find((v) => v.level === 'CONTEXT');
+  const landscape = here.level === 'CONTEXT' && !here.partial ? here : views.find((v) => v.level === 'CONTEXT' && !v.partial);
   const steps: PathStep[] = landscape
     ? [{ key: 'landscape', label: landscape.file.name, level: 'CONTEXT', fileId: landscape.file.id, current: landscape === here }]
     : [];
-  if (here.level === 'CONTEXT') return steps;
+  // A partial view is a step below the level it takes part of.
+  const label = here.partial ? shortPartName(here, model) : here.file.name;
+  const last: PathStep = { key: here.file.id, label, level: here.level, fileId: here.file.id, current: true };
+  if (here.level === 'CONTEXT') return here.partial ? [...steps, last] : steps;
 
   const chain = lineage(model, here.scopeId);
   const levels: { element: ArchElement; level: ViewLevel }[] = [];
@@ -131,14 +162,14 @@ export function archPath(nodes: Nodes, model: SemanticModel, fileId: string): Pa
     if (here.level === 'CODE' && component) levels.push({ element: component, level: 'CODE' });
   }
   if (levels.length === 0) {
-    return [...steps, { key: here.file.id, label: here.file.name, level: here.level, fileId: here.file.id, current: true }];
+    return [...steps, last];
   }
 
   let named: string | undefined;
   for (const { element, level } of levels) {
-    const existing = level === here.level && element.id === here.scopeId
+    const existing = level === here.level && element.id === here.scopeId && !here.partial
       ? here
-      : views.find((v) => v.level === level && v.scopeId === element.id);
+      : views.find((v) => v.level === level && v.scopeId === element.id && !v.partial);
     const levelName = level === 'CODE' ? '' : i18n.t(`architecture.level.${level}`);
     // The element is named once; the steps that stay on it say only the level.
     const label = level === 'CODE'
@@ -147,7 +178,7 @@ export function archPath(nodes: Nodes, model: SemanticModel, fileId: string): Pa
     named = element.id;
     steps.push({ key: `${level}:${element.id}`, label, level, elementId: element.id, fileId: existing?.file.id, current: existing === here });
   }
-  return steps;
+  return here.partial ? [...steps, last] : steps;
 }
 
 // ── Tree ─────────────────────────────────────────────────────────────────────
@@ -195,6 +226,7 @@ export function archTree(nodes: Nodes, model: SemanticModel): ArchTree {
   };
   /** Under its system a view needs only say its level, unless it was renamed. */
   const short = (ref: ArchViewRef, element: ArchElement | undefined) => {
+    if (ref.partial) return shortPartName(ref, model);
     if (derivedViewName(ref, model) !== ref.file.name) return ref.file.name;
     if (ref.level === 'DYNAMIC') return ref.file.name;
     if (ref.level === 'CODE') return i18n.t('architecture.tree.code', { name: element?.name });

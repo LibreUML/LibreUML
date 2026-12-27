@@ -2194,7 +2194,12 @@
       "definition": "Ir a su definición",
       "addInstance": "Añadir instancia…",
       "moveTo": "Mover a {{name}}",
-      "viewCode": "Ver código"
+      "viewCode": "Ver código",
+      "part": "Vista aparte de {{name}} y lo que se conecta con él",
+      "partOf_one": "Vista aparte con el seleccionado",
+      "partOf_other": "Vista aparte con los {{count}} seleccionados",
+      "widen_one": "Traer 1 que se conecta con él",
+      "widen_other": "Traer {{count}} que se conectan con él"
     },
     "delete": {
       "title": "Eliminar del modelo",
@@ -2268,7 +2273,8 @@
         "step": "Paso, numerado en orden",
         "DEPLOYMENT_NODE": "Nodo de despliegue",
         "INFRA_NODE": "Nodo de infraestructura"
-      }
+      },
+      "partial": "vista parcial"
     },
     "problems": {
       "UNKNOWN_VIEWPOINT": "«{{name}}» usa un punto de vista desconocido ({{viewpoint}}).",

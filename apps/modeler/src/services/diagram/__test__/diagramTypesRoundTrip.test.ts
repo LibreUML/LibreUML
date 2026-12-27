@@ -64,6 +64,20 @@ const CASES: Case[] = [
     expected: { archElements: 2, archRelations: 1 },
   },
   {
+    // Part of a level: what it is for travels, even while it is not drawn.
+    type: 'ARCHITECTURE_DIAGRAM',
+    model: {
+      archElements: {
+        shop: { id: 'shop', viewpoint: 'C4', type: 'SYSTEM', name: 'Shop' },
+        web: { id: 'web', viewpoint: 'C4', type: 'CONTAINER', name: 'Web', parentId: 'shop' },
+        api: { id: 'api', viewpoint: 'C4', type: 'CONTAINER', name: 'Api', parentId: 'shop' },
+        mail: { id: 'mail', viewpoint: 'C4', type: 'CONTAINER', name: 'Mail', parentId: 'shop' },
+      },
+    },
+    view: { archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'shop', archOnly: ['web', 'api'], nodes: [node('web')], edges: [] },
+    expected: { archElements: 3 },
+  },
+  {
     // A story: the scenario, who takes part and what contains them all travel.
     type: 'ARCHITECTURE_DIAGRAM',
     model: {
@@ -285,6 +299,9 @@ describe.each(CASES)('$type on its own', (c) => {
       for (const e of told.edges) {
         for (const id of e.relationId.match(/^(agg|step):(.+)>(.+)$/)?.slice(2) ?? []) expect(target.archElements![id], e.relationId).toBeDefined();
       }
+      // What a partial view is for follows the new ids.
+      const named = (ids: string[] = [], from: Partial<SemanticModel>) => ids.map((id) => from.archElements![id].name);
+      expect(named(told.archOnly, target)).toEqual(named(c.view.archOnly, c.model as Partial<SemanticModel>));
       // Copies still name their originals, wherever both landed.
       const copies = Object.values(target.archElements ?? {}).filter((e) => e.instanceOf !== undefined);
       for (const copy of copies) expect(target.archElements![copy.instanceOf!].name).toBe(copy.name);

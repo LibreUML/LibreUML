@@ -28,6 +28,16 @@ const markOf = (page: Page, name: string) =>
     return { x: box.left + rect.x + rect.width / 2, y: box.top + rect.y + rect.height / 2 };
   }, name);
 
+/** The middle of the name on a box, whatever the box is called inside. */
+const boxOf = (page: Page, name: string) =>
+  page.evaluate((wanted) => {
+    const stage = (window as unknown as { Konva: { stages: Stage[] } }).Konva.stages[0];
+    const text = stage.find('Text').find((t) => t.text() === wanted) as unknown as { getClientRect: () => { x: number; y: number; width: number; height: number } };
+    const rect = text.getClientRect();
+    const box = stage.container().getBoundingClientRect();
+    return { x: box.left + rect.x + rect.width / 2, y: box.top + rect.y + rect.height / 2 };
+  }, name);
+
 const markCount = (page: Page) =>
   page.evaluate(() => (window as unknown as { Konva: { stages: Stage[] } }).Konva.stages[0].find('.editor-only').length);
 
@@ -117,4 +127,64 @@ test('the way-in mark is not part of the exported picture', async ({ page }) => 
   // Taking the marks away changes nothing in the picture: they were never in it.
   await page.evaluate(() => (window as unknown as { Konva: { stages: Stage[] } }).Konva.stages[0].find('.editor-only').forEach((n) => n.destroy()));
   expect(await exportSvg(page)).toBe(exported);
+});
+
+test('several boxes are shown apart in a view of their own, which can grow', async ({ page }) => {
+  await page.evaluate(() => {
+    const at = { createdAt: 1, updatedAt: 1 };
+    const element = (id: string, type: string, name: string, parentId?: string) => ({ id, viewpoint: 'C4', type, name, ...(parentId ? { parentId } : {}) });
+    const uses = (id: string, sourceId: string, targetId: string) => ({ id, viewpoint: 'C4', type: 'USES', sourceId, targetId, label: id });
+    const by = (all: { id: string }[]) => Object.fromEntries(all.map((x) => [x.id, x]));
+    const model = {
+      id: 'm', name: 'M', version: '1.0.0', packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {}, attributes: {}, operations: {},
+      actors: {}, useCases: {}, activityNodes: {}, objectInstances: {}, components: {}, nodes: {}, artifacts: {}, relations: {}, ...at,
+      archElements: by([
+        element('shop', 'SYSTEM', 'Shop'), element('bank', 'SYSTEM', 'Bank'), element('web', 'CONTAINER', 'Web', 'shop'),
+        element('api', 'CONTAINER', 'API', 'shop'), element('pay', 'CONTAINER', 'Payments', 'shop'),
+      ]),
+      archRelations: by([uses('asks', 'web', 'api'), uses('charges', 'api', 'pay'), uses('pays', 'pay', 'bank')]),
+    };
+    const place = (id: string, x: number, y: number) => ({ id: `vn-${id}`, elementId: id, x, y });
+    const file = {
+      id: 'all', name: 'Shop · Containers', parentId: null, type: 'FILE', extension: '.luml', diagramType: 'ARCHITECTURE_DIAGRAM', isExternal: false,
+      standalone: false, ...at, content: {
+        diagramId: 'all', archViewpoint: 'C4', archLevel: 'CONTAINER', archScopeId: 'shop', edges: [],
+        nodes: [place('web', 40, 60), place('api', 40, 260), place('pay', 300, 260), place('bank', 300, 520)],
+      },
+    };
+    (window.__libreumlE2E as unknown as { loadArchitecture: (p: unknown, m: unknown, f: string) => void })
+      .loadArchitecture({ id: 'p', projectName: 'P', version: '1.0.0', domainModelId: 'm', nodes: { all: file }, ...at }, model, 'all');
+  });
+  await expect.poll(async () => (await nodeRect(page, 'vn-pay'))?.width ?? 0).toBeGreaterThan(0);
+  await page.getByRole('button', { name: 'No thanks' }).click().catch(() => {});
+  const names = () => page.evaluate(() => {
+    const all = (window.__libreumlE2E as unknown as { stageTexts: () => string[] }).stageTexts();
+    return ['Web', 'API', 'Payments', 'Bank'].filter((n) => all.includes(n));
+  });
+  await expect.poll(names).toEqual(['Web', 'API', 'Payments', 'Bank']);
+
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    const [api, pay] = [await boxOf(page, 'API'), await boxOf(page, 'Payments')];
+    await page.mouse.click(api.x, api.y);
+    await page.keyboard.down('Control');
+    await page.mouse.click(pay.x, pay.y);
+    await page.keyboard.up('Control');
+    await page.getByRole('button', { name: 'Separate view with the 2 selected' }).click({ timeout: 1000 });
+  }).toPass();
+  const path = page.getByTestId('arch-path');
+  await expect(path.locator('[aria-current="page"]')).toHaveText('API, Payments');
+  await expect.poll(names).toEqual(['API', 'Payments', 'Bank']);
+  expect(await exportSvg(page)).toContain('Container diagram: Shop (partial view)');
+
+  await expect(async () => {
+    const at = await boxOf(page, 'API');
+    await page.mouse.click(at.x, at.y, { button: 'right' });
+    await page.getByText('Bring in 1 that connects to it').click({ timeout: 1000 });
+  }).toPass();
+  await expect.poll(names).toEqual(['Web', 'API', 'Payments', 'Bank']);
+  await page.keyboard.press('Control+z');
+  await expect.poll(names).toEqual(['API', 'Payments', 'Bank']);
+  await path.getByRole('button', { name: 'Containers' }).click();
+  await expect.poll(names).toEqual(['Web', 'API', 'Payments', 'Bank']);
 });

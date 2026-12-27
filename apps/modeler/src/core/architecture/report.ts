@@ -15,6 +15,8 @@ export interface ReportDiagram extends DiagramRef {
   scopeId: string | null;
   /** Elements taken off the diagram: the drawing does not show them either. */
   hiddenIds?: string[];
+  /** What a partial view is for. */
+  onlyIds?: string[];
 }
 
 export interface ReportStrings {
@@ -67,8 +69,9 @@ const times = (e: ArchElement) => (e.replicas && e.replicas > 1 ? ` ×${e.replic
 /** One diagram as a Mermaid flowchart, or null when its level or scope no longer holds. */
 export function mermaidOf(model: ArchitectureModel, diagram: ReportDiagram, s: ReportStrings): string | null {
   const result = project(model, diagram.viewpoint, diagram.level, diagram.scopeId, undefined, {
-    pinned: diagram.elementIds,
+    pinned: diagram.onlyIds ?? diagram.elementIds,
     hidden: diagram.hiddenIds,
+    only: diagram.onlyIds,
   });
   if (!result.ok) return null;
   const { members, neighbours, relations, scope, focus, nested } = result.projection;

@@ -33,6 +33,7 @@ import { useWorkspaceStore } from '../../../../store/workspace.store';
 import { useToastStore } from '../../../../store/toast.store';
 import { archErrorText } from './archErrorText';
 import { openArchView } from './openArchView';
+import { archViews, partialViewName } from './architectureViews';
 import { canShowCode, openComponentCode, tracedCode } from './architectureCode';
 import i18n from 'i18next';
 import type { VFSFile } from '../../../../core/domain/vfs/vfs.types';
@@ -64,6 +65,7 @@ export function projectArchitectureView(view: DiagramView, model: SemanticModel)
     {
       pinned: view.nodes.map((n) => n.elementId).filter(Boolean),
       hidden: Object.keys(view.archHidden ?? {}),
+      only: view.archOnly,
       scenarioId: view.archScenarioId,
     },
   );
@@ -369,7 +371,7 @@ export function createArchElement(
   }
 
   const node: ViewNode = { id: crypto.randomUUID(), elementId, x: position.x, y: position.y };
-  const draw = (draft: VFSStoreState) => { draftView(draft, fileId)?.nodes.push(node); };
+  const draw = (draft: VFSStoreState) => drawOn(draftView(draft, fileId), node);
   if (file.standalone) {
     withUndo('vfs', 'Add Element', fileId, (draft) => {
       const own = draftFile(draft, fileId)?.localModel;
@@ -453,14 +455,9 @@ export function openArchitectureLevel(elementId: string, levelId: string): void 
   if (!el) return;
   if (!archLevelsOpenedBy(el).includes(levelId)) return;
 
-  const existing = Object.values(project.nodes).find(
-    (n): n is VFSFile =>
-      n.type === 'FILE' &&
-      (n as VFSFile).diagramType === 'ARCHITECTURE_DIAGRAM' &&
-      isViewOf((n as VFSFile).content, levelId, elementId),
-  );
+  const existing = archViews(project.nodes).find((v) => !v.partial && v.level === levelId && v.scopeId === elementId);
   if (existing) {
-    openArchView(existing.id);
+    openArchView(existing.file.id);
     return;
   }
 
@@ -671,7 +668,9 @@ export function placeArchElement(
   };
   const { [elementId]: _back, ...stillHidden } = view.archHidden ?? {};
   void _back;
-  const next: DiagramView = { ...view, nodes: [...view.nodes, node], archHidden: stillHidden };
+  const next: DiagramView = {
+    ...view, nodes: [...view.nodes, node], archHidden: stillHidden, ...(view.archOnly ? { archOnly: [...view.archOnly, elementId] } : {}),
+  };
   const projection = projectArchitectureView(next, model);
   const admitted = !!projection && [...projection.members, ...projection.neighbours].some((e) => e.id === elementId);
   if (!admitted) return 'notShown';
@@ -728,7 +727,7 @@ function placeArchInstance(fileId: string, originalId: string, position: { x: nu
   if (!planned.ok) return 'notShown';
 
   const node: ViewNode = { id: crypto.randomUUID(), elementId, x: position.x, y: position.y };
-  const draw = (draft: VFSStoreState) => { draftView(draft, fileId)?.nodes.push(node); };
+  const draw = (draft: VFSStoreState) => drawOn(draftView(draft, fileId), node);
   if (file.standalone) {
     withUndo('vfs', 'Add Instance', fileId, (draft) => {
       const own = draftFile(draft, fileId)?.localModel;
@@ -800,6 +799,77 @@ function withContents(file: { view: DiagramView; model: SemanticModel }, chosen:
     return false;
   };
   return file.view.nodes.filter((n) => under(n.id));
+}
+
+// ── Partial views ────────────────────────────────────────────────────────────
+
+/** Whether part of this diagram can be shown apart: it needs the project, and a level that is not one story. */
+export function canShowPart(fileId: string): boolean {
+  const file = archFile(fileId);
+  return !!file && !file.standalone && !levelOf(file.view)?.scenario;
+}
+
+/** What a line of this level joins to an element, whether this diagram shows it or not. */
+export function relatedOnLevel(fileId: string, elementId: string): string[] {
+  const file = archFile(fileId);
+  const whole = file && projectArchitectureView({ ...file.view, archOnly: undefined, archHidden: undefined }, file.model);
+  const others = (whole?.relations ?? []).flatMap((r) =>
+    (r.sourceId === elementId ? [r.targetId] : r.targetId === elementId ? [r.sourceId] : []));
+  return [...new Set(others)];
+}
+
+/** What is related to an element and this partial view does not show. */
+export function missingAround(fileId: string, elementId: string): string[] {
+  const file = archFile(fileId);
+  if (!file?.view.archOnly) return [];
+  const drawn = new Set(file.view.nodes.map((n) => n.elementId));
+  return relatedOnLevel(fileId, elementId).filter((id) => !drawn.has(id));
+}
+
+/** Brings more of the level into a partial view, in one step. */
+export function widenView(fileId: string, elementIds: readonly string[]): void {
+  const file = archFile(fileId);
+  if (!file?.view.archOnly || elementIds.length === 0) return;
+  const archHidden = { ...file.view.archHidden };
+  for (const id of elementIds) delete archHidden[id];
+  const next: DiagramView = { ...file.view, archHidden, archOnly: [...new Set([...file.view.archOnly, ...elementIds])] };
+  writeView(fileId, 'Add to Diagram', reconcileArchitectureView(next, file.model) ?? next);
+}
+
+/**
+ * Opens a new view of the same level that is only about some of its elements.
+ * They stay where they were; the view of the whole level is not touched.
+ */
+export function openPartOfView(fileId: string, elementIds: readonly string[]): string | null {
+  const file = archFile(fileId);
+  const project = useVFSStore.getState().project;
+  const chosen = elementIds.filter((id) => file?.model.archElements?.[id]);
+  if (!file || !project || !canShowPart(fileId) || chosen.length === 0) return null;
+
+  // The same part asked for twice is the same view.
+  const asked = [...chosen].sort().join();
+  const existing = archViews(project.nodes).find((v) => {
+    const view = v.file.content as DiagramView;
+    return v.partial && v.level === (file.view.archLevel ?? DEFAULT_ARCH_LEVEL) && v.scopeId === file.view.archScopeId
+      && [...view.archOnly!].sort().join() === asked;
+  });
+  if (existing) {
+    openArchView(existing.file.id);
+    return existing.file.id;
+  }
+
+  const { archHidden: _hidden, ...from } = file.view;
+  void _hidden;
+  const fresh = <T extends { id: string }>(items: readonly T[]) => items.map((item) => ({ ...structuredClone(item), id: crypto.randomUUID() }));
+  const name = partialViewName({ archOnly: chosen, archScopeId: from.archScopeId }, file.model)!;
+  const vfs = useVFSStore.getState();
+  const id = vfs.createFile(project.nodes[fileId].parentId, name, 'ARCHITECTURE_DIAGRAM', '.luml', false, false);
+  const view: DiagramView = {
+    ...from, diagramId: id, nodes: fresh(from.nodes), edges: fresh(from.edges), archOnly: chosen, archAutoName: name,
+  };
+  useVFSStore.getState().updateFileContent(id, reconcileArchitectureView(view, file.model) ?? view);
+  openArchView(id);
+  return id;
 }
 
 /** The elements this diagram leaves out that the model still has. */
@@ -877,6 +947,7 @@ export function deleteArchElement(fileId: string, elementId: string, { withDiagr
     if (content) {
       content.nodes = content.nodes.filter((n: ViewNode) => !gone.has(n.elementId));
       for (const id of gone) delete content.archHidden?.[id];
+      if (content.archOnly) content.archOnly = content.archOnly.filter((id) => !gone.has(id));
     }
     for (const id of doomed) delete draft.project?.nodes[id];
   };
@@ -1023,7 +1094,7 @@ export function quickLinkArch(
 
   const node: ViewNode = { id: crypto.randomUUID(), elementId, x: position.x, y: position.y };
   // A block body: an Immer recipe that returns push's count would be rejected.
-  const draw = (draft: VFSStoreState) => { draftView(draft, fileId)?.nodes.push(node); };
+  const draw = (draft: VFSStoreState) => drawOn(draftView(draft, fileId), node);
   if (standalone) {
     withUndo('vfs', 'Quick Linker', fileId, (draft) => {
       const own = draftFile(draft, fileId)?.localModel;
@@ -1046,7 +1117,8 @@ export function quickLinkArch(
   return relationId;
 }
 
-function isViewOf(content: unknown, level: string, scopeId: string): boolean {
-  const v = content as Partial<DiagramView> | null;
-  return !!v && v.archLevel === level && v.archScopeId === scopeId;
+/** Draws a new element. On a partial view it is one more of those it is for. */
+function drawOn(view: DiagramView | null | undefined, node: ViewNode): void {
+  view?.nodes.push(node);
+  view?.archOnly?.push(node.elementId);
 }

@@ -915,7 +915,7 @@ export default function KonvaCanvas() {
       legend: {
         x: Math.min(...boxes.map((b) => b.x)),
         y: Math.max(...boxes.map((b) => b.y + b.height)) + 48,
-        title: archTitle(view?.archLevel, scope?.name ?? activeModel?.archScenarios?.[view?.archScenarioId ?? '']?.name, language),
+        title: archTitle(view?.archLevel, scope?.name ?? activeModel?.archScenarios?.[view?.archScenarioId ?? '']?.name, language, !!view?.archOnly),
         keyLabel: words.key,
         rows: archLegendRows(
           placed.map((p) => p.vm),

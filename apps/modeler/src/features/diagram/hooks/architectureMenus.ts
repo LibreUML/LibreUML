@@ -19,13 +19,18 @@ import {
   archLevelsOpenedBy,
   archToolIdsFor,
   canHoldCopies,
+  canShowPart,
   holdersFor,
   moveArchElementTo,
   openArchDefinition,
   createArchElement,
   hiddenElementIds,
   isOrphanArchView,
+  missingAround,
   openArchitectureLevel,
+  openPartOfView,
+  relatedOnLevel,
+  widenView,
   showHiddenElements,
 } from './controllers/architectureDiagram';
 import { canShowCode, openComponentCode } from './controllers/architectureCode';
@@ -110,8 +115,18 @@ export function architectureMenuOptions(
     }
     for (const level of archLevelsOpenedBy(described)) {
       // The diagram already in front of the user is not offered.
-      if (view.archScopeId === described.id && view.archLevel === level) continue;
+      if (view.archScopeId === described.id && view.archLevel === level && !view.archOnly) continue;
       options.push({ label: t(`architecture.open.${level}`), onClick: () => openArchitectureLevel(described.id, level) });
+    }
+    const missing = missingAround(fileId, elementId);
+    if (missing.length > 0) {
+      options.push({ label: t('architecture.menu.widen', { count: missing.length }), onClick: () => widenView(fileId, missing) });
+    }
+    if (canShowPart(fileId) && archFocusOf(view) !== elementId) {
+      options.push({
+        label: t('architecture.menu.part', { name: element.name || described.name }),
+        onClick: () => openPartOfView(fileId, [elementId, ...relatedOnLevel(fileId, elementId)]),
+      });
     }
     if (!file.standalone && model && listLinkTargets(model, undefined).some((x) => x.id === elementId)) {
       options.push({ label: t('selectionToolbar.decisions'), onClick: () => useUiStore.getState().openDecisionsAbout(elementId) });

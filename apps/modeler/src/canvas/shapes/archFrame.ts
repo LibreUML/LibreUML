@@ -12,10 +12,13 @@ const PAD = 28;
 /** Room under the parts for the name and kind of the boundary. */
 const LABEL_H = 44;
 
-export function archTitle(level: string | undefined, scopeName: string | undefined, language: ArchLanguage = 'en'): string {
-  const titles = archNotation(language).title;
+export function archTitle(level: string | undefined, scopeName: string | undefined, language: ArchLanguage = 'en', partial = false): string {
+  const words = archNotation(language);
+  const titles = words.title;
   const title = (titles as Record<string, string>)[level ?? 'CONTEXT'] ?? titles.CONTEXT;
-  return scopeName ? `${title}: ${scopeName}` : title;
+  const full = scopeName ? `${title}: ${scopeName}` : title;
+  // Whoever reads it has to know that there is more.
+  return partial ? `${full} (${words.partial})` : full;
 }
 
 /** The rectangle around the parts of the opened element; none while it has no part drawn. */

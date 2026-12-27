@@ -23,6 +23,7 @@ describe('archTitle', () => {
     expect(archTitle(undefined, undefined)).toBe('System Landscape diagram');
     expect(archTitle('SYSTEM_CONTEXT', 'Gastos')).toBe('System Context diagram: Gastos');
     expect(archTitle('CONTAINER', 'Gastos')).toBe('Container diagram: Gastos');
+    expect(archTitle('CONTAINER', 'Gastos', 'es', true)).toMatch(/: Gastos \(vista parcial\)$/);
     expect(archTitle('COMPONENT', 'App')).toBe('Component diagram: App');
   });
 });

@@ -9,6 +9,7 @@ import { decisionProblems } from '../../decisions/decisionProblems';
 import { danglingTraces } from '../../../store/archTraceOps';
 import { useUiStore } from '../../../store/uiStore';
 import { isOrphanArchView } from './controllers/architectureDiagram';
+import { drawnOnWholeLevel } from './controllers/architectureViews';
 import { createStepRelation } from './controllers/architectureScenarios';
 import { useWorkspaceStore } from '../../../store/workspace.store';
 import i18n from 'i18next';
@@ -30,7 +31,7 @@ import { unlinkedNamesakes } from '../../../store/modelOps/classLink';
 import { standaloneModelOps } from '../../../store/standaloneModelOps';
 import { resolvedElementToDomainNode, relationToDomainEdge } from './domainNodeAdapter';
 import type { DomainNode } from '../../../core/domain/models/nodes';
-import type { VFSFile, SemanticModel } from '../../../core/domain/vfs/vfs.types';
+import type { LibreUMLProject, VFSFile, SemanticModel } from '../../../core/domain/vfs/vfs.types';
 
 export type ProblemSeverity = 'error' | 'warning' | 'info';
 export type ProblemCategory = 'model' | 'structure' | 'save' | 'validation';
@@ -80,6 +81,7 @@ function pushRegistryValidation(
   problems: Problem[],
   file: VFSFile,
   model: SemanticModel,
+  nodes: LibreUMLProject['nodes'],
 ): void {
   if (!isDiagramView(file.content) || !isDiagramTypeRegistered(file.diagramType)) return;
   const validator = getDiagramRegistry(file.diagramType).validator;
@@ -124,7 +126,9 @@ function pushRegistryValidation(
   if (file.diagramType === 'ARCHITECTURE_DIAGRAM') {
     // The repository validates itself (core/architecture); a diagram shows what concerns what it draws.
     const arch = archModelOf(model);
-    const drawn = new Set(file.content.nodes.map((n) => n.elementId).filter((id): id is string => !!id));
+    // A partial view only adds what the view of its whole level does not already report.
+    const reported = drawnOnWholeLevel(nodes, file);
+    const drawn = new Set(file.content.nodes.map((n) => n.elementId).filter((id): id is string => !!id && !reported.has(id)));
     const found = problemsInScope(arch, [...validateArchitecture(arch), ...notationProblems(arch)], drawn, file.content.archScenarioId);
     for (const row of archProblemRows(found, i18n.t, i18n.language)) {
       const step = row.step;
@@ -383,7 +387,7 @@ export function useProjectProblems(): ProjectProblems {
         }
 
         // ── validation: per-diagram-type registry validator (§16) ──────────────
-        pushRegistryValidation(problems, file, model);
+        pushRegistryValidation(problems, file, model, project.nodes);
       }
     }
 

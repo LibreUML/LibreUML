@@ -257,7 +257,7 @@ describe.each([
       'architecture.menu.properties',
       'architecture.open.SYSTEM_CONTEXT',
       'architecture.open.CONTAINER',
-      ...(standalone ? [] : ['selectionToolbar.decisions']),
+      ...(standalone ? [] : ['architecture.menu.part', 'selectionToolbar.decisions']),
       'contextMenu.node.removeFromDiagram',
       'contextMenu.node.deleteFromModel',
     ]);

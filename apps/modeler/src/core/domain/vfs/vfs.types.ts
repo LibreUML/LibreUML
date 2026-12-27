@@ -167,6 +167,11 @@ export interface DiagramView {
    * each with the node it had so it comes back where and how it was.
    */
   archHidden?: Record<string, ViewNode>;
+  /**
+   * ARCHITECTURE_DIAGRAM only: the elements a partial view was made for, by id.
+   * Absent on the view that shows the whole level.
+   */
+  archOnly?: string[];
   /** The scenario a dynamic view tells. */
   archScenarioId?: string;
   /** CLASS_DIAGRAM only: the architecture component whose code this shows. */

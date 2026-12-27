@@ -2194,7 +2194,12 @@
       "definition": "Go to its definition",
       "addInstance": "Add instance…",
       "moveTo": "Move to {{name}}",
-      "viewCode": "View code"
+      "viewCode": "View code",
+      "part": "Separate view of {{name}} and what connects to it",
+      "partOf_one": "Separate view with the selected one",
+      "partOf_other": "Separate view with the {{count}} selected",
+      "widen_one": "Bring in 1 that connects to it",
+      "widen_other": "Bring in {{count}} that connect to it"
     },
     "delete": {
       "title": "Delete from the model",
@@ -2268,7 +2273,8 @@
         "step": "Step, numbered in order",
         "DEPLOYMENT_NODE": "Deployment node",
         "INFRA_NODE": "Infrastructure node"
-      }
+      },
+      "partial": "partial view"
     },
     "problems": {
       "UNKNOWN_VIEWPOINT": "\"{{name}}\" uses an unknown viewpoint ({{viewpoint}}).",

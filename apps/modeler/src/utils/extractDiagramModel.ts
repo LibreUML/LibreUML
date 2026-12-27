@@ -59,6 +59,7 @@ export function extractDiagramModel(view: DiagramView, model: SemanticModel): Se
   if (view.archScopeId) include(view.archScopeId);
   if (view.archScenarioId) include(view.archScenarioId);
   Object.keys(view.archHidden ?? {}).forEach(include);
+  view.archOnly?.forEach(include);
 
   /** The drawn element an architecture element shows up as, itself or above it. */
   const standsFor = (id: unknown): string | undefined => {

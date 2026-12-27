@@ -17,7 +17,9 @@ import {
 import {
   archFocusOf,
   archLevelsOpenedBy,
+  canShowPart,
   openArchitectureLevel,
+  openPartOfView,
 } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import { canShowCode, openComponentCode } from '../../features/diagram/hooks/controllers/architectureCode';
 import { listLinkTargets } from '../../features/decisions/linkTargets';
@@ -63,11 +65,14 @@ export function useSelectionToolbar({
   const copiedStyle = useFormatPainterStore((s) => s.copied);
 
   // ── Floating contextual selection toolbar ──────────────────────────────────
-  const toolbarTarget = useMemo<{ type: 'node' | 'edge'; id: string } | null>(() => {
+  const toolbarTarget = useMemo<{ type: 'node' | 'edge'; id: string } | { type: 'nodes'; ids: string[] } | null>(() => {
     if (selectedEdgeId) return { type: 'edge', id: selectedEdgeId };
     if (selectedIds.size === 1) return { type: 'node', id: [...selectedIds][0] };
+    // Several boxes of an architecture diagram can be shown apart.
+    const fileId = vfsController.vfsFile?.id;
+    if (selectedIds.size > 1 && fileId && canShowPart(fileId)) return { type: 'nodes', ids: [...selectedIds] };
     return null;
-  }, [selectedEdgeId, selectedIds]);
+  }, [selectedEdgeId, selectedIds, vfsController.vfsFile]);
 
   // The stage has no parent: a world point lands at the viewport's pan and zoom.
   const toolbarPos = useMemo(() => {
@@ -81,6 +86,12 @@ export function useSelectionToolbar({
       return { cx: pos.x + b.width / 2, cy: pos.y + b.height / 2, top: pos.y };
     };
 
+    if (toolbarTarget.type === 'nodes') {
+      const all = toolbarTarget.ids.flatMap((id) => nodeWorld(id) ?? []);
+      if (all.length === 0) return null;
+      const xs = all.map((n) => n.cx);
+      return onScreen((Math.min(...xs) + Math.max(...xs)) / 2, Math.min(...all.map((n) => n.top)));
+    }
     if (toolbarTarget.type === 'node') {
       const n = nodeWorld(toolbarTarget.id);
       return n ? onScreen(n.cx, n.top) : null;
@@ -93,6 +104,14 @@ export function useSelectionToolbar({
 
   const toolbarActions = useMemo<ToolbarAction[]>(() => {
     if (!toolbarTarget) return [];
+    if (toolbarTarget.type === 'nodes') {
+      const chosen = (vfsController.diagramView?.nodes ?? []).filter((n) => toolbarTarget.ids.includes(n.id)).flatMap((n) => n.elementId || []);
+      return [{
+        icon: 'part',
+        label: t('architecture.menu.partOf', { count: chosen.length }),
+        onClick: () => openPartOfView(vfsController.vfsFile!.id, chosen),
+      }];
+    }
     if (toolbarTarget.type === 'node') {
       const shape = shapes.find((s) => s.id === toolbarTarget.id);
       if (!shape) return [];
@@ -206,7 +225,7 @@ export function useSelectionToolbar({
         const view = vfsController.diagramView;
         const openedId = activeModel?.archElements?.[targetData.domainId]?.instanceOf ?? targetData.domainId;
         const levels = archLevelsOpenedBy({ type: targetData.elementType, external: targetData.external })
-          .filter((level) => !(view?.archScopeId === openedId && view.archLevel === level));
+          .filter((level) => !(view?.archScopeId === openedId && view.archLevel === level && !view.archOnly));
         actions.unshift(...levels.map((level) => ({
           icon: level === 'SYSTEM_CONTEXT' ? ('context' as const) : ('open' as const),
           label: t(`architecture.open.${level}`),
