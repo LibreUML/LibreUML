@@ -4,7 +4,8 @@ import { applyMessageCreation } from '../../store/modelOps/sequenceRules';
 import { computeSlotLayout, LIFELINE_HEAD_W, stateInvariantSlotY } from '../../features/diagram/hooks/controllers/sequenceLayout';
 import { getNoteShapeSize } from '../../canvas/shapes/NoteShape';
 import type { NoteViewModel } from '../../adapters/view-models/node.view-model';
-import { emptyModel, plainText, type MermaidDiagram, type MermaidSource, type SkipReason, type Statement } from './source';
+import { emptyModel } from '../../store/emptyModel';
+import { plainText, type MermaidDiagram, type MermaidSource, type SkipReason, type Statement } from './source';
 
 /** Longest first, so `-->>` is not read as `-->`. */
 const ARROWS = [
@@ -37,7 +38,7 @@ function readArrow(text: string, known: (name: string) => boolean): Arrow | null
 }
 
 export function readSequence(source: MermaidSource): MermaidDiagram {
-  const model: SemanticModel = { ...emptyModel(), lifelines: {}, messages: {}, activations: {}, interactionFragments: {} };
+  const model: SemanticModel = { ...emptyModel('mermaid'), lifelines: {}, messages: {}, activations: {}, interactionFragments: {} };
   const skipped: MermaidDiagram['skipped'] = [];
   const skip = (statement: Statement, reason: SkipReason) => skipped.push({ ...statement, reason });
 

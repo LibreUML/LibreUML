@@ -72,14 +72,14 @@ const node = (id: string) =>
 
 describe('usePackageDrop — ER guard', () => {
   it('dropping an attribute oval on empty canvas keeps it linked to its owner and registers no undo step', () => {
-    const { result } = renderHook(() => usePackageDrop({ shapes, boundsMap, activeTabId: FILE, isStandalone: false }));
+    const { result } = renderHook(() => usePackageDrop({ shapes, boundsMap, activeTabId: FILE }));
     result.current.onDragEndWithPackageDetection(dropOf('vA', 120, 40));
     expect(node('vA').parentPackageId).toBe('vE');
     expect(undoManager.canUndo(FILE)).toBe(false);
   });
 
   it('dropping an entity leaves it untouched too', () => {
-    const { result } = renderHook(() => usePackageDrop({ shapes, boundsMap, activeTabId: FILE, isStandalone: false }));
+    const { result } = renderHook(() => usePackageDrop({ shapes, boundsMap, activeTabId: FILE }));
     result.current.onDragEndWithPackageDetection(dropOf('vE', 100, 100));
     expect(node('vE').parentPackageId ?? null).toBeNull();
     expect(undoManager.canUndo(FILE)).toBe(false);

@@ -6,7 +6,6 @@
 import type { IRAttribute, IREnumLiteral, IROperation, SemanticModel } from '../core/domain/vfs/vfs.types';
 import { followRename } from './modelOps/classLink';
 import { replaceMembers } from './modelOps/classifierOps';
-import { registerPackage } from './modelOps/packageOps';
 
 export interface ClassifierEdit {
   name: string;
@@ -24,7 +23,6 @@ export function applyClassifierEdit(model: SemanticModel, id: string, edit: Clas
   const before = target.name;
   target.name = edit.name;
   if (model.classes[id]) followRename(model, id, before, edit.name);
-  registerPackage(model, edit.packageName);
   target.packageName = edit.packageName;
   if (owner) replaceMembers(model, owner, edit.attributes, edit.operations);
   else model.enums[id].literals = edit.literals;

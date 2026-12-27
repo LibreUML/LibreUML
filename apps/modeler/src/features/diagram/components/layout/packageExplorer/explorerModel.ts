@@ -1,29 +1,6 @@
 /** Reading the model the way the explorer shows it. */
 import type { UmlClassNode, UmlAttribute, UmlMethod, visibility as UmlVisibility } from '../../../types/diagram.types';
-import type { IRPackage, SemanticModel } from '../../../../../core/domain/vfs/vfs.types';
-
-/**
- * Resolve the IRPackage (a package promoted to canvas via "Add to Canvas")
- * currently sitting at `pkgPath`, if any. `pkgPath` is always an *effective*
- * path (ancestor-inclusive, mirroring canvas nesting — see pkgEffectivePaths
- * above), so a package is looked up the same way whether it's a bare root
- * package or nested several levels deep.
- *
- * Every mutation that targets a package by path (rename, delete, move-into)
- * must resolve through this first: a promoted package no longer has an entry
- * in the flat `packageNames` registry, so treating its path as a plain string
- * (e.g. remove+add on rename) silently creates a new, disconnected package
- * instead of touching the real one — see project_package_rename_ghost_bug.
- */
-export function resolveIRPackageByPath(
-  packages: Record<string, IRPackage> | undefined,
-  effectivePaths: Map<string, string>,
-  pkgPath: string,
-): IRPackage | undefined {
-  return Object.values(packages ?? {}).find(
-    (pkg) => (effectivePaths.get(pkg.id) ?? pkg.name) === pkgPath
-  );
-}
+import type { SemanticModel } from '../../../../../core/domain/vfs/vfs.types';
 
 function irVisToSymbol(v: string | undefined): UmlVisibility {
   if (v === "private") return "-";

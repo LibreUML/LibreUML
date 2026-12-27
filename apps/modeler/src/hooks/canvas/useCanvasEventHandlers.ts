@@ -9,7 +9,8 @@ import i18n from 'i18next';
 import { transitionRefusal } from '../../store/stateMachineModelOps';
 import { deploymentElement, deploymentRelationKind } from '../../store/deploymentModelOps';
 import { interfaceLine } from '../../store/componentModelOps';
-import { TOOL_TO_RELATION_KIND } from '../../canvas/interactions/relationKinds';
+import { packageLineKind, TOOL_TO_RELATION_KIND } from '../../canvas/interactions/relationKinds';
+import { packageLineRefusal } from '../../core/validation/package-diagram.validator';
 import { getDiagramRegistry } from '../../core/registry/diagram-registry';
 import { getLocalModel } from '../../store/standaloneModelOps';
 import { undoTransaction, withUndo } from '../../core/undo/undoBridge';
@@ -536,9 +537,16 @@ export function useCanvasEventHandlers({
           ? 'TRANSITION'
           : sourceIsNote || targetIsNote
           ? 'DEPENDENCY'
-          : sourceIsPkg && targetIsPkg
-            ? 'DEPENDENCY'
-            : (TOOL_TO_RELATION_KIND[rawMode ?? ''] ?? registryDefault);
+          : packageLineKind(TOOL_TO_RELATION_KIND[rawMode ?? ''], sourceIsPkg && targetIsPkg)
+            ?? TOOL_TO_RELATION_KIND[rawMode ?? ''] ?? registryDefault;
+
+      if (sourceIsPkg && targetIsPkg) {
+        const refusal = packageLineRefusal(activeModel!, sourceElementId, targetElementId, kind);
+        if (refusal) {
+          useToastStore.getState().show(i18n.t(`package.validation.${refusal}`));
+          return;
+        }
+      }
 
       const SELF_LOOP_FORBIDDEN = new Set<RelationKind>(['GENERALIZATION', 'REALIZATION']);
       if (sourceElementId === targetElementId && SELF_LOOP_FORBIDDEN.has(kind)) {

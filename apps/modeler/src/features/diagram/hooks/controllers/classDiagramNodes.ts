@@ -1,5 +1,8 @@
+import i18n from 'i18next';
+import { cleanPath, joinPath, lastPart, parentPath } from '../../../../core/domain/vfs/packages';
 import { standaloneModelOps } from '../../../../store/standaloneModelOps';
 import { useModelStore } from '../../../../store/model.store';
+import { useToastStore } from '../../../../store/toast.store';
 import type {
   IRClass,
   IRInterface,
@@ -152,9 +155,10 @@ function buildSections(
   return sections;
 }
 
-function computePackageDisplayName(viewNode: ViewNode, pkg: IRPackage): string {
-  if (!viewNode.parentPackageId) return pkg.name;
-  return pkg.name.split('.').pop() || pkg.name;
+/** Its own name where the drawing shows what it is inside of, and the whole path elsewhere. */
+function packageLabel(viewNode: ViewNode, pkg: IRPackage, nodes: ViewNode[], packages: Record<string, IRPackage>): string {
+  const around = packages[nodes.find((n) => n.id === viewNode.parentPackageId)?.elementId ?? ''];
+  return around && around.name === parentPath(pkg.name) ? lastPart(pkg.name) : pkg.name;
 }
 
 function makeClassNode(
@@ -201,8 +205,11 @@ function makePackageNode(
   viewNode: ViewNode,
   pkg: IRPackage,
   allViewNodes: ViewNode[],
-  _allPackages: Record<string, IRPackage>,
+  allPackages: Record<string, IRPackage>,
+  /** Takes the whole path; false when another package has it. */
+  onMove: (path: string) => boolean,
 ) {
+  const label = packageLabel(viewNode, pkg, allViewNodes, allPackages);
   const childCount = allViewNodes.filter((vn) => vn.parentPackageId === viewNode.id).length;
   const depth = (() => {
     let d = 0;
@@ -219,13 +226,20 @@ function makePackageNode(
   const viewModel: PackageViewModel = {
     __brand: 'package',
     id: viewNode.id,
-    name: computePackageDisplayName(viewNode, pkg),
+    name: label,
     collapsed: viewNode.collapsed ?? false,
     color: viewNode.color,
     borderWidth: viewNode.borderWidth,
     borderStyle: viewNode.borderStyle,
     childCount,
     depth,
+    // What is typed takes the place of what was shown.
+    onRename: (typed) => {
+      const name = cleanPath(typed);
+      const path = label === pkg.name ? name : joinPath(parentPath(pkg.name), name);
+      if (!name || path === pkg.name || onMove(path)) return;
+      useToastStore.getState().show(i18n.t('toast.packageExists', { name: path }));
+    },
   };
   return {
     id: viewNode.id,
@@ -249,7 +263,9 @@ export function buildClassDiagramNodes(ctx: NodeBuilderContext) {
     }
 
     if (kind === 'PACKAGE') {
-      return makePackageNode(viewNode, element as IRPackage, diagramView.nodes, model.packages);
+      const ops = () => (isStandalone && activeTabId ? standaloneModelOps(activeTabId) : useModelStore.getState());
+      return makePackageNode(viewNode, element as IRPackage, diagramView.nodes, model.packages,
+        (path) => ops().movePackage(viewNode.elementId, path));
     }
 
     const label = element?.name ?? 'NewClass';

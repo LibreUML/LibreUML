@@ -5,16 +5,14 @@
  * (the old code left the relative coords intact after clearing parentPackageId,
  * so the node jumped near the origin / behind the package = "disappeared").
  *
- * R2 — every membership change keeps packageName + packageId + the IRPackage
- * reverse index (classIds/interfaceIds/enumIds) consistent.
+ * R2 — every membership change is written in the model, for classes and packages alike.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import {
   usePackageDrop,
-  reparentViewNodeCoords,
-  moveElementInPackageIndex,
 } from '../usePackageDrop';
+import { reparentViewNode } from '../../../core/domain/vfs/packageViews';
 import { useCanvasEventHandlers } from '../../../hooks/canvas/useCanvasEventHandlers';
 import { getAbsolutePosition } from '../../../features/diagram/hooks/controllers/sharedNodeBuilders';
 import { useVFSStore } from '../../../store/project-vfs.store';
@@ -24,15 +22,15 @@ import type { ShapeDescriptor } from '../../types/canvas.types';
 import type { NodeBounds } from '../../edges/geometry';
 import type { LibreUMLProject, SemanticModel, ViewNode } from '../../../core/domain/vfs/vfs.types';
 
-// ─── Unit: reparentViewNodeCoords ─────────────────────────────────────────────
+// ─── Unit: reparentViewNode ─────────────────────────────────────────────
 
-describe('reparentViewNodeCoords', () => {
+describe('reparentViewNode', () => {
   // Package P at abs (100,100). Helpers build fresh node arrays per case.
   const P = (): ViewNode => ({ id: 'P', elementId: 'pe', x: 100, y: 100 });
 
   it('ENTER: free node → package stores coords relative to the package', () => {
     const nodes: ViewNode[] = [P(), { id: 'c', elementId: 'ce', x: 130, y: 130 }];
-    reparentViewNodeCoords(nodes, 'c', 'P');
+    reparentViewNode(nodes, 'c', 'P');
     const c = nodes.find((n) => n.id === 'c')!;
     expect(c.parentPackageId).toBe('P');
     expect({ x: c.x, y: c.y }).toEqual({ x: 30, y: 30 });
@@ -41,7 +39,7 @@ describe('reparentViewNodeCoords', () => {
 
   it('EXIT: package → free restores the absolute position (the bug)', () => {
     const nodes: ViewNode[] = [P(), { id: 'c', elementId: 'ce', x: 30, y: 30, parentPackageId: 'P' }];
-    reparentViewNodeCoords(nodes, 'c', null);
+    reparentViewNode(nodes, 'c', null);
     const c = nodes.find((n) => n.id === 'c')!;
     expect(c.parentPackageId).toBeNull();
     expect({ x: c.x, y: c.y }).toEqual({ x: 130, y: 130 });
@@ -53,7 +51,7 @@ describe('reparentViewNodeCoords', () => {
       { id: 'P2', elementId: 'pe2', x: 500, y: 500 },
       { id: 'c', elementId: 'ce', x: 30, y: 30, parentPackageId: 'P' }, // abs 130,130
     ];
-    reparentViewNodeCoords(nodes, 'c', 'P2');
+    reparentViewNode(nodes, 'c', 'P2');
     const c = nodes.find((n) => n.id === 'c')!;
     expect(c.parentPackageId).toBe('P2');
     expect(getAbsolutePosition(c, nodes)).toEqual({ x: 130, y: 130 });
@@ -66,33 +64,9 @@ describe('reparentViewNodeCoords', () => {
       { id: 'P2', elementId: 'pe2', x: 50, y: 50, parentPackageId: 'P' }, // abs 150,150
       { id: 'c', elementId: 'ce', x: 10, y: 10, parentPackageId: 'P2' },  // abs 160,160
     ];
-    reparentViewNodeCoords(nodes, 'c', null);
+    reparentViewNode(nodes, 'c', null);
     const c = nodes.find((n) => n.id === 'c')!;
     expect({ x: c.x, y: c.y }).toEqual({ x: 160, y: 160 });
-  });
-});
-
-describe('moveElementInPackageIndex', () => {
-  function model(): SemanticModel {
-    return {
-      packages: {
-        p1: { id: 'p1', name: 'P1', kind: 'PACKAGE', packageIds: [], classIds: ['x'], interfaceIds: [], enumIds: [], dataTypeIds: [] },
-        p2: { id: 'p2', name: 'P2', kind: 'PACKAGE', packageIds: [], classIds: [], interfaceIds: [], enumIds: [], dataTypeIds: [] },
-      },
-    } as any;
-  }
-
-  it('moves a class id from the old package array to the new one', () => {
-    const m = model();
-    moveElementInPackageIndex(m, 'x', 'CLASS', 'p1', 'p2');
-    expect(m.packages.p1.classIds).toEqual([]);
-    expect(m.packages.p2.classIds).toEqual(['x']);
-  });
-
-  it('removes from old without adding when new package is undefined (exit)', () => {
-    const m = model();
-    moveElementInPackageIndex(m, 'x', 'CLASS', 'p1', undefined);
-    expect(m.packages.p1.classIds).toEqual([]);
   });
 });
 
@@ -133,14 +107,14 @@ function model(): SemanticModel {
   return {
     id: 'dm', name: 'M', version: '1.0.0',
     packages: {
-      [PKG_ELEM]: { id: PKG_ELEM, name: 'P', kind: 'PACKAGE', packageIds: [], classIds: [CLS_ELEM], interfaceIds: [], enumIds: [], dataTypeIds: [] },
+      [PKG_ELEM]: { id: PKG_ELEM, name: 'P', kind: 'PACKAGE' },
     },
-    classes: { [CLS_ELEM]: { id: CLS_ELEM, name: 'User', kind: 'CLASS', attributeIds: [], operationIds: [], packageName: 'P', packageId: PKG_ELEM } },
+    classes: { [CLS_ELEM]: { id: CLS_ELEM, name: 'User', kind: 'CLASS', attributeIds: [], operationIds: [], packageName: 'P' } },
     interfaces: {}, enums: {}, dataTypes: {}, attributes: {}, operations: {},
     actors: {}, useCases: {}, activityNodes: {}, objectInstances: {}, components: {},
     nodes: {}, artifacts: {}, lifelines: {}, messages: {}, activations: {},
     interactionFragments: {}, stateInvariants: {}, interactionUses: {}, gates: {},
-    relations: {}, packageNames: [], createdAt: now, updatedAt: now,
+    relations: {}, createdAt: now, updatedAt: now,
   } as any;
 }
 
@@ -178,7 +152,7 @@ describe('drag a class OUT of a package (R1 + R2)', () => {
 
     // 2) Package detection commits the reparent. Drop point (600,600) is outside P.
     const drop = renderHook(() =>
-      usePackageDrop({ shapes, boundsMap, activeTabId: FILE, isStandalone: false }),
+      usePackageDrop({ shapes, boundsMap, activeTabId: FILE }),
     ).result.current;
     drop.onDragEndWithPackageDetection({
       target: { id: () => CLS_VN, x: () => 600, y: () => 600 },
@@ -192,8 +166,6 @@ describe('drag a class OUT of a package (R1 + R2)', () => {
 
     const m = useModelStore.getState().model!;
     expect(m.classes[CLS_ELEM].packageName).toBeUndefined();
-    expect(m.classes[CLS_ELEM].packageId).toBeUndefined();
-    expect(m.packages[PKG_ELEM].classIds).toEqual([]);
   });
 });
 
@@ -209,18 +181,16 @@ describe('drag a free class INTO a package (R2)', () => {
     useVFSStore.getState().loadProject(proj);
     const m = model();
     (m.classes[CLS_ELEM] as any).packageName = undefined;
-    (m.classes[CLS_ELEM] as any).packageId = undefined;
-    m.packages[PKG_ELEM].classIds = [];
     useModelStore.getState().loadModel(m);
   });
 
-  it('sets packageName, packageId and adds to the reverse index', () => {
+  it('sets packageName', () => {
     const freeShapes: ShapeDescriptor[] = [
       shapes[0],
       { ...shapes[1], parentPackageId: null },
     ];
     const drop = renderHook(() =>
-      usePackageDrop({ shapes: freeShapes, boundsMap, activeTabId: FILE, isStandalone: false }),
+      usePackageDrop({ shapes: freeShapes, boundsMap, activeTabId: FILE }),
     ).result.current;
     // Drop at (150,150) — inside the package bounds.
     drop.onDragEndWithPackageDetection({
@@ -233,7 +203,5 @@ describe('drag a free class INTO a package (R2)', () => {
 
     const m = useModelStore.getState().model!;
     expect(m.classes[CLS_ELEM].packageName).toBe('P');
-    expect(m.classes[CLS_ELEM].packageId).toBe(PKG_ELEM);
-    expect(m.packages[PKG_ELEM].classIds).toEqual([CLS_ELEM]);
   });
 });

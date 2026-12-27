@@ -10,7 +10,6 @@ import type {
   SemanticModel,
 } from '../../core/domain/vfs/vfs.types';
 import { newId, touch, type OpsContext } from './context';
-import { registerPackage } from './packageOps';
 import { applyClassFor, classLinkSubject, followRename } from './classLink';
 import { followOperationRename } from './operationLink';
 import { removeElement, unlinkRemoved } from './removeElement';
@@ -47,7 +46,6 @@ export function classifierOps({ commit, read }: OpsContext) {
     createClass: (data: Omit<IRClass, 'id' | 'kind'>): string => {
       const id = newId();
       commit(`Create Class: ${data.name}`, (model) => {
-        registerPackage(model, data.packageName);
         model.classes[id] = { ...data, id, kind: 'CLASS' };
         touch(model);
       });
@@ -57,7 +55,6 @@ export function classifierOps({ commit, read }: OpsContext) {
     createAbstractClass: (data: Omit<IRClass, 'id' | 'kind' | 'isAbstract'>): string => {
       const id = newId();
       commit(`Create Abstract Class: ${data.name}`, (model) => {
-        registerPackage(model, data.packageName);
         model.classes[id] = { ...data, id, kind: 'CLASS', isAbstract: true };
         touch(model);
       });
@@ -99,7 +96,6 @@ export function classifierOps({ commit, read }: OpsContext) {
     createInterface: (data: Omit<IRInterface, 'id' | 'kind'>): string => {
       const id = newId();
       commit(`Create Interface: ${data.name}`, (model) => {
-        registerPackage(model, data.packageName);
         model.interfaces[id] = { ...data, id, kind: 'INTERFACE', attributeIds: data.attributeIds ?? [] };
         touch(model);
       });
@@ -123,7 +119,6 @@ export function classifierOps({ commit, read }: OpsContext) {
     createEnum: (data: Omit<IREnum, 'id' | 'kind'>): string => {
       const id = newId();
       commit(`Create Enum: ${data.name}`, (model) => {
-        registerPackage(model, data.packageName);
         model.enums[id] = { ...data, id, kind: 'ENUM' };
         touch(model);
       });

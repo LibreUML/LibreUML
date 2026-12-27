@@ -115,12 +115,3 @@ export function readMermaid(text: string): MermaidSource[] {
   return found.flatMap((block) => readDiagram(block.lines, block.firstLine) ?? []);
 }
 
-export function emptyModel(): SemanticModel {
-  const now = Date.now();
-  return {
-    id: crypto.randomUUID(), name: 'mermaid', version: '1.0.0',
-    packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {}, attributes: {}, operations: {},
-    actors: {}, useCases: {}, activityNodes: {}, objectInstances: {}, components: {}, nodes: {}, artifacts: {},
-    relations: {}, createdAt: now, updatedAt: now,
-  };
-}

@@ -13,6 +13,7 @@ import type {
 } from '../core/domain/vfs/vfs.types';
 import { storageAdapter } from '../adapters/storage/storage.adapter';
 import { hasSaveFailed } from '../adapters/storage/saveStatus';
+import { emptyFileModel } from './emptyModel';
 import { migrateModel } from './migrations/schema';
 import { undoManager } from '../core/undo/instance';
 
@@ -129,6 +130,10 @@ export interface VFSStoreState {
 
 export type VFSStore = VFSStoreState;
 
+const viewsOf = (nodes: object[]): DiagramView[] =>
+  nodes.map((node) => (node as VFSFile).content)
+    .filter((content): content is DiagramView => !!content && typeof content === 'object' && 'nodes' in content);
+
 export const useVFSStore = create<VFSStoreState>()(
   persist(
     immer((set) => ({
@@ -149,7 +154,11 @@ export const useVFSStore = create<VFSStoreState>()(
         // file saved in an older format opens unmigrated (ADR-0012).
         for (const node of Object.values(project.nodes ?? {})) {
           const file = node as { type?: string; localModel?: SemanticModel };
-          if (file.type === 'FILE' && file.localModel) migrateModel(file.localModel);
+          if (file.type === 'FILE' && file.localModel) migrateModel(file.localModel, viewsOf([file]));
+        }
+        if (project.semanticModel) {
+          const drawn = Object.values(project.nodes ?? {}).filter((n) => !(n as VFSFile).standalone);
+          migrateModel(project.semanticModel, viewsOf(drawn));
         }
 
         set({ project, isLoading: false });
@@ -238,28 +247,7 @@ export const useVFSStore = create<VFSStoreState>()(
         // canvas never needs to call initLocalModel on first open.
         const localModel: SemanticModel | null =
           standalone && extension === '.luml'
-            ? {
-                id: crypto.randomUUID(),
-                name: `${name} (standalone)`,
-                version: '1.0.0',
-                packages: {},
-                classes: {},
-                interfaces: {},
-                enums: {},
-                dataTypes: {},
-                attributes: {},
-                operations: {},
-                actors: {},
-                useCases: {},
-                activityNodes: {},
-                objectInstances: {},
-                components: {},
-                nodes: {},
-                artifacts: {},
-                relations: {},
-                createdAt: now,
-                updatedAt: now,
-              }
+            ? emptyFileModel(name)
             : null;
 
         const file: VFSFile = {
@@ -389,38 +377,12 @@ export const useVFSStore = create<VFSStoreState>()(
           const file = node as VFSFile;
           if (file.localModel) return state; // already initialised — no-op
           const now = Date.now();
-          const emptyModel: SemanticModel = {
-            id: crypto.randomUUID(),
-            name: `${file.name} (standalone)`,
-            version: '1.0.0',
-            packages: {},
-            classes: {},
-            interfaces: {},
-            enums: {},
-            dataTypes: {},
-            attributes: {},
-            operations: {},
-            actors: {},
-            useCases: {},
-            activityNodes: {},
-            objectInstances: {},
-            components: {},
-            nodes: {},
-            artifacts: {},
-            lifelines: {},
-            messages: {},
-            activations: {},
-            interactionFragments: {},
-            relations: {},
-            createdAt: now,
-            updatedAt: now,
-          };
           return {
             project: {
               ...state.project,
               nodes: {
                 ...state.project.nodes,
-                [fileId]: { ...file, localModel: emptyModel, updatedAt: now } as VFSFile,
+                [fileId]: { ...file, localModel: emptyFileModel(file.name), updatedAt: now } as VFSFile,
               },
               updatedAt: now,
             },

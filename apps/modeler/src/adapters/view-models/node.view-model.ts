@@ -83,6 +83,7 @@ export interface PackageViewModel {
   borderStyle?: 'solid' | 'dashed' | 'dotted';
   childCount: number;
   depth: number;
+  onRename?: (name: string) => void;
 }
 
 export interface ActorViewModel {

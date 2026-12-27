@@ -13,6 +13,7 @@ import {
 import { applyDeleteStateVertex, stateVertexSubtree } from '../stateMachineModelOps';
 import { applyDeleteDeploymentElement, deploymentElement, deploymentSubtree } from '../deploymentModelOps';
 import { applyDeleteErElement, erDeleteCascadeIds } from '../erModelOps';
+import { membersWithin, packageSubtree } from '../../core/domain/vfs/packages';
 import { cascadeDeleteLifeline } from './sequenceRules';
 
 /** What goes with an element: itself and whatever only exists inside it. */
@@ -20,6 +21,7 @@ export function removalIds(model: SemanticModel, id: string): Set<string> {
   if (model.activityNodes?.[id]) return activityNodeDeleteCascadeIds(model, id);
   if (model.stateVertices?.[id]) return stateVertexSubtree(model, id);
   if (deploymentElement(model, id)) return deploymentSubtree(model, id);
+  if (model.packages?.[id]) return packageSubtree(model, id);
   const er = erDeleteCascadeIds(model, id);
   return er.size > 0 ? er : new Set([id]);
 }
@@ -107,16 +109,6 @@ export function unlinkRemoved(model: SemanticModel, gone: Set<string>, names: Ma
       node.deployedComponents = node.deployedComponents.filter((id) => !gone.has(id));
     }
   }
-  for (const member of [
-    ...values(model.classes), ...values(model.interfaces), ...values(model.enums), ...values(model.dataTypes),
-  ]) {
-    if (has(member.packageId)) delete member.packageId;
-  }
-  for (const owner of values(model.packages)) {
-    for (const key of ['packageIds', 'classIds', 'interfaceIds', 'enumIds', 'dataTypeIds'] as const) {
-      if (owner[key]?.some(has)) owner[key] = owner[key].filter((id) => !gone.has(id));
-    }
-  }
 }
 
 export interface Removal {
@@ -165,7 +157,9 @@ export function removeElement(model: SemanticModel, id: string): Removal {
   } else if (model.dataTypes?.[id]) {
     delete model.dataTypes[id];
   } else if (model.packages[id]) {
-    delete model.packages[id];
+    // What it held stays, without a package.
+    for (const member of membersWithin(model, model.packages[id].name)) delete member.packageName;
+    for (const inner of elementIds) delete model.packages[inner];
   } else if (model.actors?.[id]) {
     delete model.actors[id];
   } else if (model.useCases?.[id]) {

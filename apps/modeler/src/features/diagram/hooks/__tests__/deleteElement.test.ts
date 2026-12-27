@@ -15,8 +15,8 @@ import type { SemanticModel, VFSFile } from '../../../../core/domain/vfs/vfs.typ
 const linked = () =>
   ({
     id: 'm', name: 'M', version: '1', createdAt: 1, updatedAt: 1,
-    packages: { P: { id: 'P', name: 'pay', classIds: ['C'], interfaceIds: ['I'], packageIds: [], enumIds: [], dataTypeIds: [] } },
-    classes: { C: { id: 'C', kind: 'CLASS', name: 'Customer', attributeIds: ['at'], operationIds: ['op'], packageId: 'P' } },
+    packages: { P: { id: 'P', name: 'pay' } },
+    classes: { C: { id: 'C', kind: 'CLASS', name: 'Customer', attributeIds: ['at'], operationIds: ['op'], packageName: 'pay' } },
     interfaces: { I: { id: 'I', kind: 'INTERFACE', name: 'Payable', operationIds: ['iop'] } },
     enums: {}, dataTypes: {},
     attributes: { at: { id: 'at', name: 'email' } },
@@ -45,8 +45,8 @@ const linked = () =>
   }) as unknown as SemanticModel;
 
 const REFERENCES = ['represents', 'representsId', 'classifierId', 'callsOperationId', 'operationId',
-  'realizesUseCaseId', 'contextClassifierId', 'packageId', 'sourceId', 'targetId'];
-const LISTS = ['traces', 'classIds', 'interfaceIds', 'providedInterfaces'];
+  'realizesUseCaseId', 'contextClassifierId', 'sourceId', 'targetId'];
+const LISTS = ['traces', 'providedInterfaces'];
 
 /** Every id any element still points at. */
 function pointedAt(model: SemanticModel): Set<string> {
@@ -63,12 +63,19 @@ function pointedAt(model: SemanticModel): Set<string> {
 }
 
 describe('removeElement', () => {
+  it('leaves nothing inside a package that is gone', () => {
+    const model = linked();
+    removeElement(model, 'P');
+    expect(model.packages).toEqual({});
+    expect(model.classes.C).toMatchObject({ name: 'Customer' });
+    expect(model.classes.C.packageName).toBeUndefined();
+  });
+
   it.each([
     ['C', ['C', 'op', 'at']],
     ['I', ['I', 'iop']],
     ['A', ['A']],
     ['U', ['U']],
-    ['P', ['P']],
   ])('leaves nothing pointing at %s', (id, gone) => {
     const model = linked();
     expect(pointedAt(model).has(id)).toBe(true);

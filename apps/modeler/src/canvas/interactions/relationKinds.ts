@@ -39,3 +39,14 @@ export const TOOL_TO_RELATION_KIND: Record<string, RelationKind> = {
   // «Relacionar»: entity → entity creates the relationship + 2 participations (erCommands).
   ER_RELATE: 'ER_PARTICIPATION',
 };
+
+/**
+ * What a line with a package at an end is, given the tool picked: «import»,
+ * «access» and «merge» only join two packages, and those are joined by nothing
+ * but them and a plain dependency.
+ */
+export function packageLineKind(picked: RelationKind | undefined, bothPackages: boolean): RelationKind | undefined {
+  const forPackages = !!picked?.startsWith('PACKAGE_');
+  if (bothPackages) return forPackages ? picked : 'DEPENDENCY';
+  return forPackages ? 'DEPENDENCY' : undefined;
+}

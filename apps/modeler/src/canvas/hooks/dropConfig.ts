@@ -14,6 +14,7 @@ import { DEFAULT_PARTITION_WIDTH } from '../engine/partitionLayout';
 import { SN_DEFAULT_W, SN_DEFAULT_H } from '../shapes/StructuredNodeShape';
 import type { DiagramView, SemanticModel, ActivityNodeKind, StateVertexKind } from '../../core/domain/vfs/vfs.types';
 import type { stereotype } from '../../features/diagram/types/diagram.types';
+import { lastPart } from '../../core/domain/vfs/packages';
 import { SB_DEFAULT_W, SB_DEFAULT_H } from '../shapes/SystemBoundaryShape';
 import { UCM_DEFAULT_W, UCM_DEFAULT_H } from '../shapes/UCModuleShape';
 
@@ -328,32 +329,13 @@ export const VFS_DROP_CONFIG: Partial<Record<stereotype, DropConfig>> = {
     overridePosition: (pos) => ({ x: pos.x, y: 0 }),
   },
   package: {
-    getNextName: (model) => getNextVFSName(Object.values(model.packages).map((p) => p.name), 'Package'),
+    getNextName: (model) => getNextVFSName(Object.values(model.packages).map((p) => lastPart(p.name)), 'Package'),
     applyToModelDraft: (m, id, name, isExternal) => {
-      m.packages[id] = {
-        id,
-        name,
-        kind: 'PACKAGE',
-        packageIds: [],
-        classIds: [],
-        interfaceIds: [],
-        enumIds: [],
-        dataTypeIds: [],
-        ...(isExternal ? { isExternal: true } : {}),
-      };
+      m.packages[id] = { id, name, kind: 'PACKAGE', ...(isExternal ? { isExternal: true } : {}) };
       m.updatedAt = Date.now();
     },
     applyToLocalModelDraft: (lm, id, name) => {
-      lm.packages[id] = {
-        id,
-        name,
-        kind: 'PACKAGE',
-        packageIds: [],
-        classIds: [],
-        interfaceIds: [],
-        enumIds: [],
-        dataTypeIds: [],
-      };
+      lm.packages[id] = { id, name, kind: 'PACKAGE' };
       lm.updatedAt = Date.now();
     },
   },

@@ -175,7 +175,8 @@
       "dpArtifact": "Artifact",
       "dpComponent": "Component",
       "cmInterface": "Interface",
-      "obObject": "Object"
+      "obObject": "Object",
+      "package": "Package"
     },
     "connections": {
       "title": "Connections",
@@ -205,7 +206,10 @@
       "manifest": "«manifest»",
       "provides": "Provides",
       "requires": "Requires",
-      "link": "Link"
+      "link": "Link",
+      "packageImport": "«import»",
+      "packageAccess": "«access»",
+      "packageMerge": "«merge»"
     },
     "otherDiagram": "from another diagram",
     "fragments": {
@@ -290,7 +294,8 @@
       "addEnvironment": "Add execution environment",
       "addArtifact": "Add artifact",
       "addComponent": "Add Component",
-      "addObject": "Add object"
+      "addObject": "Add object",
+      "addPackage": "Add package"
     },
     "node": {
       "duplicate": "Duplicate",
@@ -1548,6 +1553,10 @@
       "object_diagram": {
         "title": "Object diagram",
         "description": "A snapshot of the system at one moment: concrete objects, the values of their attributes and the links between them. It checks with examples that the class diagram says what you mean."
+      },
+      "package_diagram": {
+        "title": "Package Diagram",
+        "description": "Shows the parts a system is divided into and which depend on which. It is the view for looking after layers: when two packages need each other, they can no longer be built, tested or changed apart."
       }
     },
     "features": {
@@ -1715,6 +1724,11 @@
         "title": "Objects and links",
         "description": "Instances of the classes in the model, with their values.",
         "how_to": "Drag a class from the explorer to create an object of it, or use the palette. Double-click the object to choose its class and give its attributes values. Join two objects to link them; Problems warns if no association of their classes allows it."
+      },
+      "package_diagram": {
+        "title": "Packages and their dependencies",
+        "description": "The same packages of the model you see in the explorer, with their dependencies, «import», «access» and «merge».",
+        "how_to": "Create a package from the palette, inside another one if you drop it there, or drag it from the explorer with everything in it. Dragging a package into another moves it across the whole project; double-click renames it. Problems warns about circular dependencies."
       }
     }
   },
@@ -2664,7 +2678,8 @@
     "openedStandalone": "\"{{name}}\" opened as standalone",
     "importedStandalone": "\"{{name}}\" imported as standalone",
     "importedStandaloneUseCase": "\"{{name}}\" imported as standalone use case diagram",
-    "classForActor": "Class “{{name}}” created in the model"
+    "classForActor": "Class “{{name}}” created in the model",
+    "removedFromPackage": "No longer in a package."
   },
   "stateMachine": {
     "validation": {
@@ -3171,7 +3186,8 @@
       "Show Hidden Elements": "Show Hidden Elements",
       "Sync ER Attributes": "Sync ER Attributes",
       "Untrack Element": "Untrack Element",
-      "Import Mermaid": "Import Mermaid"
+      "Import Mermaid": "Import Mermaid",
+      "Make Standalone": "Make Standalone"
     },
     "moveToPackage": "Move {{name}} to package",
     "time": {
@@ -3218,6 +3234,17 @@
       "enumMember": "An enumeration only holds values; this line was left out.",
       "secondHead": "The line has two symbols and UML takes one; the stronger one was used.",
       "cardinality": "The relation is imported without that count, because it is not a UML multiplicity."
+    }
+  },
+  "package": {
+    "validation": {
+      "self": "A package cannot depend on itself",
+      "mergeInside": "A package cannot merge one that contains it or that is inside it",
+      "selfBetween": "Package “{{from}}” depends on itself",
+      "mergeInsideBetween": "“{{from}}” cannot merge “{{to}}”: one is inside the other",
+      "linesOfPackages": "Only dependencies, «import», «access» and «merge» go between packages",
+      "circle": "Packages depend on each other in a circle: {{path}}",
+      "mergeCircle": "Package merges cannot form a circle: {{path}}"
     }
   }
 }

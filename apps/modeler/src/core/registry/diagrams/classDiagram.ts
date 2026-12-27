@@ -225,6 +225,14 @@ export const classDiagramRegistry: DiagramTypeRegistry = {
         translationKey: 'sidebar.nodes.enum',
       },
       {
+        id: 'package',
+        type: 'NODE',
+        label: 'Package',
+        icon: 'Package',
+        color: '#0d9488',
+        translationKey: 'sidebar.nodes.package',
+      },
+      {
         id: 'note',
         type: 'NODE',
         label: 'Note',

@@ -1,157 +1,28 @@
 /**
- * Deletes a package from the model and from the diagrams that draw it, as one
- * undo step. Its classifiers either go with it or stay without a package.
+ * Deletes a package, with the packages inside it, from the model and from the
+ * diagrams that draw it, as one undo step. Its classifiers either go with it or
+ * stay without a package.
  */
-import { removeElement } from '../../../store/modelOps/removeElement';
+import { membersWithin } from '../../../core/domain/vfs/packages';
+import { modelOfFile } from '../../../store/editDiagram';
 import { useModelStore } from '../../../store/model.store';
-import { undoTransaction } from '../../../core/undo/undoBridge';
-import type { SemanticModel, ViewNode } from '../../../core/domain/vfs/vfs.types';
-import { isDiagramView } from '../hooks/useVFSCanvasController';
-import { draftFile } from '../../../store/draftFile';
+import { useVFSStore } from '../../../store/project-vfs.store';
+import { deleteElements } from '../actions/deleteElement';
 
 export interface DeletePackageInput {
-  /** The file the request came from; it owns the model when standalone. */
-  fileId: string;
-  isStandalone: boolean;
-  localModel: SemanticModel | null | undefined;
-  /** Absent for a package that only exists as a name. */
-  packageId?: string;
-  packageName: string;
+  /** The file the request came from, whose model it is when standalone; omit for the project's. */
+  fileId?: string;
+  packageId: string;
   deleteClasses: boolean;
 }
 
-/** Returns false when there is no model to delete from. */
-export function deletePackage({
-  fileId, isStandalone, localModel, packageId, packageName, deleteClasses,
-}: DeletePackageInput): boolean {
-  const activeModel = isStandalone ? localModel : useModelStore.getState().model;
-  if (!activeModel) return false;
-
-  const allEls = [
-    ...Object.values(activeModel.classes),
-    ...Object.values(activeModel.interfaces),
-    ...Object.values(activeModel.enums),
-  ];
-  const affected = allEls.filter(
-    (el) => el.packageName === packageName || el.packageName?.startsWith(`${packageName}.`)
-  );
-
-  const deletedRelationIds = new Set<string>();
-  if (deleteClasses && activeModel.relations) {
-    const affectedIds = new Set(affected.map((el) => el.id));
-    for (const [rid, rel] of Object.entries(activeModel.relations)) {
-      if (affectedIds.has(rel.sourceId) || affectedIds.has(rel.targetId)) {
-        deletedRelationIds.add(rid);
-      }
-    }
-  }
-
-  if (isStandalone) {
-    undoTransaction({
-      label: `Delete Package: ${packageName}`,
-      scope: fileId,
-      mutations: [{
-        store: 'vfs',
-        mutate: (draft) => {
-          const file = draftFile(draft, fileId);
-          if (!file) return;
-
-          const local = file.localModel;
-          if (local) {
-            if (packageId) removeElement(local, packageId);
-            if (local.packageNames) {
-              local.packageNames = local.packageNames.filter(
-                (n: string) => n !== packageName && !n.startsWith(`${packageName}.`)
-              );
-            }
-            if (deleteClasses) {
-              affected.forEach((el) => removeElement(local, el.id));
-            } else {
-              affected.forEach((el) => {
-                const rec = local.classes?.[el.id]
-                  ?? local.interfaces?.[el.id]
-                  ?? local.enums?.[el.id];
-                if (rec) { rec.packageName = undefined; rec.packageId = undefined; }
-              });
-            }
-            local.updatedAt = Date.now();
-          }
-
-          if (isDiagramView(file.content)) {
-            const pkgVN = file.content.nodes.find((vn: ViewNode) => vn.elementId === packageId);
-            if (pkgVN) {
-              file.content.nodes = file.content.nodes
-                .map((vn: ViewNode) =>
-                  vn.parentPackageId === pkgVN.id ? { ...vn, parentPackageId: null } : vn
-                )
-                .filter((vn: ViewNode) => vn.elementId !== packageId);
-            }
-            if (deleteClasses) {
-              const deletedIds = new Set(affected.map((el) => el.id));
-              file.content.nodes = file.content.nodes.filter((vn: ViewNode) => !deletedIds.has(vn.elementId));
-              file.content.edges = file.content.edges.filter((ve) => !deletedRelationIds.has(ve.relationId));
-            }
-          }
-        },
-      }],
-    });
-  } else {
-    undoTransaction({
-      label: `Delete Package: ${packageName}`,
-      scope: 'global',
-      mutations: [
-        {
-          store: 'model',
-          mutate: (draft) => {
-            const model = draft.model;
-            if (!model) return;
-            if (packageId) removeElement(model, packageId);
-            if (model.packageNames) {
-              model.packageNames = model.packageNames.filter(
-                (n: string) => n !== packageName && !n.startsWith(`${packageName}.`)
-              );
-            }
-            if (deleteClasses) {
-              affected.forEach((el) => removeElement(model, el.id));
-            } else {
-              affected.forEach((el) => {
-                const rec = model.classes[el.id]
-                  ?? model.interfaces[el.id]
-                  ?? model.enums[el.id];
-                if (rec) { rec.packageName = undefined; rec.packageId = undefined; }
-              });
-            }
-            model.updatedAt = Date.now();
-          },
-        },
-        {
-          store: 'vfs',
-          mutate: (draft) => {
-            if (!draft.project) return;
-            const deletedElementIds = new Set(deleteClasses ? affected.map((el) => el.id) : []);
-            for (const fileNode of Object.values(draft.project.nodes)) {
-              if (fileNode.type !== 'FILE' || !isDiagramView(fileNode.content)) continue;
-              const pkgVN = fileNode.content.nodes.find((vn: ViewNode) => vn.elementId === packageId);
-              if (pkgVN) {
-                fileNode.content.nodes = fileNode.content.nodes
-                  .map((vn: ViewNode) =>
-                    vn.parentPackageId === pkgVN.id ? { ...vn, parentPackageId: null } : vn
-                  )
-                  .filter((vn: ViewNode) => vn.elementId !== packageId);
-              }
-              if (deleteClasses && deletedElementIds.size > 0) {
-                fileNode.content.nodes = fileNode.content.nodes.filter(
-                  (vn: ViewNode) => !deletedElementIds.has(vn.elementId)
-                );
-                fileNode.content.edges = fileNode.content.edges.filter(
-                  (ve) => !deletedRelationIds.has(ve.relationId)
-                );
-              }
-            }
-          },
-        },
-      ],
-    });
-  }
-  return true;
+/** Returns false when there is no such package. */
+export function deletePackage({ fileId, packageId, deleteClasses }: DeletePackageInput): boolean {
+  const model = fileId ? modelOfFile(fileId) : useModelStore.getState().model;
+  const own = model?.packages[packageId];
+  if (!model || !own) return false;
+  const members = deleteClasses ? membersWithin(model, own.name).map((m) => m.id) : [];
+  const file = useVFSStore.getState().project?.nodes[fileId ?? ''];
+  const standalone = file?.type === 'FILE' && file.standalone === true;
+  return deleteElements([...members, packageId], `Delete Package: ${own.name}`, standalone ? fileId : undefined);
 }

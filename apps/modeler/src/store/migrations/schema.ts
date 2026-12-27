@@ -20,15 +20,16 @@
  * it cannot reshape data that is present but in an old form. `normalize()`
  * stays as a cheap guard; real shape changes belong here.
  */
-import type { SemanticModel } from '../../core/domain/vfs/vfs.types';
+import type { DiagramView, SemanticModel } from '../../core/domain/vfs/vfs.types';
+import { migratePackagePaths } from './packagePaths';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 interface Migration {
   /** The version this migration produces. */
   to: number;
   describe: string;
-  run: (model: SemanticModel) => void;
+  run: (model: SemanticModel, views: readonly DiagramView[]) => void;
 }
 
 /**
@@ -74,7 +75,13 @@ const migrateToV1: Migration = {
   },
 };
 
-const MIGRATIONS: Migration[] = [migrateToV1];
+const migrateToV2: Migration = {
+  to: 2,
+  describe: 'packages named by their full path, all of them elements',
+  run: migratePackagePaths,
+};
+
+const MIGRATIONS: Migration[] = [migrateToV1, migrateToV2];
 
 /**
  * Brings a model up to `CURRENT_SCHEMA_VERSION`, mutating it in place and
@@ -83,8 +90,11 @@ const MIGRATIONS: Migration[] = [migrateToV1];
  *
  * Migrations run in order and each one is skipped if the model already declares
  * a version at or beyond it, which is what makes repeated calls cheap.
+ *
+ * @param views the diagrams drawn from this model, for what older versions only
+ * recorded in the drawing. They are brought up to date with it.
  */
-export function migrateModel(model: SemanticModel): SemanticModel {
+export function migrateModel(model: SemanticModel, views: readonly DiagramView[] = []): SemanticModel {
   const from = model.schemaVersion ?? 0;
 
   // Nothing to do — and nothing written. A model already in the store is frozen
@@ -94,7 +104,7 @@ export function migrateModel(model: SemanticModel): SemanticModel {
 
   for (const migration of MIGRATIONS) {
     if (from >= migration.to) continue;
-    migration.run(model);
+    migration.run(model, views);
   }
 
   model.schemaVersion = CURRENT_SCHEMA_VERSION;

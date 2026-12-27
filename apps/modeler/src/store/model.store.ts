@@ -8,6 +8,8 @@ import { immer } from 'zustand/middleware/immer';
 import { withUndo } from '../core/undo/undoBridge';
 import type { SemanticModel, IRRelation } from '../core/domain/vfs/vfs.types';
 import { migrateModel } from './migrations/schema';
+import { emptyModel } from './emptyModel';
+import { ensurePackage, syncPackages } from '../core/domain/vfs/packages';
 import { buildModelOps, type ModelOperations } from './modelOps';
 
 /**
@@ -28,7 +30,6 @@ function normalize(m: SemanticModel): SemanticModel {
   m.components      = m.components      ?? {};
   m.nodes           = m.nodes           ?? {};
   m.artifacts       = m.artifacts       ?? {};
-  m.packageNames    = m.packageNames    ?? [];
   m.lifelines           = m.lifelines           ?? {};
   m.messages            = m.messages            ?? {};
   m.activations         = m.activations         ?? {};
@@ -79,12 +80,8 @@ export function mergeElementsInto(
     if (!incoming || typeof incoming !== 'object') continue;
     model[key] = { ...(model[key] ?? {}), ...(incoming as Record<string, unknown>) };
   }
-  if (packageNames?.length) {
-    if (!target.packageNames) target.packageNames = [];
-    for (const p of packageNames) {
-      if (p && !target.packageNames.includes(p)) target.packageNames.push(p);
-    }
-  }
+  for (const path of packageNames ?? []) ensurePackage(target, path);
+  syncPackages(target);
   target.updatedAt = Date.now();
 }
 
@@ -94,41 +91,7 @@ export const useModelStore = create<ModelStoreState>()(
 
     initModel: (domainModelId) =>
       set((state) => {
-        const now = Date.now();
-        state.model = {
-          id: domainModelId,
-          name: 'Domain Model',
-          version: '1.0.0',
-          packages: {},
-          classes: {},
-          interfaces: {},
-          enums: {},
-          dataTypes: {},
-          attributes: {},
-          operations: {},
-          actors: {},
-          useCases: {},
-          activityNodes: {},
-          objectInstances: {},
-          components: {},
-          nodes: {},
-          artifacts: {},
-          lifelines: {},
-          messages: {},
-          activations: {},
-          interactionFragments: {},
-          stateInvariants: {},
-          interactionUses: {},
-          gates: {},
-          generalOrderings: {},
-          timeConstraints: {},
-          coregions: {},
-          continuations: {},
-          relations: {},
-          packageNames: [],
-          createdAt: now,
-          updatedAt: now,
-        };
+        state.model = emptyModel(undefined, domainModelId);
       }),
 
     loadModel: (model) =>

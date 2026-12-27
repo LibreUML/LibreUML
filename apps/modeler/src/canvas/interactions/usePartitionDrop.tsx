@@ -10,7 +10,7 @@
  *
  * Two writes on drop, same pattern as `commitAssignment`:
  *   - view:  `parentPackageId` (+ coords made relative), via the generic
- *            `reparentViewNodeCoords` — reused unmodified, it only cares
+ *            `reparentViewNode` — reused unmodified, it only cares
  *            about the ViewNode parent chain.
  *   - model: `IRActivityNode.partitionId` — the actual source of truth
  *            (spec §4.3: "la vista sigue al IR").
@@ -28,7 +28,7 @@ import type { NodeBounds } from '../edges/geometry';
 import type { ShapeDescriptor } from '../types/canvas.types';
 import { undoTransaction } from '../../core/undo/undoBridge';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
-import { reparentViewNodeCoords } from './usePackageDrop';
+import { reparentViewNode } from '../../core/domain/vfs/packageViews';
 import { applyUpdateActivityNode } from '../../store/activityModelOps';
 import { useVFSStore } from '../../store/project-vfs.store';
 import type { SemanticModel } from '../../core/domain/vfs/vfs.types';
@@ -81,7 +81,7 @@ export function usePartitionDrop({
             mutate: (draft) => {
               const file = draftFile(draft, activeTabId);
               if (!file || !isDiagramView(file.content) || !file.localModel) return;
-              reparentViewNodeCoords(file.content.nodes, droppedNodeId, targetPartitionId);
+              reparentViewNode(file.content.nodes, droppedNodeId, targetPartitionId);
               const droppedVN = file.content.nodes.find((vn) => vn.id === droppedNodeId);
               if (!droppedVN) return;
               const lm = file.localModel as SemanticModel;
@@ -105,7 +105,7 @@ export function usePartitionDrop({
               mutate: (draft) => {
                 const file = draftFile(draft, activeTabId);
                 if (!file || !isDiagramView(file.content)) return;
-                reparentViewNodeCoords(file.content.nodes, droppedNodeId, targetPartitionId);
+                reparentViewNode(file.content.nodes, droppedNodeId, targetPartitionId);
               },
             },
             {

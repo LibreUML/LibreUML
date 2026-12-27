@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 
 interface PackageHierarchyModalProps {
   packageFullPath: string;
-  parentPath: string;
   classCount: number;
   subPackageCount: number;
   onPlaceSimple: () => void;
@@ -13,7 +12,6 @@ interface PackageHierarchyModalProps {
 
 export default function PackageHierarchyModal({
   packageFullPath,
-  parentPath,
   classCount,
   subPackageCount,
   onPlaceSimple,
@@ -39,7 +37,7 @@ export default function PackageHierarchyModal({
 
         <p className="text-sm text-text-secondary mb-5">
           {t('modals.packageHierarchy.parentContains', { 
-            parentPath, 
+            parentPath: packageFullPath,
             content: contentSummary 
           })}
         </p>
@@ -62,7 +60,7 @@ export default function PackageHierarchyModal({
             className="w-full text-left px-4 py-3 rounded-lg border border-surface-border bg-surface-secondary hover:bg-surface-hover transition-colors"
           >
             <div className="text-sm font-medium text-text-primary mb-0.5">
-              {t('modals.packageHierarchy.placeHierarchyTitle', { parentPath })}
+              {t('modals.packageHierarchy.placeHierarchyTitle', { parentPath: packageFullPath })}
             </div>
             <div className="text-xs text-text-secondary">
               {t('modals.packageHierarchy.placeHierarchyDesc')}

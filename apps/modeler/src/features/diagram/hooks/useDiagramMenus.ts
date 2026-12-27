@@ -460,6 +460,13 @@ export const useDiagramMenus = ({
             { label: t("contextMenu.pane.cleanCanvas"), onClick: onClearCanvas, danger: true },
           ];
         }
+        if (diagramType === "PACKAGE_DIAGRAM") {
+          return [
+            { label: t("contextMenu.pane.addPackage"),  onClick: () => onAddFromPalette("package", pos()) },
+            { label: t("contextMenu.pane.addNote"),     onClick: () => addVFSNode("NOTE", pos()) },
+            { label: t("contextMenu.pane.cleanCanvas"), onClick: onClearCanvas, danger: true },
+          ];
+        }
         if (diagramType === "COMPONENT_DIAGRAM") {
           const add = (stereotype: stereotype) => () => onAddFromPalette(stereotype, pos());
           return [
@@ -626,9 +633,9 @@ export const useDiagramMenus = ({
 
         const baseOptions: { label: string; onClick: () => void; danger?: boolean; icon?: string }[] = [];
 
-        if (!isPackageType && !isNoteType && !isLifelineType && !isActivityPartitionType && !isLabellessActivityType && !isErType) {
+        if (!isNoteType && !isLifelineType && !isActivityPartitionType && !isLabellessActivityType && !isErType) {
           baseOptions.push({
-            label: (isStateType || isDeploymentType || isObjectType || isUseCaseNodeType || isDomainEntityType || isActivityActionType || isActivityObjectNodeType || isActivityPinType || isActivityStructuredType) ? t("contextMenu.node.rename") : t("contextMenu.node.edit"),
+            label: (isPackageType || isStateType || isDeploymentType || isObjectType || isUseCaseNodeType || isDomainEntityType || isActivityActionType || isActivityObjectNodeType || isActivityPinType || isActivityStructuredType) ? t("contextMenu.node.rename") : t("contextMenu.node.edit"),
             onClick: () => onEditNode(nodeId),
           });
         }

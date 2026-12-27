@@ -30,6 +30,7 @@ import ViewDescriptionModal from "./ViewDescriptionModal";
 import FolderDeleteConfirm from "../modals/FolderDeleteConfirm";
 import { deleteFromExplorer, folderContents, shownInFolder } from "../../hooks/controllers/explorerDelete";
 import type { VFSFolder, VFSFile, DiagramView, SemanticModel } from "../../../../core/domain/vfs/vfs.types";
+import { makeStandalone } from '../../actions/makeStandalone';
 import { addStandaloneToProject } from "../../actions/addStandaloneToProject";
 import { archTree, archViewOf } from "../../hooks/controllers/architectureViews";
 import ArchitectureTree from "./projectStructure/ArchitectureTree";
@@ -394,154 +395,9 @@ export default function ProjectStructure() {
     setContextMenu(null);
   };
 
-  /**
-   * Eject lifecycle: converts a project .luml file to standalone mode.
-   *
-   * Deep-clones all IR elements referenced in the file's DiagramView into
-   * a new per-file localModel with fresh UUIDs. The DiagramView is remapped
-   * to point at the new local IDs. Original elements stay in the global model.
-   */
   const handleMakeStandalone = () => {
-    if (!contextMenu || !project) return;
-    const file = project.nodes[contextMenu.nodeId] as VFSFile;
-    if (!file || file.type !== "FILE") return;
-
-    const ms = useModelStore.getState();
-    const view = file.content as DiagramView | null;
-
-    if (!ms.model || !view || !('nodes' in view)) {
-      // No global model or no valid DiagramView — seed empty localModel and flip flag.
-      useVFSStore.getState().updateNode(contextMenu.nodeId, {
-        standalone: true,
-        localModel: null,
-      } as Partial<VFSFile>);
-      useVFSStore.getState().initLocalModel(contextMenu.nodeId);
-      useToastStore.getState().show(i18n.t('toast.nowStandalone', { name: file.name }));
-      setContextMenu(null);
-      return;
-    }
-
-    const globalModel = ms.model;
-    const elementIds = new Set<string>();
-    (view as DiagramView).nodes.forEach((vn) => { if (vn.elementId) elementIds.add(vn.elementId); });
-
-    const now = Date.now();
-    const newLocalModel: SemanticModel = {
-      id: crypto.randomUUID(),
-      name: `${file.name} (standalone)`,
-      version: '1.0.0',
-      packages: {},
-      classes: {},
-      interfaces: {},
-      enums: {},
-      dataTypes: {},
-      attributes: {},
-      operations: {},
-      actors: {},
-      useCases: {},
-      activityNodes: {},
-      objectInstances: {},
-      components: {},
-      nodes: {},
-      artifacts: {},
-      relations: {},
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    // Map: old global element ID → new local element ID
-    const elementIdMap = new Map<string, string>();
-
-    for (const oldId of elementIds) {
-      const newId = crypto.randomUUID();
-      elementIdMap.set(oldId, newId);
-
-      const cls = globalModel.classes[oldId];
-      if (cls) {
-        const newAttrIds: string[] = [];
-        for (const attrId of cls.attributeIds) {
-          const attr = globalModel.attributes[attrId];
-          if (attr) {
-            const newAttrId = crypto.randomUUID();
-            newLocalModel.attributes[newAttrId] = { ...attr, id: newAttrId };
-            newAttrIds.push(newAttrId);
-          }
-        }
-        const newOpIds: string[] = [];
-        for (const opId of cls.operationIds) {
-          const op = globalModel.operations[opId];
-          if (op) {
-            const newOpId = crypto.randomUUID();
-            newLocalModel.operations[newOpId] = { ...op, id: newOpId };
-            newOpIds.push(newOpId);
-          }
-        }
-        newLocalModel.classes[newId] = { ...cls, id: newId, attributeIds: newAttrIds, operationIds: newOpIds };
-        continue;
-      }
-
-      const iface = globalModel.interfaces[oldId];
-      if (iface) {
-        const newOpIds: string[] = [];
-        for (const opId of iface.operationIds) {
-          const op = globalModel.operations[opId];
-          if (op) {
-            const newOpId = crypto.randomUUID();
-            newLocalModel.operations[newOpId] = { ...op, id: newOpId };
-            newOpIds.push(newOpId);
-          }
-        }
-        newLocalModel.interfaces[newId] = { ...iface, id: newId, operationIds: newOpIds };
-        continue;
-      }
-
-      const enm = globalModel.enums[oldId];
-      if (enm) {
-        newLocalModel.enums[newId] = { ...enm, id: newId };
-      }
-    }
-
-    // Clone relations where both endpoints are in this diagram
-    const relationIdMap = new Map<string, string>();
-    for (const rel of Object.values(globalModel.relations)) {
-      const newSrc = elementIdMap.get(rel.sourceId);
-      const newTgt = elementIdMap.get(rel.targetId);
-      if (!newSrc || !newTgt) continue;
-      const newRelId = crypto.randomUUID();
-      relationIdMap.set(rel.id, newRelId);
-      newLocalModel.relations[newRelId] = { ...rel, id: newRelId, sourceId: newSrc, targetId: newTgt };
-    }
-
-    // Carry over the package names that are actually used by elements in this diagram.
-    const usedPackageNames = new Set<string>();
-    for (const cls of Object.values(newLocalModel.classes)) {
-      if (cls.packageName) usedPackageNames.add(cls.packageName);
-    }
-    for (const iface of Object.values(newLocalModel.interfaces)) {
-      if (iface.packageName) usedPackageNames.add(iface.packageName);
-    }
-    for (const enm of Object.values(newLocalModel.enums)) {
-      if (enm.packageName) usedPackageNames.add(enm.packageName);
-    }
-    newLocalModel.packageNames = Array.from(usedPackageNames);
-
-    // Remap DiagramView to new local IDs
-    const diagramView = view as DiagramView;
-    const newNodes = diagramView.nodes.map((vn) => ({
-      ...vn,
-      elementId: elementIdMap.get(vn.elementId) ?? vn.elementId,
-    }));
-    const newEdges = diagramView.edges
-      .filter((ve) => relationIdMap.has(ve.relationId))
-      .map((ve) => ({ ...ve, relationId: relationIdMap.get(ve.relationId)! }));
-
-    useVFSStore.getState().updateNode(contextMenu.nodeId, {
-      standalone: true,
-      localModel: newLocalModel,
-      content: { ...diagramView, nodes: newNodes, edges: newEdges },
-    } as Partial<VFSFile>);
-
-    useToastStore.getState().show(i18n.t('toast.forked', { name: file.name, count: elementIds.size }));
+    if (!contextMenu) return;
+    makeStandalone(contextMenu.nodeId);
     setContextMenu(null);
   };
 

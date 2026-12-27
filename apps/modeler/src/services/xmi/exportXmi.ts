@@ -18,6 +18,7 @@ const EXPORTERS: Partial<Record<DiagramType, BuildXmi>> = {
   USE_CASE_DIAGRAM: buildUseCaseDiagramXmi,
   DOMAIN_MODEL_DIAGRAM: buildDomainModelXmi,
   OBJECT_DIAGRAM: buildObjectDiagramXmi,
+  PACKAGE_DIAGRAM: buildClassDiagramXmi,
   COMPONENT_DIAGRAM: buildComponentDiagramXmi,
   DEPLOYMENT_DIAGRAM: buildDeploymentXmi,
   SEQUENCE_DIAGRAM: buildSequenceDiagramXmi,

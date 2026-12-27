@@ -1,3 +1,4 @@
+import { absolutePosition as getAbsolutePosition } from '../../../../core/domain/vfs/packageViews';
 import type {
   SemanticModel,
   ViewNode,
@@ -41,16 +42,7 @@ export function resolveSemanticElement(model: SemanticModel, elementId: string):
 
 // ─── Shared utilities ─────────────────────────────────────────────────────────
 
-export function getAbsolutePosition(
-  viewNode: ViewNode,
-  allViewNodes: ViewNode[],
-): { x: number; y: number } {
-  if (!viewNode.parentPackageId) return { x: viewNode.x, y: viewNode.y };
-  const parentNode = allViewNodes.find((n) => n.id === viewNode.parentPackageId);
-  if (!parentNode) return { x: viewNode.x, y: viewNode.y };
-  const parentPos = getAbsolutePosition(parentNode, allViewNodes);
-  return { x: parentPos.x + viewNode.x, y: parentPos.y + viewNode.y };
-}
+export { getAbsolutePosition };
 
 export function makeNoteNode(
   viewNode: ViewNode,

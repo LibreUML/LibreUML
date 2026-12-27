@@ -57,7 +57,7 @@ export function addStandaloneToProject(fileId: string): AddStandaloneResult {
   const view = file.content && 'nodes' in (file.content as object)
     ? (file.content as DiagramView)
     : null;
-  const { elements, packageNames, view: newView, idMap, mergedCount } = mergeStandaloneModel(localModel, view);
+  const { elements, packageNames, view: newView, idMap, mergedCount } = mergeStandaloneModel(localModel, view, undefined, globalModel);
 
   // Name dedup for the classifier types validation cares about, in-place on the
   // freshly-remapped collections (the rest surface in the Problems panel if dup).

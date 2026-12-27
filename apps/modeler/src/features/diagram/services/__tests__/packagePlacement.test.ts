@@ -41,35 +41,33 @@ describe.each([
   ['project', false],
   ['standalone file', true],
 ])('placing a package on a %s', (_name, standalone) => {
-  const scope = standalone ? FILE : 'global';
   const at = { x: 100, y: 50 };
 
   beforeEach(() => undoManager.clear());
 
-  it('creates the package and draws it, on its own', () => {
-    const { packageId, nodeOf, model } = seed(standalone);
-    placePackage({ activeTabId: FILE, packageFullPath: 'shop', position: at, isStandaloneFile: standalone });
+  it('draws a package on its own', () => {
+    const { packageId, nodeOf } = seed(standalone);
+    placePackage({ fileId: FILE, path: 'shop', position: at });
 
     expect(nodeOf(packageId('shop'))).toMatchObject({ x: 100, y: 50, parentPackageId: null });
     expect(view().nodes).toHaveLength(1);
-    expect(model().packageNames).not.toContain('shop');
-    expect(undoManager.getUndoStack(scope)).toHaveLength(1);
+    expect(undoManager.getUndoStack(FILE)).toHaveLength(1);
   });
 
   it('draws a package that already exists without creating it again', () => {
     const { model } = seed(standalone);
-    const input = { activeTabId: FILE, packageFullPath: 'shop', position: at, isStandaloneFile: standalone };
+    const input = { fileId: FILE, path: 'shop', position: at };
     placePackage(input);
     useVFSStore.getState().updateFileContent(FILE, { diagramId: FILE, nodes: [], edges: [] } as never);
     placePackage(input);
 
-    expect(Object.keys(model().packages)).toHaveLength(1);
+    expect(Object.keys(model().packages)).toHaveLength(2);
     expect(view().nodes).toHaveLength(1);
   });
 
   it('nests the classes and sub-packages inside, with their relations', () => {
     const { order, invoice, packageId, nodeOf } = seed(standalone);
-    placePackageHierarchy({ activeTabId: FILE, parentPath: 'shop', position: at, isStandaloneFile: standalone });
+    placePackageHierarchy({ fileId: FILE, path: 'shop', position: at });
 
     const shop = nodeOf(packageId('shop'));
     const sales = nodeOf(packageId('shop.sales'));
@@ -83,11 +81,11 @@ describe.each([
 
   it('places the hierarchy as one undo step', () => {
     const { model } = seed(standalone);
-    placePackageHierarchy({ activeTabId: FILE, parentPath: 'shop', position: at, isStandaloneFile: standalone });
-    expect(undoManager.getUndoStack(scope)).toHaveLength(1);
+    placePackageHierarchy({ fileId: FILE, path: 'shop', position: at });
+    expect(undoManager.getUndoStack(FILE)).toHaveLength(1);
 
-    undoManager.undo(scope);
+    undoManager.undo(FILE);
     expect(view().nodes).toEqual([]);
-    expect(Object.keys(model().packages)).toEqual([]);
+    expect(Object.keys(model().packages)).toHaveLength(2);
   });
 });

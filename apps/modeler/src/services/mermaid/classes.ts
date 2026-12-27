@@ -5,7 +5,8 @@ import { measureElementSize } from '../../canvas/engine/elementSize';
 import { getNoteShapeSize } from '../../canvas/shapes/NoteShape';
 import type { NodeViewModel, NoteViewModel } from '../../adapters/view-models/node.view-model';
 import { readGenericText, readLiteral, readMember } from './classMembers';
-import { emptyModel, plainText, type MermaidDiagram, type MermaidSource, type SkipReason, type Statement } from './source';
+import { emptyModel } from '../../store/emptyModel';
+import { plainText, type MermaidDiagram, type MermaidSource, type SkipReason, type Statement } from './source';
 
 const NAME = '(?:`[^`]+`|[\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)';
 const GENERICS = '(?:~[^\\s"{}]*~)?';
@@ -151,7 +152,7 @@ export async function readClasses(source: MermaidSource): Promise<MermaidDiagram
     skip(statement, 'unreadable');
   }
 
-  const model = emptyModel();
+  const model = emptyModel('mermaid');
   const idByName = new Map([...drafts.keys()].map((key) => [key, crypto.randomUUID()]));
   const names = new Set([...drafts].flatMap(([key, d]) => [key, d.name]));
   for (const [key, d] of drafts) addClassifier(model, idByName.get(key)!, d, lollipops.has(key), (n) => names.has(n), skip);

@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { useMemo } from "react";
 import { useUiStore } from "../../../../store/uiStore";
+import { packagePaths } from '../../../../core/domain/vfs/packages';
 import { useModelStore } from "../../../../store/model.store";
 import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useWorkspaceStore } from "../../../../store/workspace.store";
@@ -193,7 +194,7 @@ export default function SSoTClassEditorModal() {
       ...Object.values(activeModel.interfaces).map((i) => i.name),
       ...Object.values(activeModel.enums).map((e) => e.name),
     ];
-    return { elementNames: names, availableTypeNames: names, packageNames: activeModel.packageNames ?? [] };
+    return { elementNames: names, availableTypeNames: names, packageNames: packagePaths(activeModel) };
   }, [activeModel]);
 
   if (!isOpen || !umlData || !editingId || !element) return null;

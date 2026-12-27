@@ -13,6 +13,7 @@
  * global model plus the remapped DiagramView. The caller owns the store writes.
  */
 import type { SemanticModel, DiagramView } from '../core/domain/vfs/vfs.types';
+import { packageAt } from '../core/domain/vfs/packages';
 
 /** Every id-keyed element collection on SemanticModel. */
 export const MODEL_ELEMENT_COLLECTIONS = [
@@ -44,9 +45,19 @@ export function mergeStandaloneModel(
   localModel: SemanticModel,
   view: DiagramView | null,
   newId: () => string = () => crypto.randomUUID(),
+  into?: SemanticModel,
 ): MergeStandaloneResult {
   // 1. Map every element id (across all collections) to a fresh UUID.
+  //    A package the project already has is that same package.
   const idMap = new Map<string, string>();
+  const shared = new Set<string>();
+  for (const { id, name } of Object.values(localModel.packages ?? {})) {
+    const own = packageAt(into, name);
+    if (own) {
+      idMap.set(id, own.id);
+      shared.add(own.id);
+    }
+  }
   for (const key of MODEL_ELEMENT_COLLECTIONS) {
     const coll = localModel[key as CollectionKey] as Record<string, unknown> | undefined;
     if (!coll) continue;
@@ -72,6 +83,8 @@ export function mergeStandaloneModel(
     }
   }
 
+  for (const id of shared) delete elements.packages?.[id];
+
   if (localModel.archLanguage) elements.archLanguage = localModel.archLanguage;
 
   // 4. Remap the DiagramView references with the same map.
@@ -80,7 +93,7 @@ export function mergeStandaloneModel(
     packageNames: localModel.packageNames ?? [],
     view: view ? remapView(view, idMap) : null,
     idMap,
-    mergedCount: idMap.size,
+    mergedCount: idMap.size - shared.size,
   };
 }
 

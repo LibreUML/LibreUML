@@ -175,7 +175,8 @@
       "dpArtifact": "Artefacto",
       "dpComponent": "Componente",
       "cmInterface": "Interfaz",
-      "obObject": "Objeto"
+      "obObject": "Objeto",
+      "package": "Paquete"
     },
     "connections": {
       "title": "Conexiones",
@@ -205,7 +206,10 @@
       "manifest": "«manifest» (manifiesta)",
       "provides": "Proporciona",
       "requires": "Requiere",
-      "link": "Enlace"
+      "link": "Enlace",
+      "packageImport": "«import»",
+      "packageAccess": "«access»",
+      "packageMerge": "«merge»"
     },
     "otherDiagram": "de otro diagrama",
     "fragments": {
@@ -290,7 +294,8 @@
       "addEnvironment": "Añadir entorno de ejecución",
       "addArtifact": "Añadir artefacto",
       "addComponent": "Añadir componente",
-      "addObject": "Añadir objeto"
+      "addObject": "Añadir objeto",
+      "addPackage": "Añadir paquete"
     },
     "node": {
       "duplicate": "Duplicar",
@@ -1548,6 +1553,10 @@
       "object_diagram": {
         "title": "Diagrama de objetos",
         "description": "Una foto del sistema en un momento dado: objetos concretos, los valores de sus atributos y los enlaces entre ellos. Sirve para comprobar con ejemplos que el diagrama de clases dice lo que quieres."
+      },
+      "package_diagram": {
+        "title": "Diagrama de paquetes",
+        "description": "Muestra en qué partes se divide el sistema y cuáles dependen de cuáles. Es la vista para cuidar las capas: si dos paquetes se necesitan el uno al otro, ya no se pueden construir, probar ni cambiar por separado."
       }
     },
     "features": {
@@ -1715,6 +1724,11 @@
         "title": "Objetos y enlaces",
         "description": "Instancias de las clases del modelo, con sus valores.",
         "how_to": "Arrastra una clase desde el explorador para crear un objeto de ella, o usa la paleta. Doble clic en el objeto para elegir su clase y dar valor a sus atributos. Une dos objetos para enlazarlos; Problemas avisa si ninguna asociación de sus clases lo permite."
+      },
+      "package_diagram": {
+        "title": "Paquetes y sus dependencias",
+        "description": "Los mismos paquetes del modelo que ves en el explorador, con sus dependencias, «import», «access» y «merge».",
+        "how_to": "Crea un paquete desde la paleta, dentro de otro si lo sueltas encima, o arrástralo desde el explorador con todo su contenido. Arrastrar un paquete dentro de otro lo mueve en todo el proyecto; doble clic lo renombra. Problemas avisa de las dependencias circulares."
       }
     }
   },
@@ -2664,7 +2678,8 @@
     "openedStandalone": "\"{{name}}\" abierto como independiente",
     "importedStandalone": "\"{{name}}\" importado como independiente",
     "importedStandaloneUseCase": "\"{{name}}\" importado como diagrama de casos de uso independiente",
-    "classForActor": "Clase «{{name}}» creada en el modelo"
+    "classForActor": "Clase «{{name}}» creada en el modelo",
+    "removedFromPackage": "Fuera de cualquier paquete."
   },
   "stateMachine": {
     "validation": {
@@ -3171,7 +3186,8 @@
       "Show Hidden Elements": "Mostrar elementos ocultos",
       "Sync ER Attributes": "Sincronizar atributos ER",
       "Untrack Element": "Dejar de seguir elemento",
-      "Import Mermaid": "Importar Mermaid"
+      "Import Mermaid": "Importar Mermaid",
+      "Make Standalone": "Separar del proyecto"
     },
     "moveToPackage": "Mover {{name}} al paquete",
     "time": {
@@ -3218,6 +3234,17 @@
       "enumMember": "Una enumeración solo guarda valores; esta línea se dejó fuera.",
       "secondHead": "La línea tiene dos símbolos y UML solo admite uno; se usó el más fuerte.",
       "cardinality": "La relación se importa sin esa cantidad, porque no es una multiplicidad de UML."
+    }
+  },
+  "package": {
+    "validation": {
+      "self": "Un paquete no puede depender de sí mismo",
+      "mergeInside": "Un paquete no puede fusionarse con otro que lo contiene o que está dentro de él",
+      "selfBetween": "El paquete “{{from}}” depende de sí mismo",
+      "mergeInsideBetween": "“{{from}}” no puede fusionarse con “{{to}}”: uno está dentro del otro",
+      "linesOfPackages": "Entre paquetes solo van dependencias, «import», «access» y «merge»",
+      "circle": "Dependencia circular entre paquetes: {{path}}",
+      "mergeCircle": "Las fusiones entre paquetes no pueden formar un círculo: {{path}}"
     }
   }
 }

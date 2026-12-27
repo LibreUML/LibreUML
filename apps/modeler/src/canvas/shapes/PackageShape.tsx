@@ -7,13 +7,11 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { PackageViewModel } from '../../adapters/view-models/node.view-model';
 import { measureTextWidth } from './measureText';
 import { borderDash } from './borderStyle';
+import { computePackageSize } from '../engine/packageLayout';
+import type { NodeBounds } from '../edges/geometry';
 
 const TAB_W = 80;
 const TAB_H = 24;
-const MIN_BODY_W = 200;
-const MIN_BODY_H = 150;
-const COLLAPSED_W = 100;
-const COLLAPSED_H = 24;
 const BORDER_W = 2;
 const TEXT_PAD = 8;
 const FONT_SIZE = 12;
@@ -33,37 +31,13 @@ function resolvePackageColors(customColor?: string) {
   return { text, border, bg, tabBg };
 }
 
+/** The size of a package that holds `childBounds`, being drawn at `origin`. */
 export function getPackageShapeSize(
-  vm: PackageViewModel,
-  childBounds?: Array<{ x: number; y: number; width: number; height: number }>,
+  vm: Pick<PackageViewModel, 'collapsed'>,
+  childBounds: readonly NodeBounds[] = [],
+  origin: { x: number; y: number } = { x: 0, y: 0 },
 ): { width: number; height: number } {
-  if (vm.collapsed) {
-    return { width: COLLAPSED_W, height: COLLAPSED_H };
-  }
-
-  if (!childBounds || childBounds.length === 0) {
-    return { width: MIN_BODY_W, height: MIN_BODY_H };
-  }
-
-  const padding = 32;
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-
-  for (const child of childBounds) {
-    minX = Math.min(minX, child.x);
-    minY = Math.min(minY, child.y);
-    maxX = Math.max(maxX, child.x + child.width);
-    maxY = Math.max(maxY, child.y + child.height);
-  }
-
-  const contentW = maxX - minX;
-  const contentH = maxY - minY;
-  const width = Math.max(MIN_BODY_W, contentW + 2 * padding);
-  const height = Math.max(MIN_BODY_H, contentH + 2 * padding + TAB_H);
-
-  return { width, height };
+  return computePackageSize(origin, childBounds, vm.collapsed);
 }
 
 export interface PackageShapeProps {
@@ -119,13 +93,13 @@ export default function PackageShape({
     if (providedWidth !== undefined && providedHeight !== undefined) {
       return { width: providedWidth, height: providedHeight };
     }
-    return getPackageShapeSize(vm, childBounds);
-  }, [vm, providedWidth, providedHeight, childBounds]);
+    return getPackageShapeSize(vm, childBounds, { x, y });
+  }, [vm, providedWidth, providedHeight, childBounds, x, y]);
 
   // Minimum dimensions enforced during resize (child bounds + padding, ignoring stored user size)
   const { width: minW, height: minH } = useMemo(
-    () => getPackageShapeSize(vm, childBounds),
-    [vm, childBounds],
+    () => getPackageShapeSize(vm, childBounds, { x, y }),
+    [vm, childBounds, x, y],
   );
 
   const groupRef = useRef<Konva.Group>(null);
@@ -216,13 +190,16 @@ export default function PackageShape({
       <Shape
         sceneFunc={(ctx: Context, shape: KonvaShape) => {
           ctx.beginPath();
-          ctx.moveTo(tabW - TEXT_PAD - ICON_SIZE, TAB_H / 2 - 4);
+          const left = tabW - TEXT_PAD - ICON_SIZE;
+          const middle = TAB_H / 2;
           if (vm.collapsed) {
-            ctx.lineTo(tabW - TEXT_PAD - ICON_SIZE + 6, TAB_H / 2);
-            ctx.lineTo(tabW - TEXT_PAD - ICON_SIZE, TAB_H / 2 + 4);
+            ctx.moveTo(left, middle - 4);
+            ctx.lineTo(left + 6, middle);
+            ctx.lineTo(left, middle + 4);
           } else {
-            ctx.lineTo(tabW - TEXT_PAD - ICON_SIZE + 4, TAB_H / 2 + 4);
-            ctx.lineTo(tabW - TEXT_PAD - ICON_SIZE + 8, TAB_H / 2 + 4);
+            ctx.moveTo(left, middle - 3);
+            ctx.lineTo(left + 8, middle - 3);
+            ctx.lineTo(left + 4, middle + 3);
           }
           ctx.closePath();
           ctx.fillStrokeShape(shape);

@@ -16,12 +16,14 @@
 
 import { useCallback } from 'react';
 import { useVFSStore } from '../../store/project-vfs.store';
+import { emptyFileModel, emptyModel } from '../../store/emptyModel';
 import { useModelStore } from '../../store/model.store';
 import { useWorkspaceStore } from '../../store/workspace.store';
 import { getLocalModel } from '../../store/standaloneModelOps';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
 import { undoTransaction } from '../../core/undo/undoBridge';
 import { newNodeCorner } from '../../canvas/hooks/useKonvaDnD';
+import { packageLineKind, TOOL_TO_RELATION_KIND } from '../../canvas/interactions/relationKinds';
 import { VFS_DROP_CONFIG } from '../../canvas/hooks/dropConfig';
 import { quickLinkArch } from '../../features/diagram/hooks/controllers/architectureDiagram';
 import type { stereotype } from '../../features/diagram/types/diagram.types';
@@ -32,35 +34,6 @@ import type {
   ViewNode,
   ViewEdge,
 } from '../../core/domain/vfs/vfs.types';
-
-/** Default node box used to center the new node on the drop point. */
-
-/** Palette connection-mode → relation kind (same table as onConnect / useConnectionDraw). */
-const TOOL_TO_RELATION_KIND: Record<string, RelationKind> = {
-  ASSOCIATION:    'ASSOCIATION',
-  INHERITANCE:    'GENERALIZATION',
-  IMPLEMENTATION: 'REALIZATION',
-  DEPENDENCY:     'DEPENDENCY',
-  AGGREGATION:    'AGGREGATION',
-  COMPOSITION:    'COMPOSITION',
-  GENERALIZATION: 'GENERALIZATION',
-  INCLUDE:        'INCLUDE',
-  EXTEND:         'EXTEND',
-  PACKAGE_IMPORT: 'PACKAGE_IMPORT',
-  PACKAGE_MERGE:  'PACKAGE_MERGE',
-  PACKAGE_ACCESS: 'PACKAGE_ACCESS',
-};
-
-function emptyLocalModel(name: string) {
-  const now = Date.now();
-  return {
-    id: crypto.randomUUID(), name: `${name} (standalone)`, version: '1.0.0',
-    packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {},
-    attributes: {}, operations: {}, actors: {}, useCases: {}, activityNodes: {},
-    objectInstances: {}, components: {}, nodes: {}, artifacts: {}, relations: {},
-    packageNames: [], createdAt: now, updatedAt: now,
-  };
-}
 
 export interface UseQuickLinkerParams {
   activeTabId: string | null;
@@ -133,9 +106,8 @@ export function useQuickLinker({ activeTabId }: UseQuickLinkerParams): UseQuickL
       const kind: RelationKind =
         sourceIsNote || targetIsNote
           ? 'DEPENDENCY'
-          : sourceIsPkg && targetIsPkg
-            ? 'DEPENDENCY'
-            : TOOL_TO_RELATION_KIND[rawMode ?? ''] ?? 'ASSOCIATION';
+          : packageLineKind(TOOL_TO_RELATION_KIND[rawMode ?? ''], sourceIsPkg && targetIsPkg)
+            ?? TOOL_TO_RELATION_KIND[rawMode ?? ''] ?? 'ASSOCIATION';
 
       const newRelationId = crypto.randomUUID();
       const newViewNode: ViewNode = {
@@ -162,7 +134,7 @@ export function useQuickLinker({ activeTabId }: UseQuickLinkerParams): UseQuickL
             mutate: (draft) => {
               const node = draft.project?.nodes[activeTabId];
               if (!node || node.type !== 'FILE') return;
-              if (!node.localModel) node.localModel = emptyLocalModel(node.name);
+              if (!node.localModel) node.localModel = emptyFileModel(node.name);
               if (!isVisualOnly) {
                 dropConfig.applyToLocalModelDraft(node.localModel, newElementId, elementName);
               }
@@ -186,14 +158,7 @@ export function useQuickLinker({ activeTabId }: UseQuickLinkerParams): UseQuickL
               store: 'model',
               mutate: (draft) => {
                 if (!draft.model) {
-                  const now = Date.now();
-                  draft.model = {
-                    id: project.domainModelId ?? crypto.randomUUID(), name: 'Domain Model', version: '1.0.0',
-                    packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {},
-                    attributes: {}, operations: {}, actors: {}, useCases: {}, activityNodes: {},
-                    objectInstances: {}, components: {}, nodes: {}, artifacts: {}, relations: {},
-                    packageNames: [], createdAt: now, updatedAt: now,
-                  };
+                  draft.model = emptyModel(undefined, project.domainModelId);
                 }
                 if (!isVisualOnly) {
                   dropConfig.applyToModelDraft(draft.model, newElementId, elementName, isExternalFile || undefined);

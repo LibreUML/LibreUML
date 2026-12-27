@@ -268,6 +268,7 @@ export interface SemanticModel {
   relations: Record<string, IRRelation>;
   createdAt: number;
   updatedAt: number;
+  /** Packages of older files that were only names; `syncPackages` turns them into elements. */
   packageNames?: string[];
 }
 

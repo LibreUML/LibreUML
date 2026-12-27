@@ -16,6 +16,7 @@ import { getDiagramRegistry, isDiagramTypeRegistered } from '../../../core/regis
 import { activityDiagramValidator } from '../../../core/validation/activity-diagram.validator';
 import { stateMachineDiagramValidator } from '../../../core/validation/state-machine-diagram.validator';
 import { deploymentDiagramValidator } from '../../../core/validation/deployment-diagram.validator';
+import { packageDiagramValidator } from '../../../core/validation/package-diagram.validator';
 import { componentDiagramValidator } from '../../../core/validation/component-diagram.validator';
 import { objectDiagramValidator } from '../../../core/validation/object-diagram.validator';
 import { notationProblems, problemsInScope, validateModel as validateArchitecture } from '../../../core/architecture';
@@ -188,6 +189,16 @@ function pushRegistryValidation(
         for (const message of messages ?? []) {
           problems.push({ id: `validation:${file.id}:sm:${machineId}:${i++}`, severity, category: 'validation', message, diagramId: file.id, diagramName: file.name });
         }
+      }
+    }
+  }
+
+  if (file.diagramType === 'PACKAGE_DIAGRAM' || file.diagramType === 'CLASS_DIAGRAM') {
+    const shown = file.content.nodes.map((n) => n.elementId).filter((id) => !!model.packages?.[id]);
+    const { errors, warnings } = packageDiagramValidator.validatePackages(shown, model);
+    for (const [severity, messages] of [['error', errors], ['warning', warnings]] as const) {
+      for (const message of messages ?? []) {
+        problems.push({ id: `validation:${file.id}:pk:${i++}`, severity, category: 'validation', message, diagramId: file.id, diagramName: file.name });
       }
     }
   }

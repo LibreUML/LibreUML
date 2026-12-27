@@ -19,10 +19,12 @@ import { SIDEBAR_DND_TYPE } from "../../../../canvas/hooks/useKonvaDnD";
 import type { UmlClassNode } from "../../types/diagram.types";
 import type { DeletePackageState, TreeNode } from "./packageExplorer/types";
 import type { SemanticModel, VFSFile, ViewNode } from "../../../../core/domain/vfs/vfs.types";
-import { irToUmlNodes, resolveIRPackageByPath } from './packageExplorer/explorerModel';
+import { irToUmlNodes } from './packageExplorer/explorerModel';
 import { deletePackage as deletePackageFromModel } from '../../services/deletePackage';
 import { deleteElement as deleteElementEverywhere } from '../../actions/deleteElement';
-import { addPackageToCanvas, moveIntoDrawnPackage, renamePackage } from '../../services/explorerPackages';
+import { moveIntoPackage } from '../../services/explorerPackages';
+import { placePackage } from '../../services/packagePlacement';
+import { cleanPath, joinPath, membersWithin, packageAt, packagePaths, parentPath } from '../../../../core/domain/vfs/packages';
 
 const EMPTY_VIEW_NODES: ViewNode[] = [];
 
@@ -84,152 +86,12 @@ export default function PackageExplorer() {
     return irToUmlNodes(activeModel);
   }, [activeModel]);
 
-  const elementViewNodeMap = useMemo(() => {
-    const map = new Map<string, ViewNode>();
-    for (const vn of viewNodes) map.set(vn.elementId, vn);
-    return map;
-  }, [viewNodes]);
+  const allPackages = useMemo(() => packagePaths(activeModel).map((name) => ({ name })), [activeModel]);
 
-  // Resolve effective visual tree paths for packages based on canvas parentPackageId nesting.
-  // E.g. if package "ServiceLayer" is dragged inside "Infrastructure" on canvas,
-  // its effective path becomes "Infrastructure.ServiceLayer" so the sidebar tree mirrors the canvas.
-  const pkgEffectivePaths = useMemo((): Map<string, string> => {
-    const result = new Map<string, string>();
-    if (!activeModel?.packages || !viewNodes.length) return result;
-
-    const vnToPkgId = new Map<string, string>();
-    const pkgIdToVN = new Map<string, ViewNode>();
-    for (const vn of viewNodes) {
-      if (activeModel.packages[vn.elementId]) {
-        vnToPkgId.set(vn.id, vn.elementId);
-        pkgIdToVN.set(vn.elementId, vn);
-      }
-    }
-
-    const resolve = (pkgId: string, visiting: Set<string>): string => {
-      if (result.has(pkgId)) return result.get(pkgId)!;
-      if (visiting.has(pkgId)) return activeModel.packages![pkgId]?.name ?? pkgId;
-
-      const pkg = activeModel.packages![pkgId];
-      if (!pkg) return pkgId;
-
-      const vn = pkgIdToVN.get(pkgId);
-      if (!vn?.parentPackageId) {
-        result.set(pkgId, pkg.name);
-        return pkg.name;
-      }
-
-      const parentPkgId = vnToPkgId.get(vn.parentPackageId);
-      if (!parentPkgId) {
-        result.set(pkgId, pkg.name);
-        return pkg.name;
-      }
-
-      const parentEffective = resolve(parentPkgId, new Set([...visiting, pkgId]));
-      // If pkg.name is already a full qualified path that starts with the parent's effective
-      // path (e.g. pkg.name="com.models", parent="com"), avoid double-prefixing to "com.com.models".
-      const path = pkg.name.startsWith(parentEffective + '.')
-        ? pkg.name
-        : `${parentEffective}.${pkg.name}`;
-      result.set(pkgId, path);
-      return path;
-    };
-
-    for (const pkgId of Object.keys(activeModel.packages)) {
-      resolve(pkgId, new Set());
-    }
-    return result;
-  }, [activeModel, viewNodes]);
-
-  const allPackages: Array<{ id: string; name: string }> = useMemo(() => {
-    if (!activeModel) return [];
-    const pkgSet = new Map<string, { id: string; name: string }>();
-
-    // Visual packages from IR model (canvas packages — real IRPackage entries).
-    // Use effective paths so visually nested packages appear in the right tree position.
-    Object.values(activeModel.packages ?? {}).forEach((pkg) => {
-      if (pkg.name && pkg.name.trim() !== "") {
-        const effectiveName = pkgEffectivePaths.get(pkg.id) ?? pkg.name;
-        pkgSet.set(effectiveName, { id: pkg.id, name: effectiveName });
-      }
-    });
-
-    // Explicit semantic packages from model
-    (activeModel.packageNames ?? []).forEach((name) => {
-      if (!pkgSet.has(name)) pkgSet.set(name, { id: `pkg-${name}`, name });
-    });
-
-    // Auto-discover implicit packages from element packageName fields
-    // BUT skip if already exists in pkgSet (from IRPackage or packageNames)
-    transformedNodes.forEach((node) => {
-      const pkgName = node.data.package;
-      if (!pkgName || pkgName.trim() === "") return;
-      const segments = pkgName.split(".").filter((s) => s.trim() !== "");
-      let currentPath = "";
-      segments.forEach((segment) => {
-        currentPath = currentPath ? `${currentPath}.${segment}` : segment;
-        // Only add if not already in pkgSet (prevents duplicates with IRPackages)
-        if (!pkgSet.has(currentPath)) {
-          pkgSet.set(currentPath, { id: `implicit-${currentPath}`, name: currentPath });
-        }
-      });
-    });
-
-    // Strong deduplication: prefer IRPackages over implicit/semantic packages
-    // This handles cases where effectiveName differs from pkg.name
-    const packages = Array.from(pkgSet.values());
-    const deduped = new Map<string, { id: string; name: string }>();
-    
-    // First pass: add all packages
-    packages.forEach(pkg => {
-      deduped.set(pkg.name, pkg);
-    });
-    
-    // Second pass: if there are duplicates, prefer IRPackages (UUID ids) over others
-    packages.forEach(pkg => {
-      const existing = deduped.get(pkg.name);
-      if (existing && existing.id !== pkg.id) {
-        // Prefer IRPackage (UUID) over pkg-* or implicit-* ids
-        const isExistingIRPackage = !existing.id.startsWith('pkg-') && !existing.id.startsWith('implicit-');
-        const isCurrentIRPackage = !pkg.id.startsWith('pkg-') && !pkg.id.startsWith('implicit-');
-        
-        if (isCurrentIRPackage && !isExistingIRPackage) {
-          // Replace with IRPackage
-          deduped.set(pkg.name, pkg);
-        }
-      }
-    });
-
-    return Array.from(deduped.values());
-  }, [activeModel, transformedNodes, pkgEffectivePaths]);
-
-  // Resolve visual containment: if a node's ViewNode has parentPackageId,
-  // override its package field with the effective path of the parent package
-  // (accounting for multi-level canvas nesting).
-  const resolvedNodes = useMemo(() => {
-    if (!viewNodes.length || !activeModel?.packages) return transformedNodes;
-
-    const pkgViewNodeToEffectivePath = new Map<string, string>();
-    for (const vn of viewNodes) {
-      const pkg = activeModel.packages[vn.elementId];
-      if (pkg) {
-        pkgViewNodeToEffectivePath.set(vn.id, pkgEffectivePaths.get(pkg.id) ?? pkg.name);
-      }
-    }
-
-    return transformedNodes.map((node) => {
-      const vn = elementViewNodeMap.get(node.id);
-      if (!vn?.parentPackageId) return node;
-      const parentPath = pkgViewNodeToEffectivePath.get(vn.parentPackageId);
-      if (!parentPath) return node;
-      return { ...node, data: { ...node.data, package: parentPath } };
-    });
-  }, [transformedNodes, viewNodes, elementViewNodeMap, activeModel, pkgEffectivePaths]);
-
-  const packageTree = useMemo(() => buildPackageTree(allPackages, resolvedNodes), [allPackages, resolvedNodes]);
+  const packageTree = useMemo(() => buildPackageTree(allPackages, transformedNodes), [allPackages, transformedNodes]);
   const packageTreeForItem = useMemo(() => ({ ...packageTree, classes: [] }), [packageTree]);
 
-  const totalElements = resolvedNodes.length;
+  const totalElements = transformedNodes.length;
   const unassignedCount = packageTree.classes.length;
   const displayedPackageCount = allPackages.length + (unassignedCount > 0 ? 1 : 0);
   const hasPackages = allPackages.length > 0;
@@ -261,42 +123,27 @@ export default function PackageExplorer() {
     [isStandalone, activeTabId],
   );
 
-  const addPackage = useCallback((name: string) => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    if ((activeModel?.packageNames ?? []).includes(trimmed)) {
-      showToast(i18n.t('toast.packageExists', { name: trimmed }));
-      return;
-    }
-    operations().addPackageName(trimmed);
-    showToast(i18n.t('toast.packageCreated', { name: trimmed }));
-  }, [activeModel, operations, showToast]);
+  const addPackage = useCallback((path: string) => {
+    const name = cleanPath(path);
+    if (!name) return;
+    const added = operations().addPackage(name);
+    showToast(i18n.t(added ? 'toast.packageCreated' : 'toast.packageExists', { name }));
+  }, [operations, showToast]);
 
   const updatePackageName = useCallback((packagePath: string, newName: string) => {
-    if (!activeModel) return;
-    const renamedTo = renamePackage({
-      ops: operations(),
-      model: activeModel,
-      irPackage: resolveIRPackageByPath(activeModel.packages, pkgEffectivePaths, packagePath),
-      packagePath,
-      newName,
-    });
-    if (renamedTo) showToast(i18n.t('toast.packageRenamed', { name: renamedTo }));
-  }, [activeModel, operations, pkgEffectivePaths, showToast]);
+    const own = packageAt(activeModel, packagePath);
+    const path = joinPath(parentPath(packagePath), cleanPath(newName));
+    if (!own || !cleanPath(newName) || path === packagePath) return;
+    const renamed = operations().movePackage(own.id, path);
+    showToast(i18n.t(renamed ? 'toast.packageRenamed' : 'toast.packageExists', { name: path }));
+  }, [activeModel, operations, showToast]);
 
-  const deletePackage = useCallback((pkgPath: string, deleteClasses: boolean) => {
-    if (!activeModel) return;
-    const irPkg = resolveIRPackageByPath(activeModel.packages, pkgEffectivePaths, pkgPath);
-    deletePackageFromModel({
-      fileId: activeTabId ?? '',
-      isStandalone: isStandalone && !!activeTabId,
-      localModel: activeModel,
-      packageId: irPkg?.id,
-      packageName: pkgPath,
-      deleteClasses,
-    });
-    showToast(i18n.t('toast.packageDeleted', { name: pkgPath }));
-  }, [activeModel, isStandalone, activeTabId, pkgEffectivePaths, showToast]);
+  const deletePackage = useCallback((path: string, deleteClasses: boolean) => {
+    const own = packageAt(activeModel, path);
+    if (!own) return;
+    const deleted = deletePackageFromModel({ fileId: activeTabId ?? undefined, packageId: own.id, deleteClasses });
+    if (deleted) showToast(i18n.t('toast.packageDeleted', { name: path }));
+  }, [activeModel, activeTabId, showToast]);
 
   const deleteElement = useCallback((elementId: string) => {
     deleteElementEverywhere(elementId, isStandalone && activeTabId ? activeTabId : undefined);
@@ -393,7 +240,7 @@ export default function PackageExplorer() {
   const handleDeleteClick = () => {
     if (!contextMenu) return;
     if (contextMenu.type === "package") {
-      const classesInPackage = resolvedNodes.filter((n) => n.data.package === contextMenu.packagePath);
+      const classesInPackage = activeModel ? membersWithin(activeModel, contextMenu.packagePath!) : [];
       setDeletePackageState({
         id: contextMenu.packagePath!,
         name: contextMenu.name,
@@ -427,15 +274,17 @@ export default function PackageExplorer() {
 
   const handleCancelRename = () => setRenamingId(null);
 
-  const handleMoveToPackage = useCallback((elementId: string, targetPkg: string | undefined) => {
-    operations().setElementPackage(elementId, targetPkg);
-    showToast(targetPkg ? `Moved to "${targetPkg}".` : "Removed from package.");
+  const handleMoveToPackage = useCallback((elementId: string, target: string | undefined) => {
+    if (activeTabId) moveIntoPackage({ fileId: activeTabId, elementId, path: target });
+    else operations().setElementPackage(elementId, target);
+    showToast(target ? i18n.t('toast.moved', { name: target }) : i18n.t('toast.removedFromPackage'));
     setPkgPicker(null);
-  }, [operations, showToast]);
+  }, [activeTabId, operations, showToast]);
 
-  const getViewNodeId = useCallback((elementId: string): string | undefined => {
-    return elementViewNodeMap.get(elementId)?.id;
-  }, [elementViewNodeMap]);
+  const getViewNodeId = useCallback(
+    (elementId: string): string | undefined => viewNodes.find((vn) => vn.elementId === elementId)?.id,
+    [viewNodes],
+  );
 
   const handleClassDragStart = useCallback((e: React.DragEvent, elementId: string, viewNodeId: string | undefined) => {
     e.dataTransfer.setData(SIDEBAR_DND_TYPE, JSON.stringify({ elementId, viewNodeId }));
@@ -446,44 +295,18 @@ export default function PackageExplorer() {
     e.preventDefault();
     const raw = e.dataTransfer.getData(SIDEBAR_DND_TYPE);
     if (!raw) return;
+    try {
+      const { elementId } = JSON.parse(raw) as { elementId: string };
+      handleMoveToPackage(elementId, targetPkgPath);
+    } catch { /* Not something this explorer started. */ }
+  }, [handleMoveToPackage]);
 
-    let payload: { elementId: string; viewNodeId?: string };
-    try { payload = JSON.parse(raw); } catch { return; }
-    const { elementId, viewNodeId } = payload;
-
-    if (viewNodeId && activeTabId && activeModel?.packages) {
-      const targetPkg = resolveIRPackageByPath(activeModel.packages, pkgEffectivePaths, targetPkgPath);
-      const targetViewNode = targetPkg && viewNodes.find((vn) => vn.elementId === targetPkg.id);
-      if (targetViewNode) {
-        moveIntoDrawnPackage({
-          fileId: activeTabId, isStandalone, elementId, viewNodeId,
-          packageViewNodeId: targetViewNode.id, packagePath: targetPkgPath,
-        });
-        showToast(i18n.t('toast.moved', { name: targetPkgPath }));
-        return;
-      }
-    }
-
-    handleMoveToPackage(elementId, targetPkgPath);
-  }, [activeTabId, activeModel, isStandalone, viewNodes, pkgEffectivePaths, showToast, handleMoveToPackage]);
-
-  const handleAddToCanvas = useCallback((pkgPath: string) => {
-    if (!activeTabId || !activeModel) return;
-
-    // Look up by effective path so nested packages (e.g. "s.dfdf") are found by their
-    // resolved path rather than the raw IRPackage.name ("dfdf").
-    const irPkg = resolveIRPackageByPath(activeModel.packages, pkgEffectivePaths, pkgPath);
-
-    if (irPkg && viewNodes.some((vn) => vn.elementId === irPkg.id)) {
-      showToast(i18n.t('toast.alreadyOnCanvas', { name: pkgPath }));
-      setContextMenu(null);
-      return;
-    }
-    addPackageToCanvas({ fileId: activeTabId, isStandalone, packagePath: pkgPath, packageId: irPkg?.id });
-
-    showToast(i18n.t('toast.addedToCanvas', { name: pkgPath }));
+  const handleAddToCanvas = useCallback((path: string) => {
+    if (!activeTabId) return;
+    const added = placePackage({ fileId: activeTabId, path });
+    showToast(i18n.t(added ? 'toast.addedToCanvas' : 'toast.alreadyOnCanvas', { name: path }));
     setContextMenu(null);
-  }, [activeTabId, activeModel, isStandalone, viewNodes, pkgEffectivePaths, showToast]);
+  }, [activeTabId, showToast]);
 
   return (
     <div className="flex flex-col h-full bg-surface-primary border-r border-surface-border">
@@ -721,7 +544,7 @@ export default function PackageExplorer() {
           >
             {t('ui.default')}
           </button>
-          {(activeModel?.packageNames ?? []).map((pkgName) => (
+          {packagePaths(activeModel).map((pkgName) => (
             <button
               key={pkgName}
               className="w-full text-left px-3 py-1.5 text-sm text-text-primary hover:bg-surface-hover"

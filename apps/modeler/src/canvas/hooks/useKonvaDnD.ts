@@ -1,7 +1,11 @@
 import i18n from 'i18next';
 import { useCallback, useState } from 'react';
-import { cornerForCentre } from './dropPlacement';
+import { cornerForCentre, packageUnder } from './dropPlacement';
 import { VFS_DROP_CONFIG } from './dropConfig';
+import { emptyFileModel, emptyModel } from '../../store/emptyModel';
+import { containerPathOf, moveToPackage, packageAt } from '../../core/domain/vfs/packages';
+import { putInPackage } from '../../core/domain/vfs/packageViews';
+import { elementName } from '../../store/modelOps/removeElement';
 import { placePackage, placePackageHierarchy } from '../../features/diagram/services/packagePlacement';
 import { dropPackage } from '../../features/diagram/services/packageDrop';
 import { dropAsLifeline } from '../../features/diagram/services/lifelineDrop';
@@ -63,7 +67,6 @@ export interface UseKonvaDnDResult {
   hierarchyModal: {
     isOpen: boolean;
     packageFullPath: string;
-    parentPath: string;
     classCount: number;
     subPackageCount: number;
     onPlaceSimple: () => void;
@@ -149,19 +152,15 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
   const [hierarchyModal, setHierarchyModal] = useState<{
     isOpen: boolean;
     packageFullPath: string;
-    parentPath: string;
     classCount: number;
     subPackageCount: number;
     position: { x: number; y: number };
-    isStandaloneFile: boolean;
   }>({
     isOpen: false,
     packageFullPath: '',
-    parentPath: '',
     classCount: 0,
     subPackageCount: 0,
     position: { x: 0, y: 0 },
-    isStandaloneFile: false,
   });
 
   // Guard shown when a node tool that the active diagram type does not own is
@@ -309,16 +308,8 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       const model = isStandaloneFile ? getLocalModel(activeTabId) : useModelStore.getState().model;
       if (!model) return false;
 
-      const el = model.classes[elementId] ?? model.interfaces[elementId] ?? model.enums[elementId];
-      if (!el) return false;
-      const pkgName = (el as { packageName?: string }).packageName;
-      const pkgId = (el as { packageId?: string }).packageId;
-      if (!pkgName && !pkgId) return false; // no membership → normal add
-
-      const pkg = (pkgId && model.packages[pkgId])
-        ? model.packages[pkgId]
-        : Object.values(model.packages).find((p) => p.name === pkgName);
-      if (!pkg) return false; // dangling membership → normal add
+      const pkg = packageAt(model, containerPathOf(model, elementId));
+      if (!pkg) return false; // in no package → normal add
 
       const view = file.content as DiagramView;
       const pkgVN = view.nodes.find((vn) => vn.elementId === pkg.id);
@@ -333,7 +324,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       setPackageRestoreModal({
         isOpen: true,
         elementId,
-        elementName: el.name,
+        elementName: elementName(model, elementId) ?? '',
         packagePath: pkg.name,
         position,
         isStandaloneFile,
@@ -354,8 +345,6 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
     if (!model) return;
 
     const view = file.content as DiagramView;
-    const findPkgByName = (name: string) => Object.values(model.packages).find((p) => p.name === name);
-
     const PAD = 40;
     const TAB_H = 24;
 
@@ -366,7 +355,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
     const newNodes: ViewNode[] = [];
     let parentVNId: string | null = null;
     for (const path of cumPaths) {
-      const pkg = findPkgByName(path);
+      const pkg = packageAt(model, path);
       if (!pkg) return; // unresolved package — abort
       const existing =
         view.nodes.find((vn) => vn.elementId === pkg.id) ??
@@ -438,17 +427,17 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
   }, []);
 
   const handleHierarchyPlaceSimple = useCallback(() => {
-    const { packageFullPath, position, isStandaloneFile } = hierarchyModal;
+    const { packageFullPath, position } = hierarchyModal;
     setHierarchyModal((prev) => ({ ...prev, isOpen: false }));
     if (!activeTabId) return;
-    placePackage({ activeTabId, packageFullPath, position, isStandaloneFile });
+    placePackage({ fileId: activeTabId, path: packageFullPath, position });
   }, [hierarchyModal, activeTabId]);
 
   const handleHierarchyPlaceHierarchy = useCallback(() => {
-    const { parentPath, position, isStandaloneFile } = hierarchyModal;
+    const { packageFullPath, position } = hierarchyModal;
     setHierarchyModal((prev) => ({ ...prev, isOpen: false }));
     if (!activeTabId) return;
-    placePackageHierarchy({ activeTabId, parentPath, position, isStandaloneFile });
+    placePackageHierarchy({ fileId: activeTabId, path: packageFullPath, position });
   }, [hierarchyModal, activeTabId]);
 
   /**
@@ -503,6 +492,14 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       const holder = nesting && !dropConfig.isVisualOnly && !dropConfig.standsAlone && sourceModel
         ? planNestedCreation(existingViewNodes, nesting.rules(sourceModel), point, effectivePosition)
         : null;
+      // On a drawn package it is born in it, if it is something packages hold.
+      const homePackage = !holder && !dropConfig.isVisualOnly && sourceModel
+        ? packageUnder(point, (freshFileNode as VFSFile).diagramType, freshContent, sourceModel)
+        : undefined;
+      let bornInPackage = false;
+      const intoPackage = (view: DiagramView) => {
+        if (homePackage && bornInPackage) putInPackage(view.nodes, newViewNodeId, homePackage.viewId);
+      };
       const placed = holder
         ? { x: holder.x, y: holder.y, parentPackageId: holder.parentViewId }
         : { x: effectivePosition.x, y: effectivePosition.y };
@@ -523,17 +520,11 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
               if (!node || node.type !== 'FILE') return;
               if (!dropConfig.isVisualOnly) {
                 if (!node.localModel) {
-                  const now = Date.now();
-                  node.localModel = {
-                    id: crypto.randomUUID(), name: `${node.name} (standalone)`, version: '1.0.0',
-                    packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {},
-                    attributes: {}, operations: {}, actors: {}, useCases: {}, activityNodes: {},
-                    objectInstances: {}, components: {}, nodes: {}, artifacts: {}, relations: {},
-                    createdAt: now, updatedAt: now,
-                  };
+                  node.localModel = emptyFileModel(node.name);
                 }
                 dropConfig.applyToLocalModelDraft(node.localModel, newElementId, elementName, existingViewNodes, freshContent);
                 if (holder) nesting!.bornInside(node.localModel, newElementId, holder.parentElementId);
+                if (homePackage) bornInPackage = moveToPackage(node.localModel, newElementId, homePackage.path);
               }
               if (isDiagramView(node.content)) {
                 node.content.nodes.push({
@@ -542,6 +533,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
                   ...placed,
                   ...(dropConfig.initialDimensions ?? {}),
                 });
+                intoPackage(node.content);
               }
             },
           }],
@@ -569,19 +561,13 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
                 store: 'model',
                 mutate: (draft) => {
                   if (!draft.model) {
-                    const now = Date.now();
-                    draft.model = {
-                      id: domainModelId, name: 'Domain Model', version: '1.0.0',
-                      packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {},
-                      attributes: {}, operations: {}, actors: {}, useCases: {}, activityNodes: {},
-                      objectInstances: {}, components: {}, nodes: {}, artifacts: {}, relations: {},
-                      packageNames: [], createdAt: now, updatedAt: now,
-                    };
+                    draft.model = emptyModel(undefined, domainModelId);
                   }
                   dropConfig.applyToModelDraft(
                     draft.model, newElementId, elementName, isExternalFile || undefined, existingViewNodes, freshContent,
                   );
                   if (holder) nesting!.bornInside(draft.model, newElementId, holder.parentElementId);
+                  if (homePackage) bornInPackage = moveToPackage(draft.model, newElementId, homePackage.path);
                 },
               },
               {
@@ -595,6 +581,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
                     ...placed,
                     ...(dropConfig.initialDimensions ?? {}),
                   });
+                  intoPackage(node.content);
                 },
               },
             ],
@@ -783,7 +770,7 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
     hierarchyModal: {
       isOpen: hierarchyModal.isOpen,
       packageFullPath: hierarchyModal.packageFullPath,
-      parentPath: hierarchyModal.parentPath,
+     
       classCount: hierarchyModal.classCount,
       subPackageCount: hierarchyModal.subPackageCount,
       onPlaceSimple: handleHierarchyPlaceSimple,

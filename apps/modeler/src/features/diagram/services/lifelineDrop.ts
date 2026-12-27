@@ -2,6 +2,7 @@
  * A class, interface, actor or object dragged from an explorer onto a sequence
  * diagram becomes a lifeline that represents it.
  */
+import { emptyFileModel } from '../../../store/emptyModel';
 import { lifelineSubject } from '../../../core/domain/vfs/lifelineSubjects';
 import { useVFSStore } from '../../../store/project-vfs.store';
 import { useModelStore } from '../../../store/model.store';
@@ -61,13 +62,7 @@ export function dropAsLifeline({ activeTabId, elementId, canvasX }: LifelineDrop
         mutate: (draft) => {
           const fileNode = draft.project?.nodes[activeTabId];
           if (!fileNode || fileNode.type !== 'FILE') return;
-          fileNode.localModel = fileNode.localModel ?? {
-            id: crypto.randomUUID(), name: 'standalone', version: '1.0.0',
-            packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {},
-            attributes: {}, operations: {}, actors: {}, useCases: {}, activityNodes: {},
-            objectInstances: {}, components: {}, nodes: {}, artifacts: {}, relations: {},
-            createdAt: Date.now(), updatedAt: Date.now(),
-          };
+          fileNode.localModel = fileNode.localModel ?? emptyFileModel(fileNode.name);
           fileNode.localModel.lifelines = fileNode.localModel.lifelines ?? {};
           fileNode.localModel.lifelines[lifelineId] = {
             id: lifelineId, kind: 'LIFELINE', name: elementName,

@@ -20,7 +20,7 @@
 
 /** key (lowercase) → ordered candidate tool ids (first available wins). */
 export const RELATION_KEY_TO_TOOLS: Record<string, readonly string[]> = {
-  a: ['association'],
+  a: ['association', 'package_access'],
   g: ['inheritance', 'generalization'],
   r: ['implementation'],
   d: ['dependency'],
@@ -28,13 +28,14 @@ export const RELATION_KEY_TO_TOOLS: Record<string, readonly string[]> = {
   u: ['usage'],
   o: ['aggregation'],
   c: ['composition'],
-  i: ['include'],
+  i: ['include', 'package_import'],
   x: ['extend'],
   // State machines
   t: ['transition'],
   // Deployment diagrams: «deploy» and «manifest»
   p: ['deployment'],
-  m: ['manifestation'],
+  // Package diagrams: «merge»
+  m: ['manifestation', 'package_merge'],
   // Sequence-diagram messages
   '1': ['message_sync'],
   '2': ['message_async'],

@@ -16,12 +16,13 @@ interface PackageLayerProps extends LayerGeometry, NodeInteraction {
   packageChildBoundsMap: Map<string, NodeBounds[]>;
   hoveredPackageId: string | null;
   isHoverValid: boolean;
+  onRenamePackage: (id: string) => void;
   handleToggleCollapse: ComponentProps<typeof PackageShape>['onToggleCollapse'];
   handlePackageResizeEnd: ComponentProps<typeof PackageShape>['onResizeEnd'];
 }
 
 export default function PackageLayer({
-  shapes, sortedShapes, positionOverrides, visibleNodeIds, boundsMap, selectedIds, connectionDraw, guardedDragStart, handleDragMove, handleDragEnd, onNodeClick, handleNodeContextMenu, archDecor, dragPositions, packageChildBoundsMap, hoveredPackageId, isHoverValid, handleToggleCollapse, handlePackageResizeEnd,
+  shapes, sortedShapes, positionOverrides, visibleNodeIds, boundsMap, selectedIds, connectionDraw, guardedDragStart, handleDragMove, handleDragEnd, onNodeClick, handleNodeContextMenu, archDecor, dragPositions, packageChildBoundsMap, hoveredPackageId, isHoverValid, onRenamePackage, handleToggleCollapse, handlePackageResizeEnd,
 }: PackageLayerProps) {
   return (
     <Layer name="packages">
@@ -77,6 +78,7 @@ export default function PackageLayer({
               childBounds={packageChildBoundsMap.get(shape.id)}
               selected={selectedIds.has(shape.id)}
               dropHighlight={dropHighlight}
+              onDblClick={() => onRenamePackage(shape.id)}
               onToggleCollapse={handleToggleCollapse}
               onResizeEnd={handlePackageResizeEnd}
               draggable

@@ -3,11 +3,8 @@ import type { IRElement } from './base.types';
 
 export interface IRPackage extends IRElement {
   kind: 'PACKAGE';
-  packageIds: string[];
-  classIds: string[];
-  interfaceIds: string[];
-  enumIds: string[];
-  dataTypeIds: string[];
+  /** The full path (`shop.sales`): what it is inside of is part of what it is. */
+  name: string;
 }
 
 export interface IRAttribute extends IRElement {
@@ -42,7 +39,7 @@ export interface IROperation extends IRElement {
 
 export interface IRClass extends IRElement {
   kind: 'CLASS';
-  packageId?: string;
+  /** The full path of the package it is in. */
   packageName?: string;
   attributeIds: string[];
   operationIds: string[];
@@ -55,7 +52,6 @@ export interface IRClass extends IRElement {
 
 export interface IRInterface extends IRElement {
   kind: 'INTERFACE';
-  packageId?: string;
   packageName?: string;
   /** UML 2.5.1 §10.4: interfaces may own attributes as well as operations. Defaults to [] when absent (backward compat). */
   attributeIds?: string[];
@@ -72,7 +68,6 @@ export interface IREnumLiteral {
 
 export interface IREnum extends IRElement {
   kind: 'ENUM';
-  packageId?: string;
   packageName?: string;
   literals: IREnumLiteral[];
   isExternal?: boolean;
@@ -80,7 +75,7 @@ export interface IREnum extends IRElement {
 
 export interface IRDataType extends IRElement {
   kind: 'DATATYPE';
-  packageId?: string;
+  packageName?: string;
   isPrimitive?: boolean;
 }
 

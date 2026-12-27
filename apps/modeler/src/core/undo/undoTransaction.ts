@@ -1,7 +1,7 @@
 import { produceWithPatches } from 'immer';
 import type { StoreDrafts, StoreKey, StoreMutation, StorePatchSet } from './types';
 import type { UndoManager } from './UndoManager';
-import { applyDerivedChanges } from './derivedChanges';
+import { applyDerivedChanges, filesToSettle, settleFiles } from './derivedChanges';
 
 export interface TransactionSpec {
   label: string;
@@ -16,6 +16,7 @@ export function undoTransaction(
   stores: Record<StoreKey, { getState: () => unknown; setState: (s: unknown) => void }>,
 ): void {
   const patchSets: StorePatchSet[] = [];
+  const modelBefore = stores.model.getState();
 
   for (const mutation of spec.mutations) {
     const store = stores[mutation.store];
@@ -42,6 +43,19 @@ export function undoTransaction(
       // Undone in the reverse order of how they were made.
       inversePatches: [...inverseDerived, ...inversePatches],
     });
+  }
+
+  // Last, so that a command which also changes a drawing has had its say.
+  const modelAfter = stores.model.getState();
+  const files = stores.vfs.getState();
+  const left = modelAfter === modelBefore ? [] : filesToSettle(modelBefore, modelAfter, files);
+  if (left.length > 0) {
+    const [settled, patches, inversePatches] = produceWithPatches(files as object, (draft: object) =>
+      settleFiles(draft, left, modelAfter));
+    manager.pause();
+    stores.vfs.setState(settled);
+    manager.resume();
+    patchSets.push({ store: 'vfs', patches, inversePatches });
   }
 
   if (patchSets.length > 0) {

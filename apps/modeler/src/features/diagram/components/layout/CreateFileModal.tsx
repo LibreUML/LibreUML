@@ -46,7 +46,7 @@ const DIAGRAM_TYPE_CONFIG: DiagramTypeConfig[] = [
   { type: "STATE_MACHINE_DIAGRAM", icon: GitBranch,       enabled: true },
   { type: "COMPONENT_DIAGRAM",     icon: Puzzle,          enabled: true  },
   { type: "DEPLOYMENT_DIAGRAM",    icon: Server,          enabled: true  },
-  { type: "PACKAGE_DIAGRAM",       icon: Package,         enabled: false },
+  { type: "PACKAGE_DIAGRAM",       icon: Package,         enabled: true  },
   { type: "OBJECT_DIAGRAM",        icon: Database,        enabled: true  },
 ];
 

@@ -96,6 +96,10 @@ const RELATION_TO_UML: Partial<Record<RelationKind, UmlRelationType>> = {
   DEPENDENCY:     'dependency',
   AGGREGATION:    'aggregation',
   COMPOSITION:    'composition',
+  // With anything but another package these are a dependency (packageLineKind).
+  PACKAGE_IMPORT: 'dependency',
+  PACKAGE_ACCESS: 'dependency',
+  PACKAGE_MERGE:  'dependency',
 };
 
 
@@ -794,7 +798,7 @@ export function useConnectionDraw({
               const srcStereotype = resolveStereotype(srcNode.data);
               const tgtStereotype = resolveStereotype(tgtNode.data);
 
-              // Package→package: always allowed. Kind is forced to DEPENDENCY in the handler.
+              // Package→package: always allowed. The handler owns its kind and its rules.
               // Use case / domain / sequence diagram nodes: delegate entirely to onConnect.
               const dropPoint = { x: pos.x, y: pos.y };
               if (srcStereotype === 'package' && tgtStereotype === 'package') {

@@ -11,6 +11,7 @@ import {
   ArrowRightLeft,
 } from "lucide-react";
 import { useLayoutStore } from "../../../../store/layout.store";
+import { packagePaths } from "../../../../core/domain/vfs/packages";
 import { useModelStore } from "../../../../store/model.store";
 import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useWorkspaceStore } from "../../../../store/workspace.store";
@@ -56,7 +57,7 @@ export default function RightSidebar() {
   const createClass = useModelStore((s) => s.createClass);
   const createInterface = useModelStore((s) => s.createInterface);
   const createEnum = useModelStore((s) => s.createEnum);
-  const addPackageName = useModelStore((s) => s.addPackageName);
+  const addPackage = useModelStore((s) => s.addPackage);
   const setElementPackage = useModelStore((s) => s.setElementPackage);
   const project = useVFSStore((s) => s.project);
   const openSSoTClassEditor = useUiStore((s) => s.openSSoTClassEditor);
@@ -117,23 +118,7 @@ export default function RightSidebar() {
 
   // ── Package groups ─────────────────────────────────────────────────────────
 
-  const packageNames: string[] = useMemo(() => {
-    const names = new Set<string>();
-
-    // Semantic packages (not yet placed on canvas as visual nodes)
-    if (model?.packageNames) {
-      model.packageNames.forEach((name) => names.add(name));
-    }
-
-    // Visual/canvas packages — removed from packageNames when dropped on canvas,
-    // so we gather them from model.packages. pkg.name already stores the full
-    // qualified path (e.g. "com.model"), no parent-walk needed.
-    if (model?.packages) {
-      Object.values(model.packages).forEach((pkg) => names.add(pkg.name));
-    }
-
-    return Array.from(names).sort();
-  }, [model]);
+  const packageNames = useMemo(() => packagePaths(model), [model]);
 
   const DEFAULT_PKG = "__default__";
 
@@ -241,14 +226,14 @@ export default function RightSidebar() {
   const handleConfirmNewPackage = useCallback((name: string) => {
     if (newPackageModal?.standalone) {
       if (!activeTabId) return;
-      standaloneModelOps(activeTabId).addPackageName(name);
+      standaloneModelOps(activeTabId).addPackage(name);
     } else {
       ensureModel();
-      addPackageName(name);
+      addPackage(name);
     }
     useToastStore.getState().show(t("sidebar.packageCreated"));
     setNewPackageModal(null);
-  }, [newPackageModal, activeTabId, ensureModel, addPackageName, t]);
+  }, [newPackageModal, activeTabId, ensureModel, addPackage, t]);
 
   const handleCancelNewPackage = useCallback(() => setNewPackageModal(null), []);
 
@@ -374,7 +359,7 @@ export default function RightSidebar() {
           ) : (() => {
             const lm = localModel!;
             const DEFAULT_SPKG = "__default__";
-            const spkgNames: string[] = lm.packageNames ?? [];
+            const spkgNames = packagePaths(lm);
             interface SpkgGroup { classes: typeof lm.classes[string][]; interfaces: typeof lm.interfaces[string][]; enums: typeof lm.enums[string][]; }
             const emptySpkg = (): SpkgGroup => ({ classes: [], interfaces: [], enums: [] });
             const spkgGroups = new Map<string, SpkgGroup>();
@@ -591,7 +576,7 @@ export default function RightSidebar() {
             <Folder className="w-3.5 h-3.5 text-slate-500" />
             {t("sidebar.defaultPackage")}
           </button>
-          {(pkgPicker.isStandalone ? (localModel?.packageNames ?? []) : (model?.packageNames ?? [])).map((pkgName) => (
+          {packagePaths(pkgPicker.isStandalone ? localModel : model).map((pkgName) => (
             <button
               key={pkgName}
               className="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-slate-300 hover:bg-white/5 transition-colors"
@@ -613,9 +598,7 @@ export default function RightSidebar() {
       <CreatePackageModal
         isOpen={!!newPackageModal}
         existingNames={
-          newPackageModal?.standalone
-            ? (localModel?.packageNames ?? [])
-            : (model?.packageNames ?? [])
+          packagePaths(newPackageModal?.standalone ? localModel : model)
         }
         onConfirm={handleConfirmNewPackage}
         onClose={handleCancelNewPackage}

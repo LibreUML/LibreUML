@@ -7,20 +7,17 @@
 import { produce } from 'immer';
 import type { DiagramType, DiagramView, SemanticModel, ViewNode } from '../../core/domain/vfs/vfs.types';
 import type { PackageViewModel } from '../../adapters/view-models/node.view-model';
+import { emptyModel } from '../../store/emptyModel';
 import { routeNodes } from '../../features/diagram/hooks/controllers/nodeBuilders';
 import { getShapeSize } from '../ShapeRouter';
 import { getPackageShapeSize } from '../shapes/PackageShape';
+import { computePackageSize } from '../engine/packageLayout';
+import type { NodeBounds } from '../edges/geometry';
 
 export interface Point {
   x: number;
   y: number;
 }
-
-const emptyModel = (): SemanticModel => ({
-  id: '', name: '', version: '1.0.0', packages: {}, classes: {}, interfaces: {}, enums: {}, dataTypes: {},
-  attributes: {}, operations: {}, actors: {}, useCases: {}, activityNodes: {}, objectInstances: {},
-  components: {}, nodes: {}, artifacts: {}, relations: {}, createdAt: 0, updatedAt: 0,
-});
 
 interface Placement {
   point: Point;
@@ -53,4 +50,36 @@ export function cornerForCentre({ point, diagramType, view, model, viewNode, add
     ? getPackageShapeSize(built.data as PackageViewModel)
     : getShapeSize(built.data);
   return { x: point.x - width / 2, y: point.y - height / 2 };
+}
+
+/** The innermost open package drawn at a point of the canvas: its view node and its path. */
+export function packageUnder(
+  point: Point, diagramType: DiagramType, view: DiagramView, model: SemanticModel,
+): { viewId: string; path: string } | undefined {
+  const parentOf = new Map(view.nodes.map((n) => [n.id, n]));
+  const drawn = routeNodes(diagramType, {
+    diagramView: { ...view, edges: [] }, model, isStandalone: false, activeTabId: null, handleNoteUpdate: () => {},
+  });
+  const inside = new Map<string, NodeBounds[]>();
+  const add = (id: string, box: NodeBounds) => {
+    const holder = parentOf.get(id)?.parentPackageId;
+    if (holder) inside.set(holder, [...(inside.get(holder) ?? []), box]);
+  };
+  for (const node of drawn) {
+    if (node.type !== 'umlPackage') add(node.id, { ...node.position, ...getShapeSize(node.data) });
+  }
+  const depth = (node: (typeof drawn)[number]) => (node.data as PackageViewModel).depth;
+  // The innermost first: what is around it is at least as big as it is.
+  const packages = drawn.filter((n) => n.type === 'umlPackage').sort((a, b) => depth(b) - depth(a));
+  let found: { viewId: string; path: string } | undefined;
+  for (const node of packages) {
+    const own = parentOf.get(node.id)!;
+    const size = computePackageSize(node.position, inside.get(node.id) ?? [], !!own.collapsed, own.width, own.height);
+    add(node.id, { ...node.position, ...size });
+    const { x, y } = node.position;
+    const hit = !own.collapsed && point.x >= x && point.x <= x + size.width && point.y >= y && point.y <= y + size.height;
+    const path = model.packages[own.elementId]?.name;
+    if (hit && path) found ??= { viewId: node.id, path };
+  }
+  return found;
 }

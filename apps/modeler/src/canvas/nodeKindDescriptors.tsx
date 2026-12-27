@@ -196,7 +196,7 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
   package: describe({
     size: null,
     render: null,
-    editor: 'none',
+    editor: 'inlineRename',
     resize: 'package',
     draggable: true,
     dragAxis: 'free',

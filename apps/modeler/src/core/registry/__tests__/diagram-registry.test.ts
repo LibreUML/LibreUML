@@ -243,7 +243,7 @@ describe('Diagram Registry', () => {
       expect(types).toContain('DEPLOYMENT_DIAGRAM');
       expect(types).toContain('COMPONENT_DIAGRAM');
       expect(types).toContain('OBJECT_DIAGRAM');
-      expect(types).toHaveLength(11);
+      expect(types).toHaveLength(12);
     });
   });
 
@@ -271,7 +271,7 @@ describe('Diagram Registry', () => {
 
     it('returns the native node-tool ids for a diagram type', () => {
       expect(getNativeNodeToolIds('CLASS_DIAGRAM')).toEqual(
-        new Set(['class', 'interface', 'abstract', 'enum', 'note']),
+        new Set(['class', 'interface', 'abstract', 'enum', 'package', 'note']),
       );
       expect(getNativeNodeToolIds('DOMAIN_MODEL_DIAGRAM')).toEqual(new Set(['domain_entity']));
     });

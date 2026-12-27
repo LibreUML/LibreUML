@@ -69,6 +69,7 @@ import { EdgeLines, EdgeLabels } from './layers/EdgeLayers';
 import { buildEdgeRenderData } from './engine/edgeRenderData';
 import { useInlineNameEditing } from './hooks/useInlineNameEditing';
 import { useUseCaseHover } from './hooks/useUseCaseHover';
+import { membersWithin } from '../core/domain/vfs/packages';
 import { deletePackage } from '../features/diagram/services/deletePackage';
 import { useResizeHandlers } from './hooks/useResizeHandlers';
 import { useUiStore } from '../store/uiStore';
@@ -624,7 +625,7 @@ export default function KonvaCanvas() {
       }
 
       const { width, height } = computePackageSize(
-        shape.id,
+        pos,
         childBounds,
         vm.collapsed ?? false,
         shape.width,
@@ -665,7 +666,6 @@ export default function KonvaCanvas() {
     shapes,
     boundsMap,
     activeTabId: activeTabId ?? '',
-    isStandalone: vfsController.isStandalone,
   });
 
   const {
@@ -1003,16 +1003,9 @@ export default function KonvaCanvas() {
 
   const deletePackageFromModel = useCallback((packageId: string, packageName: string, deleteClasses: boolean) => {
     if (!activeTabId) return;
-    const deleted = deletePackage({
-      fileId: activeTabId,
-      isStandalone: vfsController.isStandalone,
-      localModel: vfsController.localModel,
-      packageId,
-      packageName,
-      deleteClasses,
-    });
+    const deleted = deletePackage({ fileId: activeTabId, packageId, deleteClasses });
     if (deleted) useToastStore.getState().show(i18n.t('toast.packageDeleted', { name: packageName }));
-  }, [vfsController, activeTabId, i18n]);
+  }, [activeTabId, i18n]);
 
   const clearCanvas = useCallback(() => {
     if (!activeTabId) return;
@@ -1031,7 +1024,7 @@ export default function KonvaCanvas() {
   const { getMenuOptions } = useDiagramMenus({
     onEditNode: (nodeId) => {
       const shape = shapes.find((s) => s.id === nodeId);
-      if (shape && (isActorViewModel(shape.data) || isUseCaseViewModel(shape.data) || isSystemBoundaryViewModel(shape.data) || isLifelineViewModel(shape.data) || isStateViewModel(shape.data) || isDeploymentViewModel(shape.data) || isActivityActionViewModel(shape.data) || isActivityObjectNodeViewModel(shape.data) || isActivityPinViewModel(shape.data) || isActivityStructuredViewModel(shape.data))) {
+      if (shape && (isPackageViewModel(shape.data) || isActorViewModel(shape.data) || isUseCaseViewModel(shape.data) || isSystemBoundaryViewModel(shape.data) || isLifelineViewModel(shape.data) || isStateViewModel(shape.data) || isDeploymentViewModel(shape.data) || isActivityActionViewModel(shape.data) || isActivityObjectNodeViewModel(shape.data) || isActivityPinViewModel(shape.data) || isActivityStructuredViewModel(shape.data))) {
         startElementRename(nodeId);
         closeMenu();
         return;
@@ -1073,14 +1066,7 @@ export default function KonvaCanvas() {
 
       const pkg = activeModel.packages[viewNode.elementId];
       if (pkg) {
-        const allEls = [
-          ...Object.values(activeModel.classes),
-          ...Object.values(activeModel.interfaces),
-          ...Object.values(activeModel.enums),
-        ];
-        const classesInPackage = allEls.filter(
-          (el) => el.packageName === pkg.name || el.packageName?.startsWith(`${pkg.name}.`)
-        );
+        const classesInPackage = membersWithin(activeModel, pkg.name);
 
         setDeletePackageModal({
           isOpen: true,
@@ -1527,6 +1513,7 @@ export default function KonvaCanvas() {
             packageChildBoundsMap={packageChildBoundsMap}
             hoveredPackageId={hoveredPackageId}
             isHoverValid={isHoverValid}
+            onRenamePackage={startElementRename}
             handleToggleCollapse={handleToggleCollapse}
             handlePackageResizeEnd={handlePackageResizeEnd}
           />
@@ -1820,7 +1807,6 @@ export default function KonvaCanvas() {
       {hierarchyModal.isOpen && (
         <PackageHierarchyModal
           packageFullPath={hierarchyModal.packageFullPath}
-          parentPath={hierarchyModal.parentPath}
           classCount={hierarchyModal.classCount}
           subPackageCount={hierarchyModal.subPackageCount}
           onPlaceSimple={hierarchyModal.onPlaceSimple}

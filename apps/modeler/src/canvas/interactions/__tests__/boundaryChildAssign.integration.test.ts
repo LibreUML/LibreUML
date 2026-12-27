@@ -99,7 +99,7 @@ beforeEach(() => {
 describe('drag a use case into a system boundary', () => {
   it('stores the child relative to the boundary so it stays where it was dropped', () => {
     const { result } = renderHook(() =>
-      usePackageDrop({ shapes, boundsMap, activeTabId: FILE, isStandalone: false }),
+      usePackageDrop({ shapes, boundsMap, activeTabId: FILE }),
     );
 
     result.current.onDragEndWithPackageDetection(dropEvent);
@@ -114,7 +114,7 @@ describe('drag a use case into a system boundary', () => {
 
   it('is undoable: restores the free absolute position', () => {
     const { result } = renderHook(() =>
-      usePackageDrop({ shapes, boundsMap, activeTabId: FILE, isStandalone: false }),
+      usePackageDrop({ shapes, boundsMap, activeTabId: FILE }),
     );
     result.current.onDragEndWithPackageDetection(dropEvent);
     expect(undoManager.canUndo(FILE)).toBe(true);

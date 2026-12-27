@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { undoManager } from '../../../../core/undo/instance';
 import type { DiagramView, SemanticModel, VFSFile } from '../../../../core/domain/vfs/vfs.types';
+import { packagePaths } from '../../../../core/domain/vfs/packages';
 import { useModelStore } from '../../../../store/model.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, ensureLocalModel, getLocalModel } from '../../../../store/standaloneModelOps';
@@ -39,13 +40,13 @@ describe.each([
 ])('dragging from the explorer on a %s', (_name, standalone) => {
   beforeEach(() => undoManager.clear());
 
-  it('places an empty package and takes it off the plain name list', () => {
+  it('places an empty package once', () => {
     const { ops, model } = seed(standalone);
-    ops.addPackageName('empty');
+    ops.addPackage('empty');
 
     expect(drop('empty')).toEqual({ kind: 'placed' });
     expect(view().nodes).toHaveLength(1);
-    expect(model().packageNames).not.toContain('empty');
+    expect(packagePaths(model())).toEqual(['empty']);
     expect(drop('empty')).toEqual({ kind: 'already-drawn' });
   });
 
@@ -55,7 +56,7 @@ describe.each([
 
     expect(drop('shop')).toMatchObject({
       kind: 'ask',
-      question: { packageFullPath: 'shop', classCount: 1, subPackageCount: 0, isStandaloneFile: standalone },
+      question: { packageFullPath: 'shop', classCount: 1, subPackageCount: 0 },
     });
     expect(view().nodes).toEqual([]);
   });
@@ -63,7 +64,7 @@ describe.each([
   it('nests a sub-package inside its parent when that one is drawn', () => {
     const { ops } = seed(standalone);
     drop('shop');
-    ops.addPackageName('shop.sales');
+    ops.addPackage('shop.sales');
     drop('shop.sales');
 
     const [parent, child] = view().nodes;

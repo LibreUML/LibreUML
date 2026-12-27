@@ -10,6 +10,7 @@ import { stateMachineDiagramRegistry } from './diagrams/stateMachineDiagram';
 import { deploymentDiagramRegistry } from './diagrams/deploymentDiagram';
 import { componentDiagramRegistry } from './diagrams/componentDiagram';
 import { objectDiagramRegistry } from './diagrams/objectDiagram';
+import { packageDiagramRegistry } from './diagrams/packageDiagram';
 import { architectureDiagramRegistry } from './diagrams/architectureDiagram';
 
 /**
@@ -29,6 +30,7 @@ export const diagramRegistry: DiagramRegistryMap = {
   DEPLOYMENT_DIAGRAM: deploymentDiagramRegistry,
   COMPONENT_DIAGRAM: componentDiagramRegistry,
   OBJECT_DIAGRAM: objectDiagramRegistry,
+  PACKAGE_DIAGRAM: packageDiagramRegistry,
   ARCHITECTURE_DIAGRAM: architectureDiagramRegistry,
 };
 
@@ -67,7 +69,7 @@ export interface AggregatedTools {
 }
 
 /** Diagram types whose tools are offered only on their own diagrams. */
-const OWN_PALETTE_ONLY: ReadonlySet<DiagramType> = new Set(['ER_DIAGRAM', 'ARCHITECTURE_DIAGRAM', 'STATE_MACHINE_DIAGRAM', 'DEPLOYMENT_DIAGRAM', 'COMPONENT_DIAGRAM', 'OBJECT_DIAGRAM']);
+const OWN_PALETTE_ONLY: ReadonlySet<DiagramType> = new Set(['ER_DIAGRAM', 'ARCHITECTURE_DIAGRAM', 'STATE_MACHINE_DIAGRAM', 'DEPLOYMENT_DIAGRAM', 'COMPONENT_DIAGRAM', 'OBJECT_DIAGRAM', 'PACKAGE_DIAGRAM']);
 
 /**
  * Merges the `tools.nodes`/`tools.edges` of every registered diagram type into a

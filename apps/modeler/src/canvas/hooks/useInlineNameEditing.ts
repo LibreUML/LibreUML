@@ -21,6 +21,7 @@ import {
   isDeploymentViewModel,
   isInterfaceBallViewModel,
   isObjectInstanceViewModel,
+  isPackageViewModel,
   isSystemBoundaryViewModel,
   isUCModuleViewModel,
   isUseCaseViewModel,
@@ -45,7 +46,8 @@ function editorScreenPosition(
   vm: AnyNodeViewModel,
   position: { x: number; y: number },
 ): { x: number; y: number } {
-  const at = nameEditorPlacement(vm, position, getShapeSize(vm).height);
+  // A package has no size of its own, and its name is on its tab.
+  const at = nameEditorPlacement(vm, position, isPackageViewModel(vm) ? 0 : getShapeSize(vm).height);
   const screen = worldToScreen(stage, at);
   return { x: screen.x, y: screen.y + (at.screenDy ?? 0) * stage.scaleY() };
 }
@@ -204,6 +206,13 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
           startInlineEditing(shapeId, vm.name, 'name',
             { x: screenPos.x, y: screenPos.y },
             { width: Math.min(width - 20, 280), height: 22 },
+            (text) => vm.onRename!(text));
+        }
+      } else if (isPackageViewModel(vm)) {
+        if (vm.onRename) {
+          startInlineEditing(shapeId, vm.name, 'name',
+            { x: screenPos.x, y: screenPos.y },
+            { width: Math.max(110, vm.name.length * 8 + 24), height: 20 },
             (text) => vm.onRename!(text));
         }
       } else if (isUCModuleViewModel(vm)) {

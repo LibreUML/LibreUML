@@ -4,7 +4,7 @@ import { useUiStore } from '../../../../store/uiStore';
 import { undoTransaction } from '../../../../core/undo/undoBridge';
 import { openDiagramContainingElement } from './traceabilityNav';
 import { isDiagramView } from '../useVFSCanvasController';
-import { reparentViewNodeCoords } from '../../../../canvas/interactions/usePackageDrop';
+import { reparentViewNode } from '../../../../core/domain/vfs/packageViews';
 import {
   relayoutPartitionViewNodes,
   computePartitionSwap,
@@ -371,7 +371,7 @@ function reorderActivityPartition(
 /**
  * Deletes a lane. Its nodes are not deleted with it (spec §4, A1 decision
  * log): `applyDeleteActivityPartition` clears their `partitionId` on the
- * model, and the mirrored view-side reparent (`reparentViewNodeCoords` to
+ * model, and the mirrored view-side reparent (`reparentViewNode` to
  * `null`) converts their coordinates back to absolute so they stay put on
  * screen instead of collapsing to the deleted lane's origin.
  */
@@ -388,7 +388,7 @@ function deleteActivityPartition(ctx: NodeBuilderContext, viewNode: ViewNode): v
   const applyView = (nodes: ViewNode[]) => {
     for (const child of nodes) {
       if (child.parentPackageId === viewNode.id) {
-        reparentViewNodeCoords(nodes, child.id, null);
+        reparentViewNode(nodes, child.id, null);
       }
     }
     const idx = nodes.findIndex((n) => n.id === viewNode.id);

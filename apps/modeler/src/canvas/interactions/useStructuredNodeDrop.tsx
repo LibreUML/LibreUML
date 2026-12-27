@@ -29,7 +29,7 @@ import type { NodeBounds } from '../edges/geometry';
 import type { ShapeDescriptor } from '../types/canvas.types';
 import { undoTransaction } from '../../core/undo/undoBridge';
 import { isDiagramView } from '../../features/diagram/hooks/useVFSCanvasController';
-import { reparentViewNodeCoords } from './usePackageDrop';
+import { reparentViewNode } from '../../core/domain/vfs/packageViews';
 import { applyUpdateActivityNode } from '../../store/activityModelOps';
 import { useVFSStore } from '../../store/project-vfs.store';
 import type { SemanticModel } from '../../core/domain/vfs/vfs.types';
@@ -114,7 +114,7 @@ export function useStructuredNodeDrop({
             mutate: (draft) => {
               const file = draftFile(draft, activeTabId);
               if (!file || !isDiagramView(file.content) || !file.localModel) return;
-              reparentViewNodeCoords(file.content.nodes, droppedNodeId, targetContainerId);
+              reparentViewNode(file.content.nodes, droppedNodeId, targetContainerId);
               const droppedVN = file.content.nodes.find((vn) => vn.id === droppedNodeId);
               if (!droppedVN) return;
               const lm = file.localModel as SemanticModel;
@@ -138,7 +138,7 @@ export function useStructuredNodeDrop({
               mutate: (draft) => {
                 const file = draftFile(draft, activeTabId);
                 if (!file || !isDiagramView(file.content)) return;
-                reparentViewNodeCoords(file.content.nodes, droppedNodeId, targetContainerId);
+                reparentViewNode(file.content.nodes, droppedNodeId, targetContainerId);
               },
             },
             {

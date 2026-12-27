@@ -25,8 +25,8 @@ const lines = (entries: Record<string, Fields>) =>
 const shop = {
   id: 'shop', name: 'Shop', version: '1', createdAt: 0, updatedAt: 0,
   packages: of('PACKAGE', {
-    sales: { packageIds: ['sales.core'], classIds: [], interfaceIds: [], enumIds: [], dataTypeIds: [] },
-    'sales.core': { name: 'core', packageIds: [], classIds: ['order'], interfaceIds: [], enumIds: [], dataTypeIds: [] },
+    sales: {}, billing: {}, 'sales.tax': {},
+    'sales.core': {},
   }),
   classes: of('CLASS', {
     order: { name: 'Order', attributeIds: ['order.total', 'order.lines', 'order.state', 'order.note'], operationIds: ['order.pay', 'order.find'], packageName: 'sales.core' },
@@ -159,6 +159,8 @@ const shop = {
     uIn: line('INCLUDE', 'buy', 'signIn'), uCoupon: line('EXTEND', 'coupon', 'buy', { condition: 'has a coupon', extensionPoint: 'at payment' }),
     uBare: line('EXTEND', 'buyFast', 'signIn'),
     dHas: line('ASSOCIATION', 'dOrder', 'dLine', { name: 'has', sourceEnd: { elementId: 'dOrder', multiplicity: '1' }, targetEnd: { elementId: 'dLine', multiplicity: '1..*' } }),
+    pDep: line('DEPENDENCY', 'billing', 'sales.core', { name: 'charges' }), pImp: line('PACKAGE_IMPORT', 'sales.tax', 'sales.core'),
+    pAcc: line('PACKAGE_ACCESS', 'billing', 'sales.tax'), pMerge: line('PACKAGE_MERGE', 'sales', 'billing'),
     oLink: line('ASSOCIATION', 'ana', 'first'),
     cGives: line('REALIZATION', 'billing', 'payable'), cAsks: line('USAGE', 'cart', 'payable'), cDep: line('DEPENDENCY', 'web', 'billing', { name: 'bills with' }),
     nPath: line('ASSOCIATION', 'server', 'db', { name: 'JDBC' }), nPut: line('DEPLOYMENT', 'sql', 'db'), nMan: line('MANIFESTATION', 'war', 'web'), nDep: line('DEPENDENCY', 'war', 'sql'),
@@ -191,6 +193,7 @@ export const XMI_SAMPLES: Record<string, () => string> = {
   class: () => buildClassDiagramXmi(shop, classes, 'Shop classes'),
   useCase: () => buildUseCaseDiagramXmi(shop, cases, 'Shop cases'),
   domain: () => buildDomainModelXmi(shop, drawn(shop.domainEntities!), 'Shop concepts'),
+  package: () => buildClassDiagramXmi(shop, drawn(shop.packages), 'Layers'),
   object: () => buildObjectDiagramXmi(shop, drawn(shop.objectInstances), 'Monday'),
   component: () => buildComponentDiagramXmi(shop, drawn(shop.components, shop.interfaces), 'Modules'),
   deployment: () => buildDeploymentXmi(shop, drawn(shop.nodes, shop.artifacts, shop.components), 'Machines'),

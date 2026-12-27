@@ -34,46 +34,21 @@ export function resolveWorldPosition(
   return { x, y };
 }
 
+/**
+ * A package reaches from its own corner to the end of what it holds, wherever
+ * that is; `userWidth` and `userHeight` can only make it bigger.
+ */
 export function computePackageSize(
-  _packageViewNodeId: string,
-  childBounds: NodeBounds[],
+  origin: { x: number; y: number },
+  childBounds: readonly NodeBounds[],
   collapsed: boolean,
-  userWidth?: number,
-  userHeight?: number,
+  userWidth = 0,
+  userHeight = 0,
 ): { width: number; height: number } {
-  if (collapsed) {
-    return { width: COLLAPSED_W, height: TAB_H };
-  }
-
-  let computedW: number;
-  let computedH: number;
-
-  if (childBounds.length === 0) {
-    computedW = MIN_W;
-    computedH = MIN_H;
-  } else {
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-
-    for (const b of childBounds) {
-      if (b.x < minX) minX = b.x;
-      if (b.y < minY) minY = b.y;
-      const bx = b.x + b.width;
-      const by = b.y + b.height;
-      if (bx > maxX) maxX = bx;
-      if (by > maxY) maxY = by;
-    }
-
-    computedW = Math.max(MIN_W, maxX - minX + 2 * PADDING);
-    computedH = Math.max(MIN_H, maxY - minY + 2 * PADDING + TAB_H);
-  }
-
-  return {
-    width: Math.max(userWidth ?? 0, computedW),
-    height: Math.max(userHeight ?? 0, computedH),
-  };
+  if (collapsed) return { width: COLLAPSED_W, height: TAB_H };
+  const right = Math.max(...childBounds.map((b) => b.x + b.width - origin.x + PADDING), 0);
+  const bottom = Math.max(...childBounds.map((b) => b.y + b.height - origin.y + PADDING), 0);
+  return { width: Math.max(MIN_W, userWidth, right), height: Math.max(MIN_H, userHeight, bottom) };
 }
 
 export function expandDragGroupWithChildren(

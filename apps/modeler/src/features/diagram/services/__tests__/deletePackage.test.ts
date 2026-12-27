@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { undoManager } from '../../../../core/undo/instance';
 import type { DiagramView, SemanticModel, VFSFile } from '../../../../core/domain/vfs/vfs.types';
+import { packageAt } from '../../../../core/domain/vfs/packages';
 import { useModelStore } from '../../../../store/model.store';
 import { useVFSStore } from '../../../../store/project-vfs.store';
 import { standaloneModelOps, ensureLocalModel, getLocalModel } from '../../../../store/standaloneModelOps';
@@ -37,8 +38,8 @@ function seed(standalone: boolean) {
   useVFSStore.getState().updateFileContent(FILE, {
     diagramId: FILE,
     nodes: [
-      { id: 'v-pkg', elementId: 'pkg', x: 0, y: 0 },
-      { id: 'v-in', elementId: inside, x: 0, y: 0, parentPackageId: 'v-pkg' },
+      { id: 'v-pkg', elementId: packageAt(standalone ? getLocalModel(FILE) : useModelStore.getState().model, 'shop')!.id, x: 100, y: 50 },
+      { id: 'v-in', elementId: inside, x: 10, y: 20, parentPackageId: 'v-pkg' },
       { id: 'v-out', elementId: outside, x: 0, y: 0 },
     ],
     edges: [{ id: 'e1', relationId: relation, sourceId: 'v-in', targetId: 'v-out' }],
@@ -51,10 +52,7 @@ function seed(standalone: boolean) {
 const run = (standalone: boolean, deleteClasses: boolean) =>
   deletePackage({
     fileId: FILE,
-    isStandalone: standalone,
-    localModel: standalone ? getLocalModel(FILE) : undefined,
-    packageId: 'pkg',
-    packageName: 'shop',
+    packageId: packageAt(standalone ? getLocalModel(FILE) : useModelStore.getState().model, 'shop')!.id,
     deleteClasses,
   });
 
@@ -72,10 +70,11 @@ describe.each([
 
     expect(model().classes[inside]).toBeDefined();
     expect(model().classes[inside].packageName).toBeUndefined();
-    expect(model().packageNames).toEqual([]);
+    expect(model().packages).toEqual({});
     expect(model().relations[relation]).toBeDefined();
     expect(view().nodes.map((n) => n.id)).toEqual(['v-in', 'v-out']);
-    expect(view().nodes[0].parentPackageId).toBeNull();
+    // It stays where it was on the canvas.
+    expect(view().nodes[0]).toMatchObject({ parentPackageId: null, x: 110, y: 70 });
     expect(view().edges).toHaveLength(1);
   });
 

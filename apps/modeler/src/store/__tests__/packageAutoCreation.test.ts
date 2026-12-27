@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { packagePaths } from '../../core/domain/vfs/packages';
 import { useModelStore } from '../model.store';
 
 describe('Package Auto-Creation', () => {
@@ -21,16 +22,16 @@ describe('Package Auto-Creation', () => {
       expect(model!.classes[classId]).toBeTruthy();
       expect(model!.classes[classId].packageName).toBe('as2.as.test');
 
-      expect(model!.packageNames).toContain('as2');
-      expect(model!.packageNames).toContain('as2.as');
-      expect(model!.packageNames).toContain('as2.as.test');
+      expect(packagePaths(model)).toContain('as2');
+      expect(packagePaths(model)).toContain('as2.as');
+      expect(packagePaths(model)).toContain('as2.as.test');
     });
 
     it('should not duplicate packages if they already exist', () => {
-      useModelStore.getState().addPackageName('as2');
-      useModelStore.getState().addPackageName('as2.as');
+      useModelStore.getState().addPackage('as2');
+      useModelStore.getState().addPackage('as2.as');
 
-      const initialPackageCount = useModelStore.getState().model!.packageNames!.length;
+      const initialPackageCount = packagePaths(useModelStore.getState().model).length;
 
       useModelStore.getState().createClass({
         name: 'TestClass',
@@ -41,8 +42,8 @@ describe('Package Auto-Creation', () => {
 
       const model = useModelStore.getState().model;
 
-      expect(model!.packageNames!.length).toBe(initialPackageCount + 1);
-      expect(model!.packageNames).toContain('as2.as.test');
+      expect(packagePaths(model).length).toBe(initialPackageCount + 1);
+      expect(packagePaths(model)).toContain('as2.as.test');
     });
   });
 
@@ -55,9 +56,9 @@ describe('Package Auto-Creation', () => {
       });
 
       const model = useModelStore.getState().model;
-      expect(model!.packageNames).toContain('com');
-      expect(model!.packageNames).toContain('com.example');
-      expect(model!.packageNames).toContain('com.example.interfaces');
+      expect(packagePaths(model)).toContain('com');
+      expect(packagePaths(model)).toContain('com.example');
+      expect(packagePaths(model)).toContain('com.example.interfaces');
     });
   });
 
@@ -70,9 +71,9 @@ describe('Package Auto-Creation', () => {
       });
 
       const model = useModelStore.getState().model;
-      expect(model!.packageNames).toContain('org');
-      expect(model!.packageNames).toContain('org.types');
-      expect(model!.packageNames).toContain('org.types.enums');
+      expect(packagePaths(model)).toContain('org');
+      expect(packagePaths(model)).toContain('org.types');
+      expect(packagePaths(model)).toContain('org.types.enums');
     });
   });
 
@@ -88,9 +89,9 @@ describe('Package Auto-Creation', () => {
 
       const model = useModelStore.getState().model;
       expect(model!.classes[classId].packageName).toBe('new.nested.package');
-      expect(model!.packageNames).toContain('new');
-      expect(model!.packageNames).toContain('new.nested');
-      expect(model!.packageNames).toContain('new.nested.package');
+      expect(packagePaths(model)).toContain('new');
+      expect(packagePaths(model)).toContain('new.nested');
+      expect(packagePaths(model)).toContain('new.nested.package');
     });
   });
 });

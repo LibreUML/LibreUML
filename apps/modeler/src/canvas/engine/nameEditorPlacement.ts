@@ -18,6 +18,7 @@ import {
   isInterfaceBallViewModel,
   isObjectInstanceViewModel,
   isComponentViewModel,
+  isPackageViewModel,
   isSystemBoundaryViewModel,
   isUCModuleViewModel,
   isUseCaseViewModel,
@@ -49,6 +50,8 @@ export function nameEditorPlacement(
   // Centred in the ellipse.
   if (isUseCaseViewModel(vm)) return { x: x + 16, y: y + height * 0.5 - 13 / 2 };
   if (isSystemBoundaryViewModel(vm)) return { x: x + 10, y: y + 4 };
+  // On its tab.
+  if (isPackageViewModel(vm)) return { x: x + 4, y: y + 2 };
   // In the tab above the module's body.
   if (isUCModuleViewModel(vm)) return { x: x + 4, y: y - 12, screenDy: -12 };
   if (isLifelineViewModel(vm)) return { x: x + 4, y: y + (vm.headHeight - 13) / 2 };
