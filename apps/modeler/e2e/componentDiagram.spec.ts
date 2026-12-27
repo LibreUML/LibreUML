@@ -111,9 +111,9 @@ for (const standalone of [true, false]) {
     });
 
     test('the pane menu adds a component and an interface to the model', async ({ page }) => {
-      for (const [entry, collection, count] of [['Add Component', 'components', 4], ['Add Interface', 'interfaces', 2]] as const) {
-        // Empty canvas, under the diagram.
-        await page.mouse.click(900, 640, { button: 'right' });
+      for (const [entry, collection, count, x] of [['Add Component', 'components', 4, 900], ['Add Interface', 'interfaces', 2, 700]] as const) {
+        // Empty canvas, under the diagram, and not where the last one landed.
+        await page.mouse.click(x, 640, { button: 'right' });
         await page.getByText(entry, { exact: true }).click();
         await expect.poll(async () => (await dump(page, collection)).length).toBe(count);
         await page.keyboard.press('Escape');
