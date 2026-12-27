@@ -65,7 +65,12 @@ export function readElements(reading: Reading): void {
     } else if (type === 'Class' && domain && !isDesign(file.idOf(el.parentElement!))) {
       const attributeIds = file.children(el, 'ownedAttribute').filter((a) => file.refs(a, 'association').length === 0).map((a) => {
         const attribute = named(reading, a);
-        (model.domainAttributes ??= {})[attribute.id] = { id: attribute.id, name: attribute.name, kind: 'DOMAIN_ATTRIBUTE' };
+        const type = file.typeName(a);
+        (model.domainAttributes ??= {})[attribute.id] = {
+          id: attribute.id, name: attribute.name, kind: 'DOMAIN_ATTRIBUTE',
+          ...(type ? { type: `${type.name}${/\*$/.test(file.multiplicity(a) ?? '') ? '[]' : ''}` } : {}),
+          ...(type?.id && file.typeOf(file.get(type.id)!) === 'Class' ? { typeRefs: { [type.name]: type.id } } : {}),
+        };
         return attribute.id;
       });
       const concept = named(reading, el);

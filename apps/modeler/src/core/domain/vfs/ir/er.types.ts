@@ -24,6 +24,8 @@ export interface IRErAttribute extends IRElement {
   kind: 'ER_ATTRIBUTE';
   /** Free text ('INT', 'VARCHAR(80)'): crow's foot rows and DDL. */
   dataType?: string;
+  /** The enumerations and data types `dataType` names, by name. */
+  typeRefs?: Record<string, string>;
   /** Part of the primary key (composite PK = several isKey). */
   isKey?: boolean;
   /** Discriminator of a weak entity. */

@@ -1239,7 +1239,8 @@
     "attributes": "Attributes",
     "addAttribute": "Add attribute…",
     "remove": "Remove",
-    "advanced": "Advanced…"
+    "advanced": "Advanced…",
+    "attributeHint": "name: Type"
   },
   "inlineActorPanel": {
     "name": "Actor name",

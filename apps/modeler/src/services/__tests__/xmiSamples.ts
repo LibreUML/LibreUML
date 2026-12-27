@@ -57,9 +57,11 @@ const shop = {
   }),
   systemBoundaries: of('SYSTEM_BOUNDARY', { system: { name: 'Shop' } }),
   domainEntities: of('DOMAIN_ENTITY', {
-    dOrder: { name: 'Order', attributeIds: ['dOrder.date'], classId: 'order' }, dLine: { name: 'Line', attributeIds: [] },
+    dOrder: { name: 'Order', attributeIds: ['dOrder.date', 'dOrder.lines', 'dOrder.total'], classId: 'order' }, dLine: { name: 'Line', attributeIds: [] },
   }),
-  domainAttributes: of('DOMAIN_ATTRIBUTE', { 'dOrder.date': { name: 'date' } }),
+  domainAttributes: of('DOMAIN_ATTRIBUTE', {
+    'dOrder.date': { name: 'date' }, 'dOrder.lines': { name: 'lines', type: 'Line[]', typeRefs: { Line: 'dLine' } }, 'dOrder.total': { name: 'total', type: 'Money' },
+  }),
   objectInstances: of('OBJECT_INSTANCE', {
     ana: { classifierId: 'customer', slots: { 'customer.email': 'ana@shop "x"' } },
     first: { classifierId: 'order', slots: { 'order.total': '10' } },

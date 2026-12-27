@@ -3,7 +3,8 @@
  * different things (a role outside the system or a concept of the domain, and
  * what the software keeps about it), so they are linked, never merged.
  */
-import type { IRAttribute, SemanticModel } from '../../core/domain/vfs/vfs.types';
+import type { IRAttribute, IRDomainAttribute, SemanticModel } from '../../core/domain/vfs/vfs.types';
+import { renameIn } from '../../core/domain/vfs/typeReferences';
 import { newId } from './context';
 
 export type SubjectKind = 'actor' | 'entity';
@@ -67,9 +68,16 @@ export function applyClassFor(model: SemanticModel, subjectId: string, classId: 
   const subject = classLinkSubject(model, subjectId);
   if (!subject) return;
   const attributeIds = model.domainEntities?.[subjectId]?.attributeIds ?? [];
-  const names = attributeIds.flatMap((id) => model.domainAttributes?.[id]?.name ?? []);
-  const attributes: IRAttribute[] = names.map((name) => (
-    { id: newId(), kind: 'ATTRIBUTE', name, type: 'String', visibility: 'private' }
+  /** A concept used as a type becomes the class that implements it. */
+  const typeOf = (attribute: IRDomainAttribute): string | undefined => {
+    const classes = Object.entries(attribute.typeRefs ?? {}).flatMap(([name, id]) => {
+      const cls = model.classes[model.domainEntities?.[id]?.classId ?? ''];
+      return cls ? [[name, cls.name] as const] : [];
+    });
+    return attribute.type && renameIn(attribute.type, new Map(classes));
+  };
+  const attributes: IRAttribute[] = attributeIds.flatMap((id) => model.domainAttributes?.[id] ?? []).map((attribute) => (
+    { id: newId(), kind: 'ATTRIBUTE', name: attribute.name, type: typeOf(attribute) ?? 'String', visibility: 'private' }
   ));
   for (const attribute of attributes) model.attributes[attribute.id] = attribute;
   model.classes[classId] = {

@@ -1,7 +1,8 @@
 import { standaloneModelOps } from '../../../../store/standaloneModelOps';
 import { useModelStore } from '../../../../store/model.store';
 import { useUiStore } from '../../../../store/uiStore';
-import type { IRDomainEntity, ViewNode } from '../../../../core/domain/vfs/vfs.types';
+import type { IRDomainAttribute, IRDomainEntity, ViewNode } from '../../../../core/domain/vfs/vfs.types';
+import { domainAttributeText } from '../../../../core/domain/vfs/typeReferences';
 import type { DomainEntityViewModel } from '../../../../adapters/view-models/node.view-model';
 import {
   resolveSemanticElement,
@@ -15,7 +16,7 @@ import {
 function makeDomainEntityNode(
   viewNode: ViewNode,
   entity: IRDomainEntity,
-  model: { domainAttributes?: Record<string, { id: string; name: string }> },
+  model: { domainAttributes?: Record<string, IRDomainAttribute> },
   allViewNodes: ViewNode[],
   onRename: (name: string) => void,
   onOpenProps: () => void,
@@ -23,7 +24,7 @@ function makeDomainEntityNode(
   const attributes = entity.attributeIds
     .map((id) => model.domainAttributes?.[id])
     .filter((a): a is NonNullable<typeof a> => !!a)
-    .map((a) => ({ id: a.id, name: a.name }));
+    .map((a) => ({ id: a.id, name: domainAttributeText(a) }));
 
   const vm: DomainEntityViewModel = {
     __brand: 'domainEntity',

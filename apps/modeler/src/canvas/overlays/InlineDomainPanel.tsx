@@ -16,6 +16,7 @@ import { useDismissOnOutsideClick } from '../../hooks/useDismissOnOutsideClick';
 import { Plus, X, Settings2 } from 'lucide-react';
 import { useModelStore } from '../../store/model.store';
 import { useToastStore } from '../../store/toast.store';
+import { domainAttributeText, splitDomainAttribute } from '../../core/domain/vfs/typeReferences';
 import ClassLinkSelect, { NEW_CLASS } from '../../features/diagram/components/ClassLinkSelect';
 import { useVFSStore } from '../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../store/workspace.store';
@@ -64,12 +65,12 @@ export default function InlineDomainPanel({ elementId, onAdvanced, onClose }: In
   };
   const commit = (attrs: IRDomainAttribute[]) => ops.setDomainEntityAttributes(elementId, attrs);
   const patchAttr = (id: string, name: string) =>
-    commit(readAttrs().map((a) => (a.id === id ? { ...a, name: name.trim() } : a)));
+    commit(readAttrs().map((a) => (a.id === id ? { ...a, type: undefined, ...splitDomainAttribute(name) } : a)));
   const deleteAttr = (id: string) => commit(readAttrs().filter((a) => a.id !== id));
   const addAttr = (raw: string) => {
     const n = raw.trim();
     if (!n) return;
-    commit([...readAttrs(), { id: crypto.randomUUID(), kind: 'DOMAIN_ATTRIBUTE', name: n }]);
+    commit([...readAttrs(), { id: crypto.randomUUID(), kind: 'DOMAIN_ATTRIBUTE', ...splitDomainAttribute(n) }]);
   };
 
   const rename = (name: string) => {
@@ -127,15 +128,15 @@ export default function InlineDomainPanel({ elementId, onAdvanced, onClose }: In
         <section className="space-y-1.5">
           <div className="text-[10px] font-bold text-text-secondary uppercase tracking-wider">{t('inlineDomainPanel.attributes')}</div>
           {attrs.map((a) => (
-            <div key={`${a.id}:${a.name}`} className="flex items-center gap-1">
+            <div key={`${a.id}:${domainAttributeText(a)}`} className="flex items-center gap-1">
               <span className="text-text-muted text-xs font-mono shrink-0">•</span>
-              <input defaultValue={a.name} onBlur={(e) => patchAttr(a.id, e.target.value)} placeholder="name" className={`${fieldCls} flex-1 min-w-0`} />
+              <input defaultValue={domainAttributeText(a)} onBlur={(e) => patchAttr(a.id, e.target.value)} placeholder={t('inlineDomainPanel.attributeHint')} className={`${fieldCls} flex-1 min-w-0`} />
               <button className={delBtnCls} title={t('inlineDomainPanel.remove')} onClick={() => deleteAttr(a.id)}><X className="w-3.5 h-3.5" /></button>
             </div>
           ))}
           <div className="flex items-center gap-1">
             <Plus className="w-3.5 h-3.5 text-text-muted shrink-0" />
-            <input placeholder={t('inlineDomainPanel.addAttribute')} onKeyDown={onAddKey(addAttr)} onBlur={(e) => { addAttr(e.target.value); e.target.value = ''; }} className={`${fieldCls} flex-1`} />
+            <input aria-label={t('inlineDomainPanel.addAttribute')} placeholder={t('inlineDomainPanel.attributeHint')} onKeyDown={onAddKey(addAttr)} onBlur={(e) => { addAttr(e.target.value); e.target.value = ''; }} className={`${fieldCls} flex-1`} />
           </div>
         </section>
 

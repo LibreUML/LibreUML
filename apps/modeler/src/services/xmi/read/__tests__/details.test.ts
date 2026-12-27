@@ -1,5 +1,7 @@
 /** Ways of writing things that no sample file has. */
 import { describe, expect, it } from 'vitest';
+import { domainAttributeText } from '../../../../core/domain/vfs/typeReferences';
+import { XMI_SAMPLES } from '../../../__tests__/xmiSamples';
 import { readXmi } from '../readXmi';
 
 const el = (tag: string, type: string, id: string, attributes = '', content = '') =>
@@ -41,6 +43,11 @@ it('a dependency between two objects is a link', () => {
     element('Dependency', 'd', 'client="a" supplier="b"'),
   );
   expect(model.relations.d).toMatchObject({ kind: 'ASSOCIATION', sourceId: 'a', targetId: 'b' });
+});
+
+it('the attributes of a concept come back with their type, one or many', () => {
+  const { model } = readXmi(XMI_SAMPLES.domain(), '');
+  expect(Object.values(model.domainAttributes!).map(domainAttributeText)).toEqual(['date', 'lines: Line[]', 'total: Money']);
 });
 
 describe('interactions', () => {

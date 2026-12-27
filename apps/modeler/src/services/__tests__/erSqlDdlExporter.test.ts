@@ -37,6 +37,36 @@ describe('sqlIdentifier', () => {
   });
 });
 
+describe('a column typed with an enumeration of the project', () => {
+  const withEnum = (entity: string, dataType: string) => {
+    const m = model({ S: { name: entity, attrs: ['sid', 'st'] } }, { ...keys, st: { name: 'state', dataType } });
+    m.enums = { e: { id: 'e', kind: 'ENUM', name: 'OrderState', literals: [{ name: 'OPEN' }, { name: "CAN'T" }] } } as never;
+    m.erAttributes!.st.typeRefs = { OrderState: 'e' };
+    return generateErSql(m);
+  };
+
+  it('creates the type before the tables, once', () => {
+    const sql = withEnum('Order', 'OrderState');
+    expect(sql).toContain("CREATE TYPE order_state AS ENUM ('OPEN', 'CAN''T');");
+    expect(sql).toContain('  state order_state');
+    expect(sql.indexOf('CREATE TYPE')).toBeLessThan(sql.indexOf('CREATE TABLE'));
+    expect(withEnum('Order', 'OrderState[]')).toContain('  state order_state[]');
+  });
+
+  it('does not take the name of a table', () => {
+    const sql = withEnum('Order State', 'OrderState');
+    expect(sql).toContain('CREATE TYPE order_state_type AS ENUM');
+    expect(sql).toContain('CREATE TABLE order_state (');
+    expect(sql).toContain('  state order_state_type');
+  });
+
+  it('writes nothing for enumerations no column uses', () => {
+    const m = model(two, keys);
+    m.enums = { e: { id: 'e', kind: 'ENUM', name: 'OrderState', literals: [] } } as never;
+    expect(generateErSql(m)).not.toContain('CREATE TYPE');
+  });
+});
+
 describe('generateErSql', () => {
   it('1:N puts the foreign key on the side that takes part once', () => {
     const sql = generateErSql(model(two, keys, {

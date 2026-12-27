@@ -59,7 +59,7 @@ export default function NameOnlyAttributeList({ attrs, onChange }: Props) {
             <input
               value={attr.name}
               onChange={(e) => updateName(attr.id, e.target.value)}
-              placeholder="attributeName"
+              placeholder={t('inlineDomainPanel.attributeHint')}
               className="flex-1 bg-[#0f1419] border border-[#2a3358] rounded px-2 py-1 text-sm text-[#e2e8f0] placeholder-[#374151] focus:outline-none focus:border-[#f59e0b] transition-colors font-mono"
             />
             <button

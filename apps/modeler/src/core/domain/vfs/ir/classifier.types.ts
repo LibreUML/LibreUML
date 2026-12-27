@@ -29,7 +29,7 @@ export interface IRParameter {
 export interface IROperation extends IRElement {
   kind: 'OPERATION';
   returnType?: string;
-  /** As on attributes, for the return type and the parameter types together. */
+  /** As on attributes, for the return type, the parameter types and the exceptions together. */
   typeRefs?: Record<string, string>;
   parameters: IRParameter[];
   isReturnArray?: boolean;
@@ -48,6 +48,8 @@ export interface IRClass extends IRElement {
   isExternal?: boolean;
   /** Generic type parameters, stored with angle brackets (e.g. "<T>"). */
   generics?: string;
+  /** As on attributes, for the limits of `generics`. */
+  typeRefs?: Record<string, string>;
 }
 
 export interface IRInterface extends IRElement {
@@ -59,6 +61,8 @@ export interface IRInterface extends IRElement {
   isExternal?: boolean;
   /** Generic type parameters, stored with angle brackets (e.g. "<T>"). */
   generics?: string;
+  /** As on attributes, for the limits of `generics`. */
+  typeRefs?: Record<string, string>;
 }
 
 export interface IREnumLiteral {
@@ -81,6 +85,10 @@ export interface IRDataType extends IRElement {
 
 export interface IRDomainAttribute extends Pick<IRElement, 'id' | 'name' | 'documentation'> {
   kind: 'DOMAIN_ATTRIBUTE';
+  /** Another concept, or a classifier. Written with the name, as `price: Money`. */
+  type?: string;
+  /** What the types it names mean, by name: what keeps the text true after a rename. */
+  typeRefs?: Record<string, string>;
 }
 
 export interface IRDomainEntity extends IRElement {

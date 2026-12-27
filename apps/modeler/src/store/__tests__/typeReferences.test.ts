@@ -8,7 +8,8 @@ import { deleteElement } from '../../features/diagram/actions/deleteElement';
 import { extractDiagramModel } from '../../utils/extractDiagramModel';
 import { mergeStandaloneModel } from '../../utils/mergeStandaloneModel';
 import type { ModelOperations } from '../modelOps';
-import type { IRAttribute, IROperation, SemanticModel } from '../../core/domain/vfs/vfs.types';
+import { domainAttributeText } from '../../core/domain/vfs/typeReferences';
+import type { IRAttribute, IRClass, IROperation, SemanticModel } from '../../core/domain/vfs/vfs.types';
 
 const FILE_ID = 'standalone-types-file';
 
@@ -113,6 +114,84 @@ describe.each(SURFACES)('type references — $name', ({ scope, reset, model, ops
     ops().updateClass(person, { name: 'Cliente' });
     ops().updateClass(house, { name: 'Hogar' });
     expect([typeOf('owner'), typeOf('next')]).toEqual(['Cliente', 'Hogar']);
+  });
+
+  it('follows the exceptions of an operation and the limits of a generic class, not its parameters', () => {
+    const failure = newClass('Fallo');
+    const base = newClass('Base');
+    newClass('K');
+    const list = ops().createClass({ name: 'Lista', generics: '<T extends Base & Comparable<Base>, K>', attributeIds: [], operationIds: [] });
+    ops().setElementMembers(list, [], [{ ...operation('get', 'void'), exceptions: ['Fallo', 'IOException'] }]);
+    const generic = () => (model().classes[list] as IRClass).generics;
+
+    ops().updateClass(failure, { name: 'Error' });
+    ops().updateClass(base, { name: 'Raiz' });
+    expect(model().operations.get.exceptions).toEqual(['Error', 'IOException']);
+    expect(generic()).toBe('<T extends Raiz & Comparable<Raiz>, K>');
+    expect((model().classes[list] as IRClass).typeRefs).toEqual({ Raiz: base });
+    undoManager.undo(scope);
+    expect(generic()).toBe('<T extends Base & Comparable<Base>, K>');
+  });
+
+  describe('attributes of a concept', () => {
+    const concept = (name: string) => ops().createDomainEntity({ name, attributeIds: [] });
+    const write = (entity: string, ...texts: string[]) =>
+      ops().setDomainEntityAttributes(entity, texts.map((name, i) => ({ id: `a${i}`, kind: 'DOMAIN_ATTRIBUTE', name })));
+    const texts = () => Object.values(model().domainAttributes!).map(domainAttributeText);
+
+    it('are a name and a type, written as one text', () => {
+      write(concept('Venta'), 'fecha', 'total : Dinero', 'hora: 10:30', 'lineas: Linea[]');
+      expect(Object.values(model().domainAttributes!).map(({ name, type }) => [name, type])).toEqual([
+        ['fecha', undefined], ['total', 'Dinero'], ['hora: 10:30', undefined], ['lineas', 'Linea[]'],
+      ]);
+    });
+
+    it('mean another concept before the class of the same name', () => {
+      const cls = newClass('Linea');
+      const line = concept('Linea');
+      write(concept('Venta'), 'lineas: Linea[]', 'otra: Dinero');
+      expect(model().domainAttributes!.a0.typeRefs).toEqual({ Linea: line });
+      ops().updateClass(cls, { name: 'Fila' });
+      expect(texts()).toEqual(['lineas: Linea[]', 'otra: Dinero']);
+      ops().updateDomainEntity(line, { name: 'Renglon' });
+      expect(texts()).toEqual(['lineas: Renglon[]', 'otra: Dinero']);
+      undoManager.undo(scope);
+      expect(texts()).toEqual(['lineas: Linea[]', 'otra: Dinero']);
+    });
+
+    it('mean a class or an enumeration when no concept has the name', () => {
+      const state = ops().createEnum({ name: 'Estado', literals: [] });
+      write(concept('Venta'), 'estado: Estado');
+      ops().updateEnum(state, { name: 'Fase' });
+      expect(texts()).toEqual(['estado: Fase']);
+    });
+
+    it('go with their type into the class that is made from the concept', () => {
+      const line = concept('Linea');
+      const row = newClass('Fila');
+      ops().updateDomainEntity(line, { classId: row });
+      const sale = concept('Venta');
+      write(sale, 'fecha', 'lineas: Linea[]', 'total: Dinero');
+      const made = ops().createClassFor(sale)!;
+      expect(model().classes[made].attributeIds.map((id) => [model().attributes[id].name, typeOf(id)])).toEqual([
+        ['fecha', 'String'], ['lineas', 'Fila[]'], ['total', 'Dinero'],
+      ]);
+    });
+  });
+
+  it('a column follows an enumeration, and never a class that happens to share its name', () => {
+    const state = ops().createEnum({ name: 'Estado', literals: [] });
+    const cls = newClass('INT');
+    const entity = ops().createErEntity({ name: 'Venta' });
+    const column = ops().addErAttribute(entity, { name: 'estado', dataType: 'Estado' });
+    const plain = ops().addErAttribute(entity, { name: 'n', dataType: 'INT' });
+    ops().updateEnum(state, { name: 'Fase' });
+    ops().updateClass(cls, { name: 'Entero' });
+    expect(model().erAttributes![column].dataType).toBe('Fase');
+    expect(model().erAttributes![plain].dataType).toBe('INT');
+    undoManager.undo(scope);
+    undoManager.undo(scope);
+    expect(model().erAttributes![column].dataType).toBe('Estado');
   });
 
   it('keeps the text, without the reference, when the class is deleted', () => {

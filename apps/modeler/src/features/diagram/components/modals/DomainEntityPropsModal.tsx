@@ -6,6 +6,7 @@ import { useToastStore } from '../../../../store/toast.store';
 import ClassLinkSelect, { NEW_CLASS } from '../ClassLinkSelect';
 import NameOnlyAttributeList, { type NameOnlyAttr } from '../shared/NameOnlyAttributeList';
 import type { IRDomainEntity, IRDomainAttribute } from '../../../../core/domain/vfs/vfs.types';
+import { domainAttributeText, splitDomainAttribute } from '../../../../core/domain/vfs/typeReferences';
 import { useTranslation } from 'react-i18next';
 import { useResetOn } from '../../../../hooks/useResetOn';
 
@@ -36,7 +37,7 @@ export default function DomainEntityPropsModal() {
     if (!entity) return;
     setName(entity.name);
     setDocumentation(entity.documentation ?? '');
-    setAttrs(getAttributes(entity).map((a) => ({ id: a.id, name: a.name })));
+    setAttrs(getAttributes(entity).map((a) => ({ id: a.id, name: domainAttributeText(a) })));
     setClassId(entity.classId ?? '');
   });
 
@@ -47,7 +48,9 @@ export default function DomainEntityPropsModal() {
     const trimmedName = name.trim() || 'Entity';
     const newAttrs: IRDomainAttribute[] = attrs
       .filter((a) => a.name.trim())
-      .map((a) => ({ id: a.id, kind: 'DOMAIN_ATTRIBUTE' as const, name: a.name.trim() }));
+      .map((a) => ({
+        ...model?.domainAttributes?.[a.id], type: undefined, id: a.id, kind: 'DOMAIN_ATTRIBUTE' as const, ...splitDomainAttribute(a.name),
+      }));
 
     const ops = getOps();
     ops.saveDomainEntity(editingId, {
