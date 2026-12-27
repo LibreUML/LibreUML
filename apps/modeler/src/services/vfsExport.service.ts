@@ -67,6 +67,7 @@ export function irAttributeToClassAttribute(attr: IRAttribute): ClassAttribute {
     isArray,
     isStatic: attr.isStatic,
     defaultValue: attr.defaultValue,
+    ...(attr.typeRefs ? { typeRefs: attr.typeRefs } : {}),
   };
 }
 
@@ -90,6 +91,7 @@ export function irOperationToClassMethod(op: IROperation): ClassMethod {
     isStatic: op.isStatic,
     isAbstract: op.isAbstract,
     parameters: params,
+    ...(op.typeRefs ? { typeRefs: op.typeRefs } : {}),
   };
 }
 

@@ -143,15 +143,30 @@ export class XmiConverterService {
     return null;
   }
 
+  /**
+   * The exported classifier a type name means. The reference decides, so two
+   * classes with one name are told apart; without one, the name has to do.
+   */
+  private static classifierNamed(
+    name: string,
+    nodes: DomainNode[],
+    typeRefs?: Record<string, string>
+  ): string | undefined {
+    const meant = typeRefs?.[name];
+    if (meant) return nodes.find((n) => n.id === meant)?.id;
+    return nodes.find((n) => 'name' in n && n.name === name)?.id;
+  }
+
   private static resolveTypeAttr(
     typeName: string,
-    nodes: DomainNode[]
+    nodes: DomainNode[],
+    typeRefs?: Record<string, string>
   ): { attr: string; resolved: boolean } {
     const clean = typeName.replace(/\[\]$/, "").trim();
     const pid = this.primitiveId(clean);
     if (pid) return { attr: ` type="${pid}"`, resolved: true };
 
-    const classId = nodes.find((n) => 'name' in n && n.name === clean)?.id;
+    const classId = this.classifierNamed(clean, nodes, typeRefs);
     if (classId) return { attr: ` type="${classId}"`, resolved: true };
 
     return { attr: "", resolved: false };
@@ -300,9 +315,9 @@ export class XmiConverterService {
         const visibility  = this.mapVisibility(attr.visibility);
         const name        = this.escapeXml(attr.name);
         const cleanType   = attr.type.replace(/\[\]$/, "").trim();
-        const { attr: typeAttr } = this.resolveTypeAttr(cleanType, classNodes);
+        const { attr: typeAttr } = this.resolveTypeAttr(cleanType, classNodes, attr.typeRefs);
 
-        const refClassId = classNodes.find((n) => 'name' in n && n.name === cleanType)?.id;
+        const refClassId = this.classifierNamed(cleanType, classNodes, attr.typeRefs);
         if (refClassId && outgoingAssocTargets.has(refClassId)) return "";
 
         const multiplicityXml = this.multiplicityXml(attr.id, attr.isArray);
@@ -340,7 +355,7 @@ export class XmiConverterService {
         const inputParams = (method.parameters || []).map((p, i) => {
           const pName            = this.escapeXml(p.name);
           const cleanType        = p.type.replace(/\[\]$/, "").trim();
-          const { attr: typeAttr } = this.resolveTypeAttr(cleanType, classNodes);
+          const { attr: typeAttr } = this.resolveTypeAttr(cleanType, classNodes, method.typeRefs);
           const paramId          = `${method.id}_in${i}`;
           const multiplicityXml  = this.multiplicityXml(paramId, p.isArray ?? false);
 
@@ -356,7 +371,7 @@ export class XmiConverterService {
         let returnParam = "";
         const rType = (method.returnType || "void").replace(/\[\]$/, "").trim();
         if (rType && rType !== "void") {
-          const { attr: typeAttr }  = this.resolveTypeAttr(rType, classNodes);
+          const { attr: typeAttr }  = this.resolveTypeAttr(rType, classNodes, method.typeRefs);
           const retId               = `${method.id}_return`;
           const multiplicityXml     = this.multiplicityXml(retId, method.isReturnArray ?? false);
           returnParam = multiplicityXml

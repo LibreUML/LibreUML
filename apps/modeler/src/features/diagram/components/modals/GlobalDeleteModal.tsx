@@ -80,7 +80,7 @@ export default function GlobalDeleteModal() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) handleConfirm();
+    // Enter belongs to the focused button: on Cancel it cancels.
     if (e.key === "Escape") closeModals();
   };
 

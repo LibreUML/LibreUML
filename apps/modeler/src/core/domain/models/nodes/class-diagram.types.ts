@@ -22,6 +22,8 @@ export interface ClassAttribute {
   isStatic?: boolean;
   isReadOnly?: boolean;
   defaultValue?: string;
+  /** Which classifier each name in the type means (ADR-0037). */
+  typeRefs?: Record<string, string>;
 }
 
 /**
@@ -47,6 +49,8 @@ export interface ClassMethod {
   isStatic?: boolean;
   isAbstract?: boolean;
   isConstructor?: boolean;
+  /** Which classifier each name in the return and parameter types means (ADR-0037). */
+  typeRefs?: Record<string, string>;
 }
 
 /**
