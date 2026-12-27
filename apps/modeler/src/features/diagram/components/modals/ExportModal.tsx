@@ -31,6 +31,7 @@ import { downloadSequenceDiagramXmi } from "../../../../services/sequenceDiagram
 import { downloadActivityDiagramXmi } from "../../../../services/activityDiagramXmiExporter";
 import { downloadStateMachineXmi } from "../../../../services/stateMachineXmiExporter";
 import { downloadComponentDiagramXmi } from '../../../../services/componentDiagramXmiExporter';
+import { downloadObjectDiagramXmi } from '../../../../services/objectDiagramXmiExporter';
 import { downloadDeploymentXmi } from "../../../../services/deploymentXmiExporter";
 import { dataFormatsFor, type ExportFormat } from "./exportFormats";
 import { getDiagramIOService } from "../../../../services/diagram";
@@ -286,6 +287,8 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
         downloadActivityDiagramXmi(effectiveModel, selectedDiagramView, selectedFileName);
       } else if (diagramType === 'STATE_MACHINE_DIAGRAM') {
         downloadStateMachineXmi(effectiveModel, selectedDiagramView, selectedFileName);
+      } else if (diagramType === 'OBJECT_DIAGRAM') {
+        downloadObjectDiagramXmi(effectiveModel, selectedDiagramView, selectedFileName);
       } else if (diagramType === 'COMPONENT_DIAGRAM') {
         downloadComponentDiagramXmi(effectiveModel, selectedDiagramView, selectedFileName);
       } else if (diagramType === 'DEPLOYMENT_DIAGRAM') {
