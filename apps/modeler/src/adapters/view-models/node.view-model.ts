@@ -332,6 +332,8 @@ export interface FragmentViewModel {
   width: number;
   height: number;
   operands: FragmentOperandVM[];
+  /** Where the guards begin, clear of the first lifeline (default: right after the tab). */
+  guardX?: number;
   nestingDepth: number;
   /** True when any manual layout override is active → draw the cyan stroke. */
   isManual?: boolean;

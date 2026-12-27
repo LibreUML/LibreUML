@@ -1,5 +1,42 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`FragmentShape > draws a nested fragment where its layout says 1`] = `
+<div
+  data-konva="Group"
+  data-props="{"id":"fr1","x":40,"y":60,"visible":true,"draggable":false}"
+>
+  <div
+    data-konva="Rect"
+    data-props="{"width":300,"height":180,"stroke":"#818cf8","strokeWidth":1,"fill":"transparent"}"
+  />
+  <div
+    data-konva="Rect"
+    data-props="{"width":33,"height":17,"fill":"#312e81","stroke":"#818cf8","strokeWidth":1}"
+  />
+  <div
+    data-konva="Text"
+    data-props="{"x":6,"y":3,"text":"alt","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fontStyle":"bold","fill":"#e0e7ff"}"
+  />
+  <div
+    data-konva="Text"
+    data-props="{"x":41,"width":255,"wrap":"none","ellipsis":true,"y":3,"text":"[x > 0]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
+  />
+  <div
+    data-konva="Group"
+    data-props="{}"
+  >
+    <div
+      data-konva="Line"
+      data-props="{"points":[0,100,300,100],"stroke":"#64748b","strokeWidth":1,"dash":[5,4]}"
+    />
+    <div
+      data-konva="Text"
+      data-props="{"x":41,"width":255,"wrap":"none","ellipsis":true,"y":104,"text":"[else]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
+    />
+  </div>
+</div>
+`;
+
 exports[`FragmentShape > renders a LOOP fragment with no guard (warning expected) 1`] = `
 <div
   data-konva="Group"
@@ -40,43 +77,6 @@ exports[`FragmentShape > renders a fragment with a single operand and no guard 1
 </div>
 `;
 
-exports[`FragmentShape > renders a nested fragment with depth offset 1`] = `
-<div
-  data-konva="Group"
-  data-props="{"id":"fr1","x":48,"y":60,"visible":true,"draggable":false}"
->
-  <div
-    data-konva="Rect"
-    data-props="{"width":300,"height":180,"stroke":"#818cf8","strokeWidth":1,"fill":"transparent"}"
-  />
-  <div
-    data-konva="Rect"
-    data-props="{"width":33,"height":17,"fill":"#312e81","stroke":"#818cf8","strokeWidth":1}"
-  />
-  <div
-    data-konva="Text"
-    data-props="{"x":6,"y":3,"text":"alt","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fontStyle":"bold","fill":"#e0e7ff"}"
-  />
-  <div
-    data-konva="Text"
-    data-props="{"x":41,"y":3,"text":"[x > 0]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
-  />
-  <div
-    data-konva="Group"
-    data-props="{}"
-  >
-    <div
-      data-konva="Line"
-      data-props="{"points":[0,100,300,100],"stroke":"#64748b","strokeWidth":1,"dash":[5,4]}"
-    />
-    <div
-      data-konva="Text"
-      data-props="{"x":6,"y":104,"text":"[else]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
-    />
-  </div>
-</div>
-`;
-
 exports[`FragmentShape > renders an ALT fragment with two operands and guards 1`] = `
 <div
   data-konva="Group"
@@ -96,7 +96,7 @@ exports[`FragmentShape > renders an ALT fragment with two operands and guards 1`
   />
   <div
     data-konva="Text"
-    data-props="{"x":41,"y":3,"text":"[x > 0]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
+    data-props="{"x":41,"width":255,"wrap":"none","ellipsis":true,"y":3,"text":"[x > 0]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
   />
   <div
     data-konva="Group"
@@ -108,7 +108,7 @@ exports[`FragmentShape > renders an ALT fragment with two operands and guards 1`
     />
     <div
       data-konva="Text"
-      data-props="{"x":6,"y":104,"text":"[else]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
+      data-props="{"x":41,"width":255,"wrap":"none","ellipsis":true,"y":104,"text":"[else]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
     />
   </div>
 </div>
@@ -133,7 +133,7 @@ exports[`FragmentShape > renders an OPT fragment with a single operand and guard
   />
   <div
     data-konva="Text"
-    data-props="{"x":41,"y":3,"text":"[isReady]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
+    data-props="{"x":41,"width":255,"wrap":"none","ellipsis":true,"y":3,"text":"[isReady]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
   />
 </div>
 `;
@@ -157,7 +157,7 @@ exports[`FragmentShape > renders selected state with cyan outline 1`] = `
   />
   <div
     data-konva="Text"
-    data-props="{"x":41,"y":3,"text":"[x > 0]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
+    data-props="{"x":41,"width":255,"wrap":"none","ellipsis":true,"y":3,"text":"[x > 0]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
   />
   <div
     data-konva="Group"
@@ -169,7 +169,7 @@ exports[`FragmentShape > renders selected state with cyan outline 1`] = `
     />
     <div
       data-konva="Text"
-      data-props="{"x":6,"y":104,"text":"[else]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
+      data-props="{"x":41,"width":255,"wrap":"none","ellipsis":true,"y":104,"text":"[else]","fontSize":11,"fontFamily":"Inter, ui-sans-serif, system-ui, sans-serif","fill":"#94a3b8"}"
     />
   </div>
   <div

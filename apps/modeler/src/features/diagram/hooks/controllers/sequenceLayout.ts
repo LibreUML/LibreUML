@@ -18,7 +18,8 @@ export const ACTIVATION_W = 10;
 export const ACTIVATION_END_PAD = 16; // extra height when activation is still open
 export const CHILD_CONTAINMENT_PAD = 8; // px a parent bar extends below its deepest child
 export const FRAGMENT_X_PAD = 20;
-export const FRAGMENT_TOP_PAD = 28;
+/** From the first message up to the top of its operand: a guard and the message's own text fit in it. */
+export const FRAGMENT_TOP_PAD = 38;
 export const FRAGMENT_BOTTOM_PAD = 16;
 export const FRAGMENT_MIN_W = 120;
 export const FRAGMENT_MIN_H = 60;
@@ -39,7 +40,13 @@ export const GATE_SIZE = 10;
 // layout every helper degrades to the original uniform grid (backward compat).
 
 /** Extra room reserved above the first message of each fragment for its header. */
-export const FRAGMENT_HEADER_ROOM = 26;
+export const FRAGMENT_HEADER_ROOM = 30;
+/** Room before the first message of every operand after the first, for its separator and guard. */
+export const OPERAND_ROOM = 18;
+/** Room after the last message of each fragment, so the next one clears its bottom edge. */
+export const FRAGMENT_FOOTER_ROOM = 18;
+/** Height of an operand with nothing in it. */
+export const EMPTY_OPERAND_H = 34;
 
 export interface SlotLayout {
   /**
@@ -67,22 +74,28 @@ export function computeSlotLayoutFor(
   const slotOf = new Map<string, number>();
   orderedMessages.forEach((m, i) => slotOf.set(m.id, i + 1));
 
-  // How many fragments begin at each 1-based message slot (earliest covered msg).
-  const fragmentStartsAt = new Map<number, number>();
+  // Extra room before each 1-based message slot.
+  const roomBefore = new Map<number, number>();
+  const reserve = (slot: number, room: number) => roomBefore.set(slot, (roomBefore.get(slot) ?? 0) + room);
   for (const frag of fragments) {
-    const slots = frag.operands
-      .flatMap((op) => op.messageIds)
-      .map((id) => slotOf.get(id))
-      .filter((s): s is number => s !== undefined);
+    const operands = frag.operands.map((op) => op.messageIds.map((id) => slotOf.get(id)).filter((s): s is number => s !== undefined));
+    const slots = operands.flat();
     if (slots.length === 0) continue;
-    const start = Math.min(...slots);
-    fragmentStartsAt.set(start, (fragmentStartsAt.get(start) ?? 0) + 1);
+    reserve(Math.min(...slots), FRAGMENT_HEADER_ROOM);
+    let begun = false;
+    let empty = 0;
+    for (const own of operands) {
+      if (own.length === 0) { empty += 1; continue; }
+      reserve(Math.min(...own), empty * EMPTY_OPERAND_H + (begun ? OPERAND_ROOM : 0));
+      begun = true;
+      empty = 0;
+    }
+    reserve(Math.max(...slots) + 1, FRAGMENT_FOOTER_ROOM + empty * EMPTY_OPERAND_H);
   }
 
   const tops = [0];
   for (let i = 1; i <= orderedMessages.length; i++) {
-    const headerExtra = (fragmentStartsAt.get(i) ?? 0) * FRAGMENT_HEADER_ROOM;
-    tops.push(tops[i - 1] + headerExtra + MESSAGE_BAND_H);
+    tops.push(tops[i - 1] + (roomBefore.get(i) ?? 0) + MESSAGE_BAND_H);
   }
   return { tops, count: orderedMessages.length };
 }
@@ -144,13 +157,13 @@ export function estimateStateInvariantWidth(constraint: string): number {
 export function fragmentHorizontalBounds(
   coveredLifelineIds: string[],
   lifelineCenterX: Map<string, number>,
-): { left: number; right: number } | null {
+): { left: number; right: number; pad: number } | null {
   const liveIds = coveredLifelineIds.filter((id) => lifelineCenterX.has(id));
   if (liveIds.length === 0) return null;
   const xs = liveIds.map((id) => lifelineCenterX.get(id)!).sort((a, b) => a - b);
   const left = xs[0] - FRAGMENT_X_PAD;
   const rawRight = xs[xs.length - 1] + FRAGMENT_X_PAD;
-  return { left, right: Math.max(left + FRAGMENT_MIN_W, rawRight) };
+  return { left, right: Math.max(left + FRAGMENT_MIN_W, rawRight), pad: FRAGMENT_X_PAD };
 }
 
 /**

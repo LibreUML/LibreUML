@@ -57,7 +57,7 @@ describe('FragmentShape', () => {
     expect(container.firstChild).toMatchSnapshot();
   });
 
-  it('renders a nested fragment with depth offset', () => {
+  it('draws a nested fragment where its layout says', () => {
     const vm = baseFrag({ nestingDepth: 1 });
     const { container } = render(<FragmentShape viewModel={vm} x={40} y={60} />);
     expect(container.firstChild).toMatchSnapshot();

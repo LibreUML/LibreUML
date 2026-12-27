@@ -41,6 +41,7 @@ import {
   computeHierarchicalNumbers,
 } from './sequenceLayout';
 import { findRootExecutions } from './sequenceRootExecutions';
+import { layoutFragments } from './fragmentLayout';
 import { buildFragmentNodes, buildInteractionUseNodes, buildContinuationNodes } from './sequenceContainers';
 
 // Callers of the builder also read its layout.
@@ -132,6 +133,17 @@ export function buildSequenceDiagramNodes(ctx: NodeBuilderContext) {
   //     fragments, state invariants and the create/destroy geometry below).
   const messageIndex = new Map<string, number>();
   allMessages.forEach((m, i) => messageIndex.set(m.id, i + 1));
+
+  // The gates sit on the edge their fragment ends up with.
+  const fragments = Object.values(model.interactionFragments ?? {});
+  const fragmentBoxes = layoutFragments(fragments, lifelineCenterX, messageIndex, slotLayout);
+  for (const gate of Object.values(model.gates ?? {})) {
+    const box = fragmentBoxes.get(gate.ownerFragmentId);
+    if (!box) continue;
+    const { manualLeft, manualWidth } = model.interactionFragments![gate.ownerFragmentId];
+    const left = manualLeft ?? box.left;
+    gateEdgeX.set(gate.id, gate.side === 'LEFT' ? left : left + (manualWidth ?? box.right - box.left));
+  }
 
   // 3c. Create/Destroy events (UML 2.5 §17.4): map each target lifeline to the
   //     slot of the CREATE message that births it / the DESTROY message that
@@ -686,12 +698,7 @@ export function buildSequenceDiagramNodes(ctx: NodeBuilderContext) {
 
   // 7. Emit Combined Fragments. They must render BEHIND messages/activations
   //    so we prepend them to the result.
-  const fragmentNodes = buildFragmentNodes(
-    Object.values(model.interactionFragments ?? {}),
-    lifelineCenterX,
-    messageIndex,
-    slotLayout,
-  );
+  const fragmentNodes = buildFragmentNodes(fragments, fragmentBoxes);
 
   // 8. Emit Interaction Uses (`ref`). Rendered with fragments at the back.
   const interactionUseNodes = buildInteractionUseNodes(

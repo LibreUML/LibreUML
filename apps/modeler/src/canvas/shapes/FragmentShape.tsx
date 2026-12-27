@@ -4,11 +4,8 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { FragmentViewModel } from '../../adapters/view-models/node.view-model';
 import { resolveFragmentColors } from '../tokens/colors';
 import ResizeHandles from './ResizeHandles';
+import { fragmentTabText, fragmentTabWidth, TAB_FONT, TAB_PAD_X, TAB_PAD_Y } from './fragmentTab';
 
-const NESTING_OFFSET = 8;
-const LABEL_PAD_X = 6;
-const LABEL_PAD_Y = 3;
-const LABEL_FONT = 11;
 const GUARD_FONT = 11;
 const FONT_SANS = 'Inter, ui-sans-serif, system-ui, sans-serif';
 const MIN_W = 60;
@@ -52,7 +49,6 @@ export default function FragmentShape({
   onResizeEnd,
 }: FragmentShapeProps) {
   const colors = resolveFragmentColors();
-  const nestingX = vm.nestingDepth * NESTING_OFFSET;
   const W = vm.width;
   const H = vm.height;
 
@@ -61,24 +57,18 @@ export default function FragmentShape({
   const w = live?.w ?? W;
   const h = live?.h ?? H;
 
-  // IGNORE/CONSIDER carry an explicit message set, rendered UML-style as
-  // `ignore {m1, m2}` right in the corner-tab label.
-  const showsSet =
-    (vm.fragmentKind === 'IGNORE' || vm.fragmentKind === 'CONSIDER') &&
-    !!vm.messageSet?.length;
-  const labelText = showsSet
-    ? `${vm.fragmentKind.toLowerCase()} {${vm.messageSet!.join(', ')}}`
-    : vm.fragmentKind.toLowerCase();
-  // Approximate label width (Konva can't measure synchronously cheap; use char count).
-  const labelW = labelText.length * 7 + LABEL_PAD_X * 2;
-  const labelH = LABEL_FONT + LABEL_PAD_Y * 2;
+  const labelText = fragmentTabText(vm.fragmentKind, vm.messageSet);
+  const labelW = fragmentTabWidth(labelText);
+  const labelH = TAB_FONT + TAB_PAD_Y * 2;
+  const guardX = Math.max(vm.guardX ?? 0, labelW + 8);
+  const guard = { x: guardX, width: Math.max(0, w - guardX - 4), wrap: 'none', ellipsis: true };
 
   const borderColor = vm.isManual ? MANUAL_STROKE : colors.border;
 
   return (
     <Group
       id={vm.id}
-      x={x + nestingX}
+      x={x}
       y={y}
       opacity={opacity}
       visible={visible}
@@ -120,10 +110,10 @@ export default function FragmentShape({
         perfectDrawEnabled={false}
       />
       <Text
-        x={LABEL_PAD_X}
-        y={LABEL_PAD_Y}
+        x={TAB_PAD_X}
+        y={TAB_PAD_Y}
         text={labelText}
-        fontSize={LABEL_FONT}
+        fontSize={TAB_FONT}
         fontFamily={FONT_SANS}
         fontStyle="bold"
         fill={colors.labelText}
@@ -134,8 +124,8 @@ export default function FragmentShape({
       {/* ── Guard text of the first operand (top-right of header band) ──── */}
       {vm.operands[0]?.guard && (
         <Text
-          x={labelW + 8}
-          y={LABEL_PAD_Y}
+          {...guard}
+          y={TAB_PAD_Y}
           text={`[${vm.operands[0].guard}]`}
           fontSize={GUARD_FONT}
           fontFamily={FONT_SANS}
@@ -158,7 +148,7 @@ export default function FragmentShape({
           />
           {op.guard && (
             <Text
-              x={LABEL_PAD_X}
+              {...guard}
               y={op.yOffset + 4}
               text={`[${op.guard}]`}
               fontSize={GUARD_FONT}
