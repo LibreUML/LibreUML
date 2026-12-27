@@ -23,6 +23,11 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      // Chunks that import each other give a blank page at run time: stop the build instead.
+      onwarn(warning, warn) {
+        if (warning.message.includes('Circular chunk')) throw new Error(warning.message);
+        warn(warning);
+      },
       output: {
         manualChunks(id) {
           if (id.includes('node_modules')) {
@@ -33,8 +38,8 @@ export default defineConfig({
             if (id.includes('zustand') || id.includes('immer')) return 'vendor-state';
             if (id.includes('jszip') || id.includes('file-saver')) return 'vendor-export';
           }
-          if (id.includes('/src/canvas/') || id.includes('/src/hooks/canvas/')) return 'app-canvas';
-          if (id.includes('/src/store/') || id.includes('/src/core/') || id.includes('/src/services/') || id.includes('/src/adapters/')) return 'app-stores';
+          // No chunks for our own code: canvas and stores import each other, and splitting them
+          // makes one run before the other is ready (a blank page in production).
         },
       },
     },
