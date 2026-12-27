@@ -2,8 +2,8 @@
 # LibreUML
 
 ![License](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)
-![Version](https://img.shields.io/badge/version-1.0.0-green.svg)
-![Tests](https://img.shields.io/badge/tests-373%20passing-brightgreen)
+![Modeler](https://img.shields.io/badge/modeler-0.10.0-green.svg)
+[![CI](https://github.com/LibreUML/LibreUML/actions/workflows/ci.yml/badge.svg)](https://github.com/LibreUML/LibreUML/actions/workflows/ci.yml)
 ![Stack](https://img.shields.io/badge/stack-React%20%7C%20Konva%20%7C%20TypeScript-blueviolet)
 [![GitHub stars](https://img.shields.io/github/stars/LibreUML/LibreUML?style=social)](https://github.com/LibreUML/LibreUML/stargazers)
 
@@ -20,24 +20,26 @@ LibreUML nació para hacer que el modelado visual sea accesible, moderno y útil
 LibreUML no es una sola app. Es un monorepo con dos productos que crecen juntos:
 
 ### 🖊️ LibreUML Modeler
-El editor de diagramas. Hoy soporta Class, Use Case, Domain Model, Sequence y Activity Diagrams con un modelo semántico compartido entre vistas — igual que hace Enterprise Architect, pero en el browser y gratis.
+El editor de diagramas. Cubre diez tipos de diagrama UML, entidad-relación y C4, con un modelo semántico compartido entre vistas — igual que hace Enterprise Architect, pero en el browser y gratis.
 
-La hoja de ruta apunta a cubrir el **modelo de vistas 4+1** (Kruchten) completo: vistas lógica, proceso, desarrollo, física y escenarios. Después vienen los templates de frameworks como C4.
+Con ellos quedan cubiertas las cinco vistas del **modelo 4+1** (Kruchten): lógica, proceso, desarrollo, física y escenarios.
 
 Lo que ya tiene:
 - Editor de diagramas con canvas Konva
 - Modelo semántico real — los elementos tienen tipo, atributos y relaciones, no son solo cajas
-- Cross-diagram element sharing — la misma clase aparece en el Class y en el Use Case sin duplicarse
+- Un solo modelo por proyecto — la misma clase aparece en varios diagramas sin duplicarse, y si cambia de nombre cambia en todos
+- Arquitectura C4 por niveles, con registro de decisiones (ADR) enlazado a los elementos
 - Generación de código Java (forward engineering)
 - Importación desde `.java` (reverse engineering)
 - Importación de Mermaid (secuencia y clases) como modelo editable
+- Importación y exportación de UML estándar (`.xmi`, `.uml`)
 - Cloud sync con cuenta propia
 - Soporte completo ES / EN
 
 ### 🎓 LibreUML Academy
 El componente educativo. La idea es convertir el editor en un entorno de aprendizaje guiado donde los estudiantes construyan sistemas, los rompan y entiendan por qué — sin memorizar notación, sino desarrollando pensamiento de diseño.
 
-Academy está en desarrollo temprano. La visión completa está en [`docs/education/ACADEMY_VISION.md`](docs/education/ACADEMY_VISION.md).
+Academy está en desarrollo temprano. La visión completa está en [`docs/academy/VISION.md`](docs/academy/VISION.md).
 
 ---
 
@@ -67,16 +69,38 @@ LibreUML apunta al hueco que dejan todos: moderno, gratuito, con semántica UML 
 
 ### Tipos de diagrama disponibles
 
-| Tipo | Vista 4+1 | Estado |
+| Diagrama | Vista 4+1 |
+|---|---|
+| Clases | Lógica |
+| Objetos | Lógica |
+| Modelo de dominio | Lógica |
+| Máquina de estados | Lógica |
+| Secuencia | Proceso |
+| Actividad | Proceso |
+| Componentes | Desarrollo |
+| Paquetes | Desarrollo |
+| Despliegue | Física |
+| Casos de uso | Escenarios (+1) |
+| Entidad-relación (Chen y pata de gallo) | — |
+| Arquitectura C4 | — |
+
+### Arquitectura C4 y decisiones
+
+- **Panorama, contexto, contenedores, componentes y código** en un solo modelo: se entra a cada caja y se vuelve por la ruta de arriba
+- Vistas dinámicas (escenarios paso a paso) y de despliegue
+- **Vistas parciales** de un nivel, para explicar solo una parte de un sistema grande
+- Registro de decisiones (ADR) enlazado a los elementos que afecta
+- Informe de arquitectura en Markdown, con los diagramas en Mermaid
+
+### Entrada y salida
+
+| Formato | Importar | Exportar |
 |---|---|---|
-| Class Diagram | Lógica | ✅ |
-| Use Case Diagram | Escenarios (+1) | ✅ |
-| Domain Model Diagram | Lógica | ✅ |
-| Sequence Diagram | Proceso | ✅ |
-| Component Diagram | Desarrollo | 🔵 En roadmap |
-| Deployment Diagram | Física | 🔵 En roadmap |
-| Activity Diagram | Proceso | ✅ |
-| State Machine | Lógica | 🔵 En roadmap |
+| UML 2.5 (`.xmi`, `.uml`), también de otras herramientas | ✅ | ✅ |
+| Mermaid (secuencia y clases) | ✅ | — |
+| Código Java | ✅ | ✅ |
+| SQL (desde entidad-relación) | — | ✅ |
+| Imagen PNG y SVG | — | ✅ |
 
 ### Code engineering
 
@@ -94,12 +118,13 @@ LibreUML apunta al hueco que dejan todos: moderno, gratuito, con semántica UML 
 
 | Capa | Tecnología |
 |---|---|
-| UI | React 18 + TypeScript |
+| UI | React 19 + TypeScript |
 | Bundler | Vite |
 | Canvas | Konva + react-konva |
 | Estado | Zustand (immer + persist selectivo) |
 | Estilos | Tailwind CSS |
-| Tests | Vitest |
+| Tests | Vitest + Playwright |
+| Escritorio | Electron |
 | i18n | react-i18next |
 | Monorepo | Turborepo |
 
@@ -109,8 +134,8 @@ LibreUML apunta al hueco que dejan todos: moderno, gratuito, con semántica UML 
 
 ### Prerrequisitos
 
-- Node.js 18+
-- npm 9+
+- Node.js 20+
+- npm
 
 ### Instalación
 
