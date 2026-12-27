@@ -49,7 +49,8 @@ describe('buildSequenceDiagramXmi', () => {
     const xmi = buildSequenceDiagramXmi(model, null, 'Seq');
     expect(xmi).toContain('xmi:type="uml:Message"');
     expect(xmi).toContain('messageSort="synchCall"');
-    expect(xmi).toContain('messageKind="complete"');
+    // Derived in UML: a file that states it is refused.
+    expect(xmi).not.toContain('messageKind');
     expect(xmi).toContain('uml:MessageOccurrenceSpecification');
     expect(xmi).toContain('sendEvent="m1_send"');
     expect(xmi).toContain('receiveEvent="m1_recv"');
@@ -62,7 +63,6 @@ describe('buildSequenceDiagramXmi', () => {
     };
     const model = makeModel({ lifelines: { a: ll('a') }, messages: { f1: found } });
     const xmi = buildSequenceDiagramXmi(model, null, 'Seq');
-    expect(xmi).toContain('messageKind="found"');
     expect(xmi).not.toContain('sendEvent=');
     expect(xmi).toContain('receiveEvent="f1_recv"');
   });
@@ -84,7 +84,7 @@ describe('buildSequenceDiagramXmi', () => {
     expect(xmi).toContain('interactionOperator="alt"');
     expect(xmi).toContain('uml:InteractionOperand');
     expect(xmi).toContain('<body>x&gt;0</body>');
-    expect(xmi).toContain('<cfragmentGate xmi:id="g1" name="in"/>');
+    expect(xmi).toContain('<cfragmentGate xmi:type="uml:Gate" xmi:id="g1" name="in"/>');
   });
 
   it('serializes IGNORE/CONSIDER as a ConsiderIgnoreFragment with message refs + set comment', () => {
@@ -132,7 +132,9 @@ describe('buildSequenceDiagramXmi', () => {
     expect(xmi).toContain('xmi:type="uml:StateInvariant"');
     expect(xmi).toContain('<body>ready</body>');
     expect(xmi).toContain('xmi:type="uml:InteractionUse"');
-    expect(xmi).toContain('refersTo="diag-2"');
+    // It refers to an interaction, which has to be in the file.
+    expect(xmi).toContain('refersTo="interaction_diag-2"');
+    expect(xmi).toContain('xmi:type="uml:Interaction" xmi:id="interaction_diag-2" name="Login"');
   });
 
   it('folds a per-message guard into the message name (C8)', () => {
@@ -177,7 +179,7 @@ describe('buildSequenceDiagramXmi', () => {
     const xmi = buildSequenceDiagramXmi(model, null, 'Seq');
     expect(xmi).toContain('decomposedAs="decomp_a"');
     expect(xmi).toContain('xmi:type="uml:PartDecomposition"');
-    expect(xmi).toContain('refersTo="sub-diag"');
+    expect(xmi).toContain('refersTo="interaction_sub-diag"');
     expect(xmi).toContain('name="Inner"');
   });
 
@@ -239,7 +241,9 @@ describe('buildSequenceDiagramXmi', () => {
     const xmi = buildSequenceDiagramXmi(model, null, 'Seq');
     expect(xmi).toContain('xmi:type="uml:DurationConstraint"');
     expect(xmi).toContain('constrainedElement="m1_send m2_recv"');
-    expect(xmi).toContain('<body>0..3s</body>');
+    expect(xmi).toContain('<specification xmi:type="uml:DurationInterval" xmi:id="d1_spec" min="d1_min" max="d1_max"/>');
+    expect(xmi).toContain('<body>0</body>');
+    expect(xmi).toContain('<body>3s</body>');
     expect(xmi).toContain('xmi:type="uml:TimeConstraint"');
     expect(xmi).toContain('<body>t=now</body>');
   });
@@ -258,6 +262,53 @@ describe('buildSequenceDiagramXmi', () => {
     });
     const xmi = buildSequenceDiagramXmi(model, null, 'Seq');
     expect(xmi).not.toContain('uml:DurationConstraint');
+  });
+
+  describe('what happens inside a block', () => {
+    const message = (id: string, sequenceNumber: number): IRMessage => ({
+      id, kind: 'MESSAGE', name: id, messageKind: 'SYNC', sourceLifelineId: 'a', targetLifelineId: 'b', sequenceNumber,
+    });
+    const block = (id: string, operands: string[][]): IRInteractionFragment => ({
+      id, kind: 'FRAGMENT', name: '', fragmentKind: 'ALT', coveredLifelineIds: ['a', 'b'],
+      operands: operands.map((messageIds, i) => ({ id: `${id}-${i}`, messageIds, fragmentIds: [] })),
+    });
+    const parse = (model: SemanticModel) => {
+      const doc = new DOMParser().parseFromString(buildSequenceDiagramXmi(model, null, 'Seq'), 'application/xml');
+      return (id: string) => [...doc.getElementsByTagName('*')].find((e) => e.getAttribute('xmi:id') === id)!;
+    };
+    const holder = (e: Element) => e.parentElement!.getAttribute('xmi:id');
+    const messages = { m1: message('m1', 1), m2: message('m2', 2), m3: message('m3', 3), m4: message('m4', 4) };
+    const lifelines = { a: ll('a'), b: ll('b') };
+
+    it('is in its operand, and a block inside another in the operand that holds it', () => {
+      const at = parse(makeModel({
+        lifelines, messages,
+        interactionFragments: { out: block('out', [['m1'], ['m2', 'm3']]), in: block('in', [['m3']]) },
+      }));
+
+      expect(['m1_send', 'm2_recv', 'm3_send', 'in', 'out', 'm4_send'].map((id) => holder(at(id))))
+        .toEqual(['out-0', 'out-1', 'in-0', 'out-1', 'interaction_model-1', 'interaction_model-1']);
+      expect([...at('out-1').children].map((e) => e.getAttribute('xmi:id'))).toEqual(['m2_send', 'm2_recv', 'in']);
+    });
+
+    it('keeps an activation between what opens it and what closes it', () => {
+      const at = parse(makeModel({
+        lifelines, messages: { ...messages, m4: { ...messages.m4, messageKind: 'REPLY', sourceLifelineId: 'b', targetLifelineId: 'a' } },
+        activations: {
+          bar: { id: 'bar', kind: 'ACTIVATION', name: '', lifelineId: 'b', startMessageId: 'm1', endMessageId: 'm4' },
+          open: { id: 'open', kind: 'ACTIVATION', name: '', lifelineId: 'b', startMessageId: 'm2' },
+        },
+      }));
+
+      expect([at('bar').getAttribute('start'), at('bar').getAttribute('finish')]).toEqual(['m1_recv', 'm4_send']);
+      expect([at('open').getAttribute('start'), at('open').getAttribute('finish')]).toEqual(['m2_recv', 'm2_recv']);
+    });
+
+    it('writes each argument of a call', () => {
+      const at = parse(makeModel({ lifelines, messages: { m1: { ...messages.m1, arguments: 'max(a, b), "x"' } } }));
+
+      expect([...at('m1').children].map((e) => e.textContent!.trim())).toEqual(['max(a, b)', '"x"']);
+    });
   });
 
   it('excludes lifelines absent from the diagram view', () => {

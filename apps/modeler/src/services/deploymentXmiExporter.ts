@@ -22,12 +22,13 @@ import type {
   IRNode,
   IRRelation,
 } from '../core/domain/vfs/vfs.types';
-import { esc, xmiId, xmiHeader, xmiFooter, downloadXml } from './xmi/xmiHelpers';
+import { associationXmi, lineXmi } from './xmi/classifiers';
+import { notesXmi, packaged, uml, xmiDocument, type XmiElement } from './xmi/tree';
 
 const NODE_CLASS: Record<DeploymentNodeKind, string> = {
-  NODE: 'uml:Node',
-  DEVICE: 'uml:Device',
-  EXECUTION_ENVIRONMENT: 'uml:ExecutionEnvironment',
+  NODE: 'Node',
+  DEVICE: 'Device',
+  EXECUTION_ENVIRONMENT: 'ExecutionEnvironment',
 };
 
 const LINE_KINDS = new Set<string>(['ASSOCIATION', 'DEPLOYMENT', 'MANIFESTATION', 'DEPENDENCY']);
@@ -74,8 +75,6 @@ function inScope(model: SemanticModel, view: DiagramView | null): Scope {
   };
 }
 
-const named = (name: string | undefined) => (name ? ` name="${esc(name)}"` : '');
-
 /** Every artifact each node has on it, however that was drawn, each once. */
 function deploymentsByNode(scope: Scope): Map<string, Set<string>> {
   const onNode = new Map<string, Set<string>>();
@@ -91,87 +90,33 @@ function deploymentsByNode(scope: Scope): Map<string, Set<string>> {
   return onNode;
 }
 
-function nodeXml(
-  node: IRNode,
-  scope: Scope,
-  deployments: Map<string, Set<string>>,
-  tag: string,
-  indent: string,
-): string[] {
-  const id = xmiId(node.id);
-  const body: string[] = [];
-  for (const child of scope.nodes.filter((n) => n.parentNodeId === node.id)) {
-    body.push(...nodeXml(child, scope, deployments, 'nestedNode', `${indent}  `));
-  }
-  for (const artifactId of deployments.get(node.id) ?? []) {
-    body.push(
-      `${indent}  <deployment xmi:type="uml:Deployment" xmi:id="${id}_${xmiId(artifactId)}" deployedArtifact="${xmiId(artifactId)}" location="${id}"/>`,
-    );
-  }
-  const head = `${indent}<${tag} xmi:type="${NODE_CLASS[node.nodeType ?? 'NODE']}" xmi:id="${id}"${named(node.name)}`;
-  return body.length === 0 ? [`${head}/>`] : [`${head}>`, ...body, `${indent}</${tag}>`];
+function nodeXmi(node: IRNode, scope: Scope, deployments: Map<string, Set<string>>, tag = 'packagedElement'): XmiElement {
+  return uml(tag, NODE_CLASS[node.nodeType ?? 'NODE'], node.id, { name: node.name }, [
+    ...[...(deployments.get(node.id) ?? [])].map((artifactId) => uml('deployment', 'Deployment', `${node.id}_${artifactId}`,
+      { client: [node.id], supplier: [artifactId], deployedArtifact: [artifactId] })),
+    ...scope.nodes.filter((n) => n.parentNodeId === node.id).map((n) => nodeXmi(n, scope, deployments, 'nestedNode')),
+  ]);
 }
 
-function artifactXml(artifact: IRArtifact, scope: Scope): string[] {
-  const id = xmiId(artifact.id);
-  const file = artifact.fileName?.trim();
-  const head = `  <packagedElement xmi:type="uml:Artifact" xmi:id="${id}"${named(artifact.name)}${file ? ` fileName="${esc(file)}"` : ''}`;
-  const manifests = scope.relations.filter((r) => r.kind === 'MANIFESTATION' && r.sourceId === artifact.id);
-  if (manifests.length === 0) return [`${head}/>`];
-  return [
-    `${head}>`,
-    ...manifests.map((r) => {
-      const component = xmiId(r.targetId);
-      return `    <manifestation xmi:type="uml:Manifestation" xmi:id="${xmiId(r.id)}"${named(r.name)} client="${id}" supplier="${component}" utilizedElement="${component}"/>`;
-    }),
-    `  </packagedElement>`,
-  ];
+function artifactXmi(artifact: IRArtifact, scope: Scope): XmiElement {
+  return packaged('Artifact', artifact.id, { name: artifact.name, fileName: artifact.fileName?.trim() },
+    scope.relations.filter((r) => r.kind === 'MANIFESTATION' && r.sourceId === artifact.id).map((r) =>
+      uml('manifestation', 'Manifestation', r.id,
+        { name: r.name, client: [artifact.id], supplier: [r.targetId], utilizedElement: [r.targetId] })));
 }
 
-function lineXml(line: IRRelation): string[] {
-  const id = xmiId(line.id);
-  const source = xmiId(line.sourceId);
-  const target = xmiId(line.targetId);
-  if (line.kind === 'DEPENDENCY') {
-    return [`  <packagedElement xmi:type="uml:Dependency" xmi:id="${id}"${named(line.name)} client="${source}" supplier="${target}"/>`];
-  }
-  return [
-    `  <packagedElement xmi:type="uml:CommunicationPath" xmi:id="${id}"${named(line.name)} memberEnd="${id}_source ${id}_target">`,
-    `    <ownedEnd xmi:type="uml:Property" xmi:id="${id}_source" type="${source}" association="${id}"/>`,
-    `    <ownedEnd xmi:type="uml:Property" xmi:id="${id}_target" type="${target}" association="${id}"/>`,
-    `  </packagedElement>`,
-  ];
-}
-
-export function buildDeploymentXmi(
-  model: SemanticModel,
-  diagramView: DiagramView | null,
-  diagramName: string,
-): string {
+export function buildDeploymentXmi(model: SemanticModel, diagramView: DiagramView | null, diagramName: string): string {
   const scope = inScope(model, diagramView);
   const deployments = deploymentsByNode(scope);
-  const lines = xmiHeader(model.id, diagramName);
-
   const nodeIds = new Set(scope.nodes.map((n) => n.id));
-  for (const node of scope.nodes.filter((n) => !n.parentNodeId || !nodeIds.has(n.parentNodeId))) {
-    lines.push(...nodeXml(node, scope, deployments, 'packagedElement', '  '));
-  }
-  for (const artifact of scope.artifacts) lines.push(...artifactXml(artifact, scope));
-  for (const component of scope.components) {
-    lines.push(`  <packagedElement xmi:type="uml:Component" xmi:id="${xmiId(component.id)}"${named(component.name)}/>`);
-  }
-  for (const line of scope.relations) {
-    if (line.kind === 'ASSOCIATION' || line.kind === 'DEPENDENCY') lines.push(...lineXml(line));
-  }
-
-  lines.push(...xmiFooter());
-  return lines.join('\n');
-}
-
-export function downloadDeploymentXmi(
-  model: SemanticModel,
-  diagramView: DiagramView | null,
-  diagramName: string,
-): void {
-  downloadXml(buildDeploymentXmi(model, diagramView, diagramName), diagramName);
+  return xmiDocument(model.id, diagramName, [
+    ...scope.nodes.filter((n) => !n.parentNodeId || !nodeIds.has(n.parentNodeId)).map((n) => nodeXmi(n, scope, deployments)),
+    ...scope.artifacts.map((a) => artifactXmi(a, scope)),
+    ...scope.components.map((c) => packaged('Component', c.id, { name: c.name })),
+    ...scope.relations.map((r) => {
+      if (r.kind === 'ASSOCIATION') return associationXmi(r, 'CommunicationPath');
+      return r.kind === 'DEPENDENCY' && lineXmi(r);
+    }),
+    ...notesXmi(diagramView),
+  ]);
 }

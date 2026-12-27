@@ -41,6 +41,11 @@ const viewOf = (elementIds: string[]): DiagramView => ({
   edges: [],
 });
 
+const parse = (xmi: string) => {
+  const all = [...new DOMParser().parseFromString(xmi, 'application/xml').getElementsByTagName('*')];
+  return { byId: (id: string) => all.find((e) => e.getAttribute('xmi:id') === id)! };
+};
+
 describe('buildActivityDiagramXmi', () => {
   it('wraps everything in a uml:Activity packagedElement', () => {
     const model = makeModel({
@@ -67,8 +72,8 @@ describe('buildActivityDiagramXmi', () => {
         af: node('af', 'ACTIVITY_FINAL'),
         ff: node('ff', 'FLOW_FINAL'),
         on: node('on', 'OBJECT_NODE'),
-        ip: node('ip', 'INPUT_PIN'),
-        op: node('op', 'OUTPUT_PIN'),
+        ip: node('ip', 'INPUT_PIN', { ownerActionId: 'a' }),
+        op: node('op', 'OUTPUT_PIN', { ownerActionId: 'a' }),
       },
     });
     const xmi = buildActivityDiagramXmi(model, null, 'Flow');
@@ -80,7 +85,8 @@ describe('buildActivityDiagramXmi', () => {
     expect(xmi).toContain('xmi:type="uml:JoinNode"');
     expect(xmi).toContain('xmi:type="uml:ActivityFinalNode"');
     expect(xmi).toContain('xmi:type="uml:FlowFinalNode"');
-    expect(xmi).toContain('xmi:type="uml:ObjectNode"');
+    // ObjectNode is abstract: no file can hold one.
+    expect(xmi).toContain('xmi:type="uml:CentralBufferNode"');
     expect(xmi).toContain('xmi:type="uml:InputPin"');
     expect(xmi).toContain('xmi:type="uml:OutputPin"');
   });
@@ -99,17 +105,17 @@ describe('buildActivityDiagramXmi', () => {
     expect(xmi).toContain(`operation="op1"`);
   });
 
-  it('skip case: a dangling callsOperationId omits the operation attribute', () => {
+  it('skip case: a dangling callsOperationId leaves a plain action, since a call must have an operation', () => {
     const model = makeModel({
       activities: { act1: activity('act1') },
       activityNodes: { a: node('a', 'CALL_OPERATION', { callsOperationId: 'ghost' }) },
     });
     const xmi = buildActivityDiagramXmi(model, null, 'Flow');
-    expect(xmi).toContain('xmi:type="uml:CallOperationAction"');
+    expect(xmi).toContain('xmi:type="uml:OpaqueAction" xmi:id="a"');
     expect(xmi).not.toContain('operation=');
   });
 
-  it('emits control flow with guard as OpaqueExpression and weight as LiteralString', () => {
+  it('emits control flow with guard as OpaqueExpression and weight as a number', () => {
     const rel: IRRelation = {
       id: 'r1', kind: 'CONTROL_FLOW', sourceId: 'a', targetId: 'b',
       guard: '[balance > 0]', weight: '2',
@@ -123,7 +129,7 @@ describe('buildActivityDiagramXmi', () => {
     expect(xmi).toContain('xmi:type="uml:ControlFlow"');
     expect(xmi).toContain('source="a" target="b"');
     expect(xmi).toContain('<body>[balance &gt; 0]</body>');
-    expect(xmi).toContain('xmi:type="uml:LiteralString"');
+    expect(xmi).toContain('xmi:type="uml:LiteralUnlimitedNatural"');
     expect(xmi).toContain('value="2"');
   });
 
@@ -260,7 +266,7 @@ describe('buildActivityDiagramXmi', () => {
     expect(xmi).not.toContain('interrupts=');
   });
 
-  it('emits an exception handler as protectedNode/handlerBody idrefs', () => {
+  it('puts an exception handler inside the action it protects', () => {
     const rel: IRRelation = { id: 'r1', kind: 'EXCEPTION_HANDLER', sourceId: 'a', targetId: 'h' };
     const model = makeModel({
       activities: { act1: activity('act1') },
@@ -268,9 +274,11 @@ describe('buildActivityDiagramXmi', () => {
       relations: { r1: rel },
     });
     const xmi = buildActivityDiagramXmi(model, null, 'Flow');
-    expect(xmi).toContain('xmi:type="uml:ExceptionHandler"');
-    expect(xmi).toContain('protectedNode="a"');
-    expect(xmi).toContain('handlerBody="h"');
+    const { byId } = parse(xmi);
+    expect(byId('r1').parentElement).toBe(byId('a'));
+    expect(byId('r1').getAttribute('handlerBody')).toBe('h');
+    // The exception comes in through the one pin of what handles it.
+    expect(byId(byId('r1').getAttribute('exceptionInput')!).parentElement).toBe(byId('h'));
   });
 
   it('drops an exception handler whose endpoint falls outside the diagram view', () => {
@@ -360,6 +368,45 @@ describe('buildActivityDiagramXmi', () => {
     });
     const xmi = buildActivityDiagramXmi(model, viewOf(['a']), 'Flow');
     expect(xmi).not.toContain('uml:ControlFlow');
+  });
+
+  it('puts each node and flow inside what holds it, and lists it in its lane', () => {
+    const flow = (id: string, sourceId: string, targetId: string): IRRelation => ({ id, kind: 'CONTROL_FLOW', sourceId, targetId });
+    const { byId } = parse(buildActivityDiagramXmi(makeModel({
+      activities: { act1: activity('act1') },
+      activityPartitions: { lane: { id: 'lane', kind: 'ACTIVITY_PARTITION', name: 'Lane', activityId: 'act1', index: 0 } },
+      activityNodes: {
+        loop: node('loop', 'LOOP_NODE', { testExpression: 'n < 3' }), a: node('a', 'ACTION', { containerId: 'loop' }),
+        seq: node('seq', 'SEQUENCE_NODE', { containerId: 'loop' }), b: node('b', 'ACTION', { containerId: 'seq' }),
+        region: node('region', 'INTERRUPTIBLE_REGION', { containerId: 'loop' }), c: node('c', 'ACTION', { containerId: 'region', partitionId: 'lane' }),
+        after: node('after', 'ACTION'),
+      },
+      relations: { ab: flow('ab', 'a', 'b'), leaves: flow('leaves', 'c', 'after') },
+    }), null, 'Flow'));
+    const holder = (id: string) => byId(id).parentElement!.getAttribute('xmi:id');
+
+    expect(['loop', 'a', 'seq', 'b', 'c', 'after', 'ab', 'leaves'].map(holder)).toEqual(['act1', 'loop', 'loop', 'seq', 'loop', 'act1', 'loop', 'act1']);
+    expect([byId('lane').getAttribute('node'), byId('region').getAttribute('node')]).toEqual(['c', 'c']);
+    expect(byId('loop').getAttribute('bodyPart')).toBe('a seq c');
+    expect(byId('loop_test').textContent!.trim()).toBe('n < 3');
+  });
+
+  it('gives a call its target and one pin for each parameter, drawn or not', () => {
+    const { byId } = parse(buildActivityDiagramXmi(makeModel({
+      activities: { act1: activity('act1') },
+      classes: { cart: { id: 'cart', kind: 'CLASS', name: 'Cart', attributeIds: [], operationIds: ['pay'] } },
+      operations: { pay: { id: 'pay', kind: 'OPERATION', name: 'pay', returnType: 'boolean', parameters: [{ name: 'how', type: 'String' }, { name: 'much', type: 'int' }] } },
+      activityNodes: {
+        call: node('call', 'CALL_OPERATION', { callsOperationId: 'pay' }),
+        much: node('much', 'INPUT_PIN', { ownerActionId: 'call', parameterName: 'much' }),
+        ok: node('ok', 'OUTPUT_PIN', { ownerActionId: 'call', parameterName: '__return__' }),
+      },
+    }), null, 'Flow'));
+
+    expect([...byId('call').children].map((e) => [e.tagName, e.getAttribute('xmi:id'), e.getAttribute('type')])).toEqual([
+      ['argument', 'call_pay_in0_implied', 'PT_String'], ['argument', 'much', 'PT_int'],
+      ['result', 'ok', 'PT_boolean'], ['target', 'call_target_implied', 'cart'],
+    ]);
   });
 
   it('falls back to the diagram name when no Activity element exists yet', () => {

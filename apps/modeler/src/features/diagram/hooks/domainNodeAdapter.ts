@@ -41,18 +41,65 @@ import type {
   IRErAttribute,
   IRErRelationship,
   IRErSpecialization,
+  IRAttribute,
+  IROperation,
   DiagramType,
 } from '../../../core/domain/vfs/vfs.types';
 import type { DomainNode } from '../../../core/domain/models/nodes';
 import type { DomainEdge } from '../../../core/domain/models/edges';
 import { IR_TO_ACTIVITY_NODE_TYPE } from '../../../core/domain/models/nodes/activity-diagram.types';
 import { buildErAttributeOwnerIndex } from '../../../store/erModelOps';
-import {
-  irAttributeToClassAttribute,
-  irOperationToClassMethod,
-} from '../../../services/vfsExport.service';
+import type { ClassAttribute, ClassMethod, MethodParameter } from '../../../core/domain/models/nodes/class-diagram.types';
 
 const NOW = 0;
+
+type VisibilitySymbol = '+' | '-' | '#' | '~';
+
+function visibilityToSymbol(v?: string): VisibilitySymbol {
+  switch (v) {
+    case 'private':   return '-';
+    case 'protected': return '#';
+    case 'package':   return '~';
+    default:          return '+';
+  }
+}
+
+function irAttributeToClassAttribute(attr: IRAttribute): ClassAttribute {
+  const multiplicity = attr.multiplicity ?? '';
+  const isArray = multiplicity.includes('*') || multiplicity.includes('..');
+  return {
+    id: attr.id,
+    name: attr.name,
+    type: attr.type || 'String',
+    visibility: visibilityToSymbol(attr.visibility),
+    isArray,
+    isStatic: attr.isStatic,
+    defaultValue: attr.defaultValue,
+    ...(attr.typeRefs ? { typeRefs: attr.typeRefs } : {}),
+  };
+}
+
+function irOperationToClassMethod(op: IROperation): ClassMethod {
+  const params: MethodParameter[] = op.parameters
+    .filter((p) => p.direction !== 'return')
+    .map((p) => ({
+      name: p.name,
+      type: p.type || 'void',
+      isArray: false,
+    }));
+
+  return {
+    id: op.id,
+    name: op.name,
+    returnType: op.returnType || 'void',
+    isReturnArray: false,
+    visibility: visibilityToSymbol(op.visibility),
+    isStatic: op.isStatic,
+    isAbstract: op.isAbstract,
+    parameters: params,
+    ...(op.typeRefs ? { typeRefs: op.typeRefs } : {}),
+  };
+}
 
 /**
  * Resolves an id to its DomainNode across every diagram type — the reverse
@@ -294,8 +341,7 @@ export function resolvedElementToDomainNode(
 /**
  * `IRRelation.kind` → the edge-type string the given diagram's validator
  * expects. Class Diagram alone renames GENERALIZATION/REALIZATION to
- * INHERITANCE/IMPLEMENTATION (a `vfsExport.service.ts` convention this
- * mirrors); every other diagram type uses the RelationKind spelling as-is.
+ * INHERITANCE/IMPLEMENTATION; every other diagram type uses the RelationKind spelling as-is.
  */
 const CLASS_EDGE_KIND: Partial<Record<IRRelation['kind'], string>> = {
   GENERALIZATION: 'INHERITANCE',

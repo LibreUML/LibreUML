@@ -57,9 +57,8 @@ describe('object diagram XMI', () => {
     expect(element('l_Target_value')!.getAttribute('instance')).toBe('first');
   });
 
-  it('leaves out, saying so, a link no association allows', () => {
-    expect(element('bad')).toBeUndefined();
-    expect(xmi).toContain('Link first / second left out');
+  it('writes a link no association allows as a dependency, having no end to fill', () => {
+    expect(['xmi:type', 'client', 'supplier'].map((a) => element('bad')!.getAttribute(a))).toEqual(['uml:Dependency', 'first', 'second']);
     expect(element('other')).toBeUndefined();
     expect(element('returns')).toBeUndefined();
     expect(element('away')).toBeUndefined();

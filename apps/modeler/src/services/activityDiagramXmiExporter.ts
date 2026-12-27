@@ -1,338 +1,247 @@
 /**
- * Activity Diagram XMI 2.1 / UML 2.5.1 exporter (A5, ADR-0011).
+ * Activity diagram to XMI 2.1 / UML 2.5 (§15, §16): one activity.
  *
- * Maps the diagram to a single `uml:Activity` packagedElement containing:
- *  - uml:OpaqueAction / uml:CallOperationAction (action nodes; the latter's
- *    `operation` attribute only when callsOperationId resolves in the model)
- *  - uml:InitialNode / uml:ActivityFinalNode / uml:FlowFinalNode
- *  - uml:DecisionNode / uml:MergeNode / uml:ForkNode / uml:JoinNode
- *  - uml:ObjectNode (v1.1), `type` referencing its classifier trace (A6,
- *    ADR-0010) when it resolves
- *  - uml:ExpansionRegion / uml:ExpansionNode (v1.1), the latter's `type`
- *    traced the same way as an object node's classifier
- *  - uml:ControlFlow / uml:ObjectFlow, with guard → OpaqueExpression and
- *    weight → LiteralString children (C8-style: metamodel fields, not folded
- *    into the name — unlike sequence's per-message guard, ActivityEdge.guard
- *    has a real home)
- *  - uml:ActivityPartition (`represents` only when representsId resolves)
- *  - uml:Realization (Activity → UseCase) when realizesUseCaseId resolves
+ *  - Pins are inside their action, and what a loop, a conditional, a sequence
+ *    or an expansion region holds is inside it, flows included.
+ *  - Lanes and interruptible regions own nothing: they are groups that list
+ *    their nodes, which can be in several at once.
+ *  - What catches an exception is a handler of the action it protects.
+ *  - A call has a pin for its target and one for each parameter. UML demands
+ *    some of these even when the drawing leaves them out; those are written
+ *    without a name, and with an id that says so, so a reader can skip them.
  *
- * Fidelity contract (spec §14.3, D6): this is conformance/archive output, not
- * a round-trip promise. A trace (`callsOperationId`, `realizesUseCaseId`,
- * `representsId`) is only emitted as an `xmi:idref` when the target still
- * resolves in the model — a dangling trace is silently omitted rather than
- * emitting a reference nothing in this document (or the receiving tool)
- * could ever resolve. Positions/sizes are never emitted; they live in `.luml`.
- *
- * Only elements whose owning Activity is present in the DiagramView are
- * exported (same in-scope convention as `buildSequenceDiagramXmi`).
+ * A trace to an element that is no longer in the model is left out.
  */
-
 import type {
-  SemanticModel,
-  DiagramView,
-  IRActivity,
-  IRActivityNode,
-  IRActivityPartition,
-  IRRelation,
-  ActivityNodeKind,
+  ActivityNodeKind, DiagramView, IRActivityNode, IRActivityPartition, IRRelation, SemanticModel,
 } from '../core/domain/vfs/vfs.types';
-import { esc, xmiId, xmiHeader, xmiFooter, downloadXml } from './xmi/xmiHelpers';
+import { PIN_RETURN_VALUE } from '../store/activityModelOps';
 import { ownerOfOperation, referencedElements } from './xmi/referencedElements';
+import { attributeOf, notesXmi, opaque, packaged, uml, xmiDocument, xmiId, type XmiElement } from './xmi/tree';
 
-/** Activity node kind → UML 2.5.1 metaclass (spec §14.3). */
-const NODE_METACLASS: Record<ActivityNodeKind, string> = {
-  ACTION: 'uml:OpaqueAction',
-  CALL_OPERATION: 'uml:CallOperationAction',
-  INITIAL: 'uml:InitialNode',
-  ACTIVITY_FINAL: 'uml:ActivityFinalNode',
-  DECISION: 'uml:DecisionNode',
-  MERGE: 'uml:MergeNode',
-  FORK: 'uml:ForkNode',
-  JOIN: 'uml:JoinNode',
-  FLOW_FINAL: 'uml:FlowFinalNode',
-  OBJECT_NODE: 'uml:ObjectNode',
-  // Pins (A6.2): exported flat like every other node here, not nested under
-  // their owning action's `input`/`output` — same conformance/archival
-  // scope cut as the rest of this file (spec §14.3, D6).
-  INPUT_PIN: 'uml:InputPin',
-  OUTPUT_PIN: 'uml:OutputPin',
-  // Structured nodes (v1.1): same flat scope cut — a real StructuredActivityNode
-  // contains its body as owned nodes/edges, which this exporter's flat <node>
-  // list does not model for anything (spec §14.3, D6).
-  LOOP_NODE: 'uml:LoopNode',
-  CONDITIONAL_NODE: 'uml:ConditionalNode',
-  SEQUENCE_NODE: 'uml:SequenceNode',
-  // InterruptibleActivityRegion (v1.1): real UML models this as an
-  // ActivityGroup, not an ActivityNode — exported flat here alongside the
-  // rest anyway, same conformance/archival scope cut as everything else in
-  // this file (spec §14.3, D6).
-  INTERRUPTIBLE_REGION: 'uml:InterruptibleActivityRegion',
-  // ExpansionRegion (v1.1): a real StructuredActivityNode subtype in UML —
-  // unlike INTERRUPTIBLE_REGION above, no classification cut here, only the
-  // usual flat-body one every kind in this exporter already takes.
-  EXPANSION_REGION: 'uml:ExpansionRegion',
-  // Real UML has one metaclass for both directions (`uml:ExpansionNode`),
-  // distinguished by which collection it belongs to
-  // (`inputElement`/`outputElement` on the region), not by subclassing —
-  // both map to it here, direction is conveyed by the domain-node type only.
-  INPUT_EXPANSION_NODE: 'uml:ExpansionNode',
-  OUTPUT_EXPANSION_NODE: 'uml:ExpansionNode',
-  // ActivityParameterNode (v1.1): references an owned `uml:Parameter` on the
-  // Activity (see serializeOwnedParameter) — that is where UML keeps the
-  // direction, not on the node.
-  ACTIVITY_PARAMETER_NODE: 'uml:ActivityParameterNode',
+const SIMPLE: Partial<Record<ActivityNodeKind, string>> = {
+  INITIAL: 'InitialNode',
+  ACTIVITY_FINAL: 'ActivityFinalNode',
+  FLOW_FINAL: 'FlowFinalNode',
+  DECISION: 'DecisionNode',
+  MERGE: 'MergeNode',
+  FORK: 'ForkNode',
+  JOIN: 'JoinNode',
+  // An object node with no other role is, in UML, a buffer: ObjectNode is abstract.
+  OBJECT_NODE: 'CentralBufferNode',
+  INPUT_EXPANSION_NODE: 'ExpansionNode',
+  OUTPUT_EXPANSION_NODE: 'ExpansionNode',
 };
+const STRUCTURED = new Set<ActivityNodeKind>(['LOOP_NODE', 'CONDITIONAL_NODE', 'SEQUENCE_NODE', 'EXPANSION_REGION']);
+const ACTIONS = new Set<ActivityNodeKind>(['ACTION', 'CALL_OPERATION']);
+const PINS = new Set<ActivityNodeKind>(['INPUT_PIN', 'OUTPUT_PIN']);
+const isExecutable = (n: IRActivityNode) => ACTIONS.has(n.activityType) || STRUCTURED.has(n.activityType);
 
-/** Node types whose `classifierId` trace is emitted as ObjectNode.type (A6.1/v1.1). */
-const CLASSIFIER_TRACED_TYPES = new Set<ActivityNodeKind>([
-  'OBJECT_NODE', 'INPUT_EXPANSION_NODE', 'OUTPUT_EXPANSION_NODE', 'ACTIVITY_PARAMETER_NODE',
-]);
+/** The id of something UML demands and the drawing does not have. */
+export const impliedId = (id: string, role: string) => `${id}_${role}_implied`;
 
-/** Resolves an id against every classifier/actor collection a `represents` trace can point to. */
-function representsName(model: SemanticModel, id: string): string | undefined {
-  return (
-    model.classes[id]?.name ??
-    model.interfaces[id]?.name ??
-    model.actors?.[id]?.name
-  );
+/** The type of each parameter of an operation, as the file declares it. */
+function parameterTypes(classifiers: XmiElement[], operationId: string): Map<string, string> {
+  const operation = classifiers.flatMap((c) => c.children).find((c) => attributeOf(c, 'xmi:id') === xmiId(operationId));
+  return new Map((operation?.children ?? []).filter((c) => c.tag === 'ownedParameter')
+    .map((c) => [attributeOf(c, 'xmi:id')!, attributeOf(c, 'type') ?? '']));
 }
 
-/** Resolves an id against every classifier collection an object node's `classifierId` can point to. */
-function classifierName(model: SemanticModel, id: string): string | undefined {
-  return (
-    model.classes[id]?.name ??
-    model.interfaces[id]?.name ??
-    model.enums[id]?.name ??
-    model.dataTypes[id]?.name
-  );
-}
+export function buildActivityDiagramXmi(model: SemanticModel, diagramView: DiagramView | null, diagramName: string): string {
+  const drawn = diagramView ? new Set(diagramView.nodes.map((vn) => vn.elementId)) : null;
+  const shown = <T extends { id: string }>(all: Record<string, T> | undefined) =>
+    Object.values(all ?? {}).filter((element) => !drawn || drawn.has(element.id));
+  const partitions: IRActivityPartition[] = shown(model.activityPartitions).sort((a, b) => a.index - b.index);
+  const candidates = shown(model.activityNodes);
+  const nodeById = new Map(candidates.map((n) => [n.id, n]));
+  // A pin is nothing without its action.
+  const nodes = candidates.filter((n) => !PINS.has(n.activityType) || nodeById.has(n.ownerActionId ?? ''));
+  const activity = model.activities?.[[...nodes, ...partitions][0]?.activityId ?? ''];
+  const activityId = activity?.id ?? `activity_${model.id}`;
 
-function serializeNode(node: IRActivityNode, model: SemanticModel): string {
-  const xmiType = NODE_METACLASS[node.activityType];
-  const attrs = [
-    `xmi:type="${xmiType}"`,
-    `xmi:id="${xmiId(node.id)}"`,
-    node.name ? `name="${esc(node.name)}"` : '',
-  ];
+  /** The structured node that owns this one ('' is the activity); an interruptible region owns nothing. */
+  const ownerOf = (node: IRActivityNode): string => {
+    if (node.activityType === 'ACTIVITY_PARAMETER_NODE') return '';
+    const pinned = PINS.has(node.activityType) ? nodeById.get(node.ownerActionId!) : undefined;
+    if (pinned) return ownerOf(pinned);
+    const seen = new Set<string>();
+    let at = nodeById.get(node.ownerRegionId ?? node.containerId ?? '');
+    while (at && !STRUCTURED.has(at.activityType) && !seen.has(at.id)) { seen.add(at.id); at = nodeById.get(at.containerId ?? ''); }
+    return at && STRUCTURED.has(at.activityType) && at.id !== node.id ? at.id : '';
+  };
+  const inside = (owner: string) => nodes.filter((n) => ownerOf(n) === owner && !PINS.has(n.activityType));
 
-  // CALL_OPERATION: only reference the operation when it still resolves —
-  // a dangling callsOperationId is omitted, never emitted as a broken idref.
-  if (node.activityType === 'CALL_OPERATION' && node.callsOperationId) {
-    if (model.operations?.[node.callsOperationId]) {
-      attrs.push(`operation="${xmiId(node.callsOperationId)}"`);
-    }
-  }
+  const relations = Object.values(model.relations);
+  const isGroup = (id: string) => nodeById.get(id)?.activityType === 'INTERRUPTIBLE_REGION';
+  const written = new Set(nodes.map((n) => n.id));
+  const joins = (r: IRRelation) => written.has(r.sourceId) && written.has(r.targetId) && !isGroup(r.sourceId) && !isGroup(r.targetId);
+  const flows = relations.filter((r) => (r.kind === 'CONTROL_FLOW' || r.kind === 'OBJECT_FLOW') && joins(r));
+  const handlers = relations.filter((r) => r.kind === 'EXCEPTION_HANDLER' && joins(r));
 
-  // OBJECT_NODE, or an expansion node (v1.1): `type` references the
-  // classifier of the value/element in flow (UML 2.5.1 ObjectNode.type,
-  // which ExpansionNode inherits), same dangling-trace rule as CALL_OPERATION.
-  if (CLASSIFIER_TRACED_TYPES.has(node.activityType) && node.classifierId) {
-    if (classifierName(model, node.classifierId) !== undefined) {
-      attrs.push(`type="${xmiId(node.classifierId)}"`);
-    }
-  }
+  // ── Flows, each inside the innermost node that holds both of its ends ──────
+  const ownersOf = (id: string): string[] => {
+    const chain: string[] = [];
+    // An expansion node is on the border of its region: flows reach it from both sides.
+    for (let at = ownerOf(nodeById.get(id)!); at && !chain.includes(at); at = ownerOf(nodeById.get(at)!)) chain.push(at);
+    return [...chain, ''];
+  };
+  const ownerOfFlow = new Map(flows.map((r) => {
+    const target = ownersOf(r.targetId);
+    return [r.id, ownersOf(r.sourceId).find((owner) => target.includes(owner)) ?? ''];
+  }));
+  const interrupted = (r: IRRelation) => {
+    const region = nodeById.get(nodeById.get(r.sourceId)?.containerId ?? '')?.id;
+    return r.isInterrupting && region && isGroup(region) ? region : undefined;
+  };
+  const flowXmi = (r: IRRelation): XmiElement => {
+    const weight = r.weight?.trim();
+    const guard = r.guard?.trim();
+    return uml('edge', r.kind === 'OBJECT_FLOW' ? 'ObjectFlow' : 'ControlFlow', r.id, {
+      name: r.name, source: [r.sourceId], target: [r.targetId], interrupts: [interrupted(r)],
+    }, [
+      !!guard && opaque('guard', `${r.id}_guard`, guard),
+      !!weight && (/^(\d+|\*)$/.test(weight)
+        ? uml('weight', 'LiteralUnlimitedNatural', `${r.id}_weight`, { value: weight })
+        : opaque('weight', `${r.id}_weight`, weight)),
+    ]);
+  };
+  const flowsIn = (owner: string) => flows.filter((r) => ownerOfFlow.get(r.id) === owner).map(flowXmi);
 
-  // ACTIVITY_PARAMETER_NODE: points at the Parameter serializeOwnedParameter
-  // synthesizes from this same node (always present — unlike the classifier
-  // trace, it can never dangle).
-  if (node.activityType === 'ACTIVITY_PARAMETER_NODE') {
-    attrs.push(`parameter="${xmiId(node.id)}_param"`);
-  }
-
-  // EXPANSION_REGION: mode (UML 2.5.1 ExpansionRegion.mode, ExpansionKind
-  // literals are lowercase) — always emitted, defaulting the same way the
-  // model does when unset.
-  if (node.activityType === 'EXPANSION_REGION') {
-    attrs.push(`mode="${(node.mode ?? 'PARALLEL').toLowerCase()}"`);
-  }
-
-  return `    <node ${attrs.filter(Boolean).join(' ')}/>`;
-}
-
-/**
- * The `uml:Parameter` an ActivityParameterNode stands for (UML 2.5.1 §15.5):
- * owned by the Activity, carrying the direction and type. The IR keeps both
- * on the node itself, so this is derived, not stored — same dangling-trace
- * rule for `type` as the node's own classifier trace.
- */
-function serializeOwnedParameter(node: IRActivityNode, model: SemanticModel): string {
-  const attrs = [
-    `xmi:type="uml:Parameter"`,
-    `xmi:id="${xmiId(node.id)}_param"`,
-    node.name ? `name="${esc(node.name)}"` : '',
-    `direction="${(node.parameterDirection ?? 'IN').toLowerCase()}"`,
-  ];
-  if (node.classifierId && classifierName(model, node.classifierId) !== undefined) {
-    attrs.push(`type="${xmiId(node.classifierId)}"`);
-  }
-  return `    <ownedParameter ${attrs.filter(Boolean).join(' ')}/>`;
-}
-
-function serializePartition(partition: IRActivityPartition, model: SemanticModel): string {
-  const attrs = [
-    `xmi:type="uml:ActivityPartition"`,
-    `xmi:id="${xmiId(partition.id)}"`,
-    `name="${esc(partition.name || '')}"`,
-  ];
-  if (partition.representsId) {
-    const name = representsName(model, partition.representsId);
-    if (name !== undefined) attrs.push(`represents="${xmiId(partition.representsId)}"`);
-  }
-  return `    <partition ${attrs.join(' ')}/>`;
-}
-
-/**
- * Resolves the INTERRUPTIBLE_REGION a flow's `isInterrupting` flag refers to
- * (its source's `containerId`) — omitted, like every other trace in this
- * file, when it doesn't resolve (spec §14.3, D6). Real UML's
- * `ActivityEdge.interrupts` is an association to the region; folded here
- * into a plain `interrupts` idref attribute on the `<edge>`.
- */
-function resolveInterruptsRegionId(
-  rel: IRRelation,
-  nodesById: Map<string, IRActivityNode>,
-): string | undefined {
-  const source = nodesById.get(rel.sourceId);
-  const region = source?.containerId ? nodesById.get(source.containerId) : undefined;
-  return region?.activityType === 'INTERRUPTIBLE_REGION' ? region.id : undefined;
-}
-
-function serializeFlow(rel: IRRelation, nodesById: Map<string, IRActivityNode>): string {
-  const xmiType = rel.kind === 'OBJECT_FLOW' ? 'uml:ObjectFlow' : 'uml:ControlFlow';
-  const attrs = [
-    `xmi:type="${xmiType}"`,
-    `xmi:id="${xmiId(rel.id)}"`,
-    `source="${xmiId(rel.sourceId)}"`,
-    `target="${xmiId(rel.targetId)}"`,
-  ];
-
-  if (rel.isInterrupting) {
-    const regionId = resolveInterruptsRegionId(rel, nodesById);
-    if (regionId) attrs.push(`interrupts="${xmiId(regionId)}"`);
-  }
-
-  const attrsStr = attrs.join(' ');
-  const guard = rel.guard?.trim();
-  const weight = rel.weight?.trim();
-  if (!guard && !weight) return `    <edge ${attrsStr}/>`;
-
-  const lines = [`    <edge ${attrsStr}>`];
-  if (guard) {
-    lines.push(
-      `      <guard xmi:type="uml:OpaqueExpression" xmi:id="${xmiId(rel.id)}_guard">`,
-      `        <body>${esc(guard)}</body>`,
-      `      </guard>`,
-    );
-  }
-  if (weight) {
-    lines.push(
-      `      <weight xmi:type="uml:LiteralString" xmi:id="${xmiId(rel.id)}_weight" value="${esc(weight)}"/>`,
-    );
-  }
-  lines.push(`    </edge>`);
-  return lines.join('\n');
-}
-
-/**
- * Protected node → handler action (v1.1). Collapsed to a flat `<edge>`, same
- * scope cut as pins not nesting under `Action.input`/`Action.output` — real
- * UML's `ExceptionHandler` is an owned element of the protected node, not a
- * top-level edge, and has no `exceptionInput` here (spec §14.3, D6). Both
- * endpoints always resolve — an EXCEPTION_HANDLER relation cannot exist with
- * either endpoint missing — so there is no skip case to guard here.
- */
-function serializeExceptionHandler(rel: IRRelation): string {
-  return `    <edge xmi:type="uml:ExceptionHandler" xmi:id="${xmiId(rel.id)}" protectedNode="${xmiId(rel.sourceId)}" handlerBody="${xmiId(rel.targetId)}"/>`;
-}
-
-/** Activity → UseCase realization (D4/ADR-0010) — omitted when the trace dangles. */
-function serializeRealization(activity: IRActivity, model: SemanticModel): string | null {
-  if (!activity.realizesUseCaseId) return null;
-  const uc = model.useCases?.[activity.realizesUseCaseId];
-  if (!uc) return null;
-  return `  <packagedElement xmi:type="uml:Realization" xmi:id="realization_${xmiId(activity.id)}" client="${xmiId(activity.id)}" supplier="${xmiId(uc.id)}"/>`;
-}
-
-// ─── Entry point ──────────────────────────────────────────────────────────────
-
-export function buildActivityDiagramXmi(
-  model: SemanticModel,
-  diagramView: DiagramView | null,
-  diagramName: string,
-): string {
-  // In-scope = elements the diagram actually draws (or everything, headless export).
-  const viewElementIds = diagramView
-    ? new Set(diagramView.nodes.map((vn) => vn.elementId).filter(Boolean))
-    : null;
-  const inScope = (id: string) => (!viewElementIds || viewElementIds.has(id));
-
-  const nodes = Object.values(model.activityNodes ?? {}).filter((n) => inScope(n.id));
-  const partitions = Object.values(model.activityPartitions ?? {}).filter((p) => inScope(p.id));
-
-  const activityIds = new Set<string>([
-    ...nodes.map((n) => n.activityId),
-    ...partitions.map((p) => p.activityId),
-  ]);
-  // Exactly one Activity per file in v1 (getOrCreateActivityId), but fall
-  // back gracefully to "no activity yet" instead of assuming index 0.
-  const activity: IRActivity | undefined =
-    activityIds.size > 0 ? model.activities?.[[...activityIds][0]] : undefined;
-
-  const nodeIds = new Set(nodes.map((n) => n.id));
-  const nodesById = new Map(nodes.map((n) => [n.id, n]));
-  const flows = Object.values(model.relations ?? {}).filter(
-    (r) =>
-      (r.kind === 'CONTROL_FLOW' || r.kind === 'OBJECT_FLOW') &&
-      nodeIds.has(r.sourceId) &&
-      nodeIds.has(r.targetId),
-  );
-  const exceptionHandlers = Object.values(model.relations ?? {}).filter(
-    (r) => r.kind === 'EXCEPTION_HANDLER' && nodeIds.has(r.sourceId) && nodeIds.has(r.targetId),
-  );
-
-  const activityName = activity?.name || diagramName;
-  const activityId = activity?.id ?? `activity_${xmiId(model.id)}`;
-
-  // What the traces below point at goes in the file with them.
+  // ── What the traces point at goes in the file with them ────────────────────
+  const callOf = (n: IRActivityNode) => {
+    const operation = n.activityType === 'CALL_OPERATION' ? model.operations?.[n.callsOperationId ?? ''] : undefined;
+    const owner = operation && ownerOfOperation(model, operation.id);
+    return operation && owner ? { operation, owner } : undefined;
+  };
   const referenced = referencedElements(model, [
-    ...nodes.map((n) => (CLASSIFIER_TRACED_TYPES.has(n.activityType) ? n.classifierId : undefined)),
-    ...nodes.map((n) => (n.activityType === 'CALL_OPERATION' && n.callsOperationId
-      ? ownerOfOperation(model, n.callsOperationId) : undefined)),
+    ...nodes.flatMap((n) => [n.classifierId, callOf(n)?.owner]),
     ...partitions.map((p) => p.representsId),
     activity?.realizesUseCaseId,
   ]);
+  const travels = new Set(referenced.elements.map((e) => attributeOf(e, 'xmi:id')));
+  const trace = (id: string | undefined) => [id && travels.has(xmiId(id)) ? id : undefined];
 
-  const lines: string[] = xmiHeader(model.id, diagramName);
-  lines.push(...referenced.primitives, ...referenced.elements);
-  lines.push(
-    `  <packagedElement xmi:type="uml:Activity" xmi:id="${xmiId(activityId)}" name="${esc(activityName)}">`,
-  );
+  // ── Actions and their pins ─────────────────────────────────────────────────
+  const pinXmi = (tag: string, pin: IRActivityNode, type?: string[]) =>
+    uml(tag, pin.activityType === 'INPUT_PIN' ? 'InputPin' : 'OutputPin', pin.id, { name: pin.name, type: type ?? trace(pin.classifierId) });
+  const impliedPin = (tag: string, id: string, type: string | undefined) =>
+    uml(tag, tag === 'result' ? 'OutputPin' : 'InputPin', id, { type: [type] });
 
-  for (const n of nodes) {
-    if (n.activityType === 'ACTIVITY_PARAMETER_NODE') lines.push(serializeOwnedParameter(n, model));
-  }
-  for (const p of partitions) lines.push(serializePartition(p, model));
-  for (const n of nodes) lines.push(serializeNode(n, model));
-  for (const f of flows) lines.push(serializeFlow(f, nodesById));
-  for (const h of exceptionHandlers) lines.push(serializeExceptionHandler(h));
+  const handlersOf = (n: IRActivityNode) => handlers.filter((r) => r.sourceId === n.id).map((r) => uml('handler', 'ExceptionHandler', r.id, {
+    exceptionType: ['PT_Exception'], handlerBody: [r.targetId], exceptionInput: [impliedId(r.targetId, 'exception')],
+  }));
+  /** The one pin through which an action receives the exception it handles. */
+  const caught = (n: IRActivityNode, tag: string) => handlers.some((r) => r.targetId === n.id)
+    && uml(tag, 'InputPin', impliedId(n.id, 'exception'), { type: ['PT_Exception'] });
 
-  lines.push(`  </packagedElement>`);
+  const actionXmi = (tag: string, n: IRActivityNode): XmiElement => {
+    const pins = nodes.filter((p) => PINS.has(p.activityType) && p.ownerActionId === n.id);
+    const inputs = pins.filter((p) => p.activityType === 'INPUT_PIN');
+    const outputs = pins.filter((p) => p.activityType === 'OUTPUT_PIN');
+    const call = callOf(n);
+    if (!call) {
+      return uml(tag, 'OpaqueAction', n.id, { name: n.name }, [
+        ...handlersOf(n), ...inputs.map((p) => pinXmi('inputValue', p)), caught(n, 'inputValue'), ...outputs.map((p) => pinXmi('outputValue', p)),
+      ]);
+    }
+    const { operation, owner } = call;
+    const typeIn = parameterTypes(referenced.elements, operation.id);
+    /** The pin that says it is this parameter, or the first one left that says nothing. */
+    const take = (left: IRActivityNode[], names: string[]) => {
+      const at = left.findIndex((p) => names.includes(p.parameterName || p.name));
+      const free = at >= 0 ? at : left.findIndex((p) => !p.parameterName);
+      return free >= 0 ? left.splice(free, 1)[0] : undefined;
+    };
+    const parameters = operation.parameters.filter((p) => p.direction !== 'return');
+    const target = inputs.findIndex((p) => !p.parameterName && p.classifierId === owner);
+    const targetPin = target >= 0 ? inputs.splice(target, 1)[0] : undefined;
+    const pinFor = (pinTag: string, left: IRActivityNode[], names: string[], parameterId: string) => {
+      const pin = take(left, names);
+      const type = typeIn.get(xmiId(parameterId));
+      return pin ? pinXmi(pinTag, pin, type ? [type] : undefined) : impliedPin(pinTag, impliedId(n.id, parameterId), type);
+    };
+    const each = (pinTag: string, left: IRActivityNode[], directions: string[]) => parameters.flatMap((p, i) =>
+      (directions.includes(p.direction ?? 'in') ? [pinFor(pinTag, left, [p.name], `${operation.id}_in${i}`)] : []));
+    const returned = `${operation.id}_return`;
+    return uml(tag, 'CallOperationAction', n.id, { name: n.name, operation: [operation.id] }, [
+      ...handlersOf(n),
+      ...each('argument', inputs, ['in', 'inout']), ...inputs.map((p) => pinXmi('argument', p)), caught(n, 'argument'),
+      ...each('result', outputs, ['out', 'inout']),
+      typeIn.has(xmiId(returned)) && pinFor('result', outputs, [PIN_RETURN_VALUE], returned),
+      ...outputs.map((p) => pinXmi('result', p)),
+      targetPin ? pinXmi('target', targetPin) : impliedPin('target', impliedId(n.id, 'target'), owner),
+    ]);
+  };
 
-  if (activity) {
-    const realization = serializeRealization(activity, model);
-    if (realization) lines.push(realization);
-  }
+  // ── Nodes, and the ones that hold others ───────────────────────────────────
+  const nodeXmi = (n: IRActivityNode, tag = 'node'): XmiElement | undefined => {
+    if (n.activityType === 'INTERRUPTIBLE_REGION') return undefined;
+    if (ACTIONS.has(n.activityType)) return actionXmi(tag, n);
+    if (STRUCTURED.has(n.activityType)) return structuredXmi(tag === 'node' && ownerOf(n) === '' ? 'structuredNode' : tag, n);
+    if (n.activityType === 'ACTIVITY_PARAMETER_NODE') {
+      return uml('node', 'ActivityParameterNode', n.id, { name: n.name, type: trace(n.classifierId), parameter: [`${n.id}_param`] });
+    }
+    return uml('node', SIMPLE[n.activityType]!, n.id, { name: n.name, type: trace(n.classifierId) });
+  };
+  const structuredXmi = (tag: string, n: IRActivityNode): XmiElement => {
+    const content = inside(n.id);
+    const run = content.filter(isExecutable).map((c) => c.id);
+    const body = (as = 'node') => [...content.map((c) => nodeXmi(c, isExecutable(c) ? as : 'node')), ...flowsIn(n.id)];
+    if (n.activityType === 'SEQUENCE_NODE') return uml(tag, 'SequenceNode', n.id, { name: n.name }, [...handlersOf(n), ...body('executableNode')]);
+    if (n.activityType === 'EXPANSION_REGION') {
+      const border = (kind: ActivityNodeKind) => content.filter((c) => c.activityType === kind).map((c) => c.id);
+      const inputs = border('INPUT_EXPANSION_NODE');
+      const input = impliedId(n.id, 'input');
+      return uml(tag, 'ExpansionRegion', n.id, {
+        name: n.name, mode: (n.mode ?? 'PARALLEL').toLowerCase(),
+        inputElement: inputs.length ? inputs : [input], outputElement: border('OUTPUT_EXPANSION_NODE'),
+      }, [...handlersOf(n), ...body(), inputs.length === 0 && uml('node', 'ExpansionNode', input)]);
+    }
+    // The condition is an action that yields it, which is how a loop or a clause asks.
+    const test = `${n.id}_test`;
+    const asks = uml('node', 'ValueSpecificationAction', test, {}, [
+      opaque('value', `${test}_value`, n.testExpression?.trim() ?? ''),
+      uml('result', 'OutputPin', `${test}_result`, { type: ['PT_Boolean'] }),
+    ]);
+    const asked = { test: [test], decider: [`${test}_result`] };
+    return n.activityType === 'LOOP_NODE'
+      ? uml(tag, 'LoopNode', n.id, { name: n.name, isTestedFirst: true, ...asked, bodyPart: run }, [...handlersOf(n), asks, ...body()])
+      : uml(tag, 'ConditionalNode', n.id, { name: n.name },
+        [...handlersOf(n), asks, ...body(), uml('clause', 'Clause', `${n.id}_clause`, { ...asked, body: run })]);
+  };
 
-  lines.push(...xmiFooter());
+  const regions = nodes.filter((n) => n.activityType === 'INTERRUPTIBLE_REGION');
+  const atTop = inside('').filter((n) => !isGroup(n.id));
+  const members = (belongs: (n: IRActivityNode) => boolean) =>
+    nodes.filter((n) => belongs(n) && !PINS.has(n.activityType) && !isGroup(n.id)).map((n) => n.id);
+  const useCase = activity?.realizesUseCaseId && travels.has(xmiId(activity.realizesUseCaseId)) ? activity.realizesUseCaseId : undefined;
+  const declared = new Set(referenced.types.map((t) => attributeOf(t, 'xmi:id')));
+  const needs = (id: string, name: string, when: boolean) => when && !declared.has(id) && packaged('PrimitiveType', id, { name });
 
-  return lines.join('\n');
-}
-
-export function downloadActivityDiagramXmi(
-  model: SemanticModel,
-  diagramView: DiagramView | null,
-  diagramName: string,
-): void {
-  downloadXml(buildActivityDiagramXmi(model, diagramView, diagramName), diagramName);
+  return xmiDocument(model.id, diagramName, [
+    ...referenced.types, ...referenced.elements,
+    needs('PT_Boolean', 'Boolean', nodes.some((n) => n.activityType === 'LOOP_NODE' || n.activityType === 'CONDITIONAL_NODE')),
+    needs('PT_Exception', 'Exception', handlers.length > 0),
+    packaged('Activity', activityId, {
+      name: activity?.name || diagramName, partition: partitions.map((p) => p.id),
+      // Eclipse UML2 wants what the activity owns listed on it too; a structured node counts as both.
+      node: atTop.map((n) => n.id),
+      group: [...partitions, ...regions, ...atTop.filter((n) => STRUCTURED.has(n.activityType))].map((g) => g.id),
+    }, [
+      ...nodes.filter((n) => n.activityType === 'ACTIVITY_PARAMETER_NODE').map((n) => uml('ownedParameter', 'Parameter', `${n.id}_param`, {
+        name: n.name, direction: (n.parameterDirection ?? 'IN').toLowerCase(), type: trace(n.classifierId),
+      })),
+      ...atTop.map((n) => nodeXmi(n)),
+      ...flowsIn(''),
+      ...partitions.map((p) => uml('group', 'ActivityPartition', p.id, {
+        name: p.name, represents: trace(p.representsId), node: members((n) => n.partitionId === p.id),
+      })),
+      ...regions.map((g) => uml('group', 'InterruptibleActivityRegion', g.id, {
+        name: g.name, node: members((n) => n.containerId === g.id),
+        interruptingEdge: flows.filter((r) => interrupted(r) === g.id).map((r) => r.id),
+      })),
+    ]),
+    !!useCase && packaged('Realization', `realization_${activityId}`, { client: [activityId], supplier: [useCase] }),
+    ...notesXmi(diagramView),
+  ]);
 }

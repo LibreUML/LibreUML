@@ -67,8 +67,8 @@ describe('deployment XMI', () => {
   it('says once that an artifact is deployed, whether drawn inside or by «deploy»', () => {
     const { ofType } = parse(buildDeploymentXmi(model(), null, 'Shop'));
 
-    expect(ofType('uml:Deployment').map((d) => [d.getAttribute('location'), d.getAttribute('deployedArtifact')]))
-      .toEqual([['jvm', 'war'], ['server', 'cfg'], ['db', 'sql']]);
+    expect(ofType('uml:Deployment').map((d) => [d.getAttribute('client'), d.getAttribute('deployedArtifact')]))
+      .toEqual([['server', 'cfg'], ['jvm', 'war'], ['db', 'sql']]);
   });
 
   it('writes the artifact file, the manifestation, the path ends and the dependency', () => {
@@ -78,7 +78,7 @@ describe('deployment XMI', () => {
     expect(byId('builds').parentElement!.getAttribute('xmi:id')).toBe('war');
     expect(byId('builds').getAttribute('utilizedElement')).toBe('orders');
     expect(byId('path').getAttribute('name')).toBe('JDBC');
-    expect([byId('path_source'), byId('path_target')].map((e) => e.getAttribute('type'))).toEqual(['server', 'db']);
+    expect([byId('path_endSource'), byId('path_endTarget')].map((e) => e.getAttribute('type'))).toEqual(['server', 'db']);
     expect(ofType('uml:Dependency').map((d) => d.getAttribute('client'))).toEqual(['war']);
   });
 

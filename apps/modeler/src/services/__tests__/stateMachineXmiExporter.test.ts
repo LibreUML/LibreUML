@@ -74,9 +74,13 @@ describe('state machine XMI', () => {
   });
 
   it('puts the machine inside the class whose life cycle it is', () => {
-    const { byId } = parse(buildStateMachineXmi(model('order'), null, 'Order'));
+    const active = model('order');
+    active.classes.order.isActive = true;
+    expect(parse(buildStateMachineXmi(active, null, 'Order')).byId('order').getAttribute('classifierBehavior')).toBe('m');
 
-    expect(byId('order').getAttribute('classifierBehavior')).toBe('m');
+    const { byId } = parse(buildStateMachineXmi(model('order'), null, 'Order'));
+    // Only an active class can have one.
+    expect(byId('order').getAttribute('classifierBehavior')).toBeNull();
     expect(byId('m').tagName).toBe('ownedBehavior');
     expect(byId('m').parentElement).toBe(byId('order'));
   });

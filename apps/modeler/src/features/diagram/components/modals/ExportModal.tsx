@@ -22,17 +22,7 @@ import { useVFSStore } from "../../../../store/project-vfs.store";
 import { useModelStore } from "../../../../store/model.store";
 import { ExportService } from "../../../../services/export.service";
 import { downloadErSql } from "../../../../services/erSqlDownload";
-import {
-  downloadVfsDiagramXmi,
-} from "../../../../services/vfsExport.service";
-import { downloadUseCaseDiagramXmi } from "../../../../services/useCaseXmiExporter";
-import { downloadDomainModelXmi } from "../../../../services/domainModelXmiExporter";
-import { downloadSequenceDiagramXmi } from "../../../../services/sequenceDiagramXmiExporter";
-import { downloadActivityDiagramXmi } from "../../../../services/activityDiagramXmiExporter";
-import { downloadStateMachineXmi } from "../../../../services/stateMachineXmiExporter";
-import { downloadComponentDiagramXmi } from '../../../../services/componentDiagramXmiExporter';
-import { downloadObjectDiagramXmi } from '../../../../services/objectDiagramXmiExporter';
-import { downloadDeploymentXmi } from "../../../../services/deploymentXmiExporter";
+import { downloadDiagramXmi } from "../../../../services/xmi/exportXmi";
 import { dataFormatsFor, type ExportFormat } from "./exportFormats";
 import { getDiagramIOService } from "../../../../services/diagram";
 import { isDiagramView } from "../../hooks/useVFSCanvasController";
@@ -270,32 +260,13 @@ export default function ExportModal({ isOpen, onClose }: ExportModalProps) {
       return;
     }
     if (format === "xmi") {
-      const diagramType = (selectedVFSFile as VFSFile & { diagramType?: string } | undefined)?.diagramType;
       // A standalone file draws the model it carries, not the project's.
       const effectiveModel = selectedVFSFile?.standalone ? selectedVFSFile.localModel : model;
       if (!effectiveModel) {
         alert(t("modals.export.noModel"));
         return;
       }
-      if (diagramType === 'USE_CASE_DIAGRAM') {
-        downloadUseCaseDiagramXmi(effectiveModel, selectedDiagramView, selectedFileName);
-      } else if (diagramType === 'DOMAIN_MODEL_DIAGRAM') {
-        downloadDomainModelXmi(effectiveModel, selectedDiagramView, selectedFileName);
-      } else if (diagramType === 'SEQUENCE_DIAGRAM') {
-        downloadSequenceDiagramXmi(effectiveModel, selectedDiagramView, selectedFileName);
-      } else if (diagramType === 'ACTIVITY_DIAGRAM') {
-        downloadActivityDiagramXmi(effectiveModel, selectedDiagramView, selectedFileName);
-      } else if (diagramType === 'STATE_MACHINE_DIAGRAM') {
-        downloadStateMachineXmi(effectiveModel, selectedDiagramView, selectedFileName);
-      } else if (diagramType === 'OBJECT_DIAGRAM') {
-        downloadObjectDiagramXmi(effectiveModel, selectedDiagramView, selectedFileName);
-      } else if (diagramType === 'COMPONENT_DIAGRAM') {
-        downloadComponentDiagramXmi(effectiveModel, selectedDiagramView, selectedFileName);
-      } else if (diagramType === 'DEPLOYMENT_DIAGRAM') {
-        downloadDeploymentXmi(effectiveModel, selectedDiagramView, selectedFileName);
-      } else {
-        downloadVfsDiagramXmi(effectiveModel, selectedDiagramView, selectedFileName);
-      }
+      downloadDiagramXmi(selectedVFSFile?.diagramType, effectiveModel, selectedDiagramView, selectedFileName);
       track('export_completed', { format: 'xmi' });
       onClose();
     } else if (format === "json") {

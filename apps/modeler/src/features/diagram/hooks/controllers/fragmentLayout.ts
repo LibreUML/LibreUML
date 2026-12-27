@@ -4,6 +4,7 @@
  * separated right above its own messages.
  */
 import type { IRInteractionFragment } from '../../../../core/domain/vfs/vfs.types';
+import { fragmentParents, messagesOf } from '../../../../core/domain/vfs/fragmentNesting';
 import { fragmentTabText, fragmentTabWidth } from '../../../../canvas/shapes/fragmentTab';
 import {
   EMPTY_OPERAND_H,
@@ -38,31 +39,13 @@ const NEST_BOTTOM = 10;
 /** Past this the tab reaches over the lifeline: a long message set would push the box away. */
 const MAX_TAB_ROOM = 90;
 
-const messagesOf = (f: IRInteractionFragment) => f.operands.flatMap((op) => op.messageIds);
-
-/** The fragment each one is inside of: the one it says, or the tightest around its messages. */
-function parents(fragments: IRInteractionFragment[]): Map<string, string> {
-  const contents = new Map(fragments.map((f) => [f.id, new Set(messagesOf(f))]));
-  const result = new Map<string, string>();
-  for (const f of fragments) {
-    if (f.parentFragmentId && contents.has(f.parentFragmentId)) { result.set(f.id, f.parentFragmentId); continue; }
-    const own = contents.get(f.id)!;
-    if (own.size === 0) continue;
-    const around = fragments
-      .filter((o) => contents.get(o.id)!.size > own.size && [...own].every((m) => contents.get(o.id)!.has(m)))
-      .sort((a, b) => contents.get(a.id)!.size - contents.get(b.id)!.size)[0];
-    if (around) result.set(f.id, around.id);
-  }
-  return result;
-}
-
 export function layoutFragments(
   fragments: IRInteractionFragment[],
   lifelineCenterX: Map<string, number>,
   messageIndex: Map<string, number>,
   slotLayout?: SlotLayout,
 ): Map<string, FragmentBox> {
-  const parentOf = parents(fragments);
+  const parentOf = fragmentParents(fragments);
   const boxes = new Map<string, FragmentBox>();
 
   const depthOf = (id: string): number => {

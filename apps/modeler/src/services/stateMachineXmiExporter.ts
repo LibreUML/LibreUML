@@ -1,8 +1,9 @@
 /**
  * State machine XMI 2.1 / UML 2.5.1 exporter (§14, ADR-0028).
  *
- *  - uml:StateMachine, owned by its context class (`ownedBehavior` and
- *    `classifierBehavior`) when it has one, packaged on its own otherwise
+ *  - uml:StateMachine, owned by its context class (`ownedBehavior`) when it has
+ *    one, packaged on its own otherwise; it is the `classifierBehavior` only of
+ *    an active class, which are the ones UML lets have it
  *  - uml:Region → uml:State, uml:FinalState, uml:Pseudostate; a composite state
  *    owns a region of its own
  *  - entry / do / exit and effects as uml:OpaqueBehavior
@@ -22,7 +23,7 @@ import type {
   IRRelation,
   StateVertexKind,
 } from '../core/domain/vfs/vfs.types';
-import { esc, xmiId, xmiHeader, xmiFooter, downloadXml } from './xmi/xmiHelpers';
+import { notesXmi, opaque, packaged, uml, xmiDocument, type XmiElement } from './xmi/tree';
 
 /** PseudostateKind literals (UML 2.5.1 §14.5.8). */
 const PSEUDOSTATE_KIND: Partial<Record<StateVertexKind, string>> = {
@@ -43,74 +44,38 @@ interface Machine {
   transitions: Map<string, IRRelation[]>;
 }
 
-function behaviour(tag: string, id: string, text: string, indent: string): string[] {
-  return [
-    `${indent}<${tag} xmi:type="uml:OpaqueBehavior" xmi:id="${id}" name="${esc(text)}">`,
-    `${indent}  <body>${esc(text)}</body>`,
-    `${indent}</${tag}>`,
-  ];
-}
+const behaviour = (tag: string, id: string, text: string | undefined) =>
+  !!text && opaque(tag, id, text, 'OpaqueBehavior', text);
 
-const signalKey = (trigger: string) => trigger.trim();
-
-function transitionXml(t: IRRelation, events: Map<string, string>, indent: string): string[] {
-  const id = xmiId(t.id);
+function transitionXmi(t: IRRelation, events: Map<string, string>): XmiElement {
   const guard = t.guard?.trim();
-  const effect = t.effect?.trim();
   const trigger = t.trigger?.trim();
-  const attrs = `xmi:type="uml:Transition" xmi:id="${id}" source="${xmiId(t.sourceId)}" target="${xmiId(t.targetId)}"`
-    + (guard ? ` guard="${id}_guard"` : '');
-  if (!guard && !effect && !trigger) return [`${indent}<transition ${attrs}/>`];
-
-  const lines = [`${indent}<transition ${attrs}>`];
-  if (trigger) {
-    lines.push(`${indent}  <trigger xmi:type="uml:Trigger" xmi:id="${id}_trigger" name="${esc(trigger)}" event="${events.get(signalKey(trigger))}"/>`);
-  }
-  if (guard) {
-    lines.push(
-      `${indent}  <ownedRule xmi:type="uml:Constraint" xmi:id="${id}_guard">`,
-      `${indent}    <specification xmi:type="uml:OpaqueExpression" xmi:id="${id}_guard_spec">`,
-      `${indent}      <body>${esc(guard)}</body>`,
-      `${indent}    </specification>`,
-      `${indent}  </ownedRule>`,
-    );
-  }
-  if (effect) lines.push(...behaviour('effect', `${id}_effect`, effect, `${indent}  `));
-  lines.push(`${indent}</transition>`);
-  return lines;
+  return uml('transition', 'Transition', t.id, {
+    name: t.name, source: [t.sourceId], target: [t.targetId], guard: [guard && `${t.id}_guard`],
+  }, [
+    !!trigger && uml('trigger', 'Trigger', `${t.id}_trigger`, { name: trigger, event: [events.get(trigger)] }),
+    !!guard && uml('ownedRule', 'Constraint', `${t.id}_guard`, {}, [opaque('specification', `${t.id}_guard_spec`, guard)]),
+    behaviour('effect', `${t.id}_effect`, t.effect?.trim()),
+  ]);
 }
 
 /** The region holding the direct children of `parent` ('' is the machine itself). */
-function regionXml(m: Machine, parent: string, events: Map<string, string>, indent: string): string[] {
-  const inside = m.vertices.filter((v) => (v.parentStateId ?? '') === parent);
-  const id = `${xmiId(parent || m.machine.id)}_region`;
-  const lines = [`${indent}<region xmi:type="uml:Region" xmi:id="${id}">`];
-  for (const v of inside) {
-    const vid = xmiId(v.id);
-    const name = v.name ? ` name="${esc(v.name)}"` : '';
+function regionXmi(m: Machine, parent: string, events: Map<string, string>): XmiElement {
+  const vertexXmi = (v: IRStateVertex): XmiElement => {
     const kind = PSEUDOSTATE_KIND[v.vertexType];
-    if (kind) {
-      lines.push(`${indent}  <subvertex xmi:type="uml:Pseudostate" xmi:id="${vid}"${name} kind="${kind}"/>`);
-      continue;
-    }
-    if (v.vertexType === 'FINAL') {
-      lines.push(`${indent}  <subvertex xmi:type="uml:FinalState" xmi:id="${vid}"${name}/>`);
-      continue;
-    }
-    const body: string[] = [];
-    if (v.entry) body.push(...behaviour('entry', `${vid}_entry`, v.entry, `${indent}    `));
-    if (v.doActivity) body.push(...behaviour('doActivity', `${vid}_do`, v.doActivity, `${indent}    `));
-    if (v.exit) body.push(...behaviour('exit', `${vid}_exit`, v.exit, `${indent}    `));
-    if (m.vertices.some((child) => child.parentStateId === v.id)) {
-      body.push(...regionXml(m, v.id, events, `${indent}    `));
-    }
-    const head = `${indent}  <subvertex xmi:type="uml:State" xmi:id="${vid}"${name}`;
-    if (body.length === 0) lines.push(`${head}/>`);
-    else lines.push(`${head}>`, ...body, `${indent}  </subvertex>`);
-  }
-  for (const t of m.transitions.get(parent) ?? []) lines.push(...transitionXml(t, events, `${indent}  `));
-  lines.push(`${indent}</region>`);
-  return lines;
+    if (kind) return uml('subvertex', 'Pseudostate', v.id, { name: v.name, kind });
+    if (v.vertexType === 'FINAL') return uml('subvertex', 'FinalState', v.id, { name: v.name });
+    return uml('subvertex', 'State', v.id, { name: v.name }, [
+      behaviour('entry', `${v.id}_entry`, v.entry),
+      behaviour('doActivity', `${v.id}_do`, v.doActivity),
+      behaviour('exit', `${v.id}_exit`, v.exit),
+      m.vertices.some((child) => child.parentStateId === v.id) && regionXmi(m, v.id, events),
+    ]);
+  };
+  return uml('region', 'Region', `${parent || m.machine.id}_region`, {}, [
+    ...m.vertices.filter((v) => (v.parentStateId ?? '') === parent).map(vertexXmi),
+    ...(m.transitions.get(parent) ?? []).map((t) => transitionXmi(t, events)),
+  ]);
 }
 
 /** The states a vertex is inside of, innermost first, ending with '' for the machine. */
@@ -160,21 +125,9 @@ export function buildStateMachineXmi(
   diagramName: string,
 ): string {
   const machines = machinesInScope(model, diagramView);
-  const lines = xmiHeader(model.id, diagramName);
-
   const events = new Map<string, string>();
-  for (const m of machines) {
-    for (const t of [...m.transitions.values()].flat()) {
-      const name = t.trigger?.trim();
-      if (!name || events.has(signalKey(name))) continue;
-      const n = events.size + 1;
-      events.set(signalKey(name), `event_${n}`);
-      lines.push(
-        `  <packagedElement xmi:type="uml:Signal" xmi:id="signal_${n}" name="${esc(name)}"/>`,
-        `  <packagedElement xmi:type="uml:SignalEvent" xmi:id="event_${n}" name="${esc(name)}" signal="signal_${n}"/>`,
-      );
-    }
-  }
+  const waitedFor = machines.flatMap((m) => [...m.transitions.values()].flat()).map((t) => t.trigger?.trim());
+  for (const name of waitedFor) if (name && !events.has(name)) events.set(name, `event_${events.size + 1}`);
 
   // A class that is the context of several machines is written once.
   const byContext = new Map<string, Machine[]>();
@@ -183,33 +136,20 @@ export function buildStateMachineXmi(
     const key = context && model.classes[context] ? context : '';
     byContext.set(key, [...(byContext.get(key) ?? []), m]);
   }
+  const machineXmi = (m: Machine, tag = 'packagedElement') =>
+    uml(tag, 'StateMachine', m.machine.id, { name: m.machine.name || diagramName }, [regionXmi(m, '', events)]);
 
-  const machineXml = (m: Machine, tag: string, indent: string) => [
-    `${indent}<${tag} xmi:type="uml:StateMachine" xmi:id="${xmiId(m.machine.id)}" name="${esc(m.machine.name || diagramName)}">`,
-    ...regionXml(m, '', events, `${indent}  `),
-    `${indent}</${tag}>`,
-  ];
-
-  for (const [context, owned] of byContext) {
-    if (!context) {
-      for (const m of owned) lines.push(...machineXml(m, 'packagedElement', '  '));
-      continue;
-    }
-    lines.push(
-      `  <packagedElement xmi:type="uml:Class" xmi:id="${xmiId(context)}" name="${esc(model.classes[context].name)}" classifierBehavior="${xmiId(owned[0].machine.id)}">`,
-      ...owned.flatMap((m) => machineXml(m, 'ownedBehavior', '    ')),
-      `  </packagedElement>`,
-    );
-  }
-
-  lines.push(...xmiFooter());
-  return lines.join('\n');
-}
-
-export function downloadStateMachineXmi(
-  model: SemanticModel,
-  diagramView: DiagramView | null,
-  diagramName: string,
-): void {
-  downloadXml(buildStateMachineXmi(model, diagramView, diagramName), diagramName);
+  return xmiDocument(model.id, diagramName, [
+    ...[...events].flatMap(([name, id]) => [
+      packaged('Signal', `${id}_signal`, { name }),
+      packaged('SignalEvent', id, { name, signal: [`${id}_signal`] }),
+    ]),
+    ...[...byContext].flatMap(([context, owned]) => {
+      if (!context) return owned.map((m) => machineXmi(m));
+      const { name, isActive } = model.classes[context];
+      return [packaged('Class', context, { name, isActive, classifierBehavior: [isActive ? owned[0].machine.id : undefined] },
+        owned.map((m) => machineXmi(m, 'ownedBehavior')))];
+    }),
+    ...notesXmi(diagramView),
+  ]);
 }

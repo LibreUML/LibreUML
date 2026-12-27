@@ -6,14 +6,10 @@
 import type { DiagramView, IRRelation, SemanticModel } from '../core/domain/vfs/vfs.types';
 import { deploymentSubtree } from '../store/deploymentModelOps';
 import { referencedElements } from './xmi/referencedElements';
-import { esc, xmiId, xmiHeader, xmiFooter, downloadXml } from './xmi/xmiHelpers';
+import { lineXmi } from './xmi/classifiers';
+import { notesXmi, packaged, uml, xmiDocument, type XmiElement } from './xmi/tree';
 
 const LINE_KINDS = new Set(['REALIZATION', 'USAGE', 'DEPENDENCY']);
-
-function ends(relation: IRRelation): string {
-  const name = relation.name ? ` name="${esc(relation.name)}"` : '';
-  return `xmi:id="${xmiId(relation.id)}"${name} client="${xmiId(relation.sourceId)}" supplier="${xmiId(relation.targetId)}"`;
-}
 
 export function buildComponentDiagramXmi(
   model: SemanticModel,
@@ -36,38 +32,20 @@ export function buildComponentDiagramXmi(
   // A realization of an interface belongs to the component that provides it.
   const provides = (r: IRRelation) => r.kind === 'REALIZATION' && !!model.interfaces[r.targetId];
 
-  const componentXml = (id: string, indent: string): string[] => {
-    const component = model.components![id];
-    const inside = [
-      ...lines.filter((r) => r.sourceId === id && provides(r)).map((r) =>
-        `${indent}  <interfaceRealization xmi:type="uml:InterfaceRealization" ${ends(r)} contract="${xmiId(r.targetId)}"/>`),
-      ...[...components]
-        .filter((child) => model.components![child].parentComponentId === id)
-        .flatMap((child) => componentXml(child, `${indent}  `)),
-    ];
-    const open = `${indent}<packagedElement xmi:type="uml:Component" xmi:id="${xmiId(id)}" name="${esc(component.name)}"`;
-    return inside.length === 0 ? [`${open}/>`] : [`${open}>`, ...inside, `${indent}</packagedElement>`];
-  };
-
-  const xml = xmiHeader(model.id, diagramName);
-  xml.push(...interfaces.primitives, ...interfaces.elements);
+  const componentXmi = (id: string): XmiElement => packaged('Component', id, { name: model.components![id].name }, [
+    ...lines.filter((r) => r.sourceId === id && provides(r)).map((r) => uml('interfaceRealization', 'InterfaceRealization', r.id,
+      { name: r.name, client: [id], supplier: [r.targetId], contract: [r.targetId] })),
+    ...[...components].filter((child) => model.components![child].parentComponentId === id).map(componentXmi),
+  ]);
   // A part whose whole is not in the file stands at the top.
-  for (const id of components) {
+  const atTop = [...components].filter((id) => {
     const parent = model.components![id].parentComponentId;
-    if (!parent || !components.has(parent)) xml.push(...componentXml(id, '  '));
-  }
-  for (const r of lines.filter((line) => !provides(line))) {
-    const type = r.kind === 'USAGE' ? 'Usage' : 'Dependency';
-    xml.push(`  <packagedElement xmi:type="uml:${type}" ${ends(r)}/>`);
-  }
-  xml.push(...xmiFooter());
-  return xml.join('\n');
-}
-
-export function downloadComponentDiagramXmi(
-  model: SemanticModel,
-  diagramView: DiagramView | null,
-  diagramName: string,
-): void {
-  downloadXml(buildComponentDiagramXmi(model, diagramView, diagramName), diagramName);
+    return !parent || !components.has(parent);
+  });
+  return xmiDocument(model.id, diagramName, [
+    ...interfaces.types, ...interfaces.elements,
+    ...atTop.map(componentXmi),
+    ...lines.filter((r) => !provides(r)).map(lineXmi),
+    ...notesXmi(diagramView),
+  ]);
 }

@@ -5,9 +5,8 @@
  */
 import type { DiagramView, IRObjectInstance, IRRelation, SemanticModel } from '../core/domain/vfs/vfs.types';
 import { lineageOf, slotAttributes } from '../store/objectModelOps';
-import { semanticModelToDomainEdges, semanticModelToDomainNodes } from './vfsExport.service';
-import { XmiConverterService } from './xmiConverter.service';
-import { downloadXml, esc } from './xmi/xmiHelpers';
+import { associationEnd, classifierOf, classifierXmi, isInner, lineXmi, Types } from './xmi/classifiers';
+import { notesXmi, packaged, uml, xmiDocument, type XmiElement } from './xmi/tree';
 
 const ASSOCIATIONS = new Set(['ASSOCIATION', 'AGGREGATION', 'COMPOSITION']);
 
@@ -31,41 +30,22 @@ function associationFor(model: SemanticModel, link: IRRelation): Link['of'] {
   return undefined;
 }
 
-function objectXml(model: SemanticModel, object: IRObjectInstance): string[] {
-  const id = esc(object.id);
-  const classifier = object.classifierId ? ` classifier="${esc(object.classifierId)}"` : '';
-  const open = `    <packagedElement xmi:type="uml:InstanceSpecification" xmi:id="${id}" name="${esc(object.name)}"${classifier}`;
-  const slots = slotAttributes(model, object.classifierId)
-    .filter((a) => object.slots[a.id])
-    .flatMap((a) => {
-      const slot = `${id}_${esc(a.id)}`;
-      return [
-        `      <slot xmi:type="uml:Slot" xmi:id="${slot}" definingFeature="${esc(a.id)}">`,
-        `        <value xmi:type="uml:LiteralString" xmi:id="${slot}_value" value="${esc(object.slots[a.id])}"/>`,
-        `      </slot>`,
-      ];
-    });
-  return slots.length === 0 ? [`${open}/>`] : [`${open}>`, ...slots, `    </packagedElement>`];
+function objectXmi(model: SemanticModel, object: IRObjectInstance): XmiElement {
+  return packaged('InstanceSpecification', object.id, { name: object.name, classifier: [object.classifierId] },
+    slotAttributes(model, object.classifierId).filter((a) => object.slots[a.id]).map((a) => {
+      const slot = `${object.id}_${a.id}`;
+      return uml('slot', 'Slot', slot, { definingFeature: [a.id] },
+        [uml('value', 'LiteralString', `${slot}_value`, { value: object.slots[a.id] })]);
+    }));
 }
 
-function linkXml(model: SemanticModel, { link, of }: Link): string[] {
-  const id = esc(link.id);
-  if (!of) {
-    // A slot needs an end to fill, so a link with no association cannot be written.
-    const names = [link.sourceId, link.targetId].map((o) => esc(model.objectInstances![o].name).replace(/-+/g, '-'));
-    return [`    <!-- Link ${names.join(' / ')} left out: no association of their classes allows it. -->`];
-  }
-  const end = (side: 'Source' | 'Target', objectId: string) => [
-    `      <slot xmi:type="uml:Slot" xmi:id="${id}_${side}" definingFeature="${esc(of.association.id)}_end${side}">`,
-    `        <value xmi:type="uml:InstanceValue" xmi:id="${id}_${side}_value" instance="${esc(objectId)}"/>`,
-    `      </slot>`,
-  ];
-  return [
-    `    <packagedElement xmi:type="uml:InstanceSpecification" xmi:id="${id}" classifier="${esc(of.association.id)}">`,
-    ...end('Source', of.atSource),
-    ...end('Target', of.atTarget),
-    `    </packagedElement>`,
-  ];
+/** A slot needs an end to fill, so a link no association allows is only a dependency between the objects. */
+function linkXmi({ link, of }: Link): XmiElement {
+  if (!of) return packaged('Dependency', link.id, { name: link.name, client: [link.sourceId], supplier: [link.targetId] });
+  return packaged('InstanceSpecification', link.id, { name: link.name, classifier: [of.association.id] },
+    ([['Source', of.atSource], ['Target', of.atTarget]] as const).map(([side, objectId]) =>
+      uml('slot', 'Slot', `${link.id}_${side}`, { definingFeature: [associationEnd(of.association.id, side)] },
+        [uml('value', 'InstanceValue', `${link.id}_${side}_value`, { instance: [objectId] })])));
 }
 
 export function buildObjectDiagramXmi(
@@ -81,22 +61,15 @@ export function buildObjectDiagramXmi(
 
   const classes = new Set(objects.flatMap((o) => (o.classifierId ? lineageOf(model, o.classifierId) : [])));
   const used = new Set(links.flatMap((l) => (l.of ? [l.of.association.id] : [])));
-  const { nodes } = semanticModelToDomainNodes(model, classes);
-  const edges = semanticModelToDomainEdges(model, classes)
-    .filter((e) => !['ASSOCIATION', 'AGGREGATION', 'COMPOSITION'].includes(e.type) || used.has(e.id));
-
-  const instances = [
-    ...objects.flatMap((o) => objectXml(model, o)),
-    ...links.flatMap((l) => linkXml(model, l)),
+  const classifiers = [...classes].flatMap((id) => classifierOf(model, id) ?? []);
+  const types = new Types(model, classes);
+  const relations = Object.values(model.relations).filter((r) => classes.has(r.sourceId) && classes.has(r.targetId)
+    && (!ASSOCIATIONS.has(r.kind) || used.has(r.id)));
+  const content = [
+    ...classifiers.map((c) => classifierXmi(model, c, types, relations.filter((r) => r.sourceId === c.id && isInner(model, r)))),
+    ...relations.filter((r) => !isInner(model, r)).map(lineXmi),
+    ...objects.map((o) => objectXmi(model, o)),
+    ...links.map(linkXmi),
   ];
-  return XmiConverterService.exportToXmi(model.id, diagramName, nodes, edges)
-    .replace('  </uml:Model>', () => [...instances, '  </uml:Model>'].join('\n'));
-}
-
-export function downloadObjectDiagramXmi(
-  model: SemanticModel,
-  diagramView: DiagramView | null,
-  diagramName: string,
-): void {
-  downloadXml(buildObjectDiagramXmi(model, diagramView, diagramName), diagramName);
+  return xmiDocument(model.id, diagramName, [...types.elements(), ...content, ...notesXmi(diagramView)]);
 }

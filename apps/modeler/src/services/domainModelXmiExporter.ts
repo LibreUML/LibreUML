@@ -1,116 +1,34 @@
 /**
- * Domain Model Diagram XMI 2.1 / UML 2.5.1 exporter.
- *
- * Serialization conventions:
- *  - IRDomainEntity → uml:Class with ownedAttribute entries (no type)
- *  - IRRelation { kind:'ASSOCIATION' } → uml:Association with memberEnd + ownedEnd
- *  - Only elements present in the DiagramView are exported
+ * Domain model to XMI 2.1 / UML 2.5: each concept is a class with untyped
+ * attributes, joined by associations. The classes that implement the concepts
+ * travel in a package of their own, each traced to its concept.
  */
-
-import type { SemanticModel, IRRelation } from '../core/domain/vfs/vfs.types';
-import type { DiagramView } from '../core/domain/vfs/vfs.types';
-import { esc, xmiId, xmiHeader, xmiFooter, downloadXml } from './xmi/xmiHelpers';
+import type { DiagramView, SemanticModel } from '../core/domain/vfs/vfs.types';
+import { isInner, lineXmi } from './xmi/classifiers';
 import { referencedElements, traceXmi } from './xmi/referencedElements';
+import { notesXmi, packaged, uml, xmiDocument } from './xmi/tree';
 
-function serializeDomainEntity(
-  entityId: string,
-  name: string,
-  attributes: Array<{ id: string; name: string }>,
-): string {
-  const open = `  <packagedElement xmi:type="uml:Class" xmi:id="${xmiId(entityId)}" name="${esc(name)}"`;
-  if (attributes.length === 0) return `${open}/>`;
-
-  const attrLines = attributes.map(
-    (a) =>
-      `    <ownedAttribute xmi:id="${xmiId(a.id)}" name="${esc(a.name)}"/>`,
-  );
-  return `${open}>\n${attrLines.join('\n')}\n  </packagedElement>`;
-}
-
-function serializeAssociation(rel: IRRelation): string {
-  const mulSrc = rel.sourceEnd?.multiplicity
-    ? ` lower="${rel.sourceEnd.multiplicity.split('..')[0]}" upper="${rel.sourceEnd.multiplicity.split('..').pop()}"`
-    : '';
-  const mulTgt = rel.targetEnd?.multiplicity
-    ? ` lower="${rel.targetEnd.multiplicity.split('..')[0]}" upper="${rel.targetEnd.multiplicity.split('..').pop()}"`
-    : '';
-
-  const srcEndId = `${xmiId(rel.id)}_src`;
-  const tgtEndId = `${xmiId(rel.id)}_tgt`;
-
-  return [
-    `  <packagedElement xmi:type="uml:Association" xmi:id="${xmiId(rel.id)}"${rel.name ? ` name="${esc(rel.name)}"` : ''}>`,
-    `    <memberEnd xmi:idref="${srcEndId}"/>`,
-    `    <memberEnd xmi:idref="${tgtEndId}"/>`,
-    `    <ownedEnd xmi:id="${srcEndId}" type="${xmiId(rel.sourceId)}"${mulSrc}/>`,
-    `    <ownedEnd xmi:id="${tgtEndId}" type="${xmiId(rel.targetId)}"${mulTgt}/>`,
-    `  </packagedElement>`,
-  ].join('\n');
-}
-
-export function buildDomainModelXmi(
-  model: SemanticModel,
-  diagramView: DiagramView | null,
-  diagramName: string,
-): string {
-  const visibleEntityIds = new Set(
-    (diagramView?.nodes ?? [])
-      .map((vn) => vn.elementId)
-      .filter(Boolean),
-  );
-
-  const entities = Object.values(model.domainEntities ?? {}).filter(
-    (e) => visibleEntityIds.has(e.id),
-  );
-
-  const visibleRelationIds = new Set(
-    (diagramView?.edges ?? []).map((ve) => ve.relationId),
-  );
-
-  const associations = Object.values(model.relations).filter(
-    (r) =>
-      r.kind === 'ASSOCIATION' &&
-      visibleRelationIds.has(r.id) &&
-      visibleEntityIds.has(r.sourceId) &&
-      visibleEntityIds.has(r.targetId),
-  );
-
-  const lines: string[] = xmiHeader(model.id, diagramName);
-
-  for (const entity of entities) {
-    const attrs = entity.attributeIds
-      .map((id) => model.domainAttributes?.[id])
-      .filter((a): a is NonNullable<typeof a> => !!a)
-      .map((a) => ({ id: a.id, name: a.name }));
-    lines.push(serializeDomainEntity(entity.id, entity.name, attrs));
-  }
-
-  for (const assoc of associations) {
-    lines.push(serializeAssociation(assoc));
-  }
+export function buildDomainModelXmi(model: SemanticModel, diagramView: DiagramView | null, diagramName: string): string {
+  const drawn = new Set((diagramView?.nodes ?? []).map((vn) => vn.elementId));
+  const entities = Object.values(model.domainEntities ?? {}).filter((e) => drawn.has(e.id));
+  const lines = new Set((diagramView?.edges ?? []).map((ve) => ve.relationId));
+  const relations = Object.values(model.relations).filter((r) => lines.has(r.id) && drawn.has(r.sourceId) && drawn.has(r.targetId));
 
   // The classes that implement the concepts share their names, so they sit in a
   // package of their own.
   const linked = entities.filter((e) => e.classId && model.classes[e.classId]);
   const classes = referencedElements(model, linked.map((e) => e.classId));
-  if (linked.length > 0) {
-    lines.push(
-      ...classes.primitives,
-      `  <packagedElement xmi:type="uml:Package" xmi:id="design_${xmiId(model.id)}" name="design">`,
-      ...classes.elements,
-      `  </packagedElement>`,
-      ...linked.map((e) => traceXmi(e.classId!, e.id)),
-    );
-  }
-
-  lines.push(...xmiFooter());
-  return lines.join('\n');
-}
-
-export function downloadDomainModelXmi(
-  model: SemanticModel,
-  diagramView: DiagramView | null,
-  diagramName: string,
-): void {
-  downloadXml(buildDomainModelXmi(model, diagramView, diagramName), diagramName);
+  return xmiDocument(model.id, diagramName, [
+    ...classes.types,
+    ...entities.map((entity) => packaged('Class', entity.id, { name: entity.name }, [
+      ...relations.filter((r) => r.sourceId === entity.id && r.kind === 'GENERALIZATION')
+        .map((r) => uml('generalization', 'Generalization', r.id, { general: [r.targetId] })),
+      ...entity.attributeIds.flatMap((id) => model.domainAttributes?.[id] ?? [])
+        .map((a) => uml('ownedAttribute', 'Property', a.id, { name: a.name })),
+    ])),
+    ...relations.filter((r) => !isInner(model, r)).map(lineXmi),
+    linked.length > 0 && packaged('Package', `design_${model.id}`, { name: 'design' }, classes.elements),
+    ...linked.map((e) => traceXmi(e.classId!, e.id)),
+    ...notesXmi(diagramView),
+  ]);
 }

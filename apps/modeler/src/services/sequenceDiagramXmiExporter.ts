@@ -1,49 +1,24 @@
 /**
- * Sequence Diagram XMI 2.1 / UML 2.5.1 exporter.
+ * Sequence diagram to XMI 2.1 / UML 2.5 (§17): one interaction.
  *
- * Maps the diagram to a single `uml:Interaction` packagedElement containing:
- *  - uml:Lifeline (one per IRLifeline, `represents` → the represented classifier)
- *  - uml:Message (messageSort from MessageKind; found/lost via messageKind)
- *  - uml:MessageOccurrenceSpecification fragments for the message ends
- *  - uml:CombinedFragment (interactionOperator + guarded uml:InteractionOperand,
- *    with its gates serialized as cfragmentGate)
- *  - uml:StateInvariant fragments
- *  - uml:InteractionUse fragments (refersTo the referenced interaction)
- *  - uml:Continuation fragments (named jump points spanning lifelines, C3)
- *  - uml:Coregion → a single-lifeline `par` CombinedFragment (the standard
- *    UML 2.5 shorthand the `[ ]` notation abbreviates, C4)
- *  - uml:PartDecomposition fragments + Lifeline.decomposedAs (C5)
- *  - uml:GeneralOrdering edges between two message occurrences (C6)
- *  - uml:DurationConstraint / uml:TimeConstraint ownedRules over occurrences (C1/C2)
- *  - per-message guards folded into the message name as `[guard] name` (C8)
- *
- * Only elements whose lifelines are present in the DiagramView are exported.
+ *  - A lifeline represents a part of the interaction, typed by the class,
+ *    interface or actor it stands for (or that of the object it stands for).
+ *  - A message has an occurrence at each end that is on a lifeline; one end
+ *    alone is what makes it found or lost.
+ *  - What happens is a list of fragments in order. A block holds, in each
+ *    operand, the occurrences and blocks that are inside it.
+ *  - An activation is an execution between two occurrences; a coregion is a
+ *    `par` of one lifeline, which is what its brackets abbreviate.
+ *  - A guard on one message has no place in UML: it goes in the name, as drawn.
+ *  - An interaction drawn in another diagram travels as an empty one, by name.
  */
-
 import type {
-  SemanticModel,
-  DiagramView,
-  IRLifeline,
-  IRMessage,
-  IRInteractionFragment,
-  IRStateInvariant,
-  IRInteractionUse,
-  IRGate,
-  IRContinuation,
-  IRCoregion,
-  IRGeneralOrdering,
-  IRTimeConstraint,
-  MessageKind,
-  FragmentKind,
+  DiagramView, IRInteractionFragment, IRLifeline, IRMessage, IRTimeConstraint, MessageKind, SemanticModel,
 } from '../core/domain/vfs/vfs.types';
-import { esc, xmiId, xmiHeader, xmiFooter, downloadXml } from './xmi/xmiHelpers';
-import { ownerOfOperation, referencedElements } from './xmi/referencedElements';
+import { fragmentParents, messagesOf } from '../core/domain/vfs/fragmentNesting';
 import { lifelineSubject } from '../core/domain/vfs/lifelineSubjects';
-
-/** XMI id of a lifeline's PartDecomposition fragment (C5). */
-function partDecompositionId(lifelineId: string): string {
-  return `decomp_${xmiId(lifelineId)}`;
-}
+import { ownerOfOperation, referencedElements } from './xmi/referencedElements';
+import { comment, notesXmi, opaque, packaged, uml, xmiDocument, type XmiElement } from './xmi/tree';
 
 const MESSAGE_SORT: Record<MessageKind, string> = {
   SYNC: 'synchCall',
@@ -53,392 +28,256 @@ const MESSAGE_SORT: Record<MessageKind, string> = {
   DESTROY: 'deleteMessage',
 };
 
-function interactionOperator(kind: FragmentKind): string {
-  return kind.toLowerCase();
+/** Something of the interaction, at its place in time. */
+interface Moment {
+  at: number;
+  xmi: XmiElement;
+  /** The lifeline of a message end, for the coregion that may cover it. */
+  lifelineId?: string;
 }
 
-// ─── Serializers ──────────────────────────────────────────────────────────────
-
-const lifelineName = (ll: IRLifeline) => ll.alias || ll.name || 'lifeline';
-
-/**
- * A lifeline represents a part, not a type: the interaction owns a property of
- * the class (or actor) for each lifeline that stands for one, or for an object
- * of it.
- */
-const partId = (ll: IRLifeline) => `part_${xmiId(ll.id)}`;
-
-function serializePart(ll: IRLifeline, typeId: string): string {
-  return `    <ownedAttribute xmi:type="uml:Property" xmi:id="${partId(ll)}" name="${esc(lifelineName(ll))}" type="${xmiId(typeId)}"/>`;
-}
-
-function serializeLifeline(ll: IRLifeline, typed: boolean): string {
-  const name = lifelineName(ll);
-  const represents = typed ? ` represents="${partId(ll)}"` : '';
-  // C5: a decomposed lifeline points at its PartDecomposition fragment.
-  const decomposed = ll.decomposedAs ? ` decomposedAs="${partDecompositionId(ll.id)}"` : '';
-  return `    <lifeline xmi:id="${xmiId(ll.id)}" name="${esc(name)}"${represents}${decomposed}/>`;
-}
-
-/** Message ends → ids of the occurrence specs (or gate ids) plus the MOS fragments to emit. */
-function messageEnds(msg: IRMessage): {
-  sendEvent?: string;
-  receiveEvent?: string;
-  occurrences: string[];
-} {
-  const occurrences: string[] = [];
-  let sendEvent: string | undefined;
-  let receiveEvent: string | undefined;
-
-  // Send end: omitted for found messages; a gate id when gate-attached.
-  if (!msg.isFound) {
-    if (msg.sourceGateId) {
-      sendEvent = xmiId(msg.sourceGateId);
-    } else if (msg.sourceLifelineId) {
-      sendEvent = `${xmiId(msg.id)}_send`;
-      occurrences.push(
-        `    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="${sendEvent}" covered="${xmiId(msg.sourceLifelineId)}" message="${xmiId(msg.id)}"/>`,
-      );
-    }
+/** `f(a, b), c` as its arguments. */
+function splitArguments(text: string | undefined): string[] {
+  const parts = [''];
+  let depth = 0;
+  for (const char of text ?? '') {
+    if (char === ',' && depth === 0) { parts.push(''); continue; }
+    if ('([{<'.includes(char)) depth += 1;
+    if (')]}>'.includes(char)) depth -= 1;
+    parts[parts.length - 1] += char;
   }
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
 
-  // Receive end: omitted for lost messages; a gate id when gate-attached.
-  if (!msg.isLost) {
-    if (msg.targetGateId) {
-      receiveEvent = xmiId(msg.targetGateId);
-    } else if (msg.targetLifelineId) {
-      receiveEvent = `${xmiId(msg.id)}_recv`;
-      occurrences.push(
-        `    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="${receiveEvent}" covered="${xmiId(msg.targetLifelineId)}" message="${xmiId(msg.id)}"/>`,
-      );
-    }
+/** The operand each thing that happens is in: the innermost one that holds its message. */
+function operandIndex(fragments: IRInteractionFragment[]) {
+  const parentOf = fragmentParents(fragments);
+  const depth = (id: string): number => {
+    const seen = new Set<string>();
+    for (let at = parentOf.get(id); at && !seen.has(at); at = parentOf.get(at)) seen.add(at);
+    return seen.size;
+  };
+  const ofMessage = new Map<string, string>();
+  for (const f of [...fragments].sort((a, b) => depth(a.id) - depth(b.id))) {
+    for (const op of f.operands) for (const id of op.messageIds) ofMessage.set(id, op.id);
   }
-
-  return { sendEvent, receiveEvent, occurrences };
-}
-
-function serializeMessage(msg: IRMessage, sendEvent?: string, receiveEvent?: string, signature?: string): string {
-  const messageKind = msg.isFound ? 'found' : msg.isLost ? 'lost' : 'complete';
-  // C8: a per-message guard has no home on the UML Message metaclass, so we fold
-  // it into the name as `[guard] name` — matching the on-canvas label so the
-  // condition survives a round-trip into EA/StarUML.
-  const guard = msg.guard?.trim();
-  const baseName = msg.name || '';
-  const name = guard ? `[${guard}]${baseName ? ` ${baseName}` : ''}` : baseName;
-  const attrs = [
-    `xmi:type="uml:Message"`,
-    `xmi:id="${xmiId(msg.id)}"`,
-    `name="${esc(name)}"`,
-    `messageSort="${MESSAGE_SORT[msg.messageKind]}"`,
-    `messageKind="${messageKind}"`,
-    sendEvent ? `sendEvent="${sendEvent}"` : '',
-    receiveEvent ? `receiveEvent="${receiveEvent}"` : '',
-    signature ? `signature="${xmiId(signature)}"` : '',
-  ].filter(Boolean).join(' ');
-  return `    <message ${attrs}/>`;
-}
-
-function serializeCombinedFragment(
-  frag: IRInteractionFragment,
-  gates: IRGate[],
-  coveredInScope: (id: string) => boolean,
-  messageIdByName?: Map<string, string>,
-): string {
-  const covered = frag.coveredLifelineIds.filter(coveredInScope).map(xmiId).join(' ');
-
-  // UML 2.5: IGNORE/CONSIDER carry a message set → ConsiderIgnoreFragment.
-  // `message` references the matching Messages by name; the literal set is also
-  // kept as an ownedComment so it survives a round-trip even when a name doesn't
-  // resolve to a message in this diagram.
-  const isConsiderIgnore =
-    (frag.fragmentKind === 'IGNORE' || frag.fragmentKind === 'CONSIDER') &&
-    !!frag.messageSet?.length;
-  const xmiType = isConsiderIgnore ? 'uml:ConsiderIgnoreFragment' : 'uml:CombinedFragment';
-  const messageRefs = isConsiderIgnore
-    ? (frag.messageSet ?? [])
-        .map((name) => messageIdByName?.get(name))
-        .filter((id): id is string => !!id)
-    : [];
-
-  const openAttrs = [
-    `xmi:type="${xmiType}"`,
-    `xmi:id="${xmiId(frag.id)}"`,
-    `interactionOperator="${interactionOperator(frag.fragmentKind)}"`,
-    covered ? `covered="${covered}"` : '',
-    messageRefs.length ? `message="${messageRefs.join(' ')}"` : '',
-  ].filter(Boolean).join(' ');
-  const open = `    <fragment ${openAttrs}>`;
-  const lines: string[] = [open];
-
-  if (isConsiderIgnore) {
-    lines.push(
-      `      <ownedComment xmi:type="uml:Comment" xmi:id="${xmiId(frag.id)}_set">`,
-      `        <body>{${esc((frag.messageSet ?? []).join(', '))}}</body>`,
-      `      </ownedComment>`,
-    );
+  const ofFragment = new Map<string, string>();
+  for (const f of fragments) {
+    const operands = fragments.find((p) => p.id === parentOf.get(f.id))?.operands;
+    if (!operands) continue;
+    const own = new Set(messagesOf(f));
+    const holder = operands.find((op) => op.fragmentIds.includes(f.id)) ?? operands.find((op) => op.messageIds.some((id) => own.has(id)));
+    ofFragment.set(f.id, (holder ?? operands[0]).id);
   }
-
-  for (const gate of gates) {
-    lines.push(`      <cfragmentGate xmi:id="${xmiId(gate.id)}" name="${esc(gate.name || '')}"/>`);
-  }
-
-  for (const op of frag.operands) {
-    if (op.guard && op.guard.trim()) {
-      lines.push(
-        `      <operand xmi:type="uml:InteractionOperand" xmi:id="${xmiId(op.id)}">`,
-        `        <guard xmi:type="uml:InteractionConstraint" xmi:id="${xmiId(op.id)}_g">`,
-        `          <specification xmi:type="uml:OpaqueExpression" xmi:id="${xmiId(op.id)}_spec">`,
-        `            <body>${esc(op.guard)}</body>`,
-        `          </specification>`,
-        `        </guard>`,
-        `      </operand>`,
-      );
-    } else {
-      lines.push(`      <operand xmi:type="uml:InteractionOperand" xmi:id="${xmiId(op.id)}"/>`);
-    }
-  }
-
-  lines.push(`    </fragment>`);
-  return lines.join('\n');
+  return { ofMessage, ofFragment };
 }
 
-function serializeStateInvariant(si: IRStateInvariant): string {
-  return [
-    `    <fragment xmi:type="uml:StateInvariant" xmi:id="${xmiId(si.id)}" covered="${xmiId(si.lifelineId)}">`,
-    `      <invariant xmi:type="uml:Constraint" xmi:id="${xmiId(si.id)}_inv">`,
-    `        <specification xmi:type="uml:OpaqueExpression" xmi:id="${xmiId(si.id)}_spec">`,
-    `          <body>${esc(si.constraint || '')}</body>`,
-    `        </specification>`,
-    `      </invariant>`,
-    `    </fragment>`,
-  ].join('\n');
-}
+export function buildSequenceDiagramXmi(model: SemanticModel, diagramView: DiagramView | null, diagramName: string): string {
+  const drawn = diagramView ? new Set(diagramView.nodes.map((vn) => vn.elementId)) : null;
+  const xOf = new Map((diagramView?.nodes ?? []).map((vn) => [vn.elementId, vn.x]));
+  const lifelines = Object.values(model.lifelines ?? {})
+    .filter((ll) => !drawn || drawn.has(ll.id))
+    .sort((a, b) => (xOf.get(a.id) ?? 0) - (xOf.get(b.id) ?? 0));
+  const shown = new Set(lifelines.map((ll) => ll.id));
+  const all = <T>(of: Record<string, T> | undefined) => Object.values(of ?? {});
+  const covering = <T extends { coveredLifelineIds: string[] }>(of: Record<string, T> | undefined) =>
+    all(of).filter((e) => e.coveredLifelineIds.some((id) => shown.has(id)));
+  const covered = (ids: string[]) => ids.filter((id) => shown.has(id));
 
-function serializeInteractionUse(use: IRInteractionUse, coveredInScope: (id: string) => boolean): string {
-  const covered = use.coveredLifelineIds.filter(coveredInScope).map(xmiId).join(' ');
-  const attrs = [
-    `xmi:type="uml:InteractionUse"`,
-    `xmi:id="${xmiId(use.id)}"`,
-    `name="${esc(use.referencedName || use.name || 'ref')}"`,
-    covered ? `covered="${covered}"` : '',
-    use.referencedDiagramId ? `refersTo="${xmiId(use.referencedDiagramId)}"` : '',
-  ].filter(Boolean).join(' ');
-  return `    <fragment ${attrs}/>`;
-}
-
-/** C3: named continuation point spanning one or more lifelines. */
-function serializeContinuation(cont: IRContinuation, coveredInScope: (id: string) => boolean): string {
-  const covered = cont.coveredLifelineIds.filter(coveredInScope).map(xmiId).join(' ');
-  const attrs = [
-    `xmi:type="uml:Continuation"`,
-    `xmi:id="${xmiId(cont.id)}"`,
-    `name="${esc(cont.name || 'continuation')}"`,
-    covered ? `covered="${covered}"` : '',
-  ].filter(Boolean).join(' ');
-  return `    <fragment ${attrs}/>`;
-}
-
-/**
- * C4: a coregion is the UML 2.5 shorthand for a `par` CombinedFragment covering
- * a single lifeline, so we serialize it as exactly that for round-trip fidelity.
- */
-function serializeCoregion(co: IRCoregion): string {
-  return [
-    `    <fragment xmi:type="uml:CombinedFragment" xmi:id="${xmiId(co.id)}" interactionOperator="par" covered="${xmiId(co.lifelineId)}">`,
-    `      <operand xmi:type="uml:InteractionOperand" xmi:id="${xmiId(co.id)}_op"/>`,
-    `    </fragment>`,
-  ].join('\n');
-}
-
-/** C5: the PartDecomposition fragment a decomposed lifeline refers to. */
-function serializePartDecomposition(ll: IRLifeline): string {
-  const name = ll.decomposedName || ll.alias || ll.name || 'decomposition';
-  const refersTo = ll.decomposedAs ? ` refersTo="${xmiId(ll.decomposedAs)}"` : '';
-  return `    <fragment xmi:type="uml:PartDecomposition" xmi:id="${partDecompositionId(ll.id)}" name="${esc(name)}"${refersTo}/>`;
-}
-
-/**
- * C6: a GeneralOrdering edge between two message occurrences. `before`/`after`
- * reference the occurrence-spec ids resolved from the message ends; callers pass
- * `undefined` when either occurrence is out of scope so the order is skipped.
- */
-function serializeGeneralOrdering(go: IRGeneralOrdering, before: string, after: string): string {
-  return `    <generalOrdering xmi:type="uml:GeneralOrdering" xmi:id="${xmiId(go.id)}" before="${before}" after="${after}"/>`;
-}
-
-/**
- * C1/C2: a timing constraint. DURATION → DurationConstraint over the two anchor
- * occurrences; TIME → TimeConstraint over the single anchor. The expression is
- * carried in an OpaqueExpression specification.
- */
-function serializeTimeConstraint(tc: IRTimeConstraint, constrained: string[]): string {
-  const umlType = tc.constraintKind === 'DURATION' ? 'uml:DurationConstraint' : 'uml:TimeConstraint';
-  return [
-    `    <ownedRule xmi:type="${umlType}" xmi:id="${xmiId(tc.id)}" constrainedElement="${constrained.join(' ')}">`,
-    `      <specification xmi:type="uml:OpaqueExpression" xmi:id="${xmiId(tc.id)}_spec">`,
-    `        <body>${esc(tc.expression || '')}</body>`,
-    `      </specification>`,
-    `    </ownedRule>`,
-  ].join('\n');
-}
-
-// ─── Entry point ──────────────────────────────────────────────────────────────
-
-export function buildSequenceDiagramXmi(
-  model: SemanticModel,
-  diagramView: DiagramView | null,
-  diagramName: string,
-): string {
-  // In-scope lifelines = those present in the diagram view (or all if no view).
-  const viewLifelineIds = diagramView
-    ? new Set(diagramView.nodes.map((vn) => vn.elementId).filter(Boolean))
-    : null;
-  const inScope = (id: string) => !id ? false : (!viewLifelineIds || viewLifelineIds.has(id));
-
-  const lifelines = Object.values(model.lifelines ?? {}).filter((ll) => inScope(ll.id));
-  const lifelineIds = new Set(lifelines.map((ll) => ll.id));
-
-  // A message is in scope when each of its real-lifeline ends is in scope.
-  const messages = Object.values(model.messages ?? {})
-    .filter((m) => {
-      const srcOk = m.isFound || m.sourceGateId ? true : lifelineIds.has(m.sourceLifelineId);
-      const tgtOk = m.isLost || m.targetGateId ? true : lifelineIds.has(m.targetLifelineId);
-      return srcOk && tgtOk;
-    })
+  // Every end that is on a lifeline needs it to be here.
+  const messages = all(model.messages)
+    .filter((m) => (m.isFound || m.sourceGateId || shown.has(m.sourceLifelineId)) && (m.isLost || m.targetGateId || shown.has(m.targetLifelineId)))
     .sort((a, b) => a.sequenceNumber - b.sequenceNumber);
+  const messageById = new Map(messages.map((m) => [m.id, m]));
+  const fragments = covering(model.interactionFragments);
+  const { ofMessage, ofFragment } = operandIndex(fragments);
 
-  const fragments = Object.values(model.interactionFragments ?? {}).filter((f) =>
-    f.coveredLifelineIds.some((id) => lifelineIds.has(id)),
-  );
-  const fragmentIds = new Set(fragments.map((f) => f.id));
-  const gatesByFragment = new Map<string, IRGate[]>();
-  for (const gate of Object.values(model.gates ?? {})) {
-    if (!fragmentIds.has(gate.ownerFragmentId)) continue;
-    const list = gatesByFragment.get(gate.ownerFragmentId) ?? [];
-    list.push(gate);
-    gatesByFragment.set(gate.ownerFragmentId, list);
+  /** What happens at the top of the interaction (''), and in each operand. */
+  const moments = new Map<string, Moment[]>();
+  const put = (operandId: string | undefined, moment: Moment) => {
+    const list = moments.get(operandId ?? '') ?? [];
+    list.push(moment);
+    moments.set(operandId ?? '', list);
+  };
+  /** Things placed by the message they come after: with it, unless it ends its block. */
+  const operandAfter = (sequence: number): string | undefined => {
+    const before = messages.filter((m) => m.sequenceNumber <= sequence).pop();
+    const operand = before && ofMessage.get(before.id);
+    return operand && messages.some((m) => m.sequenceNumber > sequence && ofMessage.get(m.id) === operand) ? operand : undefined;
+  };
+
+  // ── Message ends ───────────────────────────────────────────────────────────
+  const ends = new Map<string, { send?: string; receive?: string }>();
+  for (const m of messages) {
+    const occurrence = (side: 'send' | 'recv', lifelineId: string) => {
+      const type = side === 'recv' && m.messageKind === 'DESTROY' ? 'DestructionOccurrenceSpecification' : 'MessageOccurrenceSpecification';
+      const id = `${m.id}_${side}`;
+      put(ofMessage.get(m.id), {
+        at: m.sequenceNumber + (side === 'send' ? 0 : 0.1), lifelineId,
+        xmi: uml('fragment', type, id, { covered: [lifelineId], message: [m.id] }),
+      });
+      return id;
+    };
+    const end = (missing: boolean | undefined, gateId: string | undefined, lifelineId: string, side: 'send' | 'recv') => {
+      if (missing) return undefined;
+      return gateId && model.gates?.[gateId] ? gateId : shown.has(lifelineId) ? occurrence(side, lifelineId) : undefined;
+    };
+    ends.set(m.id, {
+      send: end(m.isFound, m.sourceGateId, m.sourceLifelineId, 'send'),
+      receive: end(m.isLost, m.targetGateId, m.targetLifelineId, 'recv'),
+    });
+  }
+  const endOf = (messageId: string | undefined, end: 'SEND' | 'RECEIVE' | undefined) =>
+    ends.get(messageId ?? '')?.[end === 'SEND' ? 'send' : 'receive'];
+
+  // ── Activations, between what opened them and what closed them ─────────────
+  for (const a of all(model.activations).filter((act) => shown.has(act.lifelineId))) {
+    const on = (m: IRMessage | undefined, first: 'send' | 'receive') => {
+      const own = m && {
+        send: m.sourceLifelineId === a.lifelineId ? ends.get(m.id)?.send : undefined,
+        receive: m.targetLifelineId === a.lifelineId ? ends.get(m.id)?.receive : undefined,
+      };
+      return own?.[first] ?? own?.send ?? own?.receive;
+    };
+    const opening = messageById.get(a.startMessageId);
+    const start = on(opening, 'receive');
+    if (!opening || !start) continue;
+    put(ofMessage.get(opening.id), {
+      at: opening.sequenceNumber + 0.2,
+      xmi: uml('fragment', 'BehaviorExecutionSpecification', a.id, {
+        covered: [a.lifelineId], start: [start], finish: [on(messageById.get(a.endMessageId ?? ''), 'send') ?? start],
+      }),
+    });
   }
 
-  const stateInvariants = Object.values(model.stateInvariants ?? {}).filter((si) =>
-    lifelineIds.has(si.lifelineId),
-  );
-  const interactionUses = Object.values(model.interactionUses ?? {}).filter((u) =>
-    u.coveredLifelineIds.some((id) => lifelineIds.has(id)),
-  );
-  const continuations = Object.values(model.continuations ?? {}).filter((c) =>
-    c.coveredLifelineIds.some((id) => lifelineIds.has(id)),
-  );
-  const coregions = Object.values(model.coregions ?? {}).filter((c) =>
-    lifelineIds.has(c.lifelineId),
-  );
-  const decomposedLifelines = lifelines.filter((ll) => !!ll.decomposedAs);
+  // ── Marks on the lifelines ─────────────────────────────────────────────────
+  for (const si of all(model.stateInvariants).filter((s) => shown.has(s.lifelineId))) {
+    put(operandAfter(si.afterSequenceNumber), {
+      at: si.afterSequenceNumber + 0.5,
+      xmi: uml('fragment', 'StateInvariant', si.id, { covered: [si.lifelineId] }, [
+        uml('invariant', 'Constraint', `${si.id}_inv`, {}, [opaque('specification', `${si.id}_spec`, si.constraint || '')]),
+      ]),
+    });
+  }
+  /** Interactions of other diagrams, by the id of the diagram. */
+  const elsewhere = new Map<string, string>();
+  const interactionOf = (diagramId: string | undefined, ownId: string, name: string) => {
+    const id = `interaction_${diagramId || ownId}`;
+    if (!elsewhere.has(id)) elsewhere.set(id, name);
+    return id;
+  };
+  for (const use of covering(model.interactionUses)) {
+    const name = use.referencedName || use.name || 'ref';
+    put(operandAfter(use.afterSequenceNumber), {
+      at: use.afterSequenceNumber + 0.5,
+      xmi: uml('fragment', 'InteractionUse', use.id, {
+        name, covered: covered(use.coveredLifelineIds), refersTo: [interactionOf(use.referencedDiagramId, use.id, name)],
+      }),
+    });
+  }
+  for (const c of covering(model.continuations)) {
+    const last = messages.filter((m) => m.sequenceNumber <= c.afterSequenceNumber).pop();
+    put(last && ofMessage.get(last.id), {
+      at: c.afterSequenceNumber + 0.5,
+      xmi: uml('fragment', 'Continuation', c.id, { name: c.name || 'continuation', covered: covered(c.coveredLifelineIds) }),
+    });
+  }
+  for (const ll of lifelines.filter((l) => l.decomposedAs)) {
+    const name = ll.decomposedName || ll.alias || ll.name || 'decomposition';
+    put(undefined, {
+      at: -1,
+      xmi: uml('fragment', 'PartDecomposition', `decomp_${ll.id}`, {
+        name, covered: [ll.id], refersTo: [interactionOf(ll.decomposedAs, ll.id, name)],
+      }),
+    });
+  }
 
+  // ── Coregions take the ends they cover, one to each operand ────────────────
+  for (const co of all(model.coregions).filter((c) => shown.has(c.lifelineId))) {
+    const inside = (m: Moment) => m.lifelineId === co.lifelineId && Math.floor(m.at) >= co.fromSequence && Math.floor(m.at) <= co.toSequence;
+    const [operandId, list] = [...moments].find(([, l]) => l.some(inside)) ?? ['', []];
+    const held = list.filter(inside);
+    if (held.length > 0) moments.set(operandId, list.filter((m) => !held.includes(m)));
+    put(operandId, {
+      at: held[0]?.at ?? co.fromSequence,
+      xmi: uml('fragment', 'CombinedFragment', co.id, { interactionOperator: 'par', covered: [co.lifelineId] },
+        (held.length ? held : [undefined]).map((m, i) => uml('operand', 'InteractionOperand', `${co.id}_op${i}`, { covered: [co.lifelineId] }, [m?.xmi]))),
+    });
+  }
+
+  // ── Blocks, from the innermost out ─────────────────────────────────────────
+  const inOrder = (operandId: string) => (moments.get(operandId) ?? []).sort((a, b) => a.at - b.at).map((m) => m.xmi);
+  const pending = new Set(fragments);
+  while (pending.size > 0) {
+    const holdsNoOther = (f: IRInteractionFragment) =>
+      ![...pending].some((o) => o !== f && f.operands.some((op) => op.id === ofFragment.get(o.id)));
+    const f = [...pending].find(holdsNoOther) ?? [...pending][0];
+    pending.delete(f);
+    const set = f.fragmentKind === 'IGNORE' || f.fragmentKind === 'CONSIDER' ? f.messageSet ?? [] : [];
+    const own = new Set(messagesOf(f));
+    const first = messages.find((m) => own.has(m.id))?.sequenceNumber;
+    put(ofFragment.get(f.id), {
+      at: first === undefined ? Infinity : first - 0.1,
+      xmi: uml('fragment', set.length ? 'ConsiderIgnoreFragment' : 'CombinedFragment', f.id, {
+        interactionOperator: f.fragmentKind.toLowerCase(), covered: covered(f.coveredLifelineIds),
+        message: set.length ? messages.filter((m) => set.includes(m.name)).map((m) => m.id) : undefined,
+      }, [
+        // The set by name too: a message that is not drawn has nothing to point at.
+        set.length > 0 && comment(`${f.id}_set`, `{${set.join(', ')}}`),
+        ...all(model.gates).filter((g) => g.ownerFragmentId === f.id).map((g) => uml('cfragmentGate', 'Gate', g.id, { name: g.name })),
+        ...f.operands.map((op) => uml('operand', 'InteractionOperand', op.id, { covered: covered(f.coveredLifelineIds) }, [
+          ...inOrder(op.id),
+          !!op.guard?.trim() && uml('guard', 'InteractionConstraint', `${op.id}_g`, {}, [opaque('specification', `${op.id}_spec`, op.guard.trim())]),
+        ])),
+      ]),
+    });
+  }
+
+  // ── Timing: an interval between two values, which live beside the interaction ─
+  const values: XmiElement[] = [];
+  const timing = (tc: IRTimeConstraint): XmiElement | undefined => {
+    const isDuration = tc.constraintKind === 'DURATION';
+    const anchors = [endOf(tc.fromMessageId, tc.fromEnd), isDuration ? endOf(tc.toMessageId, tc.toEnd ?? 'RECEIVE') : undefined];
+    if (!anchors[0] || (isDuration && !anchors[1])) return undefined;
+    const [min, max = min] = (tc.expression || '').split('..').map((s) => s.trim());
+    const ids = [`${tc.id}_min`, ...(max === min ? [] : [`${tc.id}_max`])];
+    ids.forEach((id, i) => values.push(packaged(isDuration ? 'Duration' : 'TimeExpression', id, {}, [opaque('expr', `${id}_expr`, i ? max : min)])));
+    return uml('ownedRule', isDuration ? 'DurationConstraint' : 'TimeConstraint', tc.id, { name: tc.expression, constrainedElement: anchors }, [
+      uml('specification', isDuration ? 'DurationInterval' : 'TimeInterval', `${tc.id}_spec`, { min: [ids[0]], max: [ids[1] ?? ids[0]] }),
+    ]);
+  };
+
+  // ── Who takes part ─────────────────────────────────────────────────────────
   /** The operation a message calls, when a class or interface still declares it. */
-  const signatureOf = (msg: IRMessage) =>
-    msg.operationId && model.operations[msg.operationId] && ownerOfOperation(model, msg.operationId)
-      ? msg.operationId
-      : undefined;
-
-  /** The type of the part a lifeline stands for: an actor, a class or an interface. */
+  const ownerOfCall = (m: IRMessage) => (m.operationId && model.operations[m.operationId] ? ownerOfOperation(model, m.operationId) : undefined);
   const partType = (ll: IRLifeline): string | undefined => {
     const subject = lifelineSubject(model, ll.represents);
     return subject?.participantKind === 'ACTOR' ? ll.represents : subject?.classifier?.id;
   };
+  const nameOf = (ll: IRLifeline) => ll.alias || ll.name || 'lifeline';
+  const messageXmi = (m: IRMessage) => uml('message', 'Message', m.id, {
+    name: [m.guard?.trim() && `[${m.guard.trim()}]`, m.name].filter(Boolean).join(' '),
+    messageSort: MESSAGE_SORT[m.messageKind], sendEvent: [ends.get(m.id)?.send], receiveEvent: [ends.get(m.id)?.receive],
+    signature: [ownerOfCall(m) && m.operationId],
+  }, splitArguments(m.arguments).map((text, i) => opaque('argument', `${m.id}_arg${i}`, text)));
 
-  const referenced = referencedElements(model, [
-    ...lifelines.map(partType),
-    ...messages.map((m) => {
-      const operationId = signatureOf(m);
-      return operationId && ownerOfOperation(model, operationId);
+  const referenced = referencedElements(model, [...lifelines.map(partType), ...messages.map(ownerOfCall)]);
+  const interaction = packaged('Interaction', `interaction_${model.id}`, { name: diagramName }, [
+    ...all(model.timeConstraints).map(timing),
+    ...lifelines.filter(partType).map((ll) => uml('ownedAttribute', 'Property', `part_${ll.id}`, { name: nameOf(ll), type: [partType(ll)] })),
+    ...lifelines.map((ll) => uml('lifeline', 'Lifeline', ll.id, {
+      name: nameOf(ll), represents: [partType(ll) && `part_${ll.id}`], decomposedAs: [ll.decomposedAs && `decomp_${ll.id}`],
+    })),
+    ...inOrder(''),
+    ...all(model.generalOrderings).map((go) => {
+      const [before, after] = [endOf(go.beforeMessageId, go.beforeEnd), endOf(go.afterMessageId, go.afterEnd)];
+      return !!before && !!after && uml('generalOrdering', 'GeneralOrdering', go.id, { before: [before], after: [after] });
     }),
+    ...messages.map(messageXmi),
   ]);
-
-  const lines: string[] = xmiHeader(model.id, diagramName);
-  lines.push(...referenced.primitives, ...referenced.elements);
-  lines.push(
-    `  <packagedElement xmi:type="uml:Interaction" xmi:id="interaction_${xmiId(model.id)}" name="${esc(diagramName)}">`,
-  );
-
-  // Lifelines first, after the parts they stand for.
-  for (const ll of lifelines) {
-    const typeId = partType(ll);
-    if (typeId) lines.push(serializePart(ll, typeId));
-  }
-  for (const ll of lifelines) lines.push(serializeLifeline(ll, !!partType(ll)));
-
-  // Occurrence-spec fragments for message ends, in chronological order. The
-  // ends map lets general orderings and timing constraints reference the exact
-  // occurrence ids emitted here.
-  const messageElements: string[] = [];
-  const endsByMsg = new Map<string, { sendEvent?: string; receiveEvent?: string }>();
-  for (const msg of messages) {
-    const { sendEvent, receiveEvent, occurrences } = messageEnds(msg);
-    endsByMsg.set(msg.id, { sendEvent, receiveEvent });
-    lines.push(...occurrences);
-    const operationId = signatureOf(msg);
-    messageElements.push(serializeMessage(msg, sendEvent, receiveEvent, operationId));
-  }
-
-  /** Resolve a message-end to its occurrence-spec (or gate) id, when in scope. */
-  const occRef = (messageId: string, end: 'SEND' | 'RECEIVE'): string | undefined => {
-    const ends = endsByMsg.get(messageId);
-    if (!ends) return undefined;
-    return end === 'SEND' ? ends.sendEvent : ends.receiveEvent;
-  };
-
-  // Name → message id, for ConsiderIgnoreFragment.message references.
-  const messageIdByName = new Map<string, string>();
-  for (const msg of messages) {
-    if (msg.name) messageIdByName.set(msg.name, xmiId(msg.id));
-  }
-
-  // Combined fragments (with their gates + operands).
-  for (const frag of fragments) {
-    lines.push(serializeCombinedFragment(frag, gatesByFragment.get(frag.id) ?? [], (id) => lifelineIds.has(id), messageIdByName));
-  }
-
-  // State invariants + interaction uses.
-  for (const si of stateInvariants) lines.push(serializeStateInvariant(si));
-  for (const use of interactionUses) lines.push(serializeInteractionUse(use, (id) => lifelineIds.has(id)));
-
-  // Continuations, coregions and part-decompositions (more interaction fragments).
-  for (const cont of continuations) lines.push(serializeContinuation(cont, (id) => lifelineIds.has(id)));
-  for (const co of coregions) lines.push(serializeCoregion(co));
-  for (const ll of decomposedLifelines) lines.push(serializePartDecomposition(ll));
-
-  // General orderings — only when both occurrence ends are in scope.
-  for (const go of Object.values(model.generalOrderings ?? {})) {
-    const before = occRef(go.beforeMessageId, go.beforeEnd);
-    const after = occRef(go.afterMessageId, go.afterEnd);
-    if (before && after) lines.push(serializeGeneralOrdering(go, before, after));
-  }
-
-  // Timing constraints — DURATION needs both anchors, TIME only the first.
-  for (const tc of Object.values(model.timeConstraints ?? {})) {
-    const from = occRef(tc.fromMessageId, tc.fromEnd);
-    if (!from) continue;
-    if (tc.constraintKind === 'DURATION') {
-      const to = tc.toMessageId ? occRef(tc.toMessageId, tc.toEnd ?? 'RECEIVE') : undefined;
-      if (!to) continue;
-      lines.push(serializeTimeConstraint(tc, [from, to]));
-    } else {
-      lines.push(serializeTimeConstraint(tc, [from]));
-    }
-  }
-
-  // Messages last (they reference the occurrence specs above).
-  lines.push(...messageElements);
-
-  lines.push(`  </packagedElement>`);
-  lines.push(...xmiFooter());
-
-  return lines.join('\n');
-}
-
-export function downloadSequenceDiagramXmi(
-  model: SemanticModel,
-  diagramView: DiagramView | null,
-  diagramName: string,
-): void {
-  downloadXml(buildSequenceDiagramXmi(model, diagramView, diagramName), diagramName);
+  return xmiDocument(model.id, diagramName, [
+    ...referenced.types, ...referenced.elements, ...values, interaction,
+    ...[...elsewhere].map(([id, name]) => packaged('Interaction', id, { name })),
+    ...notesXmi(diagramView),
+  ]);
 }
