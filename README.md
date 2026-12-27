@@ -30,6 +30,7 @@ Lo que ya tiene:
 - Cross-diagram element sharing — la misma clase aparece en el Class y en el Use Case sin duplicarse
 - Generación de código Java (forward engineering)
 - Importación desde `.java` (reverse engineering)
+- Importación de Mermaid (secuencia y clases) como modelo editable
 - Cloud sync con cuenta propia
 - Soporte completo ES / EN
 

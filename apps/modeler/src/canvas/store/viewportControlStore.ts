@@ -16,6 +16,9 @@ interface ViewportControls {
 }
 
 interface ViewportControlStore extends ViewportControls {
+  /** The diagram to show whole as soon as it is drawn: one that just arrived. */
+  fileToFit: string | null;
+  fitWhenDrawn: (fileId: string | null) => void;
   register: (controls: ViewportControls) => void;
 }
 
@@ -26,5 +29,7 @@ export const useViewportControlStore = create<ViewportControlStore>((set) => ({
   zoomOut: noop,
   fitView: noop,
   panTo: noop,
+  fileToFit: null,
+  fitWhenDrawn: (fileToFit) => set({ fileToFit }),
   register: (controls) => set(controls),
 }));

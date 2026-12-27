@@ -6,6 +6,7 @@ import {
   LogOut,
   XCircle,
   FileOutput,
+  ClipboardPaste,
   RotateCcw,
   Download,
   FileDown,
@@ -48,6 +49,7 @@ export function FileMenu({ actions, onOpenProjectProperties }: FileMenuProps) {
   const closeAllTabs = useWorkspaceStore((s) => s.closeAllTabs);
   const activeTabId = useWorkspaceStore((s) => s.activeTabId);
   const openOpenFileModal = useUiStore((s) => s.openOpenFileModal);
+  const openImportMermaid = useUiStore((s) => s.openImportMermaid);
   const [isCloseProjectModalOpen, setIsCloseProjectModalOpen] = useState(false);
   const [isSaveProjectWarningOpen, setIsSaveProjectWarningOpen] = useState(false);
   const [isCloudPickerOpen, setIsCloudPickerOpen] = useState(false);
@@ -141,6 +143,11 @@ export function FileMenu({ actions, onOpenProjectProperties }: FileMenuProps) {
           icon={<FolderOpen className="w-4 h-4" />}
           shortcut="Ctrl+O"
           onClick={openOpenFileModal}
+        />
+        <MenubarItem
+          label={t('mermaid.menu')}
+          icon={<ClipboardPaste className="w-4 h-4" />}
+          onClick={() => openImportMermaid()}
         />
         <div className="h-px bg-surface-border my-1" />
         <MenubarItem

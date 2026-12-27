@@ -13,11 +13,14 @@ import {
   loadParsedProject,
   ProjectImportError,
 } from '../../../../services/projectIO.service';
+import { nothingRead } from './mermaidMessages';
+import { importMermaid } from '../../../../services/mermaid/import';
 
 export function OpenFileModal() {
   const { t } = useTranslation();
   const activeModal = useUiStore((s) => s.activeModal);
   const closeModals = useUiStore((s) => s.closeModals);
+  const openImportMermaid = useUiStore((s) => s.openImportMermaid);
 
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -103,10 +106,16 @@ export function OpenFileModal() {
         });
         closeModals();
 
+      } else if (/\.(mmd|mermaid|md)$/.test(nameLower)) {
+        const report = await importMermaid(await file.text(), { mode, fallback: file.name.replace(/\.[^.]+$/, '') });
+        if (report.diagrams.length === 0) setError(nothingRead(report, t));
+        else if (report.skipped.length + report.unsupported.length > 0) openImportMermaid(report);
+        else closeModals();
+
       } else {
         setError(
           'Unsupported file type. Supported formats: ' +
-          '.luml (diagram), .luml.zip (project), .xmi',
+          '.luml (diagram), .luml.zip (project), .xmi, .mmd, .md (Mermaid)',
         );
       }
     } catch (err) {
@@ -140,7 +149,8 @@ export function OpenFileModal() {
                 {t('ui.diagram2')}{' '}
                 <span className="font-mono text-indigo-400">.luml.zip</span>{' '}
                 {t('ui.project')}{' '}
-                <span className="font-mono text-indigo-400">.xmi</span>
+                <span className="font-mono text-indigo-400">.xmi</span>{' '}
+                <span className="font-mono text-indigo-400">.mmd</span>
               </p>
             </div>
           </div>
@@ -233,7 +243,7 @@ export function OpenFileModal() {
           type="file"
           ref={fileInputRef}
           onChange={handleFileSelected}
-          accept=".luml,.luml.zip,.xmi,.xml,.xmin"
+          accept=".luml,.luml.zip,.xmi,.xml,.xmin,.mmd,.mermaid,.md"
           className="hidden"
           aria-hidden="true"
         />

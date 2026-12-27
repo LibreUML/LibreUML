@@ -3170,7 +3170,8 @@
       "Set Navigability": "Set Navigability",
       "Show Hidden Elements": "Show Hidden Elements",
       "Sync ER Attributes": "Sync ER Attributes",
-      "Untrack Element": "Untrack Element"
+      "Untrack Element": "Untrack Element",
+      "Import Mermaid": "Import Mermaid"
     },
     "moveToPackage": "Move {{name}} to package",
     "time": {
@@ -3180,5 +3181,43 @@
     },
     "attachDiagram": "Attach diagram to {{name}}",
     "removeDiagram": "Remove diagram from {{name}}"
+  },
+  "mermaid": {
+    "menu": "Import Mermaid…",
+    "title": "Import Mermaid",
+    "subtitle": "Paste a sequence or class diagram, or the whole answer of an AI",
+    "doneSubtitle": "The diagram is in LibreUML",
+    "text": "Mermaid text",
+    "found": "Found: {{kinds}}",
+    "kind": {
+      "sequence": "sequence diagram",
+      "class": "class diagram"
+    },
+    "name": "Name",
+    "defaultName": "Mermaid diagram",
+    "where": "Where to put it",
+    "sameElements": "Classes and participants the project already has by that name are reused, not duplicated.",
+    "import": "Import",
+    "done_one": "1 diagram imported: {{added}} new elements, {{matched}} already there",
+    "done_other": "{{count}} diagrams imported: {{added}} new elements, {{matched}} already there",
+    "leftOut": "This did not come across as written:",
+    "line": "Line {{line}}",
+    "unsupported": "This kind of diagram cannot be read yet: {{kinds}}. Sequence and class diagrams can.",
+    "nothing": "There is no Mermaid diagram with content in this text. It should start with sequenceDiagram or classDiagram.",
+    "failed": "This text could not be imported.",
+    "reason": {
+      "unreadable": "This line could not be read; it was left out.",
+      "styling": "Mermaid styling is not imported.",
+      "interaction": "Mermaid links and clicks are not imported.",
+      "box": "The participants are imported, but not the box around them.",
+      "background": "What is inside is imported, but not the background colour.",
+      "emptyBlock": "The block has no messages, so it was not made.",
+      "arrowHead": "The message is imported with the usual UML arrow head.",
+      "participantType": "The participant is imported without its special icon.",
+      "destroyedSender": "The participant is destroyed by sending this message; UML marks that on the receiver, so it came as a plain message.",
+      "enumMember": "An enumeration only holds values; this line was left out.",
+      "secondHead": "The line has two symbols and UML takes one; the stronger one was used.",
+      "cardinality": "The relation is imported without that count, because it is not a UML multiplicity."
+    }
   }
 }

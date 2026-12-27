@@ -1,10 +1,12 @@
 import { create } from "zustand";
 import type { LockedHandle } from '../canvas/edges/geometry';
+import type { MermaidReport } from '../services/mermaid/import';
 
 // Define the types for active modals in the UI
 export type ActiveModal =
   | "none"
   | "open-file"
+  | "import-mermaid"
   | "class-editor"
   | "multiplicity-editor"
   | "vfs-edge-action"
@@ -118,6 +120,9 @@ interface UiStoreState {
   openSSoTClassEditor: (elementId: string) => void;
   openGlobalDelete: (elementId: string) => void;
   openOpenFileModal: () => void;
+  /** With a report, it tells what an import that already happened left out. */
+  openImportMermaid: (report?: MermaidReport) => void;
+  mermaidReport: MermaidReport | null;
   openVfsEdgeAction: (edgeId: string, snapshot?: AnchorSnapshot | null) => void;
   openAutoLayoutLockedWarning: () => void;
   openCodeExportConfig: () => void;
@@ -277,6 +282,10 @@ export const useUiStore = create<UiStoreState>((set) => ({
 
   openGlobalDelete: (elementId) =>
     set({ activeModal: "global-delete", editingId: elementId }),
+
+  mermaidReport: null,
+  openImportMermaid: (report) =>
+    set({ activeModal: "import-mermaid", editingId: null, mermaidReport: report ?? null }),
 
   openOpenFileModal: () =>
     set({ activeModal: "open-file", editingId: null }),

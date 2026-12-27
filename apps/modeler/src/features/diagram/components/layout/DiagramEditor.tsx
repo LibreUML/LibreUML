@@ -16,6 +16,7 @@ import SSoTClassEditorModal from "../modals/SSoTClassEditorModal";
 import GlobalDeleteModal from "../modals/GlobalDeleteModal";
 import ToastContainer from "../../../../components/shared/ToastContainer";
 import { OpenFileModal } from "../modals/OpenFileModal";
+import { ImportMermaidModal } from "../modals/ImportMermaidModal";
 import KeyboardShortcutsModal from "../modals/KeyboardShortcutsModal";
 import ExportModal from "../modals/ExportModal";
 import SingleClassGeneratorModal from "../modals/SingleClassGeneratorModal";
@@ -220,6 +221,7 @@ function EditorLogic() {
 
       <StatusBar />
       <OpenFileModal />
+      <ImportMermaidModal />
       <SSoTElementEditorModal />
       <SSoTClassEditorModal />
       <GlobalDeleteModal />

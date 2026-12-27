@@ -3170,7 +3170,8 @@
       "Set Navigability": "Definir navegabilidad",
       "Show Hidden Elements": "Mostrar elementos ocultos",
       "Sync ER Attributes": "Sincronizar atributos ER",
-      "Untrack Element": "Dejar de seguir elemento"
+      "Untrack Element": "Dejar de seguir elemento",
+      "Import Mermaid": "Importar Mermaid"
     },
     "moveToPackage": "Mover {{name}} al paquete",
     "time": {
@@ -3180,5 +3181,43 @@
     },
     "attachDiagram": "Adjuntar diagrama a {{name}}",
     "removeDiagram": "Quitar diagrama de {{name}}"
+  },
+  "mermaid": {
+    "menu": "Importar Mermaid…",
+    "title": "Importar Mermaid",
+    "subtitle": "Pega un diagrama de secuencia o de clases, o la respuesta entera de una IA",
+    "doneSubtitle": "El diagrama ya está en LibreUML",
+    "text": "Texto de Mermaid",
+    "found": "Encontrado: {{kinds}}",
+    "kind": {
+      "sequence": "diagrama de secuencia",
+      "class": "diagrama de clases"
+    },
+    "name": "Nombre",
+    "defaultName": "Diagrama de Mermaid",
+    "where": "Dónde ponerlo",
+    "sameElements": "Las clases y participantes que ya existen en el proyecto con ese nombre se reutilizan, no se duplican.",
+    "import": "Importar",
+    "done_one": "1 diagrama importado: {{added}} elementos nuevos, {{matched}} que ya existían",
+    "done_other": "{{count}} diagramas importados: {{added}} elementos nuevos, {{matched}} que ya existían",
+    "leftOut": "Esto no pasó igual:",
+    "line": "Línea {{line}}",
+    "unsupported": "Todavía no se puede leer este tipo de diagrama: {{kinds}}. Se leen los de secuencia y los de clases.",
+    "nothing": "No hay ningún diagrama de Mermaid con contenido en este texto. Debe empezar por sequenceDiagram o classDiagram.",
+    "failed": "No se pudo importar este texto.",
+    "reason": {
+      "unreadable": "No se entiende esta línea; se dejó fuera.",
+      "styling": "Los estilos de Mermaid no se importan.",
+      "interaction": "Los enlaces y clics de Mermaid no se importan.",
+      "box": "Los participantes se importan, pero no la caja que los agrupa.",
+      "background": "El contenido se importa, pero no el color de fondo.",
+      "emptyBlock": "El bloque no tiene mensajes, así que no se creó.",
+      "arrowHead": "El mensaje se importa con la punta normal de UML.",
+      "participantType": "El participante se importa sin su icono especial.",
+      "destroyedSender": "El participante se destruye al enviar este mensaje; UML lo marca en quien lo recibe, así que se importó como mensaje normal.",
+      "enumMember": "Una enumeración solo guarda valores; esta línea se dejó fuera.",
+      "secondHead": "La línea tiene dos símbolos y UML solo admite uno; se usó el más fuerte.",
+      "cardinality": "La relación se importa sin esa cantidad, porque no es una multiplicidad de UML."
+    }
   }
 }

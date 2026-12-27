@@ -75,6 +75,7 @@ import { useUiStore } from '../store/uiStore';
 import { useModelStore } from '../store/model.store';
 import { useToastStore } from '../store/toast.store';
 
+import { useViewportControlStore } from './store/viewportControlStore';
 import { useStageStore } from './store/stageStore';
 import MiniMap from './overlays/MiniMap';
 import CullingWarningModal from './overlays/CullingWarningModal';
@@ -235,11 +236,18 @@ export default function KonvaCanvas() {
     };
   }, [shapes]);
 
-  const { stageRef, viewport, onWheel, commitPanPosition } = useViewport({
+  const { stageRef, viewport, onWheel, commitPanPosition, fitView } = useViewport({
     contentBounds,
     stageWidth: size.width,
     stageHeight: size.height,
   });
+
+  const fileToFit = useViewportControlStore((s) => s.fileToFit);
+  useEffect(() => {
+    if (!fileToFit || fileToFit !== activeTabId || !contentBounds || size.width === 0) return;
+    fitView();
+    useViewportControlStore.getState().fitWhenDrawn(null);
+  }, [fileToFit, activeTabId, contentBounds, size.width, fitView]);
 
   const setStage = useStageStore((s) => s.setStage);
   useEffect(() => {
