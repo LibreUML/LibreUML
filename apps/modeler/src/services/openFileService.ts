@@ -17,8 +17,8 @@
  *
  * ─── .xmi routing ─────────────────────────────────────────────────────────────
  *
- *   injectXmiIntoVFS(content, name, mode) — parses XMI and injects via the
- *   same mode logic as diagram injection.
+ *   importXmiFile(file, mode) — reads a UML file of any tool, with the same
+ *   modes; it can make several diagrams (ADR-0041).
  *
  * ─── Mode semantics ───────────────────────────────────────────────────────────
  *
@@ -36,7 +36,7 @@ import { injectDiagram, injectDiagramIntoVFS } from './openFile/diagramInjection
 
 export type { OpenMode } from './openFile/context';
 export { injectDiagramIntoVFS } from './openFile/diagramInjection';
-export { injectXmiIntoVFS, injectUseCaseXmiIntoVFS } from './openFile/xmiInjection';
+export { importXmiFile } from './xmi/importXmi';
 
 /**
  * Opens a .luml file, routing by its embedded exportType:

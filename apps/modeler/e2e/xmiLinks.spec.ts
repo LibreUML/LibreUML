@@ -48,9 +48,40 @@ test('an actor and its class survive exporting to XMI and opening the file', asy
   await page.getByRole('button', { name: /Add to Project/ }).click();
   await (await chooser).setFiles({ name: 'cases.xmi', mimeType: 'application/xml', buffer: Buffer.from(xmi) });
 
-  await expect.poll(async () => Object.keys(await dump('actors')).length).toBe(2);
-  const [original, imported] = Object.values(await dump('actors'));
-  // The model already has the class, so both actors stand for the one.
-  expect([original.classId, imported.classId]).toEqual(['c', 'c']);
+  // The project has them already: the file brings one more drawing, of the same two.
+  await expect.poll(async () => (await page.getByText(/1 diagram imported/).count())).toBeGreaterThan(0);
+  expect(await dump('actors')).toEqual({ a: expect.objectContaining({ name: 'Customer', classId: 'c' }) });
   expect(Object.keys(await dump('classes'))).toEqual(['c']);
+});
+
+test('a file of another tool becomes a diagram for each thing it describes', async ({ page }) => {
+  await page.goto('/__e2e');
+  await page.waitForFunction(() => !!window.__libreumlE2E);
+  await page.evaluate(() => {
+    const at = { createdAt: 1, updatedAt: 1 };
+    const file = {
+      id: 'd', name: 'Empty', parentId: null, type: 'FILE', extension: '.luml', diagramType: 'CLASS_DIAGRAM',
+      isExternal: false, standalone: false, ...at, content: { diagramId: 'd', nodes: [], edges: [] },
+    };
+    const model = {
+      id: 'm', name: 'M', version: '1.0.0', packages: {}, interfaces: {}, enums: {}, dataTypes: {}, classes: {}, attributes: {},
+      operations: {}, actors: {}, useCases: {}, activityNodes: {}, objectInstances: {}, components: {}, nodes: {}, artifacts: {}, relations: {}, ...at,
+    };
+    const api = window.__libreumlE2E as unknown as { loadArchitecture: (p: unknown, m: unknown, f: string) => void };
+    api.loadArchitecture({ id: 'p', projectName: 'P', version: '1.0.0', domainModelId: 'm', nodes: { d: file }, ...at }, model, 'd');
+  });
+  await page.getByRole('button', { name: 'No thanks' }).click().catch(() => {});
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByText(/^Open File/).first().click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: /Add to Project/ }).click();
+  await (await chooser).setFiles('src/services/xmi/__tests__/files/enterprise-architect.xmi');
+
+  await expect(page.getByText(/3 diagrams imported.*InformationFlow/)).toBeVisible();
+  const dump = (collection: string) => page.evaluate(
+    (c) => (window.__libreumlE2E as unknown as { projectDump: (n: string) => unknown }).projectDump(c), collection,
+  ) as Promise<Records>;
+  expect(Object.values(await dump('classes')).map((c) => c.name).sort()).toEqual(['Order', 'OrderLine']);
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => Object.keys(await dump('classes'))).toEqual([]);
 });

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="windows-1252"?>
+<xmi:XMI xmi:version="2.1" xmlns:uml="http://schema.omg.org/spec/UML/2.1" xmlns:xmi="http://schema.omg.org/spec/XMI/2.1" xmlns:thecustomprofile="http://www.sparxsystems.com/profiles/thecustomprofile/1.0">
+	<xmi:Documentation exporter="Enterprise Architect" exporterVersion="6.5"/>
+	<uml:Model xmi:type="uml:Model" name="EA_Model" visibility="public">
+		<packagedElement xmi:type="uml:Package" xmi:id="EAPK_1" name="Shop" visibility="public">
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_order" name="Order" visibility="public">
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_total" name="total" visibility="private" isStatic="false" isReadOnly="false" isDerived="false">
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_L1" value="1"/>
+					<upperValue xmi:type="uml:LiteralInteger" xmi:id="EAID_L2" value="1"/>
+					<type xmi:idref="EAJava_double"/>
+				</ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_dst1" name="lines" visibility="public" association="EAID_A1" aggregation="composite">
+					<type xmi:idref="EAID_line"/>
+					<lowerValue xmi:type="uml:LiteralInteger" xmi:id="EAID_L3" value="1"/>
+					<upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="EAID_L4" value="-1"/>
+				</ownedAttribute>
+				<ownedOperation xmi:id="EAID_pay" name="pay" visibility="public" concurrency="sequential">
+					<ownedParameter xmi:id="EAID_p1" name="amount" direction="in" type="EAJava_double" isStream="false"/>
+					<ownedParameter xmi:id="EAID_p2" name="return" direction="return" type="EAJava_boolean"/>
+				</ownedOperation>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Class" xmi:id="EAID_line" name="OrderLine" visibility="public"/>
+			<packagedElement xmi:type="uml:Association" xmi:id="EAID_A1" name="has" visibility="public">
+				<memberEnd xmi:idref="EAID_dst1"/>
+				<memberEnd xmi:idref="EAID_src1"/>
+				<ownedEnd xmi:type="uml:Property" xmi:id="EAID_src1" visibility="public" association="EAID_A1" aggregation="none">
+					<type xmi:idref="EAID_order"/>
+				</ownedEnd>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Collaboration" xmi:id="EAID_CB" name="EA_Collaboration1" visibility="public">
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_AT1" name="Buyer"><type xmi:idref="EAID_buyer"/></ownedAttribute>
+				<ownedAttribute xmi:type="uml:Property" xmi:id="EAID_AT2" name="Order"><type xmi:idref="EAID_order"/></ownedAttribute>
+				<ownedBehavior xmi:type="uml:Interaction" xmi:id="EAID_IN" name="Pay an order" visibility="public">
+					<lifeline xmi:type="uml:Lifeline" xmi:id="EAID_LL1" name="Buyer" visibility="public" represents="EAID_AT1"/>
+					<lifeline xmi:type="uml:Lifeline" xmi:id="EAID_LL2" name="Order" visibility="public" represents="EAID_AT2"/>
+					<fragment xmi:type="uml:OccurrenceSpecification" xmi:id="EAID_FR1" covered="EAID_LL1"/>
+					<fragment xmi:type="uml:OccurrenceSpecification" xmi:id="EAID_FR2" covered="EAID_LL2"/>
+					<fragment xmi:type="uml:CombinedFragment" xmi:id="EAID_CF" name="" visibility="public" interactionOperator="opt">
+						<operand xmi:type="uml:InteractionOperand" xmi:id="EAID_OP">
+							<guard xmi:type="uml:InteractionConstraint" xmi:id="EAID_GD"><specification xmi:type="uml:OpaqueExpression" xmi:id="EAID_OE" body="paid"/></guard>
+							<fragment xmi:type="uml:OccurrenceSpecification" xmi:id="EAID_FR3" covered="EAID_LL2"/>
+							<fragment xmi:type="uml:OccurrenceSpecification" xmi:id="EAID_FR4" covered="EAID_LL1"/>
+						</operand>
+					</fragment>
+					<message xmi:type="uml:Message" xmi:id="EAID_M1" name="pay" messageKind="complete" messageSort="synchCall" sendEvent="EAID_FR1" receiveEvent="EAID_FR2" signature="EAID_pay"/>
+					<message xmi:type="uml:Message" xmi:id="EAID_M2" name="receipt" messageKind="complete" messageSort="reply" sendEvent="EAID_FR3" receiveEvent="EAID_FR4"/>
+				</ownedBehavior>
+			</packagedElement>
+			<packagedElement xmi:type="uml:Actor" xmi:id="EAID_buyer" name="Buyer" visibility="public"/>
+			<packagedElement xmi:type="uml:UseCase" xmi:id="EAID_buy" name="Buy" visibility="public">
+				<include xmi:type="uml:Include" xmi:id="EAID_inc" visibility="public" addition="EAID_login"/>
+			</packagedElement>
+			<packagedElement xmi:type="uml:UseCase" xmi:id="EAID_login" name="Log in" visibility="public"/>
+			<packagedElement xmi:type="uml:Association" xmi:id="EAID_A2" visibility="public">
+				<memberEnd xmi:idref="EAID_dst2"/>
+				<ownedEnd xmi:type="uml:Property" xmi:id="EAID_dst2" visibility="public" association="EAID_A2" aggregation="none"><type xmi:idref="EAID_buy"/></ownedEnd>
+				<memberEnd xmi:idref="EAID_src2"/>
+				<ownedEnd xmi:type="uml:Property" xmi:id="EAID_src2" visibility="public" association="EAID_A2" aggregation="none"><type xmi:idref="EAID_buyer"/></ownedEnd>
+			</packagedElement>
+			<packagedElement xmi:type="uml:InformationFlow" xmi:id="EAID_IF" name="money" informationSource="EAID_buyer" informationTarget="EAID_order"/>
+		</packagedElement>
+		<packagedElement xmi:type="uml:Package" xmi:id="EAPrimitiveTypesPackage" name="EA_PrimitiveTypes_Package" visibility="public">
+			<packagedElement xmi:type="uml:Package" xmi:id="EAJavaTypesPackage" name="EA_Java_Types_Package" visibility="public">
+				<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_double" name="double" visibility="public"/>
+				<packagedElement xmi:type="uml:PrimitiveType" xmi:id="EAJava_boolean" name="boolean" visibility="public"/>
+			</packagedElement>
+		</packagedElement>
+	</uml:Model>
+	<thecustomprofile:entity base_Class="EAID_order"/>
+	<xmi:Extension extender="Enterprise Architect" extenderID="6.5">
+		<elements><element xmi:idref="EAID_order" xmi:type="uml:Class" name="Order" scope="public"/></elements>
+	</xmi:Extension>
+</xmi:XMI>

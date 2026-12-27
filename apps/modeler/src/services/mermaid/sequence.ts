@@ -1,9 +1,7 @@
 /** A Mermaid `sequenceDiagram`, as an interaction of the model. */
-import type { FragmentKind, IRInteractionFragment, IRMessage, MessageKind, SemanticModel, ViewNode } from '../../core/domain/vfs/vfs.types';
+import type { FragmentKind, IRInteractionFragment, IRMessage, MessageKind, SemanticModel } from '../../core/domain/vfs/vfs.types';
 import { applyMessageCreation } from '../../store/modelOps/sequenceRules';
-import { computeSlotLayout, LIFELINE_HEAD_W, stateInvariantSlotY } from '../../features/diagram/hooks/controllers/sequenceLayout';
-import { getNoteShapeSize } from '../../canvas/shapes/NoteShape';
-import type { NoteViewModel } from '../../adapters/view-models/node.view-model';
+import { placeLifelines, placeNotes } from '../layout/lifelines';
 import { emptyModel } from '../../store/emptyModel';
 import { plainText, type MermaidDiagram, type MermaidSource, type SkipReason, type Statement } from './source';
 
@@ -218,45 +216,4 @@ export function readSequence(source: MermaidSource): MermaidDiagram {
     type: 'SEQUENCE_DIAGRAM', title: source.title, model, skipped,
     view: { diagramId: '', edges: [], nodes: [...placeLifelines(model, order), ...placeNotes(model, order, notes)] },
   };
-}
-
-const MIN_GAP = 200;
-const CHAR_W = 7;
-
-/** Centre of each lifeline, far enough apart for what is written between them. */
-function centres(model: SemanticModel, order: string[]): number[] {
-  const column = new Map(order.map((id, i) => [id, i]));
-  const at: number[] = [];
-  order.forEach((_, i) => {
-    let x = i === 0 ? LIFELINE_HEAD_W / 2 : at[i - 1] + MIN_GAP;
-    for (const m of Object.values(model.messages ?? {})) {
-      const ends = [column.get(m.sourceLifelineId)!, column.get(m.targetLifelineId)!].sort((a, b) => a - b);
-      const self = ends[0] === ends[1];
-      if (self ? ends[0] !== i - 1 : ends[1] !== i) continue;
-      x = Math.max(x, at[ends[0]] + m.name.length * CHAR_W + (self ? 110 : 60));
-    }
-    at.push(x);
-  });
-  return at;
-}
-
-function placeLifelines(model: SemanticModel, order: string[]): ViewNode[] {
-  const at = centres(model, order);
-  return order.map((id, i) => ({ id: crypto.randomUUID(), elementId: id, x: at[i] - LIFELINE_HEAD_W / 2, y: 0 }));
-}
-
-/** Notes go in a column of their own, level with the moment they talk about. */
-function placeNotes(model: SemanticModel, order: string[], notes: { text: string; about: string; after: number }[]): ViewNode[] {
-  if (notes.length === 0) return [];
-  const slots = computeSlotLayout(model);
-  const selfCalls = Object.values(model.messages ?? {}).filter((m) => m.sourceLifelineId === order.at(-1) && m.targetLifelineId === order.at(-1));
-  const x = (centres(model, order).at(-1) ?? 0) + LIFELINE_HEAD_W / 2 + 40 +
-    Math.max(0, ...selfCalls.map((m) => m.name.length * CHAR_W));
-  let free = 0;
-  return notes.map((note) => {
-    const { height } = getNoteShapeSize({ content: note.text, title: note.about } as NoteViewModel);
-    const y = Math.max(free, stateInvariantSlotY(note.after, slots) - 20);
-    free = y + height + 16;
-    return { id: crypto.randomUUID(), elementId: '', x, y, content: note.text, noteTitle: note.about };
-  });
 }

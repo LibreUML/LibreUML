@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1"
+  xmlns:xmi="http://schema.omg.org/spec/XMI/2.1"
+  xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML">
+  <xmi:Documentation exporter="LibreUML" exporterVersion="1.0"/>
+  <uml:Model xmi:id="shop" name="Shop cases">
+  <packagedElement xmi:type="uml:Actor" xmi:id="buyer" name="Customer"/>
+  <packagedElement xmi:type="uml:Actor" xmi:id="clerk" name="Clerk">
+    <generalization xmi:id="uStaff" general="staff"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Actor" xmi:id="staff" name="Staff" isAbstract="true"/>
+  <packagedElement xmi:type="uml:UseCase" xmi:id="buy" name="Buy">
+    <extensionPoint xmi:id="buy_ep0" name="at payment"/>
+    <include xmi:id="uIn" xmi:type="uml:Include" includingCase="buy" addition="signIn"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:UseCase" xmi:id="signIn" name="Sign in"/>
+  <packagedElement xmi:type="uml:UseCase" xmi:id="coupon" name="Use a coupon">
+    <extend xmi:id="uCoupon" xmi:type="uml:Extend" extendedCase="buy" extension="coupon" extensionLocation="coupon_ep-1">
+      <condition xmi:id="uCoupon_cond" xmi:type="uml:Constraint">
+        <specification xmi:id="uCoupon_spec" xmi:type="uml:OpaqueExpression">
+          <body>has a coupon</body>
+        </specification>
+      </condition>
+    </extend>
+  </packagedElement>
+  <packagedElement xmi:type="uml:UseCase" xmi:id="buyFast" name="Buy with one click">
+    <generalization xmi:id="uFast" general="buy"/>
+    <extend xmi:id="uBare" xmi:type="uml:Extend" extendedCase="signIn" extension="buyFast"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Package" xmi:id="system" name="Shop"/>
+  <packagedElement xmi:type="uml:Association" xmi:id="uBuys">
+    <memberEnd xmi:idref="uBuys_src"/>
+    <memberEnd xmi:idref="uBuys_tgt"/>
+    <ownedEnd xmi:id="uBuys_src" xmi:type="uml:Property" type="buyer" association="uBuys"/>
+    <ownedEnd xmi:id="uBuys_tgt" xmi:type="uml:Property" type="buy" association="uBuys"/>
+  </packagedElement>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_String" name="String"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Integer" name="Integer"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Boolean" name="Boolean"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Real" name="Real"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Char" name="Char"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Byte" name="Byte"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Date" name="Date"/>
+    <packagedElement xmi:type="uml:Class" xmi:id="customer" name="Customer">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="customer.email" name="email" visibility="public" type="PT_String"/>
+    </packagedElement>
+  <packagedElement xmi:type="uml:Abstraction" xmi:id="trace_buyer" name="trace" client="customer" supplier="buyer"/>
+  </uml:Model>
+</xmi:XMI>

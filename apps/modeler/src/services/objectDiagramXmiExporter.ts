@@ -71,5 +71,5 @@ export function buildObjectDiagramXmi(
     ...objects.map((o) => objectXmi(model, o)),
     ...links.map(linkXmi),
   ];
-  return xmiDocument(model.id, diagramName, [...types.elements(), ...content, ...notesXmi(diagramView)]);
+  return xmiDocument('OBJECT_DIAGRAM', model.id, diagramName, [...types.elements(), ...content, ...notesXmi(diagramView)]);
 }

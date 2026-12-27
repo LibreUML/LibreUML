@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1"
+  xmlns:xmi="http://schema.omg.org/spec/XMI/2.1"
+  xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML">
+  <xmi:Documentation exporter="LibreUML" exporterVersion="1.0"/>
+  <uml:Model xmi:id="shop" name="Modules">
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_String" name="String"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Integer" name="Integer"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Boolean" name="Boolean"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Real" name="Real"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Char" name="Char"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Byte" name="Byte"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Date" name="Date"/>
+    <packagedElement xmi:type="uml:Interface" xmi:id="payable" name="Payable" isAbstract="true">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="payable.pay" name="pay" visibility="public" isAbstract="true">
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="payable.pay_in0" name="amount" direction="in" type="PT_Real"/>
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="payable.pay_return" direction="return" type="PT_Boolean"/>
+      </ownedOperation>
+    </packagedElement>
+  <packagedElement xmi:type="uml:Component" xmi:id="web" name="Web">
+    <packagedElement xmi:type="uml:Component" xmi:id="cart" name="Cart"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Component" xmi:id="billing" name="Billing">
+    <interfaceRealization xmi:type="uml:InterfaceRealization" xmi:id="cGives" client="billing" supplier="payable" contract="payable"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Usage" xmi:id="cAsks" client="cart" supplier="payable"/>
+  <packagedElement xmi:type="uml:Dependency" xmi:id="cDep" name="bills with" client="web" supplier="billing"/>
+  </uml:Model>
+</xmi:XMI>

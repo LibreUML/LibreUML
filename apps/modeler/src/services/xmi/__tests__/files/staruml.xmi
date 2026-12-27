@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1" xmlns:uml="http://schema.omg.org/spec/UML/2.0" xmlns:xmi="http://schema.omg.org/spec/XMI/2.1">
+<xmi:Documentation exporter="StarUML" exporterVersion="2.0"/>
+<uml:Model xmi:id="AAAA0" xmi:type="uml:Model" name="RootModel">
+<packagedElement xmi:id="AAAA1" name="Model" visibility="public" xmi:type="uml:Model">
+<packagedElement xmi:id="AAAAa" name="Animal" visibility="public" isAbstract="true" isFinalSpecialization="false" isLeaf="false" isActive="false" xmi:type="uml:Class">
+<ownedAttribute xmi:id="AAAAn" name="name" visibility="public" isStatic="false" isLeaf="false" type="String_id" isReadOnly="false" isOrdered="false" isUnique="false" xmi:type="uml:Property" aggregation="none" isDerived="false" isID="false"/>
+<ownedOperation xmi:id="AAAAs" name="speak" visibility="public" isStatic="false" isLeaf="false" concurrency="sequential" isQuery="false" isAbstract="true" xmi:type="uml:Operation"/>
+</packagedElement>
+<packagedElement xmi:id="AAAAd" name="Dog" visibility="public" isAbstract="false" isFinalSpecialization="false" isLeaf="false" isActive="false" xmi:type="uml:Class">
+<ownedMember xmi:id="AAAAg" visibility="public" xmi:type="uml:Generalization" specific="AAAAd" general="AAAAa"/>
+</packagedElement>
+<packagedElement xmi:id="AAAAk" name="Kennel" visibility="public" isAbstract="false" xmi:type="uml:Class">
+<ownedMember xmi:id="AAAAas" visibility="public" isDerived="false" xmi:type="uml:Association">
+<ownedEnd xmi:id="AAAAe1" visibility="public" type="AAAAk" aggregation="none" xmi:type="uml:Property"/>
+<ownedEnd xmi:id="AAAAe2" name="dogs" visibility="public" type="AAAAd" aggregation="shared" xmi:type="uml:Property"><lowerValue xmi:id="AAAAl" xmi:type="uml:LiteralInteger" value="0"/><upperValue xmi:id="AAAAu" xmi:type="uml:LiteralUnlimitedNatural" value="*"/></ownedEnd>
+<memberEnd xmi:idref="AAAAe1"/><memberEnd xmi:idref="AAAAe2"/>
+</ownedMember>
+</packagedElement>
+</packagedElement>
+<packagedElement xmi:id="String_id" name="String" visibility="public" xmi:type="uml:PrimitiveType"/>
+</uml:Model>
+</xmi:XMI>

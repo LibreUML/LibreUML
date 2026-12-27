@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1"
+  xmlns:xmi="http://schema.omg.org/spec/XMI/2.1"
+  xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML">
+  <xmi:Documentation exporter="LibreUML" exporterVersion="1.0"/>
+  <uml:Model xmi:id="shop" name="Paying">
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_String" name="String"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Integer" name="Integer"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Boolean" name="Boolean"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Real" name="Real"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Char" name="Char"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Byte" name="Byte"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Date" name="Date"/>
+    <packagedElement xmi:type="uml:Class" xmi:id="order" name="Order">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.total" name="total" visibility="private" type="PT_Real"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.lines" name="lines" visibility="private">
+        <lowerValue xmi:type="uml:LiteralInteger"          xmi:id="order.lines_lower" value="0"/>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="order.lines_upper" value="*"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.state" name="state" visibility="protected"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.note" name="note" visibility="package"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="order.pay" name="pay" visibility="public">
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.pay_in0" name="amount" direction="in" type="PT_Real"/>
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.pay_return" direction="return" type="PT_Boolean"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="order.find" name="find" visibility="public" isStatic="true">
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.find_return" direction="return" type="order"/>
+      </ownedOperation>
+    </packagedElement>
+  <packagedElement xmi:type="uml:Actor" xmi:id="buyer" name="Customer"/>
+  <packagedElement xmi:type="uml:Interaction" xmi:id="interaction_shop" name="Paying">
+    <ownedAttribute xmi:type="uml:Property" xmi:id="part_lBuyer" name="Customer" type="buyer"/>
+    <ownedAttribute xmi:type="uml:Property" xmi:id="part_lOrder" name="order" type="order"/>
+    <ownedAttribute xmi:type="uml:Property" xmi:id="part_lFirst" name="first" type="order"/>
+    <lifeline xmi:id="lBuyer" name="Customer" represents="part_lBuyer"/>
+    <lifeline xmi:id="lOrder" name="order" represents="part_lOrder" decomposedAs="decomp_lOrder"/>
+    <lifeline xmi:id="lFirst" name="first" represents="part_lFirst"/>
+    <lifeline xmi:id="lLog" name="log"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m1_send" covered="lBuyer" message="m1"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m1_recv" covered="lOrder" message="m1"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m2_send" covered="lOrder" message="m2"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m2_recv" covered="lLog" message="m2"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m3_send" covered="lOrder" message="m3"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m3_recv" covered="lBuyer" message="m3"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m4_send" covered="lOrder" message="m4"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m4_recv" covered="lBuyer" message="m4"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m5_send" covered="lOrder" message="m5"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m5_recv" covered="lFirst" message="m5"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m6_send" covered="lOrder" message="m6"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m6_recv" covered="lFirst" message="m6"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m7_recv" covered="lOrder" message="m7"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m8_send" covered="lOrder" message="m8"/>
+    <fragment xmi:type="uml:MessageOccurrenceSpecification" xmi:id="m9_recv" covered="lOrder" message="m9"/>
+    <fragment xmi:type="uml:CombinedFragment" xmi:id="fAlt" interactionOperator="alt" covered="lBuyer lOrder">
+      <operand xmi:type="uml:InteractionOperand" xmi:id="fAlt.yes">
+        <guard xmi:type="uml:InteractionConstraint" xmi:id="fAlt.yes_g">
+          <specification xmi:type="uml:OpaqueExpression" xmi:id="fAlt.yes_spec">
+            <body>total &gt; 0</body>
+          </specification>
+        </guard>
+      </operand>
+      <operand xmi:type="uml:InteractionOperand" xmi:id="fAlt.no"/>
+    </fragment>
+    <fragment xmi:type="uml:CombinedFragment" xmi:id="fLoop" interactionOperator="loop" covered="lOrder lLog">
+      <operand xmi:type="uml:InteractionOperand" xmi:id="fLoop.op">
+        <guard xmi:type="uml:InteractionConstraint" xmi:id="fLoop.op_g">
+          <specification xmi:type="uml:OpaqueExpression" xmi:id="fLoop.op_spec">
+            <body>1, 3</body>
+          </specification>
+        </guard>
+      </operand>
+    </fragment>
+    <fragment xmi:type="uml:ConsiderIgnoreFragment" xmi:id="fIgnore" interactionOperator="ignore" covered="lOrder" message="m7">
+      <ownedComment xmi:type="uml:Comment" xmi:id="fIgnore_set">
+        <body>{ping, other}</body>
+      </ownedComment>
+      <cfragmentGate xmi:id="gate" name="in"/>
+      <operand xmi:type="uml:InteractionOperand" xmi:id="fIgnore.op"/>
+    </fragment>
+    <fragment xmi:type="uml:StateInvariant" xmi:id="inv" covered="lOrder">
+      <invariant xmi:type="uml:Constraint" xmi:id="inv_inv">
+        <specification xmi:type="uml:OpaqueExpression" xmi:id="inv_spec">
+          <body>total &gt; 0</body>
+        </specification>
+      </invariant>
+    </fragment>
+    <fragment xmi:type="uml:InteractionUse" xmi:id="use" name="Sign in" covered="lBuyer lOrder" refersTo="sign-in-diagram"/>
+    <fragment xmi:type="uml:Continuation" xmi:id="cont" name="paid" covered="lOrder"/>
+    <fragment xmi:type="uml:CombinedFragment" xmi:id="co" interactionOperator="par" covered="lOrder">
+      <operand xmi:type="uml:InteractionOperand" xmi:id="co_op"/>
+    </fragment>
+    <fragment xmi:type="uml:PartDecomposition" xmi:id="decomp_lOrder" name="Inside order" refersTo="another-diagram"/>
+    <generalOrdering xmi:type="uml:GeneralOrdering" xmi:id="go" before="m1_recv" after="m5_send"/>
+    <ownedRule xmi:type="uml:DurationConstraint" xmi:id="tDur" constrainedElement="m1_send m3_recv">
+      <specification xmi:type="uml:OpaqueExpression" xmi:id="tDur_spec">
+        <body>0..5s</body>
+      </specification>
+    </ownedRule>
+    <ownedRule xmi:type="uml:TimeConstraint" xmi:id="tAt" constrainedElement="m1_send">
+      <specification xmi:type="uml:OpaqueExpression" xmi:id="tAt_spec">
+        <body>t &lt; 10s</body>
+      </specification>
+    </ownedRule>
+    <message xmi:type="uml:Message" xmi:id="m1" name="pay" messageSort="synchCall" messageKind="complete" sendEvent="m1_send" receiveEvent="m1_recv" signature="order.pay"/>
+    <message xmi:type="uml:Message" xmi:id="m2" name="[verbose] write" messageSort="asynchCall" messageKind="complete" sendEvent="m2_send" receiveEvent="m2_recv"/>
+    <message xmi:type="uml:Message" xmi:id="m3" name="true" messageSort="reply" messageKind="complete" sendEvent="m3_send" receiveEvent="m3_recv"/>
+    <message xmi:type="uml:Message" xmi:id="m4" name="refused" messageSort="reply" messageKind="complete" sendEvent="m4_send" receiveEvent="m4_recv"/>
+    <message xmi:type="uml:Message" xmi:id="m5" name="create" messageSort="createMessage" messageKind="complete" sendEvent="m5_send" receiveEvent="m5_recv"/>
+    <message xmi:type="uml:Message" xmi:id="m6" name="end" messageSort="deleteMessage" messageKind="complete" sendEvent="m6_send" receiveEvent="m6_recv"/>
+    <message xmi:type="uml:Message" xmi:id="m7" name="ping" messageSort="asynchCall" messageKind="found" receiveEvent="m7_recv"/>
+    <message xmi:type="uml:Message" xmi:id="m8" name="gone" messageSort="asynchCall" messageKind="lost" sendEvent="m8_send"/>
+    <message xmi:type="uml:Message" xmi:id="m9" name="enter" messageSort="asynchCall" messageKind="complete" sendEvent="gate" receiveEvent="m9_recv"/>
+  </packagedElement>
+  </uml:Model>
+</xmi:XMI>

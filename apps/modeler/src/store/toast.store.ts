@@ -9,19 +9,19 @@ interface Toast {
 
 interface ToastStoreState {
   toasts: Toast[];
-  show: (message: string) => void;
+  show: (message: string, forMs?: number) => void;
   dismiss: (id: string) => void;
 }
 
 export const useToastStore = create<ToastStoreState>((set) => ({
   toasts: [],
 
-  show: (message) => {
+  show: (message, forMs = AUTO_DISMISS_MS) => {
     const id = crypto.randomUUID();
     set((s) => ({ toasts: [...s.toasts, { id, message }] }));
     setTimeout(() => {
       set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
-    }, AUTO_DISMISS_MS);
+    }, forMs);
   },
 
   dismiss: (id) =>

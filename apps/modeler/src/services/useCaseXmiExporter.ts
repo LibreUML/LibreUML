@@ -78,7 +78,7 @@ export function buildUseCaseDiagramXmi(model: SemanticModel, diagramView: Diagra
   // The classes behind the actors, and the links to them.
   const linked = actors.filter((a) => a.classId && model.classes[a.classId]);
   const classes = referencedElements(model, linked.map((a) => a.classId));
-  return xmiDocument(model.id, diagramName, [
+  return xmiDocument('USE_CASE_DIAGRAM', model.id, diagramName, [
     ...classes.types,
     ...inModule(undefined),
     ...relations.filter((r) => r.kind === 'ASSOCIATION' || r.kind === 'DEPENDENCY').map(lineXmi),

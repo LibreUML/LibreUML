@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1"
+  xmlns:xmi="http://schema.omg.org/spec/XMI/2.1"
+  xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML">
+  <xmi:Documentation exporter="LibreUML" exporterVersion="1.0"/>
+  <uml:Model xmi:id="shop" name="Machines">
+  <packagedElement xmi:type="uml:Device" xmi:id="server" name="Server">
+    <nestedNode xmi:type="uml:ExecutionEnvironment" xmi:id="jvm" name="JVM">
+      <deployment xmi:type="uml:Deployment" xmi:id="jvm_war" deployedArtifact="war" location="jvm"/>
+    </nestedNode>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Node" xmi:id="db" name="Database">
+    <deployment xmi:type="uml:Deployment" xmi:id="db_sql" deployedArtifact="sql" location="db"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Artifact" xmi:id="war" name="shop" fileName="shop.war">
+    <manifestation xmi:type="uml:Manifestation" xmi:id="nMan" client="war" supplier="web" utilizedElement="web"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Artifact" xmi:id="sql" name="schema"/>
+  <packagedElement xmi:type="uml:Component" xmi:id="web" name="Web"/>
+  <packagedElement xmi:type="uml:Component" xmi:id="cart" name="Cart"/>
+  <packagedElement xmi:type="uml:Component" xmi:id="billing" name="Billing"/>
+  <packagedElement xmi:type="uml:Dependency" xmi:id="cDep" name="bills with" client="web" supplier="billing"/>
+  <packagedElement xmi:type="uml:CommunicationPath" xmi:id="nPath" name="JDBC" memberEnd="nPath_source nPath_target">
+    <ownedEnd xmi:type="uml:Property" xmi:id="nPath_source" type="server" association="nPath"/>
+    <ownedEnd xmi:type="uml:Property" xmi:id="nPath_target" type="db" association="nPath"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Dependency" xmi:id="nDep" client="war" supplier="sql"/>
+  </uml:Model>
+</xmi:XMI>

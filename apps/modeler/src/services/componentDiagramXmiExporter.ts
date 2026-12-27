@@ -42,7 +42,7 @@ export function buildComponentDiagramXmi(
     const parent = model.components![id].parentComponentId;
     return !parent || !components.has(parent);
   });
-  return xmiDocument(model.id, diagramName, [
+  return xmiDocument('COMPONENT_DIAGRAM', model.id, diagramName, [
     ...interfaces.types, ...interfaces.elements,
     ...atTop.map(componentXmi),
     ...lines.filter((r) => !provides(r)).map(lineXmi),

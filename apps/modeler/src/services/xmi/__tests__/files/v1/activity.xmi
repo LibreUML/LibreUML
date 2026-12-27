@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1"
+  xmlns:xmi="http://schema.omg.org/spec/XMI/2.1"
+  xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML">
+  <xmi:Documentation exporter="LibreUML" exporterVersion="1.0"/>
+  <uml:Model xmi:id="shop" name="Checkout">
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_String" name="String"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Integer" name="Integer"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Boolean" name="Boolean"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Real" name="Real"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Char" name="Char"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Byte" name="Byte"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Date" name="Date"/>
+    <packagedElement xmi:type="uml:Class" xmi:id="order" name="Order">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.total" name="total" visibility="private" type="PT_Real"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.lines" name="lines" visibility="private" type="line">
+        <lowerValue xmi:type="uml:LiteralInteger"          xmi:id="order.lines_lower" value="0"/>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="order.lines_upper" value="*"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.state" name="state" visibility="protected"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.note" name="note" visibility="package"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="order.pay" name="pay" visibility="public">
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.pay_in0" name="amount" direction="in" type="PT_Real"/>
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.pay_return" direction="return" type="PT_Boolean"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="order.find" name="find" visibility="public" isStatic="true">
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.find_return" direction="return" type="order"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="line" name="OrderLine"/>
+    <packagedElement xmi:type="uml:Class" xmi:id="customer" name="Customer">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="customer.email" name="email" visibility="public" type="PT_String"/>
+    </packagedElement>
+  <packagedElement xmi:type="uml:Actor" xmi:id="buyer" name="Customer"/>
+  <packagedElement xmi:type="uml:UseCase" xmi:id="buy" name="Buy"/>
+  <packagedElement xmi:type="uml:Activity" xmi:id="act" name="Checkout">
+    <ownedParameter xmi:type="uml:Parameter" xmi:id="aParam_param" name="customer" direction="in" type="customer"/>
+    <partition xmi:type="uml:ActivityPartition" xmi:id="lane" name="Customer" represents="buyer"/>
+    <partition xmi:type="uml:ActivityPartition" xmi:id="lane2" name="System"/>
+    <node xmi:type="uml:InitialNode" xmi:id="aStart"/>
+    <node xmi:type="uml:OpaqueAction" xmi:id="aFill" name="Fill the cart"/>
+    <node xmi:type="uml:OutputPin" xmi:id="aOut" name="cart"/>
+    <node xmi:type="uml:CallOperationAction" xmi:id="aPay" name="Pay" operation="order.pay"/>
+    <node xmi:type="uml:InputPin" xmi:id="aIn" name="cart"/>
+    <node xmi:type="uml:DecisionNode" xmi:id="aIf"/>
+    <node xmi:type="uml:MergeNode" xmi:id="aMerge"/>
+    <node xmi:type="uml:ForkNode" xmi:id="aFork"/>
+    <node xmi:type="uml:JoinNode" xmi:id="aJoin"/>
+    <node xmi:type="uml:ObjectNode" xmi:id="aObj" name="receipt" type="order"/>
+    <node xmi:type="uml:InterruptibleActivityRegion" xmi:id="aRegion" name="Can be cancelled"/>
+    <node xmi:type="uml:OpaqueAction" xmi:id="aInside" name="Wait for the bank"/>
+    <node xmi:type="uml:LoopNode" xmi:id="aLoop" name="Retry"/>
+    <node xmi:type="uml:OpaqueAction" xmi:id="aLoopBody" name="Call again"/>
+    <node xmi:type="uml:ConditionalNode" xmi:id="aCond" name="By country"/>
+    <node xmi:type="uml:SequenceNode" xmi:id="aSeq" name="In order"/>
+    <node xmi:type="uml:ExpansionRegion" xmi:id="aExp" name="Each line" mode="iterative"/>
+    <node xmi:type="uml:ExpansionNode" xmi:id="aExpIn" name="lines" type="line"/>
+    <node xmi:type="uml:ExpansionNode" xmi:id="aExpOut" name="packed" type="line"/>
+    <node xmi:type="uml:OpaqueAction" xmi:id="aPack" name="Pack"/>
+    <node xmi:type="uml:ActivityParameterNode" xmi:id="aParam" name="customer" type="customer" parameter="aParam_param"/>
+    <node xmi:type="uml:OpaqueAction" xmi:id="aHandler" name="Say sorry"/>
+    <node xmi:type="uml:FlowFinalNode" xmi:id="aStop"/>
+    <node xmi:type="uml:ActivityFinalNode" xmi:id="aEnd"/>
+    <edge xmi:type="uml:ControlFlow" xmi:id="fa1" source="aStart" target="aFill"/>
+    <edge xmi:type="uml:ObjectFlow" xmi:id="fa2" source="aOut" target="aIn"/>
+    <edge xmi:type="uml:ControlFlow" xmi:id="fa3" source="aPay" target="aIf"/>
+    <edge xmi:type="uml:ControlFlow" xmi:id="fa4" source="aIf" target="aMerge">
+      <guard xmi:type="uml:OpaqueExpression" xmi:id="fa4_guard">
+        <body>paid &amp;&amp; ok</body>
+      </guard>
+    </edge>
+    <edge xmi:type="uml:ControlFlow" xmi:id="fa5" source="aIf" target="aStop">
+      <guard xmi:type="uml:OpaqueExpression" xmi:id="fa5_guard">
+        <body>else</body>
+      </guard>
+    </edge>
+    <edge xmi:type="uml:ControlFlow" xmi:id="fa6" source="aMerge" target="aFork"/>
+    <edge xmi:type="uml:ControlFlow" xmi:id="fa7" source="aFork" target="aInside"/>
+    <edge xmi:type="uml:ControlFlow" xmi:id="fa8" source="aFork" target="aLoop"/>
+    <edge xmi:type="uml:ControlFlow" xmi:id="fa9" source="aInside" target="aJoin" interrupts="aRegion"/>
+    <edge xmi:type="uml:ControlFlow" xmi:id="fa10" source="aLoop" target="aJoin"/>
+    <edge xmi:type="uml:ControlFlow" xmi:id="fa11" source="aJoin" target="aEnd"/>
+    <edge xmi:type="uml:ObjectFlow" xmi:id="fa12" source="aObj" target="aExpIn">
+      <weight xmi:type="uml:LiteralString" xmi:id="fa12_weight" value="2"/>
+    </edge>
+    <edge xmi:type="uml:ObjectFlow" xmi:id="fa13" source="aParam" target="aObj"/>
+    <edge xmi:type="uml:ExceptionHandler" xmi:id="fx" protectedNode="aPay" handlerBody="aHandler"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Realization" xmi:id="realization_act" client="act" supplier="buy"/>
+  </uml:Model>
+</xmi:XMI>

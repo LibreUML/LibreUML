@@ -27,9 +27,11 @@ const EXPORTERS: Partial<Record<DiagramType, BuildXmi>> = {
 };
 
 /** A file of no known kind is a class diagram, as files were before they had one. */
+export const buildXmi = (type: DiagramType | undefined, model: SemanticModel, view: DiagramView | null, name: string): string =>
+  ((type && EXPORTERS[type]) || buildClassDiagramXmi)(model, view, name);
+
 export function downloadDiagramXmi(
   type: DiagramType | undefined, model: SemanticModel, view: DiagramView | null, name: string,
 ): void {
-  const build = (type && EXPORTERS[type]) || buildClassDiagramXmi;
-  downloadXml(build(model, view, name), name || 'diagram');
+  downloadXml(buildXmi(type, model, view, name), name || 'diagram');
 }

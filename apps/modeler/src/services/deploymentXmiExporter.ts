@@ -109,7 +109,7 @@ export function buildDeploymentXmi(model: SemanticModel, diagramView: DiagramVie
   const scope = inScope(model, diagramView);
   const deployments = deploymentsByNode(scope);
   const nodeIds = new Set(scope.nodes.map((n) => n.id));
-  return xmiDocument(model.id, diagramName, [
+  return xmiDocument('DEPLOYMENT_DIAGRAM', model.id, diagramName, [
     ...scope.nodes.filter((n) => !n.parentNodeId || !nodeIds.has(n.parentNodeId)).map((n) => nodeXmi(n, scope, deployments)),
     ...scope.artifacts.map((a) => artifactXmi(a, scope)),
     ...scope.components.map((c) => packaged('Component', c.id, { name: c.name })),

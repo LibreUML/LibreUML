@@ -218,7 +218,7 @@ export function buildActivityDiagramXmi(model: SemanticModel, diagramView: Diagr
   const declared = new Set(referenced.types.map((t) => attributeOf(t, 'xmi:id')));
   const needs = (id: string, name: string, when: boolean) => when && !declared.has(id) && packaged('PrimitiveType', id, { name });
 
-  return xmiDocument(model.id, diagramName, [
+  return xmiDocument('ACTIVITY_DIAGRAM', model.id, diagramName, [
     ...referenced.types, ...referenced.elements,
     needs('PT_Boolean', 'Boolean', nodes.some((n) => n.activityType === 'LOOP_NODE' || n.activityType === 'CONDITIONAL_NODE')),
     needs('PT_Exception', 'Exception', handlers.length > 0),

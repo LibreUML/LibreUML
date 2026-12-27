@@ -1,9 +1,8 @@
 /** A Mermaid `classDiagram`, as classes and relations of the model. */
-import type { IRRelation, RelationKind, SemanticModel, ViewEdge, ViewNode } from '../../core/domain/vfs/vfs.types';
+import type { IRRelation, RelationKind, SemanticModel } from '../../core/domain/vfs/vfs.types';
 import { isValidMultiplicity } from '../../core/domain/multiplicity.utils';
-import { measureElementSize } from '../../canvas/engine/elementSize';
-import { getNoteShapeSize } from '../../canvas/shapes/NoteShape';
-import type { NodeViewModel, NoteViewModel } from '../../adapters/view-models/node.view-model';
+import { arrangeDiagram } from '../layout/arrangeDiagram';
+import { loadDagre } from '../layout/loadDagre';
 import { readGenericText, readLiteral, readMember } from './classMembers';
 import { emptyModel } from '../../store/emptyModel';
 import { plainText, type MermaidDiagram, type MermaidSource, type SkipReason, type Statement } from './source';
@@ -175,9 +174,15 @@ export async function readClasses(source: MermaidSource): Promise<MermaidDiagram
 
   return {
     type: 'CLASS_DIAGRAM', title: source.title, model, skipped,
-    view: await arrange(model, [...idByName.values()], notes.map((n) => ({
-      text: n.text, title: n.about && drafts.get(n.about)?.name, about: n.about && idByName.get(n.about),
-    })), direction),
+    view: {
+      diagramId: '',
+      ...arrangeDiagram(await loadDagre(), model, {
+        type: 'CLASS_DIAGRAM', elementIds: [...idByName.values()], direction,
+        notes: notes.map((n) => ({
+          text: n.text, title: n.about && drafts.get(n.about)?.name, about: [idByName.get(n.about ?? '')].filter((id) => id !== undefined),
+        })),
+      }),
+    },
   };
 }
 
@@ -219,50 +224,4 @@ function addClassifier(
   const owner = { ...common, attributeIds, operationIds, ...(d.generics ? { generics: d.generics } : {}) };
   if (is('interface') || lollipop) model.interfaces[id] = { ...owner, kind: 'INTERFACE' };
   else model.classes[id] = { ...owner, kind: 'CLASS', ...(is('abstract') ? { isAbstract: true } : {}) };
-}
-
-/** Parents, interfaces and wholes go first, as Mermaid and any hand would draw them. */
-const TARGET_FIRST = new Set<RelationKind>(['GENERALIZATION', 'REALIZATION', 'COMPOSITION', 'AGGREGATION']);
-
-async function arrange(
-  model: SemanticModel, elementIds: string[], notes: { text: string; title?: string; about?: string }[], direction: string,
-): Promise<MermaidDiagram['view']> {
-  const { default: dagre } = await import('dagre');
-  const graph = new dagre.graphlib.Graph({ multigraph: true });
-  graph.setGraph({ rankdir: direction, nodesep: 70, ranksep: 100, edgesep: 30, marginx: 40, marginy: 40 });
-  graph.setDefaultEdgeLabel(() => ({}));
-
-  const nodes: ViewNode[] = [];
-  const add = (node: Omit<ViewNode, 'id' | 'x' | 'y'>, size: { width: number; height: number }) => {
-    const id = crypto.randomUUID();
-    graph.setNode(id, { width: size.width, height: size.height });
-    nodes.push({ ...node, id, x: 0, y: 0 });
-    return id;
-  };
-  const viewIds = new Map<string, string>();
-  for (const elementId of elementIds) {
-    const element = model.classes[elementId] ?? model.interfaces[elementId] ?? model.enums[elementId];
-    const kind = element.kind === 'CLASS' ? (element.isAbstract ? 'ABSTRACT_CLASS' : 'CLASS') : element.kind;
-    viewIds.set(elementId, add({ elementId }, measureElementSize(model, element, kind)));
-  }
-  for (const note of notes) {
-    const id = add({ elementId: '', content: note.text, ...(note.title ? { noteTitle: note.title } : {}) },
-      getNoteShapeSize({ content: note.text, title: note.title } as NoteViewModel & NodeViewModel));
-    if (note.about) graph.setEdge(viewIds.get(note.about)!, id);
-  }
-  const edges: ViewEdge[] = Object.values(model.relations).map((relation) => {
-    const [source, target] = [viewIds.get(relation.sourceId)!, viewIds.get(relation.targetId)!];
-    const [first, then] = TARGET_FIRST.has(relation.kind) ? [target, source] : [source, target];
-    const label = relation.name ? { width: relation.name.length * 7, height: 16 } : {};
-    if (first !== then) graph.setEdge(first, then, label, relation.id);
-    return { id: crypto.randomUUID(), relationId: relation.id, waypoints: [], routingMode: 'straight' };
-  });
-  dagre.layout(graph);
-  return {
-    diagramId: '', edges,
-    nodes: nodes.map((node) => {
-      const placed = graph.node(node.id);
-      return { ...node, x: Math.round(placed.x - placed.width / 2), y: Math.round(placed.y - placed.height / 2) };
-    }),
-  };
 }

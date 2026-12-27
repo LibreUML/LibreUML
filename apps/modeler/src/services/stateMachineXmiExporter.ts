@@ -127,7 +127,8 @@ export function buildStateMachineXmi(
   const machines = machinesInScope(model, diagramView);
   const events = new Map<string, string>();
   const waitedFor = machines.flatMap((m) => [...m.transitions.values()].flat()).map((t) => t.trigger?.trim());
-  for (const name of waitedFor) if (name && !events.has(name)) events.set(name, `event_${events.size + 1}`);
+  // By name, so that the same machine always gives the same file.
+  for (const name of [...new Set(waitedFor)].sort()) if (name) events.set(name, `event_${events.size + 1}`);
 
   // A class that is the context of several machines is written once.
   const byContext = new Map<string, Machine[]>();
@@ -139,7 +140,7 @@ export function buildStateMachineXmi(
   const machineXmi = (m: Machine, tag = 'packagedElement') =>
     uml(tag, 'StateMachine', m.machine.id, { name: m.machine.name || diagramName }, [regionXmi(m, '', events)]);
 
-  return xmiDocument(model.id, diagramName, [
+  return xmiDocument('STATE_MACHINE_DIAGRAM', model.id, diagramName, [
     ...[...events].flatMap(([name, id]) => [
       packaged('Signal', `${id}_signal`, { name }),
       packaged('SignalEvent', id, { name, signal: [`${id}_signal`] }),

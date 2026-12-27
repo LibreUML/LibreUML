@@ -1,15 +1,12 @@
 /**
  * The links between elements travel in XMI: each export carries what it points
- * at, and the actor's class comes back on import.
+ * at.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { buildUseCaseDiagramXmi } from '../useCaseXmiExporter';
 import { buildDomainModelXmi } from '../domainModelXmiExporter';
 import { buildSequenceDiagramXmi } from '../sequenceDiagramXmiExporter';
 import { buildActivityDiagramXmi } from '../activityDiagramXmiExporter';
-import { injectXmiIntoVFS } from '../openFile/xmiInjection';
-import { useModelStore } from '../../store/model.store';
-import { useVFSStore } from '../../store/project-vfs.store';
 import type { DiagramView, SemanticModel } from '../../core/domain/vfs/vfs.types';
 
 const model = {
@@ -116,32 +113,5 @@ describe('what each export points at is in the file', () => {
     expect(dangling(xmi)).toEqual([]);
     expect(element(xmi, 'k')!.getAttribute('operation')).toBe('pay');
     expect(element(xmi, 'u')!.getAttribute('xmi:type')).toBe('uml:UseCase');
-  });
-});
-
-describe('importing a use case file', () => {
-  const xmi = () => buildUseCaseDiagramXmi(model, view('a', 'u'), 'Cases');
-  const imported = () => useModelStore.getState().model!;
-  const classes = () => Object.values(imported().classes);
-  const actor = () => Object.values(imported().actors!)[0];
-
-  beforeEach(() => {
-    useVFSStore.setState({ project: null });
-    useModelStore.getState().initModel('global');
-  });
-
-  it('brings the actor back with its class and the class with its members', async () => {
-    await injectXmiIntoVFS(xmi(), 'Cases', 'standalone');
-    const [cls] = classes();
-    expect(actor().classId).toBe(cls.id);
-    expect(cls.attributeIds.map((id) => imported().attributes[id].name)).toEqual(['email']);
-    expect(cls.operationIds.map((id) => imported().operations[id].name)).toEqual(['pay']);
-  });
-
-  it('links to the class of that name the model already has', async () => {
-    await injectXmiIntoVFS(xmi(), 'Cases', 'standalone');
-    await injectXmiIntoVFS(xmi(), 'Again', 'standalone');
-    expect(classes()).toHaveLength(1);
-    expect(Object.values(imported().actors!).map((a) => a.classId)).toEqual([classes()[0].id, classes()[0].id]);
   });
 });

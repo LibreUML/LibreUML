@@ -18,7 +18,7 @@ export function buildDomainModelXmi(model: SemanticModel, diagramView: DiagramVi
   // package of their own.
   const linked = entities.filter((e) => e.classId && model.classes[e.classId]);
   const classes = referencedElements(model, linked.map((e) => e.classId));
-  return xmiDocument(model.id, diagramName, [
+  return xmiDocument('DOMAIN_MODEL_DIAGRAM', model.id, diagramName, [
     ...classes.types,
     ...entities.map((entity) => packaged('Class', entity.id, { name: entity.name }, [
       ...relations.filter((r) => r.sourceId === entity.id && r.kind === 'GENERALIZATION')

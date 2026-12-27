@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<uml:Model xmi:version="20131001" xmlns:xmi="http://www.omg.org/spec/XMI/20131001" xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML" xmi:id="_m" name="Shop">
+  <ownedComment xmi:type="uml:Comment" xmi:id="_note" annotatedElement="_order"><body>Paid within a day</body></ownedComment>
+  <packageImport xmi:type="uml:PackageImport" xmi:id="_lib"><importedPackage xmi:type="uml:Model" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#_0"/></packageImport>
+  <packagedElement xmi:type="uml:Package" xmi:id="_sales" name="sales">
+    <packagedElement xmi:type="uml:Class" xmi:id="_order" name="Order">
+      <ownedComment xmi:type="uml:Comment" xmi:id="_doc" annotatedElement="_order"><body>What a customer buys</body></ownedComment>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_total" name="total" visibility="private"><type xmi:type="uml:PrimitiveType" href="pathmap://UML_LIBRARIES/UMLPrimitiveTypes.library.uml#Real"/></ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="_status" name="status" type="_state"/>
+      <ownedBehavior xmi:type="uml:StateMachine" xmi:id="_life" name="Life of an order">
+        <region xmi:type="uml:Region" xmi:id="_r" name="Region1">
+          <subvertex xmi:type="uml:Pseudostate" xmi:id="_start"/>
+          <subvertex xmi:type="uml:State" xmi:id="_open" name="Open"><entry xmi:type="uml:OpaqueBehavior" xmi:id="_entry" name="reserve stock"/>
+            <region xmi:type="uml:Region" xmi:id="_r2" name="Region1"><subvertex xmi:type="uml:State" xmi:id="_picking" name="Picking"/></region>
+          </subvertex>
+          <subvertex xmi:type="uml:FinalState" xmi:id="_done" name="Done"/>
+          <transition xmi:type="uml:Transition" xmi:id="_t1" source="_start" target="_open"/>
+          <transition xmi:type="uml:Transition" xmi:id="_t2" source="_open" target="_done"><trigger xmi:type="uml:Trigger" xmi:id="_tr" name="pay"/></transition>
+        </region>
+      </ownedBehavior>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Enumeration" xmi:id="_state" name="State"><ownedLiteral xmi:type="uml:EnumerationLiteral" xmi:id="_l1" name="OPEN"/></packagedElement>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Activity" xmi:id="_act" name="Check out" node="_ini _fill _full _go" group="_lane">
+    <edge xmi:type="uml:ControlFlow" xmi:id="_f1" source="_ini" target="_fill"><weight xmi:type="uml:LiteralInteger" xmi:id="_w" value="1"/><guard xmi:type="uml:LiteralBoolean" xmi:id="_g" value="true"/></edge>
+    <edge xmi:type="uml:ControlFlow" xmi:id="_f2" source="_fill" target="_full"/>
+    <edge xmi:type="uml:ControlFlow" xmi:id="_f3" source="_full" target="_go"><guard xmi:type="uml:OpaqueExpression" xmi:id="_g3"><language>OCL</language><body>lines > 0</body></guard></edge>
+    <group xmi:type="uml:ActivityPartition" xmi:id="_lane" name="Customer" node="_ini _fill"/>
+    <node xmi:type="uml:InitialNode" xmi:id="_ini" name="start" inPartition="_lane"/>
+    <node xmi:type="uml:OpaqueAction" xmi:id="_fill" name="Fill the cart" inPartition="_lane"/>
+    <node xmi:type="uml:DecisionNode" xmi:id="_full" name="full?"/>
+    <node xmi:type="uml:CallBehaviorAction" xmi:id="_go" name="Pay"><argument xmi:type="uml:InputPin" xmi:id="_pin" name="cart"/></node>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Component" xmi:id="_web" name="Web"><packagedElement xmi:type="uml:Component" xmi:id="_cart" name="Cart"/></packagedElement>
+  <packagedElement xmi:type="uml:Node" xmi:id="_server" name="Server"><nestedNode xmi:type="uml:ExecutionEnvironment" xmi:id="_docker" name="Docker"/><deployment xmi:type="uml:Deployment" xmi:id="_dep" deployedArtifact="_war" location="_server"/></packagedElement>
+  <packagedElement xmi:type="uml:Artifact" xmi:id="_war" name="shop.war" fileName="shop.war"><manifestation xmi:type="uml:Manifestation" xmi:id="_man" client="_war" supplier="_web" utilizedElement="_web"/></packagedElement>
+  <packagedElement xmi:type="uml:InstanceSpecification" xmi:id="_o1" name="monday" classifier="_order"><slot xmi:type="uml:Slot" xmi:id="_s1" definingFeature="_total"><value xmi:type="uml:LiteralReal" xmi:id="_v1" value="9.5"/></slot></packagedElement>
+</uml:Model>

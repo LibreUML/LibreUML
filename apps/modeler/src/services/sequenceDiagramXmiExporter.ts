@@ -275,7 +275,7 @@ export function buildSequenceDiagramXmi(model: SemanticModel, diagramView: Diagr
     }),
     ...messages.map(messageXmi),
   ]);
-  return xmiDocument(model.id, diagramName, [
+  return xmiDocument('SEQUENCE_DIAGRAM', model.id, diagramName, [
     ...referenced.types, ...referenced.elements, ...values, interaction,
     ...[...elsewhere].map(([id, name]) => packaged('Interaction', id, { name })),
     ...notesXmi(diagramView),

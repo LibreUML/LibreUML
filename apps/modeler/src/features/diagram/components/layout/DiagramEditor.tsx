@@ -43,9 +43,11 @@ import { useWorkspaceStore } from "../../../../store/workspace.store";
 import { useLayoutStore } from "../../../../store/layout.store";
 import { useSettingsStore } from "../../../../store/settingsStore";
 import { useSyncStore } from "../../../../store/sync.store";
-import { injectXmiIntoVFS } from "../../../../services/openFileService";
+import { importXmiFile } from "../../../../services/openFileService";
 import { JavaImportService } from "../../../../services/javaImport.service";
 import { useTranslation } from 'react-i18next';
+import i18n from 'i18next';
+import { useToastStore } from '../../../../store/toast.store';
 
 function LegacyCloudMigrationBanner() {
   const { t } = useTranslation();
@@ -145,21 +147,14 @@ function EditorLogic() {
       }
       
       // Check for XMI files
-      const xmiFile = files.find((f) => /\.(xmi|xmin)$/i.test(f.name));
+      const xmiFile = files.find((f) => /\.(xmi|xmin|uml)$/i.test(f.name));
       if (!xmiFile) return;
       e.preventDefault();
       if (!useVFSStore.getState().project) return;
-      const reader = new FileReader();
-      reader.onload = async (ev) => {
-        try {
-          const content = ev.target?.result as string;
-          const baseName = xmiFile.name.replace(/\.[^/.]+$/, '');
-          await injectXmiIntoVFS(content, baseName, 'project');
-        } catch (err) {
-          console.error('[LibreUML] XMI drop import failed:', err);
-        }
-      };
-      reader.readAsText(xmiFile);
+      importXmiFile(xmiFile, 'project').catch((err: unknown) => {
+        console.error('[LibreUML] XMI drop import failed:', err);
+        useToastStore.getState().show(i18n.t('xmi.failed', { name: xmiFile.name }));
+      });
     };
 
     window.addEventListener('dragover', handleDragOver);

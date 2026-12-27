@@ -39,6 +39,19 @@ export interface MergeStandaloneResult {
   idMap: Map<string, string>;
   /** Number of model elements merged. */
   mergedCount: number;
+  /** Remapped elements that `into` already has, and so are not in `elements`. */
+  shared: Partial<SemanticModel>;
+}
+
+/** Changes every id that stands alone between quotes, in one pass over the text. */
+function replaceIds(json: string, idMap: ReadonlyMap<string, string>): string {
+  return json.replace(/"((?:[^"\\]|\\.)*)"/g, (all, text: string) => {
+    const own = idMap.get(text);
+    if (own !== undefined) return `"${own}"`;
+    // The line keys of an architecture view.
+    const line = text.startsWith('rel:') ? idMap.get(text.slice(4)) : undefined;
+    return line === undefined ? all : `"rel:${line}"`;
+  });
 }
 
 export function mergeStandaloneModel(
@@ -46,11 +59,13 @@ export function mergeStandaloneModel(
   view: DiagramView | null,
   newId: () => string = () => crypto.randomUUID(),
   into?: SemanticModel,
+  known: ReadonlyMap<string, string> = new Map(),
 ): MergeStandaloneResult {
   // 1. Map every element id (across all collections) to a fresh UUID.
-  //    A package the project already has is that same package.
-  const idMap = new Map<string, string>();
-  const shared = new Set<string>();
+  //    What is known to be in the project already, and any package of a path it
+  //    has, is that same element.
+  const idMap = new Map(known);
+  const shared = new Set(known.values());
   for (const { id, name } of Object.values(localModel.packages ?? {})) {
     const own = packageAt(into, name);
     if (own) {
@@ -68,22 +83,19 @@ export function mergeStandaloneModel(
 
   // 2. Token-replace each old id (as a quoted JSON token) with its new id. Quoting
   //    avoids accidental substring hits inside names; UUIDs never overlap.
-  let json = JSON.stringify(localModel);
-  for (const [oldId, mappedId] of idMap) {
-    json = json.split(`"${oldId}"`).join(`"${mappedId}"`);
-  }
-  const remapped = JSON.parse(json) as SemanticModel;
+  const remapped = JSON.parse(replaceIds(JSON.stringify(localModel), idMap)) as SemanticModel;
 
-  // 3. Pull out the remapped element collections.
+  // 3. Pull out the remapped element collections, apart from what is already there.
   const elements: Partial<SemanticModel> = {};
+  const already: Partial<SemanticModel> = {};
+  const put = (to: Partial<SemanticModel>, key: string, entries: [string, unknown][]) => {
+    if (entries.length > 0) (to as Record<string, unknown>)[key] = Object.fromEntries(entries);
+  };
   for (const key of MODEL_ELEMENT_COLLECTIONS) {
-    const coll = remapped[key as CollectionKey];
-    if (coll && Object.keys(coll).length > 0) {
-      (elements as Record<string, unknown>)[key] = coll;
-    }
+    const entries = Object.entries(remapped[key as CollectionKey] ?? {});
+    put(elements, key, entries.filter(([id]) => !shared.has(id)));
+    put(already, key, entries.filter(([id]) => shared.has(id)));
   }
-
-  for (const id of shared) delete elements.packages?.[id];
 
   if (localModel.archLanguage) elements.archLanguage = localModel.archLanguage;
 
@@ -94,6 +106,7 @@ export function mergeStandaloneModel(
     view: view ? remapView(view, idMap) : null,
     idMap,
     mergedCount: idMap.size - shared.size,
+    shared: already,
   };
 }
 
@@ -101,11 +114,8 @@ export function mergeStandaloneModel(
  * The same token replacement for a view, which also names elements in keys
  * (what an architecture diagram hides) and inside line keys (`rel:<id>`).
  */
-function remapView(view: DiagramView, idMap: Map<string, string>): DiagramView {
-  let json = JSON.stringify(view);
-  for (const [oldId, newId] of idMap) {
-    json = json.split(`"${oldId}"`).join(`"${newId}"`).split(`"rel:${oldId}"`).join(`"rel:${newId}"`);
-  }
+export function remapView(view: DiagramView, idMap: ReadonlyMap<string, string>): DiagramView {
+  let json = replaceIds(JSON.stringify(view), idMap);
   // Summary and step lines are named after their two ends.
   json = json.replace(/"(agg|step):([^">]+)>([^"]+)"/g, (_all, kind, from, to) =>
     `"${kind}:${idMap.get(from) ?? from}>${idMap.get(to) ?? to}"`);

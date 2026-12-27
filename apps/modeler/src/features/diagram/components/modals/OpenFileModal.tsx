@@ -4,7 +4,7 @@ import { FolderOpen, FolderPlus, ExternalLink, X, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useUiStore } from '../../../../store/uiStore';
 import {
-  injectXmiIntoVFS,
+  importXmiFile,
   injectDiagramIntoVFS,
   type OpenMode,
 } from '../../../../services/openFileService';
@@ -86,24 +86,11 @@ export function OpenFileModal() {
 
       } else if (
         nameLower.endsWith('.xmi') ||
+        nameLower.endsWith('.uml') ||
         nameLower.endsWith('.xml') ||
         nameLower.endsWith('.xmin')
       ) {
-        await new Promise<void>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = async (ev) => {
-            try {
-              const content = ev.target?.result as string;
-              const baseName = file.name.replace(/\.[^/.]+$/, '');
-              await injectXmiIntoVFS(content, baseName, mode);
-              resolve();
-            } catch (err) {
-              reject(err);
-            }
-          };
-          reader.onerror = () => reject(new Error('Failed to read file.'));
-          reader.readAsText(file);
-        });
+        await importXmiFile(file, mode);
         closeModals();
 
       } else if (/\.(mmd|mermaid|md)$/.test(nameLower)) {
@@ -115,7 +102,7 @@ export function OpenFileModal() {
       } else {
         setError(
           'Unsupported file type. Supported formats: ' +
-          '.luml (diagram), .luml.zip (project), .xmi, .mmd, .md (Mermaid)',
+          '.luml (diagram), .luml.zip (project), .xmi, .uml, .mmd, .md (Mermaid)',
         );
       }
     } catch (err) {
@@ -243,7 +230,7 @@ export function OpenFileModal() {
           type="file"
           ref={fileInputRef}
           onChange={handleFileSelected}
-          accept=".luml,.luml.zip,.xmi,.xml,.xmin,.mmd,.mermaid,.md"
+          accept=".luml,.luml.zip,.xmi,.uml,.xml,.xmin,.mmd,.mermaid,.md"
           className="hidden"
           aria-hidden="true"
         />

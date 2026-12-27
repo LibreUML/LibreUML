@@ -1,32 +1,11 @@
 /** What every import needs first: a project to put the diagram in. */
-import type { RelationKind, LibreUMLProject, VFSFile, VFSFolder } from '../../core/domain/vfs/vfs.types';
+import type { LibreUMLProject, VFSFile, VFSFolder } from '../../core/domain/vfs/vfs.types';
 import { useModelStore } from '../../store/model.store';
 import { useVFSStore } from '../../store/project-vfs.store';
 
 // ─── Shared helpers ───────────────────────────────────────────────────────────
 
 export type OpenMode = 'project' | 'standalone';
-
-export function mapVisibility(v: string): 'public' | 'private' | 'protected' | 'package' {
-  switch (v) {
-    case '+': return 'public';
-    case '-': return 'private';
-    case '#': return 'protected';
-    case '~': return 'package';
-    default:  return 'public';
-  }
-}
-
-export function mapEdgeTypeToRelationKind(type?: string): RelationKind {
-  switch (type?.toLowerCase()) {
-    case 'inheritance':    return 'GENERALIZATION';
-    case 'implementation': return 'REALIZATION';
-    case 'dependency':     return 'DEPENDENCY';
-    case 'aggregation':    return 'AGGREGATION';
-    case 'composition':    return 'COMPOSITION';
-    default:               return 'ASSOCIATION';
-  }
-}
 
 /** Creates a minimal project scaffold for standalone imports with no active project. */
 function scaffoldProject(projectName: string): LibreUMLProject {
@@ -106,4 +85,13 @@ export function findDiagramsFolderId(): string | null {
       (n) => n.type === 'FOLDER' && n.name === 'diagrams',
     )?.id ?? null
   );
+}
+
+/** The name, or the name with a number if something there is already called that. */
+export function freeName(name: string, parentId: string | null): string {
+  const taken = new Set(Object.values(useVFSStore.getState().project?.nodes ?? {})
+    .filter((n) => n.parentId === parentId).map((n) => n.name));
+  let free = name;
+  for (let i = 2; taken.has(free); i += 1) free = `${name} ${i}`;
+  return free;
 }

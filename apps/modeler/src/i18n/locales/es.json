@@ -1057,7 +1057,7 @@
   },
   "openFileModal": {
     "title": "Abrir Archivo",
-    "supportedFormats": "Formatos soportados: .luml (LibreUML) y .xmi",
+    "supportedFormats": "Formatos soportados: .luml (LibreUML) y archivos UML (.xmi, .uml)",
     "question": "¿Cómo te gustaría abrir este archivo?",
     "addToProject": "Añadir al Proyecto",
     "addToProjectDesc": "Anidar dentro del espacio de trabajo del proyecto actual",
@@ -2676,8 +2676,6 @@
     "deletedFromModel": "\"{{name}}\" eliminado del modelo",
     "imported": "\"{{name}}\" importado",
     "openedStandalone": "\"{{name}}\" abierto como independiente",
-    "importedStandalone": "\"{{name}}\" importado como independiente",
-    "importedStandaloneUseCase": "\"{{name}}\" importado como diagrama de casos de uso independiente",
     "classForActor": "Clase «{{name}}» creada en el modelo",
     "removedFromPackage": "Fuera de cualquier paquete."
   },
@@ -3187,7 +3185,8 @@
       "Sync ER Attributes": "Sincronizar atributos ER",
       "Untrack Element": "Dejar de seguir elemento",
       "Import Mermaid": "Importar Mermaid",
-      "Make Standalone": "Separar del proyecto"
+      "Make Standalone": "Separar del proyecto",
+      "Import XMI": "Importar XMI"
     },
     "moveToPackage": "Mover {{name}} al paquete",
     "time": {
@@ -3246,5 +3245,12 @@
       "circle": "Dependencia circular entre paquetes: {{path}}",
       "mergeCircle": "Las fusiones entre paquetes no pueden formar un círculo: {{path}}"
     }
+  },
+  "xmi": {
+    "done_one": "1 diagrama importado: {{added}} elementos nuevos, {{matched}} que ya existían.",
+    "done_other": "{{count}} diagramas importados: {{added}} elementos nuevos, {{matched}} que ya existían.",
+    "leftOut": "El archivo tiene algo que LibreUML no maneja y quedó fuera: {{left}}.",
+    "nothing": "El archivo no tiene elementos de UML que LibreUML pueda dibujar.",
+    "failed": "No se pudo importar \"{{name}}\"."
   }
 }

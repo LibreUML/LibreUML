@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1"
+  xmlns:xmi="http://schema.omg.org/spec/XMI/2.1"
+  xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML">
+  <xmi:Documentation exporter="LibreUML" exporterVersion="1.0"/>
+  <uml:Model xmi:id="shop" name="Shop concepts">
+  <packagedElement xmi:type="uml:Class" xmi:id="dOrder" name="Order">
+    <ownedAttribute xmi:id="dOrder.date" name="date"/>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Class" xmi:id="dLine" name="Line"/>
+  <packagedElement xmi:type="uml:Association" xmi:id="dHas" name="has">
+    <memberEnd xmi:idref="dHas_src"/>
+    <memberEnd xmi:idref="dHas_tgt"/>
+    <ownedEnd xmi:id="dHas_src" type="dOrder" lower="1" upper="1"/>
+    <ownedEnd xmi:id="dHas_tgt" type="dLine" lower="1" upper="*"/>
+  </packagedElement>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_String" name="String"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Integer" name="Integer"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Boolean" name="Boolean"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Real" name="Real"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Char" name="Char"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Byte" name="Byte"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Date" name="Date"/>
+  <packagedElement xmi:type="uml:Package" xmi:id="design_shop" name="design">
+    <packagedElement xmi:type="uml:Class" xmi:id="order" name="Order">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.total" name="total" visibility="private" type="PT_Real"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.lines" name="lines" visibility="private">
+        <lowerValue xmi:type="uml:LiteralInteger"          xmi:id="order.lines_lower" value="0"/>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="order.lines_upper" value="*"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.state" name="state" visibility="protected"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.note" name="note" visibility="package"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="order.pay" name="pay" visibility="public">
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.pay_in0" name="amount" direction="in" type="PT_Real"/>
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.pay_return" direction="return" type="PT_Boolean"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="order.find" name="find" visibility="public" isStatic="true">
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.find_return" direction="return" type="order"/>
+      </ownedOperation>
+    </packagedElement>
+  </packagedElement>
+  <packagedElement xmi:type="uml:Abstraction" xmi:id="trace_dOrder" name="trace" client="order" supplier="dOrder"/>
+  </uml:Model>
+</xmi:XMI>

@@ -7,7 +7,7 @@ import { useWorkspaceStore } from '../../store/workspace.store';
 import { useToastStore } from '../../store/toast.store';
 import { useViewportControlStore } from '../../canvas/store/viewportControlStore';
 import { draftFile } from '../../store/draftFile';
-import { ensureContext, findDiagramsFolderId, type OpenMode } from '../openFile/context';
+import { ensureContext, findDiagramsFolderId, freeName, type OpenMode } from '../openFile/context';
 import { readClasses } from './classes';
 import { placeInModel, type Placed } from './intoModel';
 import { readSequence } from './sequence';
@@ -22,14 +22,6 @@ export interface MermaidReport {
   skipped: Skipped[];
   /** Diagrams of a kind that cannot be read yet, by the word they open with. */
   unsupported: string[];
-}
-
-function freeName(name: string, parentId: string | null): string {
-  const taken = new Set(Object.values(useVFSStore.getState().project?.nodes ?? {})
-    .filter((n) => n.parentId === parentId).map((n) => n.name));
-  let free = name;
-  for (let i = 2; taken.has(free); i += 1) free = `${name} ${i}`;
-  return free;
 }
 
 const isEmpty = (diagram: MermaidDiagram) => diagram.view.nodes.length === 0;

@@ -22,7 +22,8 @@ export function buildClassDiagramXmi(model: SemanticModel, view: DiagramView | n
     element: classifierXmi(model, c, types, relations.filter((r) => r.sourceId === c.id && isInner(model, r))),
   }));
 
-  return xmiDocument(model.id, name, [
+  const type = classifiers.length === 0 && drawn.some((id) => model.packages[id]) ? 'PACKAGE_DIAGRAM' : 'CLASS_DIAGRAM';
+  return xmiDocument(type, model.id, name, [
     ...types.elements(),
     ...inPackages(model, content, drawn),
     ...relations.filter((r) => !isInner(model, r)).map(lineXmi),

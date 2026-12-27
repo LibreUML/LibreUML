@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1"
+  xmlns:xmi="http://schema.omg.org/spec/XMI/2.1"
+  xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML">
+  <xmi:Documentation exporter="LibreUML" exporterVersion="1.0"/>
+  <uml:Model xmi:id="model_shop" name="Monday">
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_String" name="String"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Integer" name="Integer"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Boolean" name="Boolean"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Real" name="Real"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Char" name="Char"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Byte" name="Byte"/>
+    <packagedElement xmi:type="uml:PrimitiveType" xmi:id="PT_Date" name="Date"/>
+    <packagedElement xmi:type="uml:Class" xmi:id="order" name="Order">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.total" name="total" visibility="private" type="PT_Real"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.lines" name="lines" visibility="private">
+        <lowerValue xmi:type="uml:LiteralInteger"          xmi:id="order.lines_lower" value="0"/>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural" xmi:id="order.lines_upper" value="*"/>
+      </ownedAttribute>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.state" name="state" visibility="protected"/>
+      <ownedAttribute xmi:type="uml:Property" xmi:id="order.note" name="note" visibility="package"/>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="order.pay" name="pay" visibility="public">
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.pay_in0" name="amount" direction="in" type="PT_Real"/>
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.pay_return" direction="return" type="PT_Boolean"/>
+      </ownedOperation>
+      <ownedOperation xmi:type="uml:Operation" xmi:id="order.find" name="find" visibility="public" isStatic="true">
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="order.find_return" direction="return" type="order"/>
+      </ownedOperation>
+      <interfaceRealization         xmi:type="uml:InterfaceRealization"         xmi:id="rDoes"         client="order"         supplier="payable"         contract="payable"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="customer" name="Customer">
+      <ownedAttribute xmi:type="uml:Property" xmi:id="customer.email" name="email" visibility="public" type="PT_String"/>
+      <generalization xmi:type="uml:Generalization" xmi:id="rIs" general="person"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Class" xmi:id="person" name="Person" isAbstract="true">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="person.greet" name="greet" visibility="public" isAbstract="true"/>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Interface" xmi:id="payable" name="Payable" isAbstract="true">
+      <ownedOperation xmi:type="uml:Operation" xmi:id="payable.pay" name="pay" visibility="public" isAbstract="true">
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="payable.pay_in0" name="amount" direction="in" type="PT_Real"/>
+          <ownedParameter xmi:type="uml:Parameter" xmi:id="payable.pay_return" direction="return" type="PT_Boolean"/>
+      </ownedOperation>
+    </packagedElement>
+    <packagedElement xmi:type="uml:Association" xmi:id="rPlaces">
+      <memberEnd xmi:idref="rPlaces_endSource"/>
+      <memberEnd xmi:idref="rPlaces_endTarget"/>
+      <ownedEnd xmi:type="uml:Property" xmi:id="rPlaces_endSource" name="customer" type="customer" association="rPlaces">
+        <lowerValue xmi:type="uml:LiteralInteger"            xmi:id="rPlaces_endSource_lower" value="1"/>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural"   xmi:id="rPlaces_endSource_upper" value="1"/>
+      </ownedEnd>
+      <ownedEnd xmi:type="uml:Property" xmi:id="rPlaces_endTarget" name="order" type="order" association="rPlaces">
+        <lowerValue xmi:type="uml:LiteralInteger"            xmi:id="rPlaces_endTarget_lower" value="0"/>
+        <upperValue xmi:type="uml:LiteralUnlimitedNatural"   xmi:id="rPlaces_endTarget_upper" value="*"/>
+      </ownedEnd>
+    </packagedElement>
+    <packagedElement xmi:type="uml:InstanceSpecification" xmi:id="ana" name="ana" classifier="customer">
+      <slot xmi:type="uml:Slot" xmi:id="ana_customer.email" definingFeature="customer.email">
+        <value xmi:type="uml:LiteralString" xmi:id="ana_customer.email_value" value="ana@shop &quot;x&quot;"/>
+      </slot>
+    </packagedElement>
+    <packagedElement xmi:type="uml:InstanceSpecification" xmi:id="first" name="first" classifier="order">
+      <slot xmi:type="uml:Slot" xmi:id="first_order.total" definingFeature="order.total">
+        <value xmi:type="uml:LiteralString" xmi:id="first_order.total_value" value="10"/>
+      </slot>
+    </packagedElement>
+    <packagedElement xmi:type="uml:InstanceSpecification" xmi:id="loose" name="loose"/>
+    <packagedElement xmi:type="uml:InstanceSpecification" xmi:id="oLink" classifier="rPlaces">
+      <slot xmi:type="uml:Slot" xmi:id="oLink_Source" definingFeature="rPlaces_endSource">
+        <value xmi:type="uml:InstanceValue" xmi:id="oLink_Source_value" instance="ana"/>
+      </slot>
+      <slot xmi:type="uml:Slot" xmi:id="oLink_Target" definingFeature="rPlaces_endTarget">
+        <value xmi:type="uml:InstanceValue" xmi:id="oLink_Target_value" instance="first"/>
+      </slot>
+    </packagedElement>
+  </uml:Model>
+</xmi:XMI>

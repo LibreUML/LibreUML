@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.1"
+  xmlns:xmi="http://schema.omg.org/spec/XMI/2.1"
+  xmlns:uml="http://www.eclipse.org/uml2/5.0.0/UML">
+  <xmi:Documentation exporter="LibreUML" exporterVersion="1.0"/>
+  <uml:Model xmi:id="shop" name="Order life">
+  <packagedElement xmi:type="uml:Signal" xmi:id="signal_1" name="pay"/>
+  <packagedElement xmi:type="uml:SignalEvent" xmi:id="event_1" name="pay" signal="signal_1"/>
+  <packagedElement xmi:type="uml:Signal" xmi:id="signal_2" name="crash"/>
+  <packagedElement xmi:type="uml:SignalEvent" xmi:id="event_2" name="crash" signal="signal_2"/>
+  <packagedElement xmi:type="uml:Signal" xmi:id="signal_3" name="add"/>
+  <packagedElement xmi:type="uml:SignalEvent" xmi:id="event_3" name="add" signal="signal_3"/>
+  <packagedElement xmi:type="uml:Class" xmi:id="order" name="Order" classifierBehavior="life">
+    <ownedBehavior xmi:type="uml:StateMachine" xmi:id="life" name="Life of an order">
+      <region xmi:type="uml:Region" xmi:id="life_region">
+        <subvertex xmi:type="uml:Pseudostate" xmi:id="s0" kind="initial"/>
+        <subvertex xmi:type="uml:State" xmi:id="open" name="Open">
+          <entry xmi:type="uml:OpaqueBehavior" xmi:id="open_entry" name="lock()">
+            <body>lock()</body>
+          </entry>
+          <doActivity xmi:type="uml:OpaqueBehavior" xmi:id="open_do" name="poll()">
+            <body>poll()</body>
+          </doActivity>
+          <exit xmi:type="uml:OpaqueBehavior" xmi:id="open_exit" name="free()">
+            <body>free()</body>
+          </exit>
+          <region xmi:type="uml:Region" xmi:id="open_region">
+            <subvertex xmi:type="uml:Pseudostate" xmi:id="o0" kind="initial"/>
+            <subvertex xmi:type="uml:State" xmi:id="empty" name="Empty"/>
+            <subvertex xmi:type="uml:State" xmi:id="full" name="Full"/>
+            <subvertex xmi:type="uml:Pseudostate" xmi:id="back" kind="shallowHistory"/>
+            <transition xmi:type="uml:Transition" xmi:id="t2" source="o0" target="empty"/>
+            <transition xmi:type="uml:Transition" xmi:id="t3" source="empty" target="full" guard="t3_guard">
+              <trigger xmi:type="uml:Trigger" xmi:id="t3_trigger" name="add" event="event_3"/>
+              <ownedRule xmi:type="uml:Constraint" xmi:id="t3_guard">
+                <specification xmi:type="uml:OpaqueExpression" xmi:id="t3_guard_spec">
+                  <body>n &gt; 0</body>
+                </specification>
+              </ownedRule>
+              <effect xmi:type="uml:OpaqueBehavior" xmi:id="t3_effect" name="count()">
+                <body>count()</body>
+              </effect>
+            </transition>
+          </region>
+        </subvertex>
+        <subvertex xmi:type="uml:Pseudostate" xmi:id="pick" kind="choice"/>
+        <subvertex xmi:type="uml:Pseudostate" xmi:id="meet" kind="junction"/>
+        <subvertex xmi:type="uml:Pseudostate" xmi:id="kill" kind="terminate"/>
+        <subvertex xmi:type="uml:State" xmi:id="paid" name="Paid"/>
+        <subvertex xmi:type="uml:FinalState" xmi:id="sEnd"/>
+        <transition xmi:type="uml:Transition" xmi:id="t1" source="s0" target="open"/>
+        <transition xmi:type="uml:Transition" xmi:id="t4" source="full" target="pick">
+          <trigger xmi:type="uml:Trigger" xmi:id="t4_trigger" name="pay" event="event_1"/>
+        </transition>
+        <transition xmi:type="uml:Transition" xmi:id="t5" source="pick" target="paid" guard="t5_guard">
+          <ownedRule xmi:type="uml:Constraint" xmi:id="t5_guard">
+            <specification xmi:type="uml:OpaqueExpression" xmi:id="t5_guard_spec">
+              <body>ok</body>
+            </specification>
+          </ownedRule>
+        </transition>
+        <transition xmi:type="uml:Transition" xmi:id="t6" source="pick" target="back" guard="t6_guard">
+          <ownedRule xmi:type="uml:Constraint" xmi:id="t6_guard">
+            <specification xmi:type="uml:OpaqueExpression" xmi:id="t6_guard_spec">
+              <body>else</body>
+            </specification>
+          </ownedRule>
+        </transition>
+        <transition xmi:type="uml:Transition" xmi:id="t7" source="paid" target="meet"/>
+        <transition xmi:type="uml:Transition" xmi:id="t8" source="meet" target="sEnd"/>
+        <transition xmi:type="uml:Transition" xmi:id="t9" source="open" target="kill">
+          <trigger xmi:type="uml:Trigger" xmi:id="t9_trigger" name="crash" event="event_2"/>
+        </transition>
+      </region>
+    </ownedBehavior>
+  </packagedElement>
+  </uml:Model>
+</xmi:XMI>

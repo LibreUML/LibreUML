@@ -2,7 +2,7 @@
  * An XMI document as a tree of elements. Exporters build elements; this is the
  * only place that writes XML, so ids, references and text are escaped once.
  */
-import type { DiagramView } from '../../core/domain/vfs/vfs.types';
+import type { DiagramType, DiagramView } from '../../core/domain/vfs/vfs.types';
 
 /** Text, or the ids of the elements it points at. Whatever is empty is left out. */
 type Value = string | number | boolean | undefined | null | (string | undefined)[];
@@ -79,7 +79,13 @@ function lines(element: XmiElement, indent: string): string[] {
   ];
 }
 
-export function xmiDocument(modelId: string, name: string, content: Child[]): string {
+/** Says which diagram this was: a class and a concept, for one, are both a class in UML. */
+const kindOf = (type: DiagramType): XmiElement => ({
+  tag: 'eAnnotations', attributes: [['xmi:id', 'libreuml'], ['source', 'LibreUML']],
+  children: [{ tag: 'details', attributes: [['xmi:id', 'libreuml_type'], ['key', 'type'], ['value', type]], children: [] }],
+});
+
+export function xmiDocument(type: DiagramType, modelId: string, name: string, content: Child[]): string {
   return [
     `<?xml version="1.0" encoding="UTF-8"?>`,
     `<xmi:XMI xmi:version="2.1"`,
@@ -89,7 +95,7 @@ export function xmiDocument(modelId: string, name: string, content: Child[]): st
     ...lines({
       tag: 'uml:Model',
       attributes: [['xmi:id', `model_${xmiId(modelId)}`], ['name', name]],
-      children: content.filter((child): child is XmiElement => !!child),
+      children: [kindOf(type), ...content.filter((child): child is XmiElement => !!child)],
     }, '  '),
     `</xmi:XMI>`,
   ].join('\n');
