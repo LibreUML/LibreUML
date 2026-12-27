@@ -1,207 +1,125 @@
-
-# LibreUML
+# LibreUML: free, open-source UML, C4 and ER modeling tool
 
 ![License](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)
 ![Modeler](https://img.shields.io/badge/modeler-0.10.0-green.svg)
 [![CI](https://github.com/LibreUML/LibreUML/actions/workflows/ci.yml/badge.svg)](https://github.com/LibreUML/LibreUML/actions/workflows/ci.yml)
-![Stack](https://img.shields.io/badge/stack-React%20%7C%20Konva%20%7C%20TypeScript-blueviolet)
 [![GitHub stars](https://img.shields.io/github/stars/LibreUML/LibreUML?style=social)](https://github.com/LibreUML/LibreUML/stargazers)
 
-**Plataforma open source de modelado de arquitectura de software.**
+**English** · [Español](README.es.md)
 
-LibreUML nació para hacer que el modelado visual sea accesible, moderno y útil de verdad — sin barreras de precio, sin instalación obligatoria, sin depender de herramientas que llevan 20 años sin actualizarse.
+LibreUML is a free, local-first modeling tool for software architecture. It draws ten kinds of UML diagrams, entity-relationship models and the C4 model **on top of one shared semantic model**, checks connections against modeling rules while you draw, generates Java code and SQL, and reads and writes XMI. It runs in the browser and as a desktop app for Windows, macOS and Linux.
 
-> ⭐ Si LibreUML te resulta útil, **dale una estrella al repo** y compártelo con tus compañeros: es la forma más fácil de ayudarnos a crecer.
+**[Open it in your browser](https://libreuml.vercel.app)** · **[Download the desktop app](https://github.com/LibreUML/LibreUML/releases/latest)**
 
----
+![LibreUML Modeler editing a diagram in dark mode](assets/screenshots/hero-dark.png)
 
-## El ecosistema
-
-LibreUML no es una sola app. Es un monorepo con dos productos que crecen juntos:
-
-### 🖊️ LibreUML Modeler
-El editor de diagramas. Cubre diez tipos de diagrama UML, entidad-relación y C4, con un modelo semántico compartido entre vistas — igual que hace Enterprise Architect, pero en el browser y gratis.
-
-Con ellos quedan cubiertas las cinco vistas del **modelo 4+1** (Kruchten): lógica, proceso, desarrollo, física y escenarios.
-
-Lo que ya tiene:
-- Editor de diagramas con canvas Konva
-- Modelo semántico real — los elementos tienen tipo, atributos y relaciones, no son solo cajas
-- Un solo modelo por proyecto — la misma clase aparece en varios diagramas sin duplicarse, y si cambia de nombre cambia en todos
-- Arquitectura C4 por niveles, con registro de decisiones (ADR) enlazado a los elementos
-- Generación de código Java (forward engineering)
-- Importación desde `.java` (reverse engineering)
-- Importación de Mermaid (secuencia y clases) como modelo editable
-- Importación y exportación de UML estándar (`.xmi`, `.uml`)
-- Cloud sync con cuenta propia
-- Soporte completo ES / EN
-
-### 🎓 LibreUML Academy
-El componente educativo. La idea es convertir el editor en un entorno de aprendizaje guiado donde los estudiantes construyan sistemas, los rompan y entiendan por qué — sin memorizar notación, sino desarrollando pensamiento de diseño.
-
-Academy está en desarrollo temprano. La visión completa está en [`docs/academy/VISION.md`](docs/academy/VISION.md).
+> ⭐ If LibreUML is useful to you, **star the repository** and share it: it is the easiest way to help it grow.
 
 ---
 
-## ¿Por qué existe esto?
+## Highlights
 
-Las herramientas UML disponibles hoy tienen al menos uno de estos problemas:
+- **One model, many diagrams.** A project has a single semantic repository. A class, actor or component exists once, appears in as many diagrams as you need, and a rename or delete reaches all of them.
+- **Active validation.** Invalid connections are rejected as you draw (for example, inheriting from an enumeration), each diagram type has its own rules, and a Problems panel lists what needs attention, including C4 level rules.
+- **UML, ER and C4 together.** All five views of Kruchten's 4+1 model, plus database design and C4 architecture.
+- **Architecture decisions (ADR)** linked to the elements they affect.
+- **Open formats.** UML 2.5 XMI in and out, Mermaid import, Java code generation, SQL, PNG and SVG.
+- **Local-first and private.** Works offline; cloud sync with your own account is optional.
+- **Free software** under the AGPL-3.0. English and Spanish interface.
 
-- **Enterprise Architect:** la referencia de la industria, pero caro, solo Windows, UX de los 90s
-- **StarUML:** simple pero desactualizado y sin colaboración
-- **draw.io / Lucidchart:** genéricos — cajas y flechas sin semántica UML real
-- **PlantUML:** solo texto, sin interfaz visual
+## Diagram types
 
-LibreUML apunta al hueco que dejan todos: moderno, gratuito, con semántica UML real y preparado para los frameworks de arquitectura que usan los equipos hoy.
-
----
-
-## Features actuales
-
-### Editor de diagramas
-
-- Drag & drop desde la paleta de herramientas
-- Validación en tiempo real (previene relaciones inválidas)
-- Modo oscuro nativo
-- Atajos de teclado (Ctrl+Z/Y, Ctrl+K para spotlight, etc.)
-- Spotlight search para encontrar elementos en el diagrama
-- Auto-layout automático
-
-### Tipos de diagrama disponibles
-
-| Diagrama | Vista 4+1 |
-|---|---|
-| Clases | Lógica |
-| Objetos | Lógica |
-| Modelo de dominio | Lógica |
-| Máquina de estados | Lógica |
-| Secuencia | Proceso |
-| Actividad | Proceso |
-| Componentes | Desarrollo |
-| Paquetes | Desarrollo |
-| Despliegue | Física |
-| Casos de uso | Escenarios (+1) |
-| Entidad-relación (Chen y pata de gallo) | — |
-| Arquitectura C4 | — |
-
-### Arquitectura C4 y decisiones
-
-- **Panorama, contexto, contenedores, componentes y código** en un solo modelo: se entra a cada caja y se vuelve por la ruta de arriba
-- Vistas dinámicas (escenarios paso a paso) y de despliegue
-- **Vistas parciales** de un nivel, para explicar solo una parte de un sistema grande
-- Registro de decisiones (ADR) enlazado a los elementos que afecta
-- Informe de arquitectura en Markdown, con los diagramas en Mermaid
-
-### Entrada y salida
-
-| Formato | Importar | Exportar |
+| Diagram | Standard | 4+1 view |
 |---|---|---|
-| UML 2.5 (`.xmi`, `.uml`), también de otras herramientas | ✅ | ✅ |
-| Mermaid (secuencia y clases) | ✅ | — |
-| Código Java | ✅ | ✅ |
-| SQL (desde entidad-relación) | — | ✅ |
-| Imagen PNG y SVG | — | ✅ |
+| Class | UML | Logical |
+| Object | UML | Logical |
+| Domain model | UML | Logical |
+| State machine | UML | Logical |
+| Sequence | UML | Process |
+| Activity | UML | Process |
+| Component | UML | Development |
+| Package | UML | Development |
+| Deployment | UML | Physical |
+| Use case | UML | Scenarios (+1) |
+| Entity-relationship (Chen and crow's foot) | ER | |
+| Architecture | C4 model | |
 
-### Code engineering
+## C4 architecture and decision records
 
-- **Forward:** diseña en el editor, genera proyecto Java (Maven o Gradle)
-- **Reverse:** importa `.java` y reconstruye el diagrama automáticamente
+- Landscape, context, container, component and code levels in one model: step into a box and back out through the breadcrumb
+- Dynamic views (step-by-step scenarios) and deployment views
+- **Partial views** that explain one part of a large system
+- Architecture decision records linked to elements
+- Architecture report in Markdown, with the diagrams as Mermaid
 
-### Cloud
+## Import and export
 
-- Proyectos sincronizados en la nube con cuenta propia
-- Local-first por defecto — funciona 100% offline
+| Format | Import | Export |
+|---|---|---|
+| UML 2.5 (`.xmi`, `.uml`), including files from other tools | ✅ | ✅ |
+| Mermaid (sequence and class diagrams) | ✅ | Inside the architecture report |
+| Java | One class, interface or enum per file | ✅ Maven or Gradle project |
+| SQL (from entity-relationship) | | ✅ |
+| PNG and SVG images | | ✅ |
 
----
+### What to know about Java import
 
-## Stack
+Code generation (diagram to Java) is complete. The other direction is basic: importing a `.java` file creates one type with its attributes and methods. It does not yet draw inheritance or interface lines, or read a whole project.
 
-| Capa | Tecnología |
-|---|---|
-| UI | React 19 + TypeScript |
-| Bundler | Vite |
-| Canvas | Konva + react-konva |
-| Estado | Zustand (immer + persist selectivo) |
-| Estilos | Tailwind CSS |
-| Tests | Vitest + Playwright |
-| Escritorio | Electron |
-| i18n | react-i18next |
-| Monorepo | Turborepo |
+XMI export is checked with Eclipse UML2, the engine of Eclipse Papyrus.
 
----
+## Editor
 
-## Getting Started
+- Drag and drop from the tool palette
+- Automatic layout
+- Undo and redo
+- Spotlight search (Ctrl+K)
+- Native dark mode
 
-### Prerrequisitos
+## FAQ
 
-- Node.js 20+
-- npm
+**Is LibreUML free?** Yes. It is free software under the AGPL-3.0, and a [commercial license](COMMERCIAL_LICENSE.md) exists for proprietary integration.
 
-### Instalación
+**Does it need an account or an installation?** No. Open the web app, or install the desktop version. An account is only needed for cloud sync.
+
+**Is it just a drawing tool?** No. Diagrams are views of a semantic model with types, attributes, operations and relationships.
+
+**Can I move my models to other UML tools?** Yes, through XMI. XMI carries the model, not the drawing layout.
+
+## Getting started (development)
+
+Requires Node.js 20 or later.
 
 ```bash
-# Clonar el repositorio
 git clone https://github.com/LibreUML/LibreUML.git
 cd LibreUML
-
-# Instalar dependencias (instala todo el monorepo)
 npm install
-
-# Iniciar en modo desarrollo
-npm run dev
+npm run dev     # http://localhost:5173
+npm run test    # tests
+npm run build   # production build
 ```
 
-El Modeler corre en `http://localhost:5173` por defecto.
-
-### Tests
-
-```bash
-npm run test    # corre todos los tests del monorepo
-npm run build   # build de producción (tsc -b + vite)
-```
-
----
-
-## Estructura del monorepo
+## Repository layout
 
 ```
-LibreUML/
-├── apps/
-│   ├── modeler/     ← el editor de diagramas
-│   └── academy/     ← la plataforma educativa
-├── packages/        ← código compartido entre apps
-├── docs/            ← documentación técnica
-└── turbo.json       ← configuración del monorepo
+apps/modeler    the diagram editor (React 19, TypeScript, Konva, Zustand, Vite, Electron)
+apps/academy    the learning platform (early development)
+packages/       shared code
+docs/           documentation
 ```
 
----
+**LibreUML Academy**, the educational side of the project, is in early development: see the [vision](docs/academy/VISION.md) and the [guide for educators](docs/academy/FOR_EDUCATORS.md).
 
-## Documentación
+## Documentation
 
-- [Visión del proyecto](docs/VISION.md)
-- [Modeler — Arquitectura técnica](docs/modeler/ARCHITECTURE.md)
-- [Modeler — Getting started](docs/modeler/onboarding/GETTING_STARTED.md)
-- [Academy — Visión educativa](docs/academy/VISION.md)
-- [Academy — Para educadores](docs/academy/FOR_EDUCATORS.md)
+- [Project vision](docs/VISION.md)
+- [Technical architecture](docs/modeler/ARCHITECTURE.md)
+- [Developer onboarding](docs/modeler/onboarding/GETTING_STARTED.md)
 
----
+## Contributing
 
-## Contribuir
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and open an issue before starting something large. External pull requests target the `contributors` branch, not `main`.
 
-LibreUML es un proyecto open source. Las contribuciones son bienvenidas.
+## License
 
-Lee la guía de [CONTRIBUTING.md](CONTRIBUTING.md). Antes de arrancar con algo grande, abre un issue para alinear el enfoque. El proyecto tiene convenciones de commits y de ramas documentadas: los PRs externos se abren contra la rama `contributors`, no contra `main`.
-
----
-
-## Licencia
-
-LibreUML se distribuye bajo la **[GNU AGPL-3.0](LICENSE)**. Es libre de usar, estudiar, modificar y distribuir, incluyendo entornos educativos y el uso interno en empresas; si modificas LibreUML y lo ofreces como servicio en red, debes publicar tus cambios bajo la misma licencia.
-
-Si necesitas integrarlo en un producto propietario sin las obligaciones de la AGPL, existe una [licencia comercial](COMMERCIAL_LICENSE.md).
-
----
-
-<p align="center">
-  Hecho con ❤️ para quien aprende y para quien diseña.
-</p>
+[GNU AGPL-3.0](LICENSE). If you modify LibreUML and offer it as a network service, you must publish your changes under the same license. For proprietary use there is a [commercial license](COMMERCIAL_LICENSE.md).

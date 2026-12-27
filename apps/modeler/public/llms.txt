@@ -1,0 +1,20 @@
+# LibreUML
+
+> Free, open-source UML, C4 and ER modeling tool in the browser and desktop. One shared model, live validation, Java code generation, SQL and XMI.
+
+LibreUML is free software (AGPL-3.0). It runs in the browser at https://libreuml.vercel.app and as a desktop app for Windows, macOS and Linux. Current version: 0.10.0 (December 2026).
+
+## Features
+- Ten UML diagram types: class, object, domain model, state machine, sequence, activity, component, package, deployment, use case
+- Entity-relationship diagrams (Chen and crow's foot) with SQL export
+- C4 model (landscape to code), dynamic and deployment views, architecture decision records
+- One semantic model per project, shared by all diagrams
+- Validation while drawing and a Problems panel
+- XMI (UML 2.5) import and export, Mermaid import, PNG and SVG export
+- Java code generation (Maven or Gradle)
+- Java import is basic: one type per file, without inheritance lines or whole-project reading
+- Local-first, optional cloud sync, English and Spanish
+
+## Links
+- [Source code and README](https://github.com/LibreUML/LibreUML)
+- [Desktop downloads](https://github.com/LibreUML/LibreUML/releases/latest)

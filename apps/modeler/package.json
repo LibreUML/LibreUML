@@ -2,7 +2,7 @@
   "name": "@libreuml/modeler",
   "private": true,
   "version": "0.10.0",
-  "description": "LibreUML Modeler — free UML modeling in the browser and desktop",
+  "description": "LibreUML Modeler — free UML, C4 and ER modeling in the browser and desktop",
   "author": "LibreUML",
   "license": "AGPL-3.0-or-later",
   "repository": {
