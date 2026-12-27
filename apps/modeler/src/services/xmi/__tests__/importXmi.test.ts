@@ -55,6 +55,11 @@ describe('into the project', () => {
     expect(Object.values(model().lifelines!).map((l) => l.represents).sort()).toEqual([actor, id].sort());
   });
 
+  it('says why it does not open XMI 1.x', async () => {
+    const old = '<?xml version="1.0"?><XMI xmi.version = "1.1" timestamp="x"><XMI.content/></XMI>';
+    await expect(importXmi(old, 'old', 'project')).rejects.toThrow('XMI 1.x');
+  });
+
   it('a message calls the operation the class already had', async () => {
     const id = newClass('Order');
     useModelStore.getState().setElementMembers(id, [], [

@@ -3258,6 +3258,7 @@
     "done_other": "{{count}} diagrams imported: {{added}} new elements, {{matched}} already there.",
     "leftOut": "The file has things LibreUML does not handle, and they were left out: {{left}}.",
     "nothing": "The file has no UML elements LibreUML can draw.",
+    "oldVersion": "The file is XMI 1.x, an old format that LibreUML does not open. Export it as XMI 2.x.",
     "failed": "\"{{name}}\" could not be imported."
   }
 }

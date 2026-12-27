@@ -82,6 +82,8 @@ function report(contents: XmiContents, matched: number, names: string[]): void {
 
 /** @throws if the text is not XML, has nothing that can be drawn, or there is no project to add it to. */
 export async function importXmi(text: string, fileName: string, mode: OpenMode): Promise<void> {
+  // XMI 1.x is another format: reading it would only find nothing.
+  if (/<XMI\b[^>]*\bxmi\.version\s*=\s*["']1\./.test(text)) throw new Error(i18n.t('xmi.oldVersion'));
   const contents = readXmi(text);
   if (contents.diagrams.length === 0) throw new Error(i18n.t('xmi.nothing'));
   ensureContext(mode, fileName);

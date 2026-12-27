@@ -3258,6 +3258,7 @@
     "done_other": "{{count}} diagramas importados: {{added}} elementos nuevos, {{matched}} que ya existían.",
     "leftOut": "El archivo tiene algo que LibreUML no maneja y quedó fuera: {{left}}.",
     "nothing": "El archivo no tiene elementos de UML que LibreUML pueda dibujar.",
+    "oldVersion": "El archivo está en XMI 1.x, un formato antiguo que LibreUML no abre. Expórtalo como XMI 2.x.",
     "failed": "No se pudo importar \"{{name}}\"."
   }
 }
