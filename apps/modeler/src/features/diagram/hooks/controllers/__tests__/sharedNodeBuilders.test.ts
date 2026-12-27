@@ -130,11 +130,6 @@ describe('resolveSemanticElement', () => {
       id: 'pkg-1',
       name: 'com.example',
       kind: 'PACKAGE',
-      packageIds: [],
-      classIds: [],
-      interfaceIds: [],
-      enumIds: [],
-      dataTypeIds: [],
     };
     const model = makeModel({ packages: { 'pkg-1': pkg } });
     const result = resolveSemanticElement(model, 'pkg-1');
