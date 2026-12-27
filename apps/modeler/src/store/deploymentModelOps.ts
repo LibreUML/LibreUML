@@ -81,11 +81,15 @@ export function applyDuplicateDeploymentElement(model: SemanticModel, id: string
 /** An element and everything nested inside it, however deep. */
 export function deploymentSubtree(model: SemanticModel, id: string): Set<string> {
   const found = new Set([id]);
-  const all: DeployedElement[] = [...Object.values(model.nodes ?? {}), ...Object.values(model.artifacts ?? {})];
+  const all: { id: string; holder?: string }[] = [
+    ...[...Object.values(model.nodes ?? {}), ...Object.values(model.artifacts ?? {})]
+      .map((e) => ({ id: e.id, holder: e.parentNodeId })),
+    ...Object.values(model.components ?? {}).map((c) => ({ id: c.id, holder: c.parentComponentId })),
+  ];
   for (let added = true; added; ) {
     added = false;
     for (const e of all) {
-      if (e.parentNodeId && found.has(e.parentNodeId) && !found.has(e.id)) {
+      if (e.holder && found.has(e.holder) && !found.has(e.id)) {
         found.add(e.id);
         added = true;
       }

@@ -44,7 +44,7 @@ const DIAGRAM_TYPE_CONFIG: DiagramTypeConfig[] = [
   { type: "ER_DIAGRAM",           icon: Table2,          enabled: true, hintKey: "createFileModal.erHint" },
   { type: "ARCHITECTURE_DIAGRAM", icon: Boxes,        enabled: true, hintKey: "createFileModal.architectureHint" },
   { type: "STATE_MACHINE_DIAGRAM", icon: GitBranch,       enabled: true },
-  { type: "COMPONENT_DIAGRAM",     icon: Puzzle,          enabled: false },
+  { type: "COMPONENT_DIAGRAM",     icon: Puzzle,          enabled: true  },
   { type: "DEPLOYMENT_DIAGRAM",    icon: Server,          enabled: true  },
   { type: "PACKAGE_DIAGRAM",       icon: Package,         enabled: false },
   { type: "OBJECT_DIAGRAM",        icon: Database,        enabled: false },

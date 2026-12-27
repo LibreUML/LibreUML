@@ -19,6 +19,7 @@ import {
   isNoteViewModel,
   isStateViewModel,
   isDeploymentViewModel,
+  isInterfaceBallViewModel,
   isSystemBoundaryViewModel,
   isUCModuleViewModel,
   isUseCaseViewModel,
@@ -260,6 +261,12 @@ export function useInlineNameEditing({ shapes, stageRef, viewport, positionOverr
             { width: width - 16, height: (vm.fontSizeOverride ?? 13) + 6 },
             (text) => vm.onRename!(text));
         }
+      } else if (isInterfaceBallViewModel(vm)) {
+        // The name hangs under the ball, wider than it.
+        startInlineEditing(shapeId, vm.label, 'name',
+          { x: screenPos.x, y: screenPos.y },
+          { width: 104, height: (vm.fontSizeOverride ?? 13) + 6 },
+          (text) => vm.onRename(text));
       } else if (isDeploymentViewModel(vm)) {
         const { width } = getShapeSize(vm);
         startInlineEditing(shapeId, vm.label, 'name',

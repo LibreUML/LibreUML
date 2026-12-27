@@ -60,7 +60,17 @@ export function artifactSize(vm: TextInput & { fileName?: string }): { width: nu
   };
 }
 
-/** A component is sized like an artifact with nothing under its name. */
+/** A component is sized like an artifact with nothing under its name, or larger when pulled. */
 export function componentSize(vm: TextInput): { width: number; height: number } {
-  return artifactSize({ ...vm, fileName: undefined });
+  const least = artifactSize({ ...vm, fileName: undefined });
+  return {
+    width: Math.max(least.width, vm.manualWidth ?? 0),
+    height: Math.max(least.height, vm.manualHeight ?? 0),
+  };
 }
+
+/** Where a component's keyword and name end, which is where its parts begin. */
+export const COMPONENT_HEADER_HEIGHT = DP_PAD_Y * 2 + DP_LINE_H * 2;
+
+/** The ball of an interface; its name hangs under it. */
+export const BALL_SIZE = 24;

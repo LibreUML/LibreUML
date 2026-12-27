@@ -143,6 +143,7 @@ export function useKonvaCanvasController(): KonvaCanvasControllerResult {
       effect: e.data.effect,
       isInterrupting: e.data.isInterrupting,
       er: e.data.er,
+      lollipop: e.data.lollipop,
       waypoints: e.waypoints,
       routingMode: e.routingMode,
       color: e.color,

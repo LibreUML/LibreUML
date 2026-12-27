@@ -173,7 +173,8 @@
       "dpDevice": "Dispositivo",
       "dpEnvironment": "Entorno de ejecución",
       "dpArtifact": "Artefacto",
-      "dpComponent": "Componente"
+      "dpComponent": "Componente",
+      "cmInterface": "Interfaz"
     },
     "connections": {
       "title": "Conexiones",
@@ -200,7 +201,9 @@
       "transition": "Transición",
       "communicationPath": "Ruta de comunicación",
       "deploy": "«deploy» (despliegue)",
-      "manifest": "«manifest» (manifiesta)"
+      "manifest": "«manifest» (manifiesta)",
+      "provides": "Proporciona",
+      "requires": "Requiere"
     },
     "otherDiagram": "de otro diagrama",
     "fragments": {
@@ -1527,6 +1530,14 @@
         "example": "`«device» Servidor` contiene `«executionEnvironment» Java 21`, que contiene el artefacto `tienda.war`; una ruta de comunicación lo une con la base de datos.",
         "iso_rules": "UML 2.5 §19: los artefactos se despliegan en nodos; un componente llega a un nodo a través del artefacto que lo manifiesta.",
         "image_alt": "Diagrama de Despliegue UML"
+      },
+      "component_diagram": {
+        "title": "Diagrama de componentes",
+        "definition": "Muestra las piezas de software de un sistema, qué ofrece cada una y qué necesita de las demás.",
+        "when": "Para explicar la división en módulos o servicios y por dónde se conectan.",
+        "example": "`Pedidos` proporciona la interfaz `IPedidos` (bola) y requiere `IPagos` (enchufe), que proporciona `Facturación`.",
+        "iso_rules": "UML 2.5 §11.6: un componente esconde su interior y se relaciona con los demás por sus interfaces proporcionadas y requeridas.",
+        "image_alt": "Diagrama de componentes UML"
       }
     },
     "features": {
@@ -1677,6 +1688,18 @@
           "Clic derecho → Propiedades para el estereotipo del nodo o el nombre de fichero del artefacto; exporta a XMI"
         ],
         "tip": "El panel de Problemas avisa de artefactos que no están en ningún nodo y de componentes que ningún artefacto manifiesta."
+      },
+      "component_diagram": {
+        "title": "Usar los diagramas de componentes",
+        "description": "Componentes e interfaces en notación de bola y enchufe, con componentes dentro de componentes.",
+        "how_to": [
+          "Crea un archivo y elige «Component»",
+          "Arrastra componentes e interfaces desde la paleta, o una interfaz que ya exista desde el explorador",
+          "Une un componente con una interfaz: «Proporciona» (tecla R) o «Requiere» (tecla U)",
+          "Suelta un componente dentro de otro para hacerlo parte suya",
+          "Entre dos componentes, usa «Dependencia»"
+        ],
+        "tip": "El panel de Problemas avisa de las interfaces que alguien requiere y nadie proporciona. Son los mismos componentes que usa el diagrama de despliegue."
       }
     }
   },
@@ -2988,5 +3011,14 @@
     "none": "Ninguna",
     "create": "+ Crear clase «{{name}}»",
     "hint": "Mientras se llamen igual, renombrar uno renombra el otro."
+  },
+  "component": {
+    "validation": {
+      "requiresInterface": "Entre componentes solo va una dependencia: para conectarlos usa una interfaz que uno proporcione y otro requiera",
+      "fromComponent": "Las líneas de una interfaz salen del componente",
+      "notComponent": "Esto no se puede unir en un diagrama de componentes",
+      "unnamed": "Hay un elemento sin nombre",
+      "unprovided": "La interfaz «{{name}}» se requiere pero ningún componente la proporciona"
+    }
   }
 }

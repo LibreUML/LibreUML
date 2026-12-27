@@ -116,6 +116,14 @@ export const wikiData: WikiArticle[] = [
     i18nKey: "wiki.concepts.deployment_diagram",
     relatedIds: ["feat_deployment_diagram"],
   },
+  {
+    id: "concept_component_diagram",
+    category: "uml_concepts",
+    subcategory: "diagrams",
+    imagePlaceholder: "placeholder-uml-component",
+    i18nKey: "wiki.concepts.component_diagram",
+    relatedIds: ["feat_component_diagram"],
+  },
 
   // ── UML CONCEPTS: Annotations ─────────────────────────────────────────────
   {
@@ -205,6 +213,14 @@ export const wikiData: WikiArticle[] = [
     imagePlaceholder: "placeholder-deployment-diagram",
     i18nKey: "wiki.features.deployment_diagram",
     relatedIds: ["concept_deployment_diagram", "feat_export_xmi"],
+  },
+  {
+    id: "feat_component_diagram",
+    category: "tool_features",
+    subcategory: "diagrams",
+    imagePlaceholder: "placeholder-component-diagram",
+    i18nKey: "wiki.features.component_diagram",
+    relatedIds: ["concept_component_diagram", "concept_deployment_diagram"],
   },
 
   // ── TOOL FEATURES: File Management ───────────────────────────────────────

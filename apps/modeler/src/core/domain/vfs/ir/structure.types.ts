@@ -9,8 +9,11 @@ export interface IRObjectInstance extends IRElement {
 
 export interface IRComponent extends IRElement {
   kind: 'COMPONENT';
+  /** Unused: the lines to each interface say it (a realization or a usage). */
   providedInterfaces: string[];
   requiredInterfaces: string[];
+  /** The component this one is a part of; undefined at the top level. */
+  parentComponentId?: string;
 }
 
 /** A generic node, hardware, or software that runs other software (UML 2.5 §19.4). */

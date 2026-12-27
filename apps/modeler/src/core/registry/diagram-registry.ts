@@ -8,6 +8,7 @@ import { activityDiagramRegistry } from './diagrams/activityDiagram';
 import { erDiagramRegistry } from './diagrams/erDiagram';
 import { stateMachineDiagramRegistry } from './diagrams/stateMachineDiagram';
 import { deploymentDiagramRegistry } from './diagrams/deploymentDiagram';
+import { componentDiagramRegistry } from './diagrams/componentDiagram';
 import { architectureDiagramRegistry } from './diagrams/architectureDiagram';
 
 /**
@@ -25,6 +26,7 @@ export const diagramRegistry: DiagramRegistryMap = {
   ER_DIAGRAM: erDiagramRegistry,
   STATE_MACHINE_DIAGRAM: stateMachineDiagramRegistry,
   DEPLOYMENT_DIAGRAM: deploymentDiagramRegistry,
+  COMPONENT_DIAGRAM: componentDiagramRegistry,
   ARCHITECTURE_DIAGRAM: architectureDiagramRegistry,
 };
 
@@ -63,7 +65,7 @@ export interface AggregatedTools {
 }
 
 /** Diagram types whose tools are offered only on their own diagrams. */
-const OWN_PALETTE_ONLY: ReadonlySet<DiagramType> = new Set(['ER_DIAGRAM', 'ARCHITECTURE_DIAGRAM', 'STATE_MACHINE_DIAGRAM', 'DEPLOYMENT_DIAGRAM']);
+const OWN_PALETTE_ONLY: ReadonlySet<DiagramType> = new Set(['ER_DIAGRAM', 'ARCHITECTURE_DIAGRAM', 'STATE_MACHINE_DIAGRAM', 'DEPLOYMENT_DIAGRAM', 'COMPONENT_DIAGRAM']);
 
 /**
  * Merges the `tools.nodes`/`tools.edges` of every registered diagram type into a

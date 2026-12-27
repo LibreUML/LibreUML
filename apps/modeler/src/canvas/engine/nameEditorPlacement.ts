@@ -15,13 +15,14 @@ import {
   isStateViewModel,
   isDeploymentNodeViewModel,
   isArtifactViewModel,
+  isInterfaceBallViewModel,
   isComponentViewModel,
   isSystemBoundaryViewModel,
   isUCModuleViewModel,
   isUseCaseViewModel,
   type AnyNodeViewModel,
 } from '../../adapters/view-models/node.view-model';
-import { DP_LINE_H, DP_PAD_Y, NODE_KEYWORD } from './deploymentSizes';
+import { BALL_SIZE, DP_LINE_H, DP_PAD_Y, NODE_KEYWORD } from './deploymentSizes';
 
 export interface NameEditorPlacement {
   /** Top-left of the editor in canvas coordinates. */
@@ -67,6 +68,7 @@ export function nameEditorPlacement(
   }
   // The name line, under the keyword when there is one.
   if (isDeploymentNodeViewModel(vm)) return { x: x + 8, y: y + DP_PAD_Y + (NODE_KEYWORD[vm.nodeType] ? DP_LINE_H : 0) - 3 };
+  if (isInterfaceBallViewModel(vm)) return { x: x - 40, y: y + BALL_SIZE };
   if (isArtifactViewModel(vm) || isComponentViewModel(vm)) return { x: x + 8, y: y + DP_PAD_Y + DP_LINE_H - 3 };
   // The caption sits below the pin square.
   if (isActivityPinViewModel(vm)) return { x, y: y + height - (vm.fontSizeOverride ?? 11) };

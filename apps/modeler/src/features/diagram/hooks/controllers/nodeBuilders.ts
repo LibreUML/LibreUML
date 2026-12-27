@@ -4,6 +4,7 @@ import type { NodeBuilderContext } from './sharedNodeBuilders';
 import { buildActivityDiagramNodes } from './activityDiagramNodes';
 import { buildArchitectureDiagramNodes } from './architectureDiagram';
 import { buildClassDiagramNodes } from './classDiagramNodes';
+import { buildComponentDiagramNodes } from './componentDiagramNodes';
 import { buildDomainModelNodes } from './domainModelNodes';
 import { buildErDiagramNodes } from './erDiagramNodes';
 import { buildSequenceDiagramNodes } from './sequenceDiagramNodes';
@@ -25,6 +26,7 @@ const NODE_BUILDERS: Partial<Record<string, NodeBuilder>> = {
   ER_DIAGRAM:        (ctx) => buildErDiagramNodes(ctx) as unknown as VFSCanvasNode[],
   STATE_MACHINE_DIAGRAM: (ctx) => buildStateMachineDiagramNodes(ctx) as unknown as VFSCanvasNode[],
   DEPLOYMENT_DIAGRAM: (ctx) => buildDeploymentDiagramNodes(ctx) as unknown as VFSCanvasNode[],
+  COMPONENT_DIAGRAM: (ctx) => buildComponentDiagramNodes(ctx) as unknown as VFSCanvasNode[],
   ARCHITECTURE_DIAGRAM: (ctx) => buildArchitectureDiagramNodes(ctx) as unknown as VFSCanvasNode[],
 };
 

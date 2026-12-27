@@ -55,7 +55,7 @@ import {
 import EdgeMarker from './EdgeMarker';
 import EdgeTexts from './EdgeTexts';
 import { computeEdgeRoute } from './edgeRoute';
-import { resolveEndMarker, markerRetract } from './markers';
+import { resolveEndMarker, markerRetract, SOCKET_RETRACT, type Lollipop } from './markers';
 import CrowsFootMarker from './CrowsFootMarker';
 import type { ErEdgeRender } from '../types/canvas.types';
 
@@ -251,6 +251,8 @@ export interface KonvaEdgeProps {
    *   derived     → conector de atributo: ni seleccionable ni editable.
    */
   er?: ErEdgeRender;
+  /** The line ends on the ball of an interface (component diagrams). */
+  lollipop?: Lollipop;
 }
 
 export default function KonvaEdge({
@@ -303,6 +305,7 @@ export default function KonvaEdge({
   onWaypointsChange,
   onEndpointDrop,
   er,
+  lollipop,
 }: KonvaEdgeProps) {
   // Local draft of waypoints during an in-progress handle drag. Null =
   // use the props value. Lets the line follow the handle live without touching
@@ -330,19 +333,21 @@ export default function KonvaEdge({
   const isActive = isHighlighted || isHovered;
   const stroke = colorOverride ?? (isActive ? getEdgeColorByKind(kind) : getEdgeColor());
   const strokeWidth = lineWidthOverride ?? (isActive ? 3 : 2);
-  const dashed = DASHED_KINDS.has(kind) || !!isInterrupting;
+  const dashed = !lollipop && (DASHED_KINDS.has(kind) || !!isInterrupting);
   // Effective dash: an explicit line-style override wins; else the kind default.
   const dashArray = lineStyleOverride
     ? borderDash(lineStyleOverride, strokeWidth)
     : (dashed ? [6, 4] : undefined);
-  const retract = markerRetract(kind);
+  const retract = lollipop ? (lollipop === 'required' ? SOCKET_RETRACT : 0) : markerRetract(kind);
 
   // Endpoint glyphs (UML navigability). A fixed semantic marker (triangle /
   // diamond / directional arrow) wins; association-family ends otherwise reflect
   // per-end navigability (arrow / ✕ / nothing). Source markers never render on
   // self-loops (both ends share a node).
   const sourceMarker = isSelfLoop ? null : resolveEndMarker(kind, 'source', sourceNavigable);
-  const targetMarker = resolveEndMarker(kind, 'target', targetNavigable);
+  const targetMarker = lollipop
+    ? (lollipop === 'required' ? 'socket' : null)
+    : resolveEndMarker(kind, 'target', targetNavigable);
 
   // ER (plan §3.2). Todo lo que sigue va detrás de `er?`: sin él, UML idéntico.
   const erGlyph = er?.targetGlyph ?? null;

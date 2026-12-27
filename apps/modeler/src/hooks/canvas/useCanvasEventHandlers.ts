@@ -8,6 +8,7 @@ import { useUiStore } from '../../store/uiStore';
 import i18n from 'i18next';
 import { transitionRefusal } from '../../store/stateMachineModelOps';
 import { deploymentElement, deploymentRelationKind } from '../../store/deploymentModelOps';
+import { interfaceLine } from '../../store/componentModelOps';
 import { TOOL_TO_RELATION_KIND } from '../../canvas/interactions/relationKinds';
 import { getDiagramRegistry } from '../../core/registry/diagram-registry';
 import { getLocalModel } from '../../store/standaloneModelOps';
@@ -518,8 +519,14 @@ export function useCanvasEventHandlers({
         }
         deploymentKind = reading.kind;
       }
+      // Between a component and an interface the line leaves the component.
+      const contract = !sourceIsNote && !targetIsNote && activeModel
+        ? interfaceLine(activeModel, sourceElementId, targetElementId, TOOL_TO_RELATION_KIND[rawMode ?? ''])
+        : undefined;
       const kind: RelationKind =
-        deploymentKind
+        contract
+          ? contract.kind
+          : deploymentKind
           ? deploymentKind
           : isTransition
           ? 'TRANSITION'
@@ -552,6 +559,12 @@ export function useCanvasEventHandlers({
         }
       }
 
+      const reversed = !!contract && contract.sourceId !== sourceElementId;
+      const fromId = contract?.sourceId ?? sourceElementId;
+      const toId = contract?.targetId ?? targetElementId;
+      const sourceAnchor = reversed ? connection.targetAnchor : connection.sourceAnchor;
+      const targetAnchor = reversed ? connection.sourceAnchor : connection.targetAnchor;
+
       const newRelationId = crypto.randomUUID();
       const newViewEdge: ViewEdge = {
         id: crypto.randomUUID(),
@@ -559,8 +572,8 @@ export function useCanvasEventHandlers({
         waypoints: [],
         // P4 — drawn edges anchor to the continuous border point where each end
         // was placed (free border default).
-        ...(connection.sourceAnchor ? { sourceAnchor: connection.sourceAnchor } : {}),
-        ...(connection.targetAnchor ? { targetAnchor: connection.targetAnchor } : {}),
+        ...(sourceAnchor ? { sourceAnchor } : {}),
+        ...(targetAnchor ? { targetAnchor } : {}),
         // Freshly drawn edges default to free-form straight; legacy edges (no
         // routingMode) keep orthogonal so existing diagrams look unchanged.
         routingMode: 'straight',
@@ -577,7 +590,7 @@ export function useCanvasEventHandlers({
               const node = draft.project?.nodes[activeTabId];
               if (!node || node.type !== 'FILE' || !node.localModel) return;
               node.localModel.relations[newRelationId] = {
-                id: newRelationId, kind, sourceId: sourceElementId, targetId: targetElementId,
+                id: newRelationId, kind, sourceId: fromId, targetId: toId,
               };
               node.localModel.updatedAt = Date.now();
               if (isDiagramView(node.content)) {
@@ -597,7 +610,7 @@ export function useCanvasEventHandlers({
                 if (!draft.model) return;
                 draft.model.relations[newRelationId] = {
                   id: newRelationId, kind,
-                  sourceId: sourceElementId, targetId: targetElementId,
+                  sourceId: fromId, targetId: toId,
                   ...(isExternalFile ? { isExternal: true } : {}),
                 };
                 draft.model.updatedAt = Date.now();

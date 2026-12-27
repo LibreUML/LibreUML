@@ -4,6 +4,7 @@
  * Used by useKonvaCanvasController, useDragHandler, and KonvaCanvas.
  */
 
+import type { Lollipop } from '../edges/markers';
 import type { AnyNodeViewModel } from '../../adapters/view-models/node.view-model';
 import type { RelationKind, EdgeRoutingMode, NodeBorderStyle, ErNotation } from '../../core/domain/vfs/vfs.types';
 import type { CrowsFootGlyph } from '../../core/domain/er/erCardinality';
@@ -86,6 +87,8 @@ export interface EdgeDescriptor {
   fontSize?: number;
   /** Solo ER_DIAGRAM: glifo, línea doble y arista derivada. Ausente = UML. */
   er?: ErEdgeRender;
+  /** The line ends on the ball of an interface (component diagrams). */
+  lollipop?: Lollipop;
 }
 
 // ─── Change types ─────────────────────────────────────────────────────────────

@@ -403,6 +403,24 @@ export const VFS_DROP_CONFIG: Partial<Record<stereotype, DropConfig>> = {
     applyToModelDraft: (m, id, name) => applyCreateComponent(m, id, { name }),
     applyToLocalModelDraft: (lm, id, name) => applyCreateComponent(lm, id, { name }),
   },
+  cm_component: {
+    standsAlone: true,
+    getNextName: (model) => getNextVFSName(Object.values(model.components ?? {}).map((c) => c.name), 'Component'),
+    applyToModelDraft: (m, id, name) => applyCreateComponent(m, id, { name }),
+    applyToLocalModelDraft: (lm, id, name) => applyCreateComponent(lm, id, { name }),
+  },
+  cm_interface: {
+    standsAlone: true,
+    getNextName: (model) => getNextVFSName(Object.values(model.interfaces).map((i) => i.name), 'Interface'),
+    applyToModelDraft: (m, id, name, isExternal) => {
+      m.interfaces[id] = { id, name, kind: 'INTERFACE', operationIds: [], ...(isExternal ? { isExternal: true } : {}) };
+      m.updatedAt = Date.now();
+    },
+    applyToLocalModelDraft: (lm, id, name) => {
+      lm.interfaces[id] = { id, name, kind: 'INTERFACE', operationIds: [] };
+      lm.updatedAt = Date.now();
+    },
+  },
   dp_artifact: {
     getNextName: (model) => getNextVFSName(Object.values(model.artifacts ?? {}).map((a) => a.name), 'Artifact'),
     applyToModelDraft: (m, id, name) => applyCreateArtifact(m, id, { name }),

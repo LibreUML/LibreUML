@@ -29,6 +29,8 @@ export const TOOL_TO_RELATION_KIND: Record<string, RelationKind> = {
   EXCEPTION_HANDLER: 'EXCEPTION_HANDLER',
   // State machines
   TRANSITION: 'TRANSITION',
+  // Component diagrams: an interface is required through a usage
+  USAGE: 'USAGE',
   // Deployment diagrams
   DEPLOYMENT: 'DEPLOYMENT',
   MANIFESTATION: 'MANIFESTATION',

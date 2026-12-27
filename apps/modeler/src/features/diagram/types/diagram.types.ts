@@ -22,6 +22,7 @@ export type stereotype = "class" | "interface" | "abstract" | "note" | "enum" | 
   // State machines: "state_vertex" classifies an existing vertex for connection
   // validation; the rest are palette drop ids, one per vertex kind.
   | "state_vertex" | "dp_node" | "dp_device" | "dp_environment" | "dp_artifact" | "dp_component" | "deployment_element"
+  | "cm_component" | "cm_interface" | "component_interface"
   | "sm_state" | "sm_initial" | "sm_final" | "sm_choice" | "sm_junction" | "sm_fork" | "sm_join"
   | "sm_shallow_history" | "sm_deep_history" | "sm_terminate"
   // ER diagrams: palette ids (attributes are created from their owner, never dropped).

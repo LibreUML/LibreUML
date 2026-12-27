@@ -94,11 +94,12 @@ import { isArchElementViewModel,
   isUCModuleViewModel,
   isDomainEntityViewModel,
   isLifelineViewModel,
-  isMessageViewModel,
+  isMessageViewModel,
   isActivityActionViewModel,
   isStateViewModel,
   isPseudostateViewModel,
   isDeploymentNodeViewModel,
+  isComponentViewModel,
   isArtifactViewModel,
   isDeploymentViewModel,
   isBoxHolder,
@@ -750,6 +751,7 @@ export default function KonvaCanvas() {
       const dragged = shapes.find((s) => s.id === nodeId)?.data;
       const nestsInStates = !!dragged && (isStateViewModel(dragged) || isPseudostateViewModel(dragged));
       const nestsInNodes = !!dragged && (isDeploymentNodeViewModel(dragged) || isArtifactViewModel(dragged));
+      const nestsInComponents = !!dragged && isComponentViewModel(dragged) && vfsController.vfsFile?.diagramType === 'COMPONENT_DIAGRAM';
       let foundState: string | null = null;
       let smallest = Infinity;
 
@@ -769,7 +771,8 @@ export default function KonvaCanvas() {
           }
         } else if (isSystemBoundaryViewModel(shape.data) || isUCModuleViewModel(shape.data)) {
           foundBoundary = shape.id;
-        } else if (((nestsInStates && isStateViewModel(shape.data)) || (nestsInNodes && isDeploymentNodeViewModel(shape.data)))
+        } else if (((nestsInStates && isStateViewModel(shape.data)) || (nestsInNodes && isDeploymentNodeViewModel(shape.data))
+          || (nestsInComponents && isComponentViewModel(shape.data)))
           && width * height < smallest) {
           smallest = width * height;
           foundState = shape.id;
@@ -783,7 +786,7 @@ export default function KonvaCanvas() {
         setIsHoverValid(!excludeIds.has(foundContainer ?? ''));
       }
     },
-    [dragHandlers, boundsMap, shapes, collectDescendantIds, hoveredPackageId, onDragMoveDetectPartition, onDragMoveDetectStructured],
+    [dragHandlers, boundsMap, shapes, collectDescendantIds, hoveredPackageId, onDragMoveDetectPartition, onDragMoveDetectStructured, vfsController.vfsFile?.diagramType],
   );
 
   const { handleMessageDragEnd, handleDerivedDragEnd, handleFragmentDragEnd } = useSequenceDrag({

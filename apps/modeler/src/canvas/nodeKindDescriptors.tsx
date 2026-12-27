@@ -25,10 +25,12 @@ import ControlNodeShape, { getControlNodeShapeSize } from './shapes/ControlNodeS
 import StateShape from './shapes/StateShape';
 import DeploymentNodeShape from './shapes/DeploymentNodeShape';
 import ArtifactShape from './shapes/ArtifactShape';
+import InterfaceBallShape from './shapes/InterfaceBallShape';
+import { BALL_SIZE } from './engine/deploymentSizes';
 import ComponentShape from './shapes/ComponentShape';
 import { artifactSize, componentSize, deploymentNodeSize } from './engine/deploymentSizes';
 import PseudostateShape from './shapes/PseudostateShape';
-import type { ArtifactViewModel, ComponentViewModel, DeploymentNodeViewModel, PseudostateViewModel, StateViewModel } from '../adapters/view-models/node.view-model';
+import type { ArtifactViewModel, ComponentViewModel, DeploymentNodeViewModel, InterfaceBallViewModel, PseudostateViewModel, StateViewModel } from '../adapters/view-models/node.view-model';
 import { pseudostateSize, stateSize } from './engine/stateSizes';
 import DecisionShape, { getDecisionShapeSize } from './shapes/DecisionShape';
 import ForkJoinShape, { getForkJoinShapeSize } from './shapes/ForkJoinShape';
@@ -512,7 +514,21 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
 
   component: describe({
     size: (vm: ComponentViewModel) => componentSize(vm),
-    render: (vm, { key, common }) => <ComponentShape key={key} viewModel={vm} {...common} />,
+    render: (vm, { key, common, onResizeEnd, isDropTarget }) => (
+      <ComponentShape key={key} viewModel={vm} {...common} onResizeEnd={onResizeEnd} isDropTarget={isDropTarget} />
+    ),
+    editor: 'inlineRename',
+    resize: 'holder',
+    draggable: true,
+    dragAxis: 'free',
+    dragEnd: 'node',
+    resetTimeline: false,
+  }),
+
+  // The ball is what lines meet; its name hangs outside it.
+  interfaceBall: describe<InterfaceBallViewModel>({
+    size: () => ({ width: BALL_SIZE, height: BALL_SIZE }),
+    render: (vm, { key, common }) => <InterfaceBallShape key={key} viewModel={vm} {...common} />,
     editor: 'inlineRename',
     resize: 'systemBoundary',
     draggable: true,

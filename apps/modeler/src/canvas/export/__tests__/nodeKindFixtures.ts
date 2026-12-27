@@ -95,4 +95,5 @@ export const NODE_KIND_FIXTURES: Record<NodeKind, AnyNodeViewModel> = {
   },
   artifact: { __brand: 'artifact', ...common, label: 'shop', fileName: 'shop.war', onRename: () => {}, onOpenProps: () => {} },
   component: { __brand: 'component', ...common, label: 'Orders', onRename: () => {}, onOpenProps: () => {} },
+  interfaceBall: { __brand: 'interfaceBall', ...common, label: 'Payments', onRename: () => {} },
 };

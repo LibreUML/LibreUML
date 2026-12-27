@@ -24,6 +24,8 @@ export const RELATION_KEY_TO_TOOLS: Record<string, readonly string[]> = {
   g: ['inheritance', 'generalization'],
   r: ['implementation'],
   d: ['dependency'],
+  // Component diagrams: «requires»
+  u: ['usage'],
   o: ['aggregation'],
   c: ['composition'],
   i: ['include'],

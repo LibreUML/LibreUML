@@ -241,7 +241,8 @@ describe('Diagram Registry', () => {
       expect(types).toContain('ARCHITECTURE_DIAGRAM');
       expect(types).toContain('STATE_MACHINE_DIAGRAM');
       expect(types).toContain('DEPLOYMENT_DIAGRAM');
-      expect(types).toHaveLength(9);
+      expect(types).toContain('COMPONENT_DIAGRAM');
+      expect(types).toHaveLength(10);
     });
   });
 

@@ -16,7 +16,7 @@ const MEMBER_LISTS = new Set(['packages', 'systemBoundaries', 'ucModules']);
 const BELONGS_TO = [
   'activityId', 'lifelineId', 'sourceLifelineId', 'targetLifelineId', 'coveredLifelineIds',
   'ownerFragmentId', 'beforeMessageId', 'fromMessageId', 'parentStateId',
-  'parentNodeId',
+  'parentNodeId', 'parentComponentId',
 ];
 
 export function extractDiagramModel(view: DiagramView, model: SemanticModel): SemanticModel {

@@ -157,6 +157,20 @@ const CASES: Case[] = [
     expected: { nodes: 2, artifacts: 1, relations: 1 },
   },
   {
+    // A component's parts travel with it, drawn or not, with the interfaces its lines reach.
+    type: 'COMPONENT_DIAGRAM',
+    model: {
+      components: {
+        shop: { id: 'shop', kind: 'COMPONENT', name: 'Shop', providedInterfaces: [], requiredInterfaces: [] },
+        cart: { id: 'cart', kind: 'COMPONENT', name: 'Cart', parentComponentId: 'shop', providedInterfaces: [], requiredInterfaces: [] },
+      },
+      interfaces: { pay: { id: 'pay', kind: 'INTERFACE', name: 'Payments', operationIds: [] } },
+      relations: { u: { id: 'u', kind: 'USAGE', sourceId: 'shop', targetId: 'pay' } },
+    },
+    view: { nodes: [node('shop'), node('pay', 300)], edges: [edge('u')] },
+    expected: { components: 2, interfaces: 1, relations: 1 },
+  },
+  {
     type: 'SEQUENCE_DIAGRAM',
     model: {
       lifelines: { l1: { id: 'l1', name: 'a' }, l2: { id: 'l2', name: 'b' } },

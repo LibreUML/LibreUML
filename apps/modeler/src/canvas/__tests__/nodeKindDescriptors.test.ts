@@ -295,7 +295,8 @@ describe('node kind behaviour matrix', () => {
     state: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'holder' },
     deploymentNode: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'holder' },
     artifact: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
-    component: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
+    component: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'holder' },
+    interfaceBall: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
     pseudostate: { draggable: true, dragAxis: 'free', dragEnd: 'node', resize: 'systemBoundary' },
   };
 

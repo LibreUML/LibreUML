@@ -16,6 +16,7 @@ import { getDiagramRegistry, isDiagramTypeRegistered } from '../../../core/regis
 import { activityDiagramValidator } from '../../../core/validation/activity-diagram.validator';
 import { stateMachineDiagramValidator } from '../../../core/validation/state-machine-diagram.validator';
 import { deploymentDiagramValidator } from '../../../core/validation/deployment-diagram.validator';
+import { componentDiagramValidator } from '../../../core/validation/component-diagram.validator';
 import { notationProblems, problemsInScope, validateModel as validateArchitecture } from '../../../core/architecture';
 import { archProblemRows } from './archProblemRows';
 import { archModelOf } from '../../../store/architectureModelOps';
@@ -187,6 +188,13 @@ function pushRegistryValidation(
           problems.push({ id: `validation:${file.id}:sm:${machineId}:${i++}`, severity, category: 'validation', message, diagramId: file.id, diagramName: file.name });
         }
       }
+    }
+  }
+
+  if (file.diagramType === 'COMPONENT_DIAGRAM') {
+    const shown = Object.keys(model.interfaces).filter((id) => nodesById.has(id));
+    for (const message of componentDiagramValidator.validateAssembly(shown, model).warnings ?? []) {
+      problems.push({ id: `validation:${file.id}:cm:${i++}`, severity: 'warning', category: 'validation', message, diagramId: file.id, diagramName: file.name });
     }
   }
 

@@ -15,7 +15,7 @@
 
 import { Group, Line } from 'react-konva';
 import { faceToMarkerAngle, type AnchorFace } from './geometry';
-import type { MarkerShape } from './markers';
+import { SOCKET_RADIUS, type MarkerShape } from './markers';
 
 function getCanvasBg(): string {
   return (
@@ -89,6 +89,20 @@ export default function EdgeMarker({ shape, x, y, face, stroke, angleOverride }:
           />
         </Group>
       );
+
+    case 'socket': {
+      // Half a circle around the ball, whose centre lies beyond the tip (a ball of radius 12).
+      const points: number[] = [];
+      for (let degrees = 95; degrees <= 265; degrees += 10) {
+        const angle = (degrees * Math.PI) / 180;
+        points.push(12 + SOCKET_RADIUS * Math.cos(angle), SOCKET_RADIUS * Math.sin(angle));
+      }
+      return (
+        <Group x={x} y={y} rotation={rotation} listening={false}>
+          <Line points={points} stroke={stroke} strokeWidth={2} lineCap="round" lineJoin="round" perfectDrawEnabled={false} />
+        </Group>
+      );
+    }
 
     case 'cross':
       // Navigability ✕ (explicitly non-navigable end). Small saltire sitting just

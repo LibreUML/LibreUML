@@ -25,6 +25,7 @@ export type MarkerShape =
   | 'triangle'       // hollow triangle (generalization / realization)
   | 'diamondHollow'  // aggregation
   | 'diamondFilled'  // composition
+  | 'socket'         // half circle around the ball of a required interface
   | 'cross';         // ✕ — explicitly non-navigable end
 
 export type RelationEnd = 'source' | 'target';
@@ -44,6 +45,14 @@ const DIRECTIONAL_ARROW_KINDS = new Set<RelationKind>([
 export const ASSOCIATION_FAMILY = new Set<RelationKind>([
   'ASSOCIATION', 'AGGREGATION', 'COMPOSITION',
 ]);
+
+/** How a line meets the ball of an interface: it provides it, or plugs a socket around it. */
+export type Lollipop = 'provided' | 'required';
+
+/** Radius of a required interface's socket, around a ball of half that size plus room. */
+export const SOCKET_RADIUS = 17;
+/** How far before the ball the socket's back reaches: the line stops there. */
+export const SOCKET_RETRACT = SOCKET_RADIUS - 12;
 
 /** True when either end of this kind can show a navigability control in the UI. */
 export function isNavigableKind(kind: RelationKind): boolean {

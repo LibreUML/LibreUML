@@ -453,6 +453,15 @@ export const useDiagramMenus = ({
             { label: t("contextMenu.pane.cleanCanvas"),     onClick: onClearCanvas, danger: true },
           ];
         }
+        if (diagramType === "COMPONENT_DIAGRAM") {
+          const add = (stereotype: stereotype) => () => onAddFromPalette(stereotype, pos());
+          return [
+            { label: t("contextMenu.pane.addComponent"), onClick: add("cm_component") },
+            { label: t("contextMenu.pane.addInterface"), onClick: add("cm_interface") },
+            { label: t("contextMenu.pane.addNote"),      onClick: () => addVFSNode("NOTE", pos()) },
+            { label: t("contextMenu.pane.cleanCanvas"),  onClick: onClearCanvas, danger: true },
+          ];
+        }
         if (diagramType === "DEPLOYMENT_DIAGRAM") {
           const add = (stereotype: stereotype) => () => onAddFromPalette(stereotype, pos());
           return [

@@ -14,6 +14,7 @@ import { undoTransaction } from '../../../../core/undo/undoBridge';
 import { transitionRefusal } from '../../../../store/stateMachineModelOps';
 import { useToastStore } from '../../../../store/toast.store';
 import { deploymentElement, deploymentLineRefusal } from '../../../../store/deploymentModelOps';
+import { componentLineRefusal } from '../../../../store/componentModelOps';
 import { isDiagramView } from '../../hooks/useVFSCanvasController';
 import type { VFSFile, RelationKind, SemanticModel } from '../../../../core/domain/vfs/vfs.types';
 import { isValidMultiplicity } from '../../../../core/domain/multiplicity.utils';
@@ -162,6 +163,10 @@ export default function VfsEdgeActionModal() {
       }
     }
 
+    if (reversed && componentLineRefusal(activeModel, relation.targetId, relation.sourceId)) {
+      useToastStore.getState().show(t('component.validation.fromComponent'));
+      return;
+    }
     const refused = reversed && deploymentLineRefusal(activeModel, relation.targetId, relation.sourceId, relation.kind);
     if (refused) {
       useToastStore.getState().show(t(`deployment.validation.${refused}`));

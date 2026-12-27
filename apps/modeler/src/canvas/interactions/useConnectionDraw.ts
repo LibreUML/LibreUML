@@ -63,6 +63,7 @@ import {
   isDeploymentNodeViewModel,
   isComponentViewModel,
   isDeploymentViewModel,
+  isInterfaceBallViewModel,
   isBoxHolder,
   isPseudostateViewModel,
   isArchElementViewModel,
@@ -196,6 +197,7 @@ export function resolveStereotype(vm: AnyNodeViewModel): stereotype {
   if (isArchElementViewModel(vm)) return vm.external ? 'arch_external_system' : vm.elementType === 'PERSON' ? 'arch_person' : 'arch_system';
   if (isStateViewModel(vm) || isPseudostateViewModel(vm)) return 'state_vertex';
   if (isDeploymentViewModel(vm)) return 'deployment_element';
+  if (isInterfaceBallViewModel(vm)) return 'component_interface';
   if (isErEntityViewModel(vm)) return 'er_entity';
   if (isErRelationshipViewModel(vm)) return 'er_relationship';
   if (isErAttributeViewModel(vm)) return 'er_attribute';
@@ -615,6 +617,10 @@ export function useConnectionDraw({
       if (s === 'state_vertex' || t === 'state_vertex') {
         return s === t && canTransition(vertexKindOf(srcNode.data), vertexKindOf(tgtNode.data));
       }
+      if (s === 'component_interface' || t === 'component_interface') {
+        // Either end may be the start: the line is turned to leave the component.
+        return [srcNode, tgtNode].some((n) => isComponentViewModel(n.data));
+      }
       if (s === 'deployment_element' || t === 'deployment_element') {
         if (s !== t) return false;
         const mode = useWorkspaceStore.getState().connectionModes?.[activeTabId ?? ''] as string | undefined;
@@ -798,6 +804,8 @@ export function useConnectionDraw({
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else if (ACTIVITY_STEREOTYPES.has(srcStereotype) || ACTIVITY_STEREOTYPES.has(tgtStereotype)) {
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
+              } else if (srcStereotype === 'component_interface' || tgtStereotype === 'component_interface') {
+                if (computeSnapValidity(src.nodeId, tgtNodeId)) onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
               } else if (srcStereotype === 'deployment_element' || tgtStereotype === 'deployment_element') {
                 // onConnect owns the deployment rules and their toasts.
                 onConnect(src.nodeId, tgtNodeId, anchoring, dropPoint);
@@ -844,7 +852,7 @@ export function useConnectionDraw({
 
       resetState();
     },
-    [stageRef, boundsMapRef, nodes, activeTabId, onConnect, onPickRelation, onDropEmpty, resetState],
+    [stageRef, boundsMapRef, nodes, activeTabId, onConnect, onPickRelation, onDropEmpty, resetState, computeSnapValidity],
   );
 
   // ── Window mouseup fallback ────────────────────────────────────────────────

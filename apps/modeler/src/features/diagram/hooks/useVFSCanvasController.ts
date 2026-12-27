@@ -44,6 +44,7 @@ import type {
   AnyNodeViewModel,
 } from '../../../adapters/view-models/node.view-model';
 import type { ErEdgeRender } from '../../../canvas/types/canvas.types';
+import type { Lollipop } from '../../../canvas/edges/markers';
 import { routeNodes } from './controllers/nodeBuilders';
 
 // ─── Module-scoped state ──────────────────────────────────────────────────────
@@ -123,6 +124,8 @@ export interface VFSCanvasEdge {
     isInterrupting?: boolean;
     /** ER_DIAGRAM only (plan ER §3.2): set by the ER edge decorator (F6/F11). */
     er?: ErEdgeRender;
+    /** COMPONENT_DIAGRAM only: the line ends on the ball of an interface. */
+    lollipop?: Lollipop;
   };
 }
 
@@ -409,6 +412,12 @@ export function useVFSCanvasController(): VFSCanvasResult {
       const targetNodeId = elementIdToNodeId.get(relation.targetId);
       if (!sourceNodeId || !targetNodeId) continue;
 
+      // A line meets the ball of an interface head on, wherever it was dropped.
+      const lollipop = vfsFile?.diagramType === 'COMPONENT_DIAGRAM' && model.interfaces[relation.targetId]
+        && (relation.kind === 'REALIZATION' || relation.kind === 'USAGE')
+        ? (relation.kind === 'USAGE' ? 'required' as const : 'provided' as const)
+        : undefined;
+
       result.push({
         id: viewEdge.id,
         source: sourceNodeId,
@@ -417,7 +426,7 @@ export function useVFSCanvasController(): VFSCanvasResult {
         sourceHandle: viewEdge.anchorLocked ? viewEdge.sourceHandle : undefined,
         targetHandle: viewEdge.anchorLocked ? viewEdge.targetHandle : undefined,
         sourceAnchor: viewEdge.sourceAnchor,
-        targetAnchor: viewEdge.targetAnchor,
+        targetAnchor: lollipop ? undefined : viewEdge.targetAnchor,
         waypoints: viewEdge.waypoints,
         routingMode: viewEdge.routingMode,
         color: viewEdge.color,
@@ -444,6 +453,7 @@ export function useVFSCanvasController(): VFSCanvasResult {
           trigger: relation.trigger,
           effect: relation.effect,
           isInterrupting: relation.isInterrupting,
+          lollipop,
         },
       });
     }

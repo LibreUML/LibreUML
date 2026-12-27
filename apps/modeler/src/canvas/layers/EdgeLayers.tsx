@@ -63,6 +63,7 @@ export function EdgeLines({
           fontSizeOverride={edge.fontSize}
           isInterrupting={edge.isInterrupting}
           er={edge.er}
+          lollipop={edge.lollipop}
           isHighlighted={highlightedEdgeIds.has(edge.id) || selectedEdgeId === edge.id}
           isHovered={hoveredEdgeId === edge.id}
           isDimmed={dimmedEdgeIds.has(edge.id)}
@@ -121,6 +122,7 @@ export function EdgeLabels({
           effect={edge.effect}
           isInterrupting={edge.isInterrupting}
           er={edge.er}
+          lollipop={edge.lollipop}
           isHighlighted={highlightedEdgeIds.has(edge.id) || selectedEdgeId === edge.id}
           isHovered={hoveredEdgeId === edge.id}
           isDimmed={dimmedEdgeIds.has(edge.id)}

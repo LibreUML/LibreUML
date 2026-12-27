@@ -10,6 +10,8 @@ import {
 } from '../../../../store/deploymentModelOps';
 import { stateNestingRules } from './stateNesting';
 import { deploymentNestingRules } from './deploymentNesting';
+import { componentNestingRules } from './componentNesting';
+import { applySetComponentParent } from '../../../../store/componentModelOps';
 import type { NestingRules } from './nesting';
 import type { SemanticModel } from '../../../../core/domain/vfs/vfs.types';
 
@@ -35,6 +37,12 @@ const NESTING: Partial<Record<string, BoxNesting>> = {
     holderOf: (model, id) => deployedElement(model, id)?.parentNodeId,
     hold: applySetDeploymentParent,
     bornInside: applySetDeploymentParent,
+  },
+  COMPONENT_DIAGRAM: {
+    rules: componentNestingRules,
+    holderOf: (model, id) => model.components?.[id]?.parentComponentId,
+    hold: applySetComponentParent,
+    bornInside: applySetComponentParent,
   },
 };
 

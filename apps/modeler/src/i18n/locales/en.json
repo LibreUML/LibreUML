@@ -173,7 +173,8 @@
       "dpDevice": "Device",
       "dpEnvironment": "Execution environment",
       "dpArtifact": "Artifact",
-      "dpComponent": "Component"
+      "dpComponent": "Component",
+      "cmInterface": "Interface"
     },
     "connections": {
       "title": "Connections",
@@ -200,7 +201,9 @@
       "transition": "Transition",
       "communicationPath": "Communication path",
       "deploy": "«deploy»",
-      "manifest": "«manifest»"
+      "manifest": "«manifest»",
+      "provides": "Provides",
+      "requires": "Requires"
     },
     "otherDiagram": "from another diagram",
     "fragments": {
@@ -283,7 +286,7 @@
       "addDevice": "Add device",
       "addEnvironment": "Add execution environment",
       "addArtifact": "Add artifact",
-      "addComponent": "Add component"
+      "addComponent": "Add Component"
     },
     "node": {
       "duplicate": "Duplicate",
@@ -1527,6 +1530,14 @@
         "example": "`«device» Server` holds `«executionEnvironment» Java 21`, which holds the artifact `shop.war`; a communication path joins it to the database.",
         "iso_rules": "UML 2.5 §19: artifacts are deployed on nodes; a component reaches a node through the artifact that manifests it.",
         "image_alt": "UML Deployment Diagram"
+      },
+      "component_diagram": {
+        "title": "Component Diagram",
+        "definition": "Shows the software parts of a system, what each one offers and what it needs from the others.",
+        "when": "To explain how the system splits into modules or services and where they connect.",
+        "example": "`Orders` provides the interface `IOrders` (ball) and requires `IPayments` (socket), which `Billing` provides.",
+        "iso_rules": "UML 2.5 §11.6: a component hides its insides and relates to others through its provided and required interfaces.",
+        "image_alt": "UML Component Diagram"
       }
     },
     "features": {
@@ -1677,6 +1688,18 @@
           "Right-click → Properties for a node's stereotype or an artifact's file name; export to XMI"
         ],
         "tip": "The Problems panel warns about artifacts on no node and components that no artifact manifests."
+      },
+      "component_diagram": {
+        "title": "Using Component Diagrams",
+        "description": "Components and interfaces in ball-and-socket notation, with components inside components.",
+        "how_to": [
+          "Create a file and pick 'Component'",
+          "Drag components and interfaces from the palette, or an existing interface from the explorer",
+          "Join a component to an interface: «Provides» (R key) or «Requires» (U key)",
+          "Drop a component inside another to make it a part of it",
+          "Between two components, use «Dependency»"
+        ],
+        "tip": "The Problems panel warns about interfaces that someone requires and nobody provides. These are the same components the deployment diagram uses."
       }
     }
   },
@@ -2988,5 +3011,14 @@
     "none": "None",
     "create": "+ Create class “{{name}}”",
     "hint": "While the names match, renaming one renames the other."
+  },
+  "component": {
+    "validation": {
+      "requiresInterface": "Only a dependency joins two components: connect them through an interface one provides and the other requires",
+      "fromComponent": "The lines of an interface leave the component",
+      "notComponent": "These cannot be joined on a component diagram",
+      "unnamed": "An element has no name",
+      "unprovided": "Interface «{{name}}» is required but no component provides it"
+    }
   }
 }

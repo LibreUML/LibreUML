@@ -10,6 +10,7 @@ import {
   applyUpdateDeploymentNode,
   deploymentElement,
 } from '../deploymentModelOps';
+import { applySetComponentParent } from '../componentModelOps';
 import { newId, type OpsContext } from './context';
 
 export function deploymentOps({ commit, read }: OpsContext) {
@@ -42,6 +43,10 @@ export function deploymentOps({ commit, read }: OpsContext) {
     },
     updateComponent: (id: string, patch: Partial<IRComponent>) => {
       commit(`Update Component: ${named(id)}`, (model) => applyUpdateComponent(model, id, patch));
+    },
+    /** Puts a component inside another, or takes it out. */
+    setComponentParent: (id: string, parentComponentId: string | undefined) => {
+      commit(`Move: ${named(id)}`, (model) => applySetComponentParent(model, id, parentComponentId));
     },
     /** Cascades: what is nested inside and every line touching it go with it. */
     deleteDeploymentElement: (id: string) => {

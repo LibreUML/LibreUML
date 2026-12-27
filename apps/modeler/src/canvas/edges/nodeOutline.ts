@@ -22,6 +22,7 @@ export function nodeOutlineOf(vm: AnyNodeViewModel | undefined): NodeShape {
   switch (loose.__brand) {
     case 'erAttribute':
     case 'erSpecialization':
+    case 'interfaceBall':
       return 'ellipse';
     case 'erRelationship':
       return loose.notation === 'CHEN' ? 'diamond' : 'rect';

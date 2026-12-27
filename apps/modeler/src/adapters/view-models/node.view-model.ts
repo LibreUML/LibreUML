@@ -538,6 +538,12 @@ export interface ComponentViewModel {
   borderStyleOverride?: 'solid' | 'dashed' | 'dotted';
   fontFamilyOverride?: string;
   fontSizeOverride?: number;
+  /** As drawn, on a component diagram: it may hold other components. */
+  manualWidth?: number;
+  manualHeight?: number;
+  minWidth?: number;
+  minHeight?: number;
+  composite?: boolean;
   onRename: (name: string) => void;
   onOpenProps: () => void;
 }
@@ -762,6 +768,7 @@ export type AnyNodeViewModel =
   | PseudostateViewModel
   | DeploymentNodeViewModel
   | ArtifactViewModel
+  | InterfaceBallViewModel
   | ComponentViewModel;
 
 
@@ -857,6 +864,24 @@ export function isComponentViewModel(vm: AnyNodeViewModel): vm is ComponentViewM
   return '__brand' in vm && vm.__brand === 'component';
 }
 
+/** An interface drawn as a ball, on a component diagram (UML 2.5 §10.4). */
+export interface InterfaceBallViewModel {
+  __brand: 'interfaceBall';
+  id: string;
+  domainId: string;
+  label: string;
+  colorOverride?: string;
+  borderWidthOverride?: number;
+  borderStyleOverride?: 'solid' | 'dashed' | 'dotted';
+  fontFamilyOverride?: string;
+  fontSizeOverride?: number;
+  onRename: (name: string) => void;
+}
+
+export function isInterfaceBallViewModel(vm: AnyNodeViewModel): vm is InterfaceBallViewModel {
+  return '__brand' in vm && vm.__brand === 'interfaceBall';
+}
+
 /** A node, an artifact or a component of a deployment diagram. */
 export function isDeploymentViewModel(
   vm: AnyNodeViewModel,
@@ -870,7 +895,7 @@ export function isArtifactViewModel(vm: AnyNodeViewModel): vm is ArtifactViewMod
 
 /** A box drawn with others inside it: it sits behind the lines between them. */
 export function isBoxHolder(vm: AnyNodeViewModel): boolean {
-  return (isStateViewModel(vm) || isDeploymentNodeViewModel(vm)) && !!vm.composite;
+  return (isStateViewModel(vm) || isDeploymentNodeViewModel(vm) || isComponentViewModel(vm)) && !!vm.composite;
 }
 
 export function isActivityControlNodeViewModel(

@@ -18,6 +18,7 @@ import i18n from 'i18next';
 import { checkErIsaLink } from '../../store/erModelOps';
 import { transitionRefusal } from '../../store/stateMachineModelOps';
 import { deploymentLineRefusal } from '../../store/deploymentModelOps';
+import { componentLineRefusal } from '../../store/componentModelOps';
 
 import { deleteArchLine } from '../../features/diagram/hooks/controllers/architectureScenarios';
 import { draftFile } from '../../store/draftFile';
@@ -216,6 +217,10 @@ export function useEdgeActions({
           useToastStore.getState().show(i18n.t(`deployment.validation.${refusal}`));
           return;
         }
+        if (relation && componentLineRefusal(model!, relation.targetId, relation.sourceId)) {
+          useToastStore.getState().show(i18n.t('component.validation.fromComponent'));
+          return;
+        }
       }
 
       if (isStandalone) {
@@ -356,6 +361,11 @@ export function useEdgeActions({
             : deploymentLineRefusal(m, moved.sourceId, newElementId, moved.kind);
           if (refusal) {
             useToastStore.getState().show(i18n.t(`deployment.validation.${refusal}`));
+            return false;
+          }
+          const ends = end === 'source' ? [newElementId, moved.targetId] : [moved.sourceId, newElementId];
+          if (componentLineRefusal(m, ends[0], ends[1])) {
+            useToastStore.getState().show(i18n.t('component.validation.fromComponent'));
             return false;
           }
         }
