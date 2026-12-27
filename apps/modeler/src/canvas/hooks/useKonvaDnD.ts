@@ -763,7 +763,6 @@ export function useKonvaDnD({ stageRef }: UseKonvaDnDParams): UseKonvaDnDResult 
       hideDuplicateFileWarning,
       showToast,
       addElementToDiagram,
-      stageRef,
       createNodeFromStereotype,
       t,
       tryPackageRestore,

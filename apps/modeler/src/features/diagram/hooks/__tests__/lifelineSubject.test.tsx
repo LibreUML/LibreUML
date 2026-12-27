@@ -45,7 +45,7 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 describe('the subject of a lifeline', () => {
-  it.each([['o', 'CLASS', 'Order'], ['x', 'CLASS', 'first'], ['i', 'INTERFACE', 'Payable'], ['a', 'ACTOR', 'Buyer']])(
+  it.each([['o', 'CLASS', 'Order'], ['x', 'OBJECT', 'first'], ['i', 'INTERFACE', 'Payable'], ['a', 'ACTOR', 'Buyer']])(
     'takes the kind and name of %s in place of a handed-out name',
     (subject, kind, name) => {
       load({ name: 'Lifeline 2', alias: 'Lifeline 2' });

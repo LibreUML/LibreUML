@@ -25,7 +25,7 @@ export function lifelineSubject(model: SemanticModel, id: string | undefined): L
   const classifier = object.classifierId ? model.classes[object.classifierId] : undefined;
   return {
     name: object.name,
-    participantKind: 'CLASS',
+    participantKind: 'OBJECT',
     classifier,
     label: classifier ? `${object.name} : ${classifier.name}`.trim() : object.name,
   };
