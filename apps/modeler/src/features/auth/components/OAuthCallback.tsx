@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/auth.store';
+import BackToLocalButton from './BackToLocalButton';
 import { useTranslation } from 'react-i18next';
 
 /**
@@ -46,6 +47,7 @@ export default function OAuthCallback() {
       <div className="flex flex-col items-center gap-4">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-neutral-700 border-t-blue-500" />
         <p className="text-sm text-neutral-400">{t('ui.completingSignIn')}</p>
+        <BackToLocalButton />
       </div>
     </div>
   );

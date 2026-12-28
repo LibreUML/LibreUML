@@ -13,6 +13,7 @@ import {
   forgotPassword as apiForgotPassword,
 } from '../../../api/auth.api';
 import LanguageSwitcher from './LanguageSwitcher';
+import BackToLocalButton from './BackToLocalButton';
 import ThemeSwitcher from './ThemeSwitcher';
 import HelpModal from './HelpModal';
 import { useThemeSystem } from '../../../hooks/useThemeSystem';
@@ -198,6 +199,7 @@ export default function LoginPage() {
     <div className="min-h-screen w-full bg-surface-primary overflow-y-auto">
 
       <div className="sticky top-0 z-10 flex justify-end items-center gap-1 px-4 py-2 bg-surface-primary border-b border-surface-border/50">
+        <BackToLocalButton className="mr-auto" />
         <LanguageSwitcher />
         <ThemeSwitcher />
         <button

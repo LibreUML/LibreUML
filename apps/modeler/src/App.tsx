@@ -1,8 +1,8 @@
 import { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
+import LoadingScreen from './components/ui/LoadingScreen';
 import MobileGuard from './features/diagram/components/layout/MobileGuard';
-import ProtectedRoute from './features/auth/components/ProtectedRoute';
 import OAuthCallback from './features/auth/components/OAuthCallback';
 import LoginPage from './features/auth/components/LoginPage';
 import ResetPasswordPage from './features/auth/components/ResetPasswordPage';
@@ -21,7 +21,7 @@ const E2EHarness = import.meta.env.VITE_E2E
 function AppRoutes() {
   const checkSession = useAuthStore((s) => s.checkSession);
 
-  // Run session check once on mount — sets user on 200, no-ops on 401.
+  // Run session check once on mount — sets user on 200; nothing waits for it.
   useEffect(() => {
     void checkSession();
   }, [checkSession]);
@@ -33,7 +33,7 @@ function AppRoutes() {
         <Route
           path="/__e2e"
           element={
-            <Suspense fallback={null}>
+            <Suspense fallback={<LoadingScreen />}>
               <E2EHarness />
             </Suspense>
           }
@@ -46,19 +46,16 @@ function AppRoutes() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
 
-      {/* Protected routes — ProtectedRoute shows spinner while isLoading,
-          redirects to /login if unauthenticated */}
-      <Route element={<ProtectedRoute />}>
-        <Route path="/" element={<Suspense fallback={null}><DiagramEditor /></Suspense>} />
-        <Route
-          path="/settings/api-keys"
-          element={
-            <Suspense fallback={null}>
-              <ApiKeysPage />
-            </Suspense>
-          }
-        />
-      </Route>
+      {/* The editor asks for no account: there is no server yet, and local work needs none */}
+      <Route path="/" element={<Suspense fallback={<LoadingScreen />}><DiagramEditor /></Suspense>} />
+      <Route
+        path="/settings/api-keys"
+        element={
+          <Suspense fallback={<LoadingScreen />}>
+            <ApiKeysPage />
+          </Suspense>
+        }
+      />
     </Routes>
   );
 }

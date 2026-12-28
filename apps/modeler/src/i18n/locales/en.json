@@ -1,4 +1,8 @@
 {
+  "loadingScreen": {
+    "title": "Loading LibreUML…",
+    "slow": "The first time can take a while, depending on your connection."
+  },
   "header": {
     "diagramNamePlaceholder": "Diagram Name",
     "search": "Search (Ctrl+K)",
@@ -619,6 +623,7 @@
     "getStarted": "Get Started / Tutorial"
   },
   "auth": {
+    "backToLocal": "Back to local mode",
     "loginTitle": "Welcome back",
     "loginSubtitle": "Sign in to sync your diagrams to the cloud",
     "registerTitle": "Create an account",

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { resetPassword as apiResetPassword } from '../../../api/auth.api';
 import { useThemeSystem } from '../../../hooks/useThemeSystem';
 import LanguageSwitcher from './LanguageSwitcher';
+import BackToLocalButton from './BackToLocalButton';
 import ThemeSwitcher from './ThemeSwitcher';
 
 export default function ResetPasswordPage() {
@@ -71,6 +72,7 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen w-full bg-surface-primary overflow-y-auto">
 
       <div className="sticky top-0 z-10 flex justify-end items-center gap-1 px-4 py-2 bg-surface-primary border-b border-surface-border/50">
+        <BackToLocalButton className="mr-auto" />
         <LanguageSwitcher />
         <ThemeSwitcher />
       </div>

@@ -38,8 +38,7 @@ interface AuthStoreState {
 }
 
 export const useAuthStore = create<AuthStoreState>()((set) => ({
-  // Start in loading state so ProtectedRoute shows a spinner until the
-  // initial checkSession() call resolves on mount (success or 401).
+  // Loading until the initial checkSession() call resolves (success or 401).
   user: null,
   isAuthenticated: false,
   isLoading: true,

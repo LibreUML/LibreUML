@@ -35,7 +35,15 @@
     <meta name="theme-color" content="#2563eb" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app's script runs; React replaces it. -->
+      <style>
+        .boot { position: fixed; inset: 0; display: grid; place-items: center; background: #0a0a0a; }
+        .boot i { width: 24px; height: 24px; border: 4px solid #404040; border-top-color: #3b82f6; border-radius: 50%; animation: boot 1s linear infinite; }
+        @keyframes boot { to { transform: rotate(360deg); } }
+      </style>
+      <div class="boot" role="status" aria-label="Loading LibreUML"><i></i></div>
+    </div>
     <noscript>
       <h1>LibreUML: free, open-source UML, C4 and ER modeling tool</h1>
       <p>Free, open-source UML, C4 and ER modeling tool in the browser and desktop. One shared model, live validation, Java code generation, SQL and XMI.</p>
