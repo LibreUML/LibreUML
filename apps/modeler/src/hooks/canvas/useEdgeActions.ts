@@ -22,6 +22,7 @@ import { componentLineRefusal } from '../../store/componentModelOps';
 
 import { deleteArchLine } from '../../features/diagram/hooks/controllers/architectureScenarios';
 import { draftFile } from '../../store/draftFile';
+import { reverseRelation } from './reverseRelation';
 import type { IRRelation } from '../../core/domain/vfs/vfs.types';
 import type { ViewEdge } from '../../core/domain/vfs/vfs.types';
 
@@ -223,32 +224,7 @@ export function useEdgeActions({
         }
       }
 
-      if (isStandalone) {
-        const localM = getLocalModel(activeTabId);
-        if (!localM) return;
-        const relation = localM.relations[relationId];
-        if (!relation) return;
-        withUndo('vfs', 'Reverse Relation', activeTabId, (draft) => {
-          const node = draftFile(draft, activeTabId);
-          if (!node?.localModel?.relations[relationId]) return;
-          const rel = node.localModel.relations[relationId];
-          const tmp = rel.sourceId;
-          rel.sourceId = rel.targetId;
-          rel.targetId = tmp;
-          node.localModel.updatedAt = Date.now();
-        });
-      } else {
-        const ms = useModelStore.getState();
-        if (!ms.model?.relations[relationId]) return;
-        withUndo('model', 'Reverse Relation', 'global', (draft) => {
-          if (!draft.model?.relations[relationId]) return;
-          const rel = draft.model.relations[relationId];
-          const tmp = rel.sourceId;
-          rel.sourceId = rel.targetId;
-          rel.targetId = tmp;
-          draft.model.updatedAt = Date.now();
-        });
-      }
+      reverseRelation(activeTabId, relationId, isStandalone);
     },
     [activeTabId, isStandalone],
   );

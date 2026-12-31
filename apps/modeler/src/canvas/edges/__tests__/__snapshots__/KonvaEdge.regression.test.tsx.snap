@@ -98,7 +98,7 @@ exports[`KonvaEdge — regresión UML > ASSOCIATION navegable con multiplicidade
   >
     <div
       data-konva="Line"
-      data-props="{"points":[-14,-7,0,0,-14,7],"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round"}"
+      data-props="{"points":[-17,-9,0,0,-17,9],"stroke":"#64748b","strokeWidth":2.25,"lineCap":"round","lineJoin":"round"}"
     />
   </div>
   <div
@@ -231,7 +231,7 @@ exports[`KonvaEdge — regresión UML > CONTROL_FLOW con guard, peso y waypoints
   >
     <div
       data-konva="Line"
-      data-props="{"points":[-14,-7,0,0,-14,7],"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round"}"
+      data-props="{"points":[-17,-9,0,0,-17,9],"stroke":"#64748b","strokeWidth":2.25,"lineCap":"round","lineJoin":"round"}"
     />
   </div>
   <div
@@ -306,7 +306,7 @@ exports[`KonvaEdge — regresión UML > bezier (curved) con estereotipo 1`] = `
   >
     <div
       data-konva="Line"
-      data-props="{"points":[-14,-7,0,0,-14,7],"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round"}"
+      data-props="{"points":[-17,-9,0,0,-17,9],"stroke":"#64748b","strokeWidth":2.25,"lineCap":"round","lineJoin":"round"}"
     />
   </div>
   <div
@@ -357,7 +357,7 @@ exports[`KonvaEdge — regresión UML > renderMode lines / labels por separado 1
 >
   <div
     data-konva="Line"
-    data-props="{"id":"edge-line-e1","points":[120,60,276,200],"bezier":false,"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
+    data-props="{"id":"edge-line-e1","points":[120,60,281.0555467829682,185.26542527564192],"bezier":false,"stroke":"#64748b","strokeWidth":2,"lineCap":"round","lineJoin":"round","hitStrokeWidth":12}"
   />
   <div
     data-konva="Group"

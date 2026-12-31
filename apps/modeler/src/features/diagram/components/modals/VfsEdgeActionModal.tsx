@@ -20,6 +20,7 @@ import type { VFSFile, RelationKind, SemanticModel } from '../../../../core/doma
 import { isValidMultiplicity } from '../../../../core/domain/multiplicity.utils';
 import MultiplicitySelector from '../shared/MultiplicitySelector';
 import { useResetOn } from '../../../../hooks/useResetOn';
+import { reverseRelation } from '../../../../hooks/canvas/reverseRelation';
 
 // The words for each kind are in the locales; UML keywords are the same in all.
 const CLASS_RELATION_KINDS: RelationKind[] = [
@@ -175,19 +176,16 @@ export default function VfsEdgeActionModal() {
       return;
     }
 
-    const relationPatch = {
-      kind,
-      ...(reversed
-        ? { sourceId: relation.targetId, targetId: relation.sourceId }
-        : {}),
-    };
-    if (isStandalone) {
-      standaloneModelOps(activeTabId).updateRelation(relation.id, relationPatch);
-    } else {
-      updateRelation(relation.id, relationPatch);
+    if (reversed) reverseRelation(activeTabId, relation.id, isStandalone);
+    if (kind !== relation.kind) {
+      if (isStandalone) {
+        standaloneModelOps(activeTabId).updateRelation(relation.id, { kind });
+      } else {
+        updateRelation(relation.id, { kind });
+      }
     }
 
-    const content = (fileNode as VFSFile).content;
+    const content = (useVFSStore.getState().project?.nodes[activeTabId] as VFSFile | undefined)?.content;
     if (!isDiagramView(content)) { closeModals(); return; }
 
     const persistSrc = anchorLocked ? srcHandle : undefined;
