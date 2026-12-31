@@ -11,18 +11,18 @@ const swapEnds = (relation: IRRelation) => {
 };
 
 /**
- * Anchors belong to the old direction: dropping them lets the line find its best
- * points again. A locked line stays on the points the user chose.
+ * Each anchor follows its node to the other end. Those the user did not place go,
+ * so the line finds its best points again; a locked line keeps all of them.
  */
 function turnLine(edge: ViewEdge): void {
   edge.waypoints?.reverse();
+  [edge.sourceAnchor, edge.targetAnchor] = [edge.targetAnchor, edge.sourceAnchor];
   if (edge.anchorLocked) {
     [edge.sourceHandle, edge.targetHandle] = [edge.targetHandle, edge.sourceHandle];
-    [edge.sourceAnchor, edge.targetAnchor] = [edge.targetAnchor, edge.sourceAnchor];
-  } else {
-    delete edge.sourceAnchor;
-    delete edge.targetAnchor;
+    return;
   }
+  if (!edge.sourceAnchor?.pinned) delete edge.sourceAnchor;
+  if (!edge.targetAnchor?.pinned) delete edge.targetAnchor;
 }
 
 function turnLines(draft: VFSStoreState, fileIds: string[], relationId: string): void {

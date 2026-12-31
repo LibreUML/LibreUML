@@ -345,7 +345,9 @@ export default function KonvaCanvas() {
       } else {
         vfsController.updateVFSEdgeProps(
           edgeId,
-          end === 'source' ? { sourceAnchor: target.anchor } : { targetAnchor: target.anchor },
+          end === 'source'
+            ? { sourceAnchor: { ...target.anchor, pinned: true } }
+            : { targetAnchor: { ...target.anchor, pinned: true } },
         );
       }
     },
