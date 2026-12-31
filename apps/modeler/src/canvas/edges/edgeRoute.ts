@@ -6,7 +6,6 @@ import {
   resolveLockedAnchors,
   retractAnchor,
   edgeIntersection,
-  directionToAngle,
   arrivalAngle,
   curvedRoute,
   straightRoute,
@@ -97,34 +96,16 @@ export function computeEdgeRoute({
 
   let src: AnchorPoint;
   let tgt: AnchorPoint;
-  let retractedTgt: Point;
-  let markerAngle: number | undefined;
-  // Rotation for a source-end navigability marker (tip points into the source
-  // node). Mirrors markerAngle; undefined → fall back to faceToMarkerAngle(src.face).
-  let srcMarkerAngle: number | undefined;
+
+  const centerOf = (b: NodeBounds): Point => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
 
   if (useFloating) {
     // Anchors slide along each border toward the opposing node (or the nearest
     // waypoint when bent). Recalculated on every move → radial entry.
-    const srcCenter = { x: sourceBounds.x + sourceBounds.width / 2, y: sourceBounds.y + sourceBounds.height / 2 };
-    const tgtCenter = { x: targetBounds.x + targetBounds.width / 2, y: targetBounds.y + targetBounds.height / 2 };
-    const srcAim = hasWaypoints ? effectiveWaypoints![0] : tgtCenter;
-    const tgtAim = hasWaypoints ? effectiveWaypoints![effectiveWaypoints!.length - 1] : srcCenter;
-    src = edgeIntersection(sourceBounds, srcCenter, srcAim, sourceShape);
-    tgt = edgeIntersection(targetBounds, tgtCenter, tgtAim, targetShape);
-    // Arrival direction = from the last route point toward the target anchor.
-    let dx = tgt.x - tgtAim.x;
-    let dy = tgt.y - tgtAim.y;
-    const len = Math.hypot(dx, dy) || 1;
-    dx /= len; dy /= len;
-    markerAngle = directionToAngle(dx, dy);
-    // Source marker points into the source node along the first segment.
-    let sdx = src.x - srcAim.x;
-    let sdy = src.y - srcAim.y;
-    const slen = Math.hypot(sdx, sdy) || 1;
-    sdx /= slen; sdy /= slen;
-    srcMarkerAngle = directionToAngle(sdx, sdy);
-    retractedTgt = retract > 0 ? { x: tgt.x - dx * retract, y: tgt.y - dy * retract } : tgt;
+    const srcCenter = centerOf(sourceBounds);
+    const tgtCenter = centerOf(targetBounds);
+    src = edgeIntersection(sourceBounds, srcCenter, hasWaypoints ? effectiveWaypoints![0] : tgtCenter, sourceShape);
+    tgt = edgeIntersection(targetBounds, tgtCenter, hasWaypoints ? effectiveWaypoints![effectiveWaypoints!.length - 1] : srcCenter, targetShape);
   } else {
     ({ src, tgt } =
       anchorLocked && sourceHandle && targetHandle
@@ -135,19 +116,37 @@ export function computeEdgeRoute({
             targetHandle as LockedHandle,
           )
         : selectAnchors(sourceBounds, targetBounds));
-    retractedTgt = retract > 0 ? retractAnchor(tgt, retract) : tgt;
   }
 
   // P4 — free border anchors override the resolved endpoint(s), per side. Wins
-  // over floating / locked handles. The target side recomputes its retract and
-  // falls back to face-based marker rotation (anchorFromRatio assigns a face).
-  if (sourceAnchor) {
-    src = anchorFromRatio(sourceBounds, sourceAnchor);
-  }
-  if (targetAnchor) {
-    tgt = anchorFromRatio(targetBounds, targetAnchor);
-    retractedTgt = retract > 0 ? retractAnchor(tgt, retract) : tgt;
-    markerAngle = undefined;
+  // over floating / locked handles. The stored ratio is relative to the box, so
+  // on an ellipse or a diamond it is brought onto the outline.
+  const freeAnchor = (b: NodeBounds, ratio: { nx: number; ny: number }, shape: NodeShape): AnchorPoint => {
+    const onBox = anchorFromRatio(b, ratio);
+    return shape === 'rect' ? onBox : { ...edgeIntersection(b, centerOf(b), onBox, shape), face: onBox.face };
+  };
+  if (sourceAnchor) src = freeAnchor(sourceBounds, sourceAnchor, sourceShape);
+  if (targetAnchor) tgt = freeAnchor(targetBounds, targetAnchor, targetShape);
+
+  // A straight or polyline body reaches each end at a slant: the markers turn
+  // and the line stops short along that segment. Orthogonal and curved bodies
+  // arrive square to the face, so they keep the face-based angle.
+  const straightBody = useFloating || routing === 'straight' || (routing === 'curved' && hasWaypoints);
+  const markerAngle = straightBody
+    ? arrivalAngle(hasWaypoints ? effectiveWaypoints![effectiveWaypoints!.length - 1] : src, tgt)
+    : undefined;
+  const srcMarkerAngle = straightBody
+    ? arrivalAngle(hasWaypoints ? effectiveWaypoints![0] : tgt, src)
+    : undefined;
+
+  let retractedTgt: Point = tgt;
+  if (retract > 0) {
+    if (markerAngle === undefined) {
+      retractedTgt = retractAnchor(tgt, retract);
+    } else {
+      const radians = (markerAngle * Math.PI) / 180;
+      retractedTgt = { x: tgt.x - Math.cos(radians) * retract, y: tgt.y - Math.sin(radians) * retract };
+    }
   }
 
   let pts: number[];
@@ -179,22 +178,6 @@ export function computeEdgeRoute({
         pts = avoidObstacles(src, retractedTgt, obstacles ?? []);
         break;
     }
-  }
-
-  // Phase A (edge fixed anchor): align the arrowhead with the real last
-  // segment for straight / polyline bodies, where the diagonal arrival would
-  // otherwise snap to the target face's cardinal angle and look distorted.
-  // Orthogonal (axis-aligned final elbow) and bezier (tangent already equals
-  // the face normal) keep the face-based angle, so legacy diagrams are
-  // unchanged. Floating already sets markerAngle above.
-  if (!useFloating && !isBezier && routing !== 'orthogonal') {
-    const lastFrom = hasWaypoints
-      ? effectiveWaypoints![effectiveWaypoints!.length - 1]
-      : src;
-    markerAngle = arrivalAngle(lastFrom, tgt) ?? markerAngle;
-    // Symmetric source-side angle: from the first route point back toward src.
-    const firstTo = hasWaypoints ? effectiveWaypoints![0] : tgt;
-    srcMarkerAngle = arrivalAngle(firstTo, src) ?? srcMarkerAngle;
   }
 
   // Target labels must clear the marker depth (e.g. 24px diamond for COMPOSITION,

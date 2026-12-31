@@ -120,9 +120,9 @@ export default function EdgeMarker({ shape, x, y, face, stroke, angleOverride }:
       return (
         <Group x={x} y={y} rotation={rotation} listening={false}>
           <Line
-            points={[-14, -7, 0, 0, -14, 7]}
+            points={[-17, -9, 0, 0, -17, 9]}
             stroke={stroke}
-            strokeWidth={2}
+            strokeWidth={2.25}
             lineCap="round"
             lineJoin="round"
             perfectDrawEnabled={false}
