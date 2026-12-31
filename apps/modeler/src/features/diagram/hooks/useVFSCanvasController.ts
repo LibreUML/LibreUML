@@ -19,6 +19,7 @@ import {
 } from '../../../hooks/canvas';
 import type { NodeStylePatch } from '../../../hooks/canvas/useNodeActions';
 import type { EdgeStylePatch } from '../../../hooks/canvas/useEdgeActions';
+import type { EdgeAnchor } from '../../../core/domain/vfs/vfs.types';
 import type {
   DiagramView,
   VFSFile,
@@ -165,8 +166,8 @@ export interface VFSCanvasResult {
       anchorLocked?: boolean;
       sourceHandle?: string;
       targetHandle?: string;
-      sourceAnchor?: { nx: number; ny: number };
-      targetAnchor?: { nx: number; ny: number };
+      sourceAnchor?: EdgeAnchor;
+      targetAnchor?: EdgeAnchor;
     },
   ) => void;
   relinkEdgeEndpoint: (
@@ -403,6 +404,11 @@ export function useVFSCanvasController(): VFSCanvasResult {
       return separateOpposingLabels(archEdges);
     }
 
+    // On a use case diagram lines find their own best points: only an end placed
+    // by hand stays put.
+    const anyAnchor = vfsFile?.diagramType !== 'USE_CASE_DIAGRAM';
+    const held = (anchor: EdgeAnchor | undefined) => (anyAnchor || anchor?.pinned ? anchor : undefined);
+
     const result: VFSCanvasEdge[] = [];
     for (const viewEdge of diagramView.edges) {
       const relation = model.relations[viewEdge.relationId];
@@ -425,8 +431,8 @@ export function useVFSCanvasController(): VFSCanvasResult {
         type: 'vfsUmlEdge',
         sourceHandle: viewEdge.anchorLocked ? viewEdge.sourceHandle : undefined,
         targetHandle: viewEdge.anchorLocked ? viewEdge.targetHandle : undefined,
-        sourceAnchor: viewEdge.sourceAnchor,
-        targetAnchor: lollipop ? undefined : viewEdge.targetAnchor,
+        sourceAnchor: held(viewEdge.sourceAnchor),
+        targetAnchor: lollipop ? undefined : held(viewEdge.targetAnchor),
         waypoints: viewEdge.waypoints,
         routingMode: viewEdge.routingMode,
         color: viewEdge.color,

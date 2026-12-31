@@ -54,6 +54,13 @@ describe.each([['project-backed', false], ['standalone', true]] as const)('rever
     expect(drawn().waypoints).toEqual([{ x: 2, y: 2 }, { x: 1, y: 1 }]);
   });
 
+  it('keeps an end placed by hand on its own node', () => {
+    load({ f: file('f', standalone, edge({ targetAnchor: { nx: 0.5, ny: 1, pinned: true } })) });
+    reverse();
+    expect(drawn().sourceAnchor).toEqual({ nx: 0.5, ny: 1, pinned: true });
+    expect(drawn().targetAnchor).toBeUndefined();
+  });
+
   it('keeps a locked line on the points it was locked to', () => {
     load({ f: file('f', standalone, edge({ anchorLocked: true, sourceHandle: 'T', targetHandle: 'B' })) });
     reverse();

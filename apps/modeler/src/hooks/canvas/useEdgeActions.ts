@@ -24,7 +24,7 @@ import { deleteArchLine } from '../../features/diagram/hooks/controllers/archite
 import { draftFile } from '../../store/draftFile';
 import { reverseRelation } from './reverseRelation';
 import type { IRRelation } from '../../core/domain/vfs/vfs.types';
-import type { ViewEdge } from '../../core/domain/vfs/vfs.types';
+import type { EdgeAnchor, ViewEdge } from '../../core/domain/vfs/vfs.types';
 
 /**
  * Partial visual-style patch for an edge. Only keys present are touched;
@@ -67,8 +67,8 @@ export interface UseEdgeActionsResult {
       anchorLocked?: boolean;
       sourceHandle?: string;
       targetHandle?: string;
-      sourceAnchor?: { nx: number; ny: number };
-      targetAnchor?: { nx: number; ny: number };
+      sourceAnchor?: EdgeAnchor;
+      targetAnchor?: EdgeAnchor;
     },
   ) => void;
   /**
@@ -449,8 +449,8 @@ export function useEdgeActions({
         anchorLocked?: boolean;
         sourceHandle?: string;
         targetHandle?: string;
-        sourceAnchor?: { nx: number; ny: number };
-        targetAnchor?: { nx: number; ny: number };
+        sourceAnchor?: EdgeAnchor;
+        targetAnchor?: EdgeAnchor;
       },
     ) => {
       if (!activeTabId) return;

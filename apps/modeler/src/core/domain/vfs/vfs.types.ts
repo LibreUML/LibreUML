@@ -115,6 +115,16 @@ export type EdgeRoutingMode = 'straight' | 'orthogonal' | 'curved';
 /** Per-node border line style. */
 export type NodeBorderStyle = 'solid' | 'dashed' | 'dotted';
 
+/**
+ * A point on a node's border, relative to its box. `pinned` marks one placed by
+ * hand: the others were only where the line happened to be drawn.
+ */
+export interface EdgeAnchor {
+  nx: number;
+  ny: number;
+  pinned?: boolean;
+}
+
 export interface ViewEdge {
   id: string;
   relationId: string;
@@ -133,8 +143,8 @@ export interface ViewEdge {
    * existing chain (handle → floating → closest-pair). The 8 handles act as a
    * magnet when capturing, but the stored value is continuous.
    */
-  sourceAnchor?: { nx: number; ny: number };
-  targetAnchor?: { nx: number; ny: number };
+  sourceAnchor?: EdgeAnchor;
+  targetAnchor?: EdgeAnchor;
   /** Line routing style. Undefined = 'straight'. */
   routingMode?: EdgeRoutingMode;
   /** Per-edge color override. Undefined = kind/base color. */
