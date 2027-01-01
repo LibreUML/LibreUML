@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { Group, Rect, Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
@@ -28,6 +28,8 @@ interface SystemBoundaryShapeProps {
   y: number;
   selected?: boolean;
   isDropTarget?: boolean;
+  /** Shows the resize handles without selecting. */
+  isHovered?: boolean;
   opacity?: number;
   visible?: boolean;
   onNodeClick?: (id: string, ctrlKey: boolean) => void;
@@ -57,6 +59,7 @@ export default function SystemBoundaryShape({
   onDragEnd,
   onResizeEnd,
   isDropTarget = false,
+  isHovered = false,
 }: SystemBoundaryShapeProps) {
   const colors = resolveSystemBoundaryColors();
   const W = vm.width;
@@ -65,7 +68,9 @@ export default function SystemBoundaryShape({
   const groupRef = useRef<Konva.Group>(null);
   const trRef = useRef<Konva.Transformer>(null);
 
-  const showTransformer = selected && !!onResizeEnd;
+  // The pointer leaves the box while a handle is dragged outwards: keep them up.
+  const [resizing, setResizing] = useState(false);
+  const showTransformer = (!!selected || isHovered || resizing) && !!onResizeEnd;
 
   useEffect(() => {
     if (!showTransformer) return;
@@ -185,6 +190,7 @@ export default function SystemBoundaryShape({
           anchorFill="#ffffff"
           anchorStrokeWidth={1}
           onMouseDown={(e) => { e.cancelBubble = true; }}
+          onTransformStart={() => setResizing(true)}
           boundBoxFunc={(oldBox, newBox) => {
             const stageScale = groupRef.current?.getStage()?.scaleX() ?? 1;
             if (newBox.width < SB_MIN_W * stageScale || newBox.height < SB_MIN_H * stageScale) {
@@ -193,6 +199,7 @@ export default function SystemBoundaryShape({
             return newBox;
           }}
           onTransformEnd={() => {
+            setResizing(false);
             const node = groupRef.current;
             if (!node) return;
             const sx = node.scaleX();

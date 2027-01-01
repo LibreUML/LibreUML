@@ -2683,6 +2683,7 @@
     "messageNeedsLifelines": "⚠️ Messages must connect two lifelines",
     "useSelfMessage": "⚠️ A lifeline can only send itself a sync or async message",
     "noSelfInheritance": "⚠️ A class cannot inherit from itself",
+    "boundaryNoteOnly": "⚠️ Only a note can be linked to the system boundary",
     "invalidRelation": "⚠️ Invalid relation under UML rules",
     "noSelfGeneralization": "⚠️ An inheritance cannot point to itself",
     "deletedFromModel": "\"{{name}}\" deleted from model",

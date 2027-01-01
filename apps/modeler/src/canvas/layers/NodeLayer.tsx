@@ -97,6 +97,7 @@ export default function NodeLayer({
               ? handleLifelineTimelineReset
               : undefined,
             isDropTarget: hoveredPackageId === shape.id || hoveredStructuredId === shape.id,
+            isHovered: connectionDraw.hoveredBoundaryId === shape.id,
           });
         })}
       {!composites && archDecor && <ArchLegendShape {...archDecor.legend} />}

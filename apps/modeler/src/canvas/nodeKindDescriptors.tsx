@@ -53,7 +53,7 @@ export interface NodeSize {
 /** Props every shape accepts, once the optional ones have been peeled off. */
 export type CommonShapeProps = Omit<
   NodeShapeRenderProps,
-  'key' | 'onMouseEnter' | 'onMouseLeave' | 'onResizeEnd' | 'onResetTimeline' | 'isDropTarget'
+  'key' | 'onMouseEnter' | 'onMouseLeave' | 'onResizeEnd' | 'onResetTimeline' | 'isDropTarget' | 'isHovered'
 >;
 
 /**
@@ -69,6 +69,7 @@ export interface NodeRenderArgs {
   onResizeEnd: NodeShapeRenderProps['onResizeEnd'];
   onResetTimeline: NodeShapeRenderProps['onResetTimeline'];
   isDropTarget: NodeShapeRenderProps['isDropTarget'];
+  isHovered: NodeShapeRenderProps['isHovered'];
 }
 
 /**
@@ -236,13 +237,14 @@ export const NODE_KIND_DESCRIPTORS: Record<NodeKind, NodeKindDescriptor> = {
 
   systemBoundary: describe({
     size: getSystemBoundaryShapeSize,
-    render: (vm, { key, common, onResizeEnd, isDropTarget }) => (
+    render: (vm, { key, common, onResizeEnd, isDropTarget, isHovered }) => (
       <SystemBoundaryShape
         key={key}
         viewModel={vm}
         {...common}
         onResizeEnd={onResizeEnd}
         isDropTarget={isDropTarget}
+        isHovered={isHovered}
       />
     ),
     editor: 'openProps',

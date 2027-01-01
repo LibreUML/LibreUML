@@ -21,6 +21,7 @@ import { isValidMultiplicity } from '../../../../core/domain/multiplicity.utils'
 import MultiplicitySelector from '../shared/MultiplicitySelector';
 import { useResetOn } from '../../../../hooks/useResetOn';
 import { reverseRelation } from '../../../../hooks/canvas/reverseRelation';
+import { boundaryLineAllowed } from '../../../../hooks/canvas/boundaryLines';
 
 // The words for each kind are in the locales; UML keywords are the same in all.
 const CLASS_RELATION_KINDS: RelationKind[] = [
@@ -164,6 +165,15 @@ export default function VfsEdgeActionModal() {
         useToastStore.getState().show(t(`stateMachine.validation.${refusal}`));
         return;
       }
+    }
+
+    const fromNote = () => {
+      const content = (fileNode as VFSFile).content;
+      return isDiagramView(content) && content.nodes.some((vn) => !vn.elementId && vn.id === relation.targetId);
+    };
+    if (reversed && !boundaryLineAllowed(activeModel, relation.targetId, relation.sourceId, fromNote())) {
+      useToastStore.getState().show(t('toast.boundaryNoteOnly'));
+      return;
     }
 
     if (reversed && componentLineRefusal(activeModel, relation.targetId, relation.sourceId)) {
