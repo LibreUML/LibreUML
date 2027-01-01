@@ -6,12 +6,12 @@ import { useModelStore } from '../../../store/model.store';
 import { useVFSStore } from '../../../store/project-vfs.store';
 import { useWorkspaceStore } from '../../../store/workspace.store';
 import { undoManager } from '../../../core/undo/instance';
-import type { DiagramView, SemanticModel, VFSFile, ViewEdge } from '../../../core/domain/vfs/vfs.types';
+import type { DiagramView, IRRelation, SemanticModel, VFSFile, ViewEdge } from '../../../core/domain/vfs/vfs.types';
 
-const model = () =>
+const model = (over: Partial<IRRelation> = {}) =>
   ({
     classes: {}, interfaces: {}, enums: {}, packages: {},
-    relations: { r: { id: 'r', kind: 'INCLUDE', sourceId: 'a', targetId: 'b' } },
+    relations: { r: { id: 'r', kind: 'INCLUDE', sourceId: 'a', targetId: 'b', ...over } },
     updatedAt: 1,
   }) as unknown as SemanticModel;
 
@@ -20,12 +20,12 @@ const edge = (over: Partial<ViewEdge> = {}): ViewEdge => ({
   sourceAnchor: { nx: 1, ny: 0.5 }, targetAnchor: { nx: 0, ny: 0.5 }, ...over,
 });
 
-const file = (id: string, standalone: boolean, drawn: ViewEdge) =>
+const file = (id: string, standalone: boolean, drawn: ViewEdge, over: Partial<IRRelation> = {}) =>
   ({
     id, type: 'FILE', name: id, parentId: null, extension: '.luml', diagramType: 'USE_CASE_DIAGRAM',
     isExternal: false, standalone, createdAt: 1, updatedAt: 1,
     content: { diagramId: id, nodes: [], edges: [drawn] },
-    ...(standalone ? { localModel: model() } : {}),
+    ...(standalone ? { localModel: model(over) } : {}),
   }) as unknown as VFSFile;
 
 const drawn = (id = 'f') => ((useVFSStore.getState().project!.nodes[id] as VFSFile).content as DiagramView).edges[0];
@@ -35,11 +35,11 @@ describe.each([['project-backed', false], ['standalone', true]] as const)('rever
     (standalone ? (useVFSStore.getState().project!.nodes.f as VFSFile).localModel! : useModelStore.getState().model!).relations.r;
   const reverse = () =>
     renderHook(() => useEdgeActions({ activeTabId: 'f', isStandalone: standalone })).result.current.reverseEdgeById('e');
-  const load = (nodes: Record<string, VFSFile>) => {
+  const load = (nodes: Record<string, VFSFile>, over: Partial<IRRelation> = {}) => {
     useVFSStore.getState().loadProject({
       id: 'p', projectName: 'P', version: '1.0.0', domainModelId: 'global', nodes, createdAt: 1, updatedAt: 1,
     });
-    useModelStore.setState({ model: model() });
+    useModelStore.setState({ model: model(over) });
     useWorkspaceStore.setState({ activeTabId: 'f' });
     undoManager.clear();
   };
@@ -68,6 +68,40 @@ describe.each([['project-backed', false], ['standalone', true]] as const)('rever
       anchorLocked: true, sourceHandle: 'B', targetHandle: 'T',
       sourceAnchor: { nx: 0, ny: 0.5 }, targetAnchor: { nx: 1, ny: 0.5 },
     });
+  });
+
+  const association: Partial<IRRelation> = {
+    kind: 'ASSOCIATION',
+    sourceEnd: { elementId: 'a', multiplicity: '1', role: 'owner' },
+    targetEnd: { elementId: 'b', multiplicity: '0..*', role: 'items', isNavigable: true, aggregation: 'shared' },
+  };
+  const loadRelation = (over: Partial<IRRelation>, line: Partial<ViewEdge> = {}) =>
+    load({ f: file('f', standalone, edge(line), over) }, over);
+
+  it('keeps multiplicity and role with their class, and turns the arrow and the diamond', () => {
+    loadRelation(association);
+    reverse();
+    expect(relation().sourceEnd).toStrictEqual({ elementId: 'b', multiplicity: '0..*', role: 'items' });
+    expect(relation().targetEnd).toStrictEqual({
+      elementId: 'a', multiplicity: '1', role: 'owner', isNavigable: true, aggregation: 'shared',
+    });
+    undoManager.undo('f');
+    expect(relation()).toMatchObject(association);
+  });
+
+  it('moves a number that only one end has along with its class', () => {
+    loadRelation({ kind: 'ASSOCIATION', targetEnd: { elementId: 'b', multiplicity: '*' } });
+    reverse();
+    expect(relation().sourceEnd).toStrictEqual({ elementId: 'b', multiplicity: '*' });
+    expect(relation().targetEnd).toStrictEqual({ elementId: 'a' });
+  });
+
+  it('turns the labels a line keeps on itself', () => {
+    loadRelation({ kind: 'ASSOCIATION' }, { sourceMultiplicity: '1', targetRole: 'items' });
+    reverse();
+    expect(drawn()).toMatchObject({ targetMultiplicity: '1', sourceRole: 'items' });
+    expect(drawn()).not.toHaveProperty('sourceMultiplicity');
+    expect(drawn()).not.toHaveProperty('targetRole');
   });
 
   it('comes back with one undo', () => {
