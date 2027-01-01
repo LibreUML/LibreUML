@@ -19,7 +19,7 @@ export interface LayerGeometry {
 }
 
 export interface NodeInteraction {
-  connectionDraw: Pick<ReturnType<typeof useConnectionDraw>, 'candidateValidity'>;
+  connectionDraw: Pick<ReturnType<typeof useConnectionDraw>, 'candidateValidity' | 'hoveredBoundaryId'>;
   guardedDragStart: NodeProps['onDragStart'];
   handleDragMove: NodeProps['onDragMove'];
   handleDragEnd: NodeProps['onDragEnd'];

@@ -34,6 +34,8 @@ export interface NodeShapeRenderProps {
   /** Clears a lifeline's manual timeline length (G-c foot-handle double-click). */
   onResetTimeline?: (id: string) => void;
   isDropTarget?: boolean;
+  /** The pointer rests on the shape, for those that show handles then. */
+  isHovered?: boolean;
 }
 
 /**
@@ -59,7 +61,7 @@ export function getShapeSize(vm: AnyNodeViewModel): { width: number; height: num
  * models fall back to the class box, as before.
  */
 export function renderShape(vm: AnyNodeViewModel, props: NodeShapeRenderProps): React.ReactNode {
-  const { key, onMouseEnter, onMouseLeave, onResizeEnd, onResetTimeline, isDropTarget, ...common } = props;
+  const { key, onMouseEnter, onMouseLeave, onResizeEnd, onResetTimeline, isDropTarget, isHovered, ...common } = props;
 
   const kind = getNodeKind(vm);
   const render = kind ? NODE_KIND_DESCRIPTORS[kind]?.render : null;
@@ -73,5 +75,6 @@ export function renderShape(vm: AnyNodeViewModel, props: NodeShapeRenderProps): 
     onResizeEnd,
     onResetTimeline,
     isDropTarget,
+    isHovered,
   });
 }

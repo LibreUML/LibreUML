@@ -23,6 +23,7 @@ import { componentLineRefusal } from '../../store/componentModelOps';
 import { deleteArchLine } from '../../features/diagram/hooks/controllers/architectureScenarios';
 import { draftFile } from '../../store/draftFile';
 import { reverseRelation } from './reverseRelation';
+import { boundaryLineAllowed } from './boundaryLines';
 import type { IRRelation } from '../../core/domain/vfs/vfs.types';
 import type { EdgeAnchor, ViewEdge } from '../../core/domain/vfs/vfs.types';
 
@@ -209,6 +210,17 @@ export function useEdgeActions({
         }
       }
 
+      // Nothing leaves a system boundary, so a note's link to one does not turn.
+      {
+        const model = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+        const relation = model?.relations[relationId];
+        const fromNote = currentView.nodes.some((vn) => !vn.elementId && vn.id === relation?.targetId);
+        if (relation && !boundaryLineAllowed(model, relation.targetId, relation.sourceId, fromNote)) {
+          useToastStore.getState().show(i18n.t('toast.boundaryNoteOnly'));
+          return;
+        }
+      }
+
       // Likewise «deploy»: only from an artifact to a node.
       {
         const model = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
@@ -342,6 +354,20 @@ export function useEdgeActions({
           const ends = end === 'source' ? [newElementId, moved.targetId] : [moved.sourceId, newElementId];
           if (componentLineRefusal(m, ends[0], ends[1])) {
             useToastStore.getState().show(i18n.t('component.validation.fromComponent'));
+            return false;
+          }
+        }
+      }
+
+      // A system boundary takes only a line from a note.
+      {
+        const m = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+        const moved = m?.relations[relationId];
+        if (moved) {
+          const ends = end === 'source' ? [newElementId, moved.targetId] : [moved.sourceId, newElementId];
+          const fromNote = currentView.nodes.some((vn) => !vn.elementId && vn.id === ends[0]);
+          if (!boundaryLineAllowed(m, ends[0], ends[1], fromNote)) {
+            useToastStore.getState().show(i18n.t('toast.boundaryNoteOnly'));
             return false;
           }
         }
