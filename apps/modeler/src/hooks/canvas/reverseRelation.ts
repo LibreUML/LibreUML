@@ -4,17 +4,54 @@ import { useVFSStore, type VFSStoreState } from '../../store/project-vfs.store';
 import { getLocalModel } from '../../store/standaloneModelOps';
 import { draftFile, draftView } from '../../store/draftFile';
 import { undoTransaction, withUndo } from '../../core/undo/undoBridge';
-import type { IRRelation, ViewEdge } from '../../core/domain/vfs/vfs.types';
+import type { IRAssociationEnd, IRRelation, ViewEdge } from '../../core/domain/vfs/vfs.types';
 
-const swapEnds = (relation: IRRelation) => {
-  [relation.sourceId, relation.targetId] = [relation.targetId, relation.sourceId];
-};
+/**
+ * The end that `elementId` moves to. Multiplicity and role describe the class, so
+ * they come with it; the arrow and the diamond belong to the place, so they turn.
+ */
+function movedEnd(
+  elementId: string,
+  own: IRAssociationEnd | undefined,
+  place: IRAssociationEnd | undefined,
+): IRAssociationEnd | undefined {
+  if (!own && !place) return undefined;
+  const end: IRAssociationEnd = { elementId };
+  if (own?.multiplicity !== undefined) end.multiplicity = own.multiplicity;
+  if (own?.role !== undefined) end.role = own.role;
+  if (place?.isNavigable !== undefined) end.isNavigable = place.isNavigable;
+  if (place?.aggregation !== undefined) end.aggregation = place.aggregation;
+  return end;
+}
+
+function swapEnds(relation: IRRelation): void {
+  const { sourceId, targetId, sourceEnd, targetEnd } = relation;
+  const source = movedEnd(targetId, targetEnd, sourceEnd);
+  const target = movedEnd(sourceId, sourceEnd, targetEnd);
+  relation.sourceId = targetId;
+  relation.targetId = sourceId;
+  if (source) relation.sourceEnd = source;
+  if (target) relation.targetEnd = target;
+}
+
+type EndLabel = 'sourceMultiplicity' | 'targetMultiplicity' | 'sourceRole' | 'targetRole';
+
+/** Older lines keep these labels on themselves. */
+function swapLabels(edge: ViewEdge, one: EndLabel, other: EndLabel): void {
+  const [first, second] = [edge[one], edge[other]];
+  if (second === undefined) delete edge[one];
+  else edge[one] = second;
+  if (first === undefined) delete edge[other];
+  else edge[other] = first;
+}
 
 /**
  * Each anchor follows its node to the other end. Those the user did not place go,
  * so the line finds its best points again; a locked line keeps all of them.
  */
 function turnLine(edge: ViewEdge): void {
+  swapLabels(edge, 'sourceMultiplicity', 'targetMultiplicity');
+  swapLabels(edge, 'sourceRole', 'targetRole');
   edge.waypoints?.reverse();
   [edge.sourceAnchor, edge.targetAnchor] = [edge.targetAnchor, edge.sourceAnchor];
   if (edge.anchorLocked) {
