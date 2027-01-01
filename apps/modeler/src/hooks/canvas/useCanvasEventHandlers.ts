@@ -5,6 +5,7 @@ import { useModelStore } from '../../store/model.store';
 import { useWorkspaceStore } from '../../store/workspace.store';
 import { useToastStore } from '../../store/toast.store';
 import { useUiStore } from '../../store/uiStore';
+import { boundaryLineAllowed } from './boundaryLines';
 import i18n from 'i18next';
 import { transitionRefusal } from '../../store/stateMachineModelOps';
 import { deploymentElement, deploymentRelationKind } from '../../store/deploymentModelOps';
@@ -488,6 +489,7 @@ export function useCanvasEventHandlers({
       const wsState = useWorkspaceStore.getState();
       const rawMode = wsState.connectionModes?.[activeTabId ?? ''] as string | undefined;
       const activeModel = isStandalone ? getLocalModel(activeTabId) : useModelStore.getState().model;
+      if (!boundaryLineAllowed(activeModel, sourceElementId, targetElementId, sourceIsNote)) return;
       const sourceIsPkg = !sourceIsNote && !!(activeModel?.packages[sourceElementId]);
       const targetIsPkg = !targetIsNote && !!(activeModel?.packages[targetElementId]);
       // With no mode picked, fall back to what this diagram type says its

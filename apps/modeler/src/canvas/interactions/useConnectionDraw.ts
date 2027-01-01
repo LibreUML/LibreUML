@@ -441,6 +441,8 @@ export interface UseConnectionDrawReturn {
    * 8 dots for lifelines, so the affordance is "grab anywhere along this line".
    */
   hoveredFreeBorder: HoveredFreeBorder | null;
+  /** The hovered system boundary: it shows its resize handles instead of marks. */
+  hoveredBoundaryId: string | null;
   /**
    * Clears the hovered-node connection-point overlay. Call when an interaction
    * that the stage mousemove won't follow ends (e.g. a Konva drag release) or
@@ -493,6 +495,7 @@ export function useConnectionDraw({
   const [snapTargetDot, setSnapTargetDot] = useState<AnchorDot | null>(null);
   const [snapFixed, setSnapFixed] = useState(false);
   const [snapValid, setSnapValid] = useState<boolean | null>(null);
+  const [hoveredBoundaryId, setHoveredBoundaryId] = useState<string | null>(null);
   /** Source node id while connecting — drives the candidate-validity highlight. */
   const [connectingSourceId, setConnectingSourceId] = useState<string | null>(null);
 
@@ -529,12 +532,28 @@ export function useConnectionDraw({
     nonConnectableIdsRef.current = new Set(nodes.filter((n) => !nodeShowsConnectionAnchors(n.data)).map((n) => n.id));
   }, [nodes]);
 
+  /** Frames that only a note may be linked to, and that start no line. */
+  const noteOnlyIdsRef = useRef<Set<string>>(new Set());
+  useLayoutEffect(() => {
+    noteOnlyIdsRef.current = new Set(nodes.filter((n) => isSystemBoundaryViewModel(n.data)).map((n) => n.id));
+  }, [nodes]);
+  /** Nodes a line starting at `source` cannot touch; with no source, those that start none. */
+  const untouchable = useCallback(
+    (source?: AnyNodeViewModel) =>
+      source && isNoteViewModel(source)
+        ? nonConnectableIdsRef.current
+        : new Set([...nonConnectableIdsRef.current, ...noteOnlyIdsRef.current]),
+    [],
+  );
+
   // ── Hover overlay helper ────────────────────────────────────────────────────
   // Shows the right affordance for a hovered node: a highlighted centerline for
   // free-border nodes (lifelines), the 8 cardinal/corner dots for everything else.
   const setHoverOverlay = useCallback(
     (nodeId: string | null, bounds: NodeBounds | undefined) => {
-      if (!nodeId || !bounds) {
+      const framed = !!nodeId && noteOnlyIdsRef.current.has(nodeId);
+      setHoveredBoundaryId(framed ? nodeId : null);
+      if (!nodeId || !bounds || framed) {
         setHoveredNodeAnchors([]);
         setHoveredFreeBorder(null);
         return;
@@ -580,6 +599,7 @@ export function useConnectionDraw({
     setConnectingSourceId(null);
     setHoveredNodeAnchors([]);
     setHoveredFreeBorder(null);
+    setHoveredBoundaryId(null);
     const stage = stageRef.current;
     if (stage) stage.draggable(true);
   }, [stageRef]);
@@ -590,6 +610,7 @@ export function useConnectionDraw({
     nearAnchorRef.current = false;
     setHoveredNodeAnchors([]);
     setHoveredFreeBorder(null);
+    setHoveredBoundaryId(null);
   }, []);
 
   // ── Validity helpers ───────────────────────────────────────────────────────
@@ -688,7 +709,7 @@ export function useConnectionDraw({
         // P4 — releasing over a node anchors to the continuous border point under
         // the cursor (magnet to cardinals). C7 — free-border targets (lifelines)
         // land on their vertical centerline at the cursor Y. Preview either point.
-        const tgtId = findHoveredNode(pos, boundsMapRef.current, excludeNodeId, nonConnectableIdsRef.current);
+        const tgtId = findHoveredNode(pos, boundsMapRef.current, excludeNodeId, untouchable(srcVM));
         const tgtBounds = tgtId ? boundsMapRef.current.get(tgtId) : undefined;
         const landing = tgtBounds
           ? tgtId && freeBorderIdsRef.current.has(tgtId)
@@ -708,7 +729,7 @@ export function useConnectionDraw({
         }
       } else {
         // ── Hover mode: update nearAnchorRef + visible anchor affordance ──
-        const near = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, nonConnectableIdsRef.current, lineTopsRef.current, holderIdsRef.current);
+        const near = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, untouchable(), lineTopsRef.current, holderIdsRef.current);
         nearAnchorRef.current = !!near;
 
         // Only update the hovered-node overlay when the hovered node changes.
@@ -719,7 +740,7 @@ export function useConnectionDraw({
         }
       }
     },
-    [stageRef, boundsMapRef, nodes, computeSnapValidity, setHoverOverlay, activeTabId],
+    [stageRef, boundsMapRef, nodes, computeSnapValidity, setHoverOverlay, activeTabId, untouchable],
   );
 
   // ── onMouseDown ────────────────────────────────────────────────────────────
@@ -737,7 +758,7 @@ export function useConnectionDraw({
 
       // Looked up here and not taken from the last mouse move: a finger, or a
       // cursor that has not moved since the diagram changed, sends none.
-      const nearest = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, nonConnectableIdsRef.current, lineTopsRef.current, holderIdsRef.current);
+      const nearest = findNearest(pos, boundsMapRef.current, ANCHOR_DETECT_R, freeBorderIdsRef.current, undefined, untouchable(), lineTopsRef.current, holderIdsRef.current);
       nearAnchorRef.current = !!nearest;
       if (!nearest) return;
 
@@ -749,6 +770,7 @@ export function useConnectionDraw({
       setTempLine({ x1: nearest.x, y1: nearest.y, x2: nearest.x, y2: nearest.y });
       setHoveredNodeAnchors([]);
       setHoveredFreeBorder(null);
+      setHoveredBoundaryId(null);
       setSnapTargetDot(null);
 
       // Suppress canvas pan during connection draw.
@@ -756,7 +778,7 @@ export function useConnectionDraw({
       // Prevent the lasso handler from starting a lasso selection.
       e.cancelBubble = true;
     },
-    [stageRef, boundsMapRef],
+    [stageRef, boundsMapRef, untouchable],
   );
 
   // ── onMouseUp ─────────────────────────────────────────────────────────────
@@ -778,7 +800,7 @@ export function useConnectionDraw({
           // P4 — the target is whatever node the cursor is over (innermost). The
           // endpoint anchors to the continuous border point under the drop, so the
           // whole perimeter is reachable (not just the 8 marks).
-          const tgtNodeId = findHoveredNode(pos, boundsMapRef.current, excludeNodeId, nonConnectableIdsRef.current);
+          const tgtNodeId = findHoveredNode(pos, boundsMapRef.current, excludeNodeId, untouchable(srcVM));
           if (tgtNodeId) {
             const srcBounds = boundsMapRef.current.get(src.nodeId);
             const tgtBounds = boundsMapRef.current.get(tgtNodeId);
@@ -849,7 +871,7 @@ export function useConnectionDraw({
               // Fallback: let onConnect handle validation if nodes not found.
               onConnect(src.nodeId, tgtNodeId, anchoring, { x: pos.x, y: pos.y });
             }
-          } else if (onDropEmpty && !findHoveredNode(pos, boundsMapRef.current, undefined, nonConnectableIdsRef.current)) {
+          } else if (onDropEmpty && !findHoveredNode(pos, boundsMapRef.current, undefined, untouchable(srcVM))) {
             // Quick Linker: released on empty canvas (no node under the cursor at
             // all) → offer to create a new node linked to the source.
             onDropEmpty(src.nodeId, { x: pos.x, y: pos.y });
@@ -859,7 +881,7 @@ export function useConnectionDraw({
 
       resetState();
     },
-    [stageRef, boundsMapRef, nodes, activeTabId, onConnect, onPickRelation, onDropEmpty, resetState, computeSnapValidity],
+    [stageRef, boundsMapRef, nodes, activeTabId, onConnect, onPickRelation, onDropEmpty, resetState, computeSnapValidity, untouchable],
   );
 
   // ── Window mouseup fallback ────────────────────────────────────────────────
@@ -895,6 +917,7 @@ export function useConnectionDraw({
     tempLine,
     hoveredNodeAnchors,
     hoveredFreeBorder,
+    hoveredBoundaryId: isConnecting ? null : hoveredBoundaryId,
     clearHoverAnchors,
     snapTargetDot,
     snapFixed,
