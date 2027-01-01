@@ -238,6 +238,7 @@
     "moveToPackageTitle": "Move to package",
     "defaultPackage": "(default)",
     "standaloneFile": "Standalone File",
+    "noDiagram": "No diagram",
     "dropElementsHint": "Drop elements onto the canvas to populate this diagram.",
     "openDiagramHint": "Open a .luml diagram and drop elements to populate the model.",
     "packageNameExists": "Package name already exists at this level",

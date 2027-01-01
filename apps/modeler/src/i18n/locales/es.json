@@ -238,6 +238,7 @@
     "moveToPackageTitle": "Mover a paquete",
     "defaultPackage": "(predeterminado)",
     "standaloneFile": "Archivo Independiente",
+    "noDiagram": "Sin diagrama",
     "dropElementsHint": "Arrastra elementos al lienzo para poblar este diagrama.",
     "openDiagramHint": "Abre un diagrama .luml y arrastra elementos para poblar el modelo.",
     "packageNameExists": "El nombre del paquete ya existe en este nivel",

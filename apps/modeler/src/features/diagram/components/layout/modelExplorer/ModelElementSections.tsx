@@ -1,12 +1,14 @@
-/** Actors, use cases, entities and states in the Model Explorer, one folder per kind. */
+/** Actors, use cases, entities and states in the Model Explorer: a folder per kind, and in it one per diagram. */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pencil, Trash2 } from "lucide-react";
 import { useUiStore } from "../../../../../store/uiStore";
+import { useVFSStore } from "../../../../../store/project-vfs.store";
 import type { SemanticModel } from "../../../../../core/domain/vfs/vfs.types";
 import { deleteStandaloneElement } from "../../../actions/deleteStandaloneElement";
 import { ElementRow, PackageFolder } from "./ExplorerRows";
 import { EXPLORER_KINDS, listElements, type ExplorerKind } from "./elementKinds";
+import { groupByDiagram } from "./diagramFolders";
 
 interface MenuState {
   kind: ExplorerKind;
@@ -25,6 +27,7 @@ interface Props {
 export default function ModelElementSections({ model, standaloneFileId }: Props) {
   const { t } = useTranslation();
   const [menu, setMenu] = useState<MenuState | null>(null);
+  const project = useVFSStore((s) => s.project);
 
   useEffect(() => {
     if (!menu) return;
@@ -47,21 +50,37 @@ export default function ModelElementSections({ model, standaloneFileId }: Props)
       {EXPLORER_KINDS.map((kind) => {
         const elements = listElements(kind, model);
         if (elements.length === 0) return null;
+        const row = (element: { id: string; name: string }) => (
+          <ElementRow
+            key={element.id}
+            id={element.id}
+            name={element.name}
+            badge={kind.badge}
+            badgeClass={kind.badgeClass}
+            onOpen={kind.edit}
+            onShowContextMenu={(id, x, y) => {
+              if (kind.edit || kind.deletable) setMenu({ kind, id, name: element.name, x, y });
+            }}
+          />
+        );
+        // A standalone file is a single diagram: nothing to tell apart.
+        const folders = project && !standaloneFileId
+          ? groupByDiagram(elements, project, model, t("sidebar.noDiagram"))
+          : null;
         return (
           <PackageFolder key={kind.id} name={t(kind.titleKey)} count={elements.length}>
-            {elements.map((element) => (
-              <ElementRow
-                key={element.id}
-                id={element.id}
-                name={element.name}
-                badge={kind.badge}
-                badgeClass={kind.badgeClass}
-                onOpen={kind.edit}
-                onShowContextMenu={(id, x, y) => {
-                  if (kind.edit || kind.deletable) setMenu({ kind, id, name: element.name, x, y });
-                }}
-              />
-            ))}
+            {folders
+              ? folders.map((folder) => (
+                  <PackageFolder
+                    key={folder.fileId ?? "undrawn"}
+                    name={folder.name}
+                    count={folder.elements.length}
+                    isDefault={!folder.fileId}
+                  >
+                    {folder.elements.map(row)}
+                  </PackageFolder>
+                ))
+              : elements.map(row)}
           </PackageFolder>
         );
       })}
